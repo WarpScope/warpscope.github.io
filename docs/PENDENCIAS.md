@@ -43,8 +43,11 @@ uma sessão mais eficaz e apropriada quando possível, com o nível certo de esf
 computador, NÃO publicada** (`1ea6e267`, `ec0ca59a`, `c67072b5`; `done` verde com 4.355 testes; fotos em
 `capturas/fila-0112/`; cota semanal em 50 % depois dela). Falta dele: olhar no iPhone, depois de publicar, com
 `?fps=1` no fim do endereço. **Onda 2 fechada em 01/12, local, NÃO publicada** (`60d5ec0e` Selo e Partículas, `a529a80c` faxina, `25df66f5`
-`test:tocados`; `done` verde, 193 arquivos de teste). **Onda 3 aberta em seguida:** 1.5 (congelamento Cinema → Alta),
-2.2 (lint em todo o código) e 2.3 (`censo`); o estado de cada item está no topo do `PLAN.md`. Medido em 01/12: o resumo automático em 300 mil está valendo nesta conversa.
+`test:tocados`; `done` verde, 193 arquivos de teste). **Onda 3 fechada em 01/12, local, NÃO publicada** (`10ff4ca6` congelamento Cinema → Alta: 6,1 s → 0,3 s;
+`b1786f54` lint em todo o código; `ac70eec2` censo; `done` verde). Para ele ler: a tabela dos juízes em
+`capturas/fila-0112/2.3-tabela-dos-juizes.md`. **Em seguida, as duas últimas da fase 2:** 2.4 (rodada rápida do app) e
+2.5 (`chrome.mjs`). Depois vem a fase 3, que começa por um desenho escrito pela coordenação. O estado de cada item
+está no topo do `PLAN.md`. Medido em 01/12: o resumo automático em 300 mil está valendo nesta conversa.
 
 **Ambiente de trabalho (23/11):** a medição mostrou que o gasto de cada passo é o tamanho da conversa, e que duas
 conversas longas levaram 87 % dos tokens de 18 a 23/11. Por isso: uma tarefa por conversa, curta; coordenador que fica
