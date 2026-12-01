@@ -39,7 +39,11 @@ e continuamos daqui?". Combinado: a conversa principal coordena, compactada entr
 ficar nesta conversa, e autorizo juntar ao principal do computador o que passar nos testes. Siga para a onda 2 sem
 me esperar. Pare se a cota semanal passar de 75%. Não publique e não apague nada."; e depois: "sempre coordenando
 uma sessão mais eficaz e apropriada quando possível, com o nível certo de esforço e modelo". Primeira onda: item 0
-(juntar o `r4-revisao`), 1.1 (a ficha, com o 67P) e 1.2 (Safari). Medido em 01/12: o resumo automático em 300 mil está valendo nesta conversa.
+(juntar o `r4-revisao`), 1.1 (a ficha, com o 67P) e 1.2 (Safari). **Onda 1 fechada em 01/12, no principal do
+computador, NÃO publicada** (`1ea6e267`, `ec0ca59a`, `c67072b5`; `done` verde com 4.355 testes; fotos em
+`capturas/fila-0112/`; cota semanal em 50 % depois dela). Falta dele: olhar no iPhone, depois de publicar, com
+`?fps=1` no fim do endereço. **Onda 2 aberta em seguida:** 1.3 (Partículas e o Selo), 1.4 (faxina) e 2.1
+(`test:tocados`); o estado de cada item está no topo do `PLAN.md`. Medido em 01/12: o resumo automático em 300 mil está valendo nesta conversa.
 
 **Ambiente de trabalho (23/11):** a medição mostrou que o gasto de cada passo é o tamanho da conversa, e que duas
 conversas longas levaram 87 % dos tokens de 18 a 23/11. Por isso: uma tarefa por conversa, curta; coordenador que fica
