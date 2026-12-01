@@ -502,6 +502,21 @@ export async function portaDoPerfil(perfil, teto = 30000) {
 }
 
 /**
+ * O PRAZO ESTOURADO COM O SINAL PRESENTE: o app existe e o `pronto` não acendeu.
+ * Continua sendo erro (ninguém fotografa cena não pronta por descuido); só quem
+ * dá veredito por unidade o apanha, pela classe, e põe a unidade em NÃO MEDE
+ * (`estabilidade-temporal`, `memoria`). `assento` = { ms, fase, sinal }.
+ */
+export class PrazoSemPronto extends Error {
+  constructor(assento) {
+    super(`não assentou: o app deu sinal e o pronto não acendeu em ${(assento.ms / 1000).toFixed(0)} s`
+      + ` (fase ${assento.fase}, sinal=${JSON.stringify(assento.sinal)})`);
+    this.name = 'PrazoSemPronto';
+    this.assento = assento;
+  }
+}
+
+/**
  * ESPERA A CENA ASSENTAR, com o SINAL do app na frente e o método antigo
  * como teto de segurança.
  *
@@ -536,14 +551,17 @@ export async function esperarAssentar({ send, cartografia, quadros = 700, teto =
     if (c && c.pronto) {
       return { via: 'sinal', ms: Date.now() - t0, quadros: c.quadros, fase: c.fase };
     }
-    // o teto de segurança é o método antigo INTEIRO, não uma aproximação
-    if (base !== null && f - base > quadros) {
-      return { via: 'quadros', ms: Date.now() - t0, quadros: f - base, fase: c?.fase ?? null };
+    // o teto de segurança é o método antigo INTEIRO, não uma aproximação, e
+    // é a saída do app SEM sinal (build de produção, versão anterior ao
+    // sinal). Com o sinal presente quem decide é o `pronto`: no D3D11 o 1º
+    // quadro vem ~18–20 s depois do director, e os 700 quadros da tela de
+    // carga estouravam antes dele (`destravar/xxiii-foto-preta.md`, rodada 4)
+    if (!c && base !== null && f - base > quadros) {
+      return { via: 'quadros', ms: Date.now() - t0, quadros: f - base, fase: null };
     }
     if (Date.now() - t0 > teto) {
-      throw new Error(
-        `não assentou (cart=${cartografia()}, f=${f}, sinal=${c ? JSON.stringify(c) : 'ausente'})`
-      );
+      if (c) throw new PrazoSemPronto({ ms: Date.now() - t0, fase: c.fase ?? null, sinal: c });
+      throw new Error(`não assentou (cart=${cartografia()}, f=${f}, sinal=ausente)`);
     }
     await dorme(100);
   }

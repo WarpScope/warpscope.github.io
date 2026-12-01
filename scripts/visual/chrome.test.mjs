@@ -13,7 +13,7 @@
 import { createServer } from 'node:http';
 import { createHash } from 'node:crypto';
 import { describe, it, expect } from 'vitest';
-import { julgarProntidao, APP_PADRAO, ligarSocketCDP, esperarCapaSair, flagsDoBinario, lancarChrome, julgarFolgaDoLimite, folgaDoLimiteGb, julgarTetoDoRuido, julgarDiferente, diferencaPorPixel, TETO_DO_RUIDO, semBarraNoFim, fotoTodaPreta, julgarFotoVazia, NAO_MEDE, SAIDA_NAO_MEDE } from './chrome.mjs';
+import { julgarProntidao, APP_PADRAO, ligarSocketCDP, esperarAssentar, PrazoSemPronto, esperarCapaSair, flagsDoBinario, lancarChrome, julgarFolgaDoLimite, folgaDoLimiteGb, julgarTetoDoRuido, julgarDiferente, diferencaPorPixel, TETO_DO_RUIDO, semBarraNoFim, fotoTodaPreta, julgarFotoVazia, NAO_MEDE, SAIDA_NAO_MEDE } from './chrome.mjs';
 
 describe('o teto de ruído da foto (22/11)', () => {
   // a tela do par nulo do planeta-pixel (diagnóstico §1)
@@ -344,6 +344,42 @@ const sendDeCapa = (respostas) => {
   const fila = [...respostas];
   return async () => ({ result: { value: fila.length > 1 ? fila.shift() : fila[0] } });
 };
+
+describe('esperarAssentar: o teto de 700 quadros é só do app SEM sinal (rodada 4)', () => {
+  // cada leitura anda 800 quadros e a cartografia já falou: o teto venceria na 2ª
+  const sendDeQuadros = (captura) => {
+    let f = 0;
+    const send = async () => {
+      send.leituras++;
+      return { result: { value: JSON.stringify({ f: (f += 800), c: captura }) } };
+    };
+    send.leituras = 0;
+    return send;
+  };
+
+  it('sem sinal (build de produção) sai pelo teto, via=quadros', async () => {
+    const r = await esperarAssentar({ send: sendDeQuadros(null), cartografia: () => true, teto: 5000 });
+    expect(r.via).toBe('quadros');
+  });
+
+  it('CONTROLE NEGATIVO: com o sinal presente e sem pronto, o teto de quadros não conta — estoura o prazo e diz por quê', async () => {
+    // o prazo (250 ms) só vence depois da 2ª leitura (a espera entre leituras é 100 ms), e na 2ª os
+    // quadros já passaram do teto: tirar o `!c` da guarda faria esta espera sair por 'quadros'
+    const send = sendDeQuadros({ fase: 'loading', pronto: false, quadros: 0 });
+    const erro = await esperarAssentar({ send, cartografia: () => true, teto: 250 }).catch((e) => e);
+    expect(send.leituras).toBeGreaterThanOrEqual(2);
+    expect(erro).toBeInstanceOf(PrazoSemPronto);
+    expect(erro.message).toContain('o app deu sinal e o pronto não acendeu');
+    expect(erro.assento.fase).toBe('loading');
+  });
+
+  it('sem sinal, o prazo estourado é erro comum, não PrazoSemPronto', async () => {
+    const erro = await esperarAssentar({ send: sendDeQuadros(null), cartografia: () => false, teto: 0 })
+      .catch((e) => e);
+    expect(erro).toBeInstanceOf(Error);
+    expect(erro).not.toBeInstanceOf(PrazoSemPronto);
+  });
+});
 
 describe('esperarCapaSair', () => {
   it('sem capa no documento: `ausente`, e o obturador não espera nada', async () => {
