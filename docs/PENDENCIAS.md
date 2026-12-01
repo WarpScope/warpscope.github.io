@@ -48,8 +48,9 @@ computador, NÃO publicada** (`1ea6e267`, `ec0ca59a`, `c67072b5`; `done` verde c
 `capturas/fila-0112/2.3-tabela-dos-juizes.md`. **Fase 2 fechada em 01/12, local, NÃO publicada** (`1b742c68` `test:app` e
 `test:dados`; `c54af13d` `chrome.mjs` sem erro na importação e sem foto da capa; `done` verde, 194 arquivos de teste).
 Para ele decidir: tirar do `AGENTS.md` a armadilha do Chrome, que deixou de existir.
-**Em seguida, a fase 3,** que começa por um desenho escrito pela coordenação no `PLAN.md` (o contrato do `AlvoEmFoco`,
-a forma da tabela dos controles, a ordem das fatias); só depois, uma sessão por vez. O estado de cada item
+**Fase 3: o desenho está escrito no `PLAN.md`** ("Desenho da fase 3": o contrato do `AlvoEmFoco`, a forma da tabela dos
+controles, as fatias). Ordem: os dois pilotos primeiro, uma sessão por vez — 3.1a (inventário do foco, só leitura),
+3.1b (cometa de ponta a ponta), 3.2a ("Partículas" na tabela); o resto se decide com os números deles. O estado de cada item
 está no topo do `PLAN.md`. Medido em 01/12: o resumo automático em 300 mil está valendo nesta conversa.
 
 **Ambiente de trabalho (23/11):** a medição mostrou que o gasto de cada passo é o tamanho da conversa, e que duas
