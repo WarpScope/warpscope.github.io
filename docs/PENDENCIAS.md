@@ -4,12 +4,15 @@ Lista viva do que está aberto, nas palavras do dono. Leia só a seção O BAST�
 Item resolvido sai da lista e vira commit; a história de cada número fica no git (`git log --all --grep="(NNN)"`).
 Número é identidade, não posição: item novo entra no fim da sua seção. **Próximo número livre: 234.**
 
-## O BASTÃO — onde a rodada parou (23/11) — UMA TAREFA POR CONVERSA; ABERTURA MAIS RÁPIDA GUARDADA, SEM PUBLICAR
+## O BASTÃO — onde a rodada parou (01/12) — UMA TAREFA POR CONVERSA; A FILA ESTÁ NO TOPO DO `PLAN.md`
 
-**No ar:** `origin/main` = `49df9c52` (22/11). O `main` local está à frente por arrumação e por UMA mudança do app:
-`07ac2c7b`, a abertura no Chrome do Windows de 26,4 para 19,2 s (medida em `capturas/abertura-windows/resultado.md`).
-Ele disse *"Ainda não"* para publicar: esperar a palavra dele. A cópia vai por `git push origin main:backup`; push no
-`main` publica o site.
+**No ar:** `origin/main` = `7bdafcca` (publicado em 01/12 às 00:03, com a abertura mais rápida, `07ac2c7b`: 26,4 para
+19,2 s no Chrome do Windows, `capturas/abertura-windows/resultado.md`). O envio saiu deste PC fora do Claude (talvez o
+botão de sincronizar do VS Code, que publica sem aviso); o site no ar não foi olhado depois. A cópia vai por
+`git push origin main:backup`; push no `main` publica o site.
+
+**Auditoria do Gemini de 01/12:** conferida por leitura e virada em fila na primeira seção do `PLAN.md` (seis tarefas
+pequenas em ordem, quatro decisões dele, e o que não fazer agora). Cada tarefa é uma conversa curta que ele abre.
 
 **Ambiente de trabalho (23/11):** a medição mostrou que o gasto de cada passo é o tamanho da conversa, e que duas
 conversas longas levaram 87 % dos tokens de 18 a 23/11. Por isso: uma tarefa por conversa, curta; coordenador que fica
