@@ -11,8 +11,19 @@ Número é identidade, não posição: item novo entra no fim da sua seção. **
 botão de sincronizar do VS Code, que publica sem aviso); o site no ar não foi olhado depois. A cópia vai por
 `git push origin main:backup`; push no `main` publica o site.
 
-**Auditoria do Gemini de 01/12:** conferida por leitura e virada em fila na primeira seção do `PLAN.md` (seis tarefas
-pequenas em ordem, quatro decisões dele, e o que não fazer agora). Cada tarefa é uma conversa curta que ele abre.
+**Diretriz dele (01/12), nas palavras dele:** "Eu não tenho apego a 'visuais aprovados' como se fossem intocáveis.
+[...] Eu quero que o visual evolua sempre que ficar mais bonito, mais claro ou com melhor iluminação e observabilidade
+para a proposta do app — mantendo o nosso rigor científico. É exatamente para isso que criamos o Selo de Honestidade.
+[...] O que não queremos é regressão acidental silenciosa; melhoria visual ou limpeza estrutural que mude pixel para
+melhor (ou que peça apenas olhar uma foto nova e aprovar) é bem-vinda." E: "Eu pedi a auditoria porque quero melhorar
+o app E o ambiente de desenvolvimento por IA — não engavetar tudo em 'Não fazer agora'." Simplificar o código e os
+portões de teste "para errarmos menos nas próximas rodadas é objetivo real do projeto, não 'perfumaria'".
+
+**Auditoria do Gemini de 01/12:** conferida por leitura e virada em fila na primeira seção do `PLAN.md`, em três fases:
+1 defeitos e vitórias rápidas (começa pela ficha de sonda, cometa e exoplaneta, com o 67P); 2 portões e ambiente de
+testes; 3 simplificações estruturais em fatias (`AlvoEmFoco` e a tabela única dos controles). Separado, só o que pede
+o aparelho dele ou decisão de produto. Cada tarefa é uma conversa curta que ele abre. A primeira triagem (01/12) tinha
+engavetado a fase 3 e parte da 2 como "sem dor medida"; ele corrigiu no mesmo dia.
 
 **Ambiente de trabalho (23/11):** a medição mostrou que o gasto de cada passo é o tamanho da conversa, e que duas
 conversas longas levaram 87 % dos tokens de 18 a 23/11. Por isso: uma tarefa por conversa, curta; coordenador que fica
