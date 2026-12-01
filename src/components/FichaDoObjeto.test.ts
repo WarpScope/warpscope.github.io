@@ -20,9 +20,10 @@ import { sondaPorId } from '../lib/sondas';
 import { COMETAS, cometaPorId, nomeConhecido } from '../lib/cometas';
 import { SISTEMAS_PLANETARIOS } from '../lib/exoplanetas';
 import { montarFichaDeCometa, montarFichaDeExoplaneta, montarFichaDeSonda } from '../lib/atlas/ficha';
-import { chaveDoFoco, construirIndice } from '../lib/buscaEstrelas';
+import { chaveDeLinkDoAlvo, construirIndice } from '../lib/buscaEstrelas';
 import type { CorpoBuscavel } from '../lib/buscaEstrelas';
 import { passoDoRealce } from '../hooks/useRealce';
+import { chaveDoAlvo } from '../lib/alvoEmFoco';
 
 const FONTE = readFileSync(new URL('./FichaDoObjeto.tsx', import.meta.url), 'utf8');
 
@@ -94,22 +95,26 @@ describe('o botão "Aproximar" segue só a escada', () => {
 // SONDA, COMETA E EXOPLANETA (item 1.1, 01/12): o alvo era `null` para os
 // três, então as seções abertas numa sonda passavam ao cometa seguinte (que
 // abria com todas fechadas) e o pulso da troca não tocava.
+// FASE 3.1 (01/12): a chave é a do alvo que a escada publica (`chaveDoAlvo`).
 describe('a ficha guarda o alvo pelo id estável', () => {
   const alvoNoFonte = FONTE.replace(/\s+/g, ' ');
 
   it('o alvo de um lugar do céu é o id do lugar, não o nome traduzido', () => {
-    expect(alvoNoFonte).toContain('const alvo = corpoId ?? (lugar ? `lugar:${lugar.id}` : sonda ?');
+    expect(alvoNoFonte).toContain('const chave = alvo ? chaveDoAlvo(alvo) : null;');
+    expect(alvoNoFonte).toContain('useRealce(chave)');
+    expect(chaveDoAlvo({ classe: 'lugar', id: 'pleiades' })).toBe('lugar:pleiades');
   });
 
   it('sonda → 67P → exoplaneta: cada passo tem alvo próprio, as seções não passam e o pulso toca', () => {
-    expect(alvoNoFonte).toContain(
-      'sonda ? `sonda:${sonda.id}` : cometa ? `cometa:${cometa.id}` : exoplaneta ? `exoplaneta:${exoplaneta.planeta.id}` : estrelaEmFoco);'
-    );
     const sonda = sondaPorId('voyager-1')!;
     const cometa = cometaPorId('churyumov-gerasimenko')!;
     const sistema = SISTEMAS_PLANETARIOS[0];
     const planeta = sistema.planetas[0];
-    const alvos = [`sonda:${sonda.id}`, `cometa:${cometa.id}`, `exoplaneta:${planeta.id}`];
+    const alvos = [
+      chaveDoAlvo({ classe: 'sonda', id: sonda.id }),
+      chaveDoAlvo({ classe: 'cometa', id: cometa.id }),
+      chaveDoAlvo({ classe: 'exoplaneta', id: planeta.id }),
+    ];
     // o mesmo id que a ficha montada já carrega: o prefixo não diverge
     expect([
       montarFichaDeSonda(sonda, null).id,
@@ -142,7 +147,8 @@ describe('o 67P mostra o mesmo nome na barra e na ficha, pela chave de hoje', ()
       rUA: Number.NaN,
       apelidos: [c.designacao, ...c.apelidos],
     }));
-    expect(chaveDoFoco(chave, construirIndice([], cometas))).toBe('churyumov–gerasimenko');
+    const alvo = { classe: 'cometa', id: 'churyumov-gerasimenko' } as const;
+    expect(chaveDeLinkDoAlvo(alvo, construirIndice([], cometas))).toBe('churyumov–gerasimenko');
     // `App.tsx` acha o cometa em foco pelo nome: a ficha dele abre
     const emFoco = COMETAS.find((c) => c.nome === chave)!;
     expect(montarFichaDeCometa(emFoco, null, null).nome).toBe('67P/Churyumov–Gerasimenko');
@@ -175,7 +181,7 @@ describe('o botão "Anéis" leva à vista dos anéis do corpo em foco', () => {
   it('a ficha só o desenha com `onAneis`, e o App só o passa fora da vista dos anéis', () => {
     expect(FONTE).toContain('{onAneis && (');
     expect(APP).toContain(
-      "const vistaDosAneis = temVistaDosAneis(escada.corpoId) && escada.degrau !== 'aneis' ? escada.corpoId : null;"
+      "const vistaDosAneis = temVistaDosAneis(corpoEmFoco) && escada.degrau !== 'aneis' ? corpoEmFoco : null;"
     );
     expect(APP).toContain(
       "onAneis={vistaDosAneis ? () => directorRef.current?.focarNoCorpo(vistaDosAneis, 'aneis') : null}"

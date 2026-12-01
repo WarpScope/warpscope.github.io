@@ -57,7 +57,9 @@ export interface PassoDoConvite {
 /** o que o convite do Atlas olha para saber se o visitante já agiu */
 export interface GestosDoAtlas {
   girou: boolean;
-  foco: string | null;
+  /** a chave do alvo em foco (`chaveDoAlvo`), nunca o nome: trocar de
+   *  língua não é escolher outro astro (fase 3.1) */
+  alvo: string | null;
   busca: boolean;
 }
 
@@ -71,7 +73,7 @@ export interface GestosDoAtlas {
 export function conviteDoAtlasSome(antes: GestosDoAtlas, agora: GestosDoAtlas): boolean {
   return (
     (agora.girou && !antes.girou) ||
-    agora.foco !== antes.foco ||
+    agora.alvo !== antes.alvo ||
     (agora.busca && !antes.busca)
   );
 }

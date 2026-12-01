@@ -54,6 +54,7 @@ import { CONSTELACOES, NOMES_DAS_CONSTELACOES } from './atlas/constelacoes';
 import { LUGARES_DO_FILME } from './lugaresDoFilme';
 import { exoplanetaPorId } from './exoplanetas';
 import { idiomaAtual } from './idioma';
+import type { AlvoEmFoco } from './alvoEmFoco';
 
 /** um documento do motor: UMA chave normalizada do índice de texto */
 interface ChaveIndexada {
@@ -110,7 +111,7 @@ export interface LugarBuscavel {
   /** o id da linha em `LUGARES_DO_FILME` — é a chave do link */
   id: string;
   /** o nome que o Director ANUNCIA no rótulo ('Sagittarius A✱'), que é
-   *  por onde `chaveDoFoco` o reconhece em quadro — em pt-BR */
+   *  por onde a escada o reconhece em quadro (`alvoVivo`) — em pt-BR */
   nome: string;
   /** o mesmo nome em inglês; ausente = `nome` (ver `nomeDoLugar`) */
   nomeEn?: string;
@@ -410,11 +411,9 @@ function pontuar(chave: string, consulta: string): number {
  * O nome que a entrada mostra, seja ela de que família for — e, para um
  * CORPO, na língua de agora (item 130/F2).
  *
- * ELA É TAMBÉM A RÉGUA DO `?foco=`: `chaveDoFoco` procura a entrada cujo
- * `nomeDaEntrada` bate com o nome que o Director publicou no foco. Os dois
- * lados falam a mesma língua porque os dois passam por aqui — o que a URL
- * GRAVA continua sendo o nome pt-BR normalizado (`chaveDeLink`), para que um
- * link escrito em inglês e um escrito em português abram a mesma vista.
+ * Ela é só TELA: o que a URL GRAVA é o nome pt-BR normalizado
+ * (`chaveDeLink`), achado pelo alvo e não por este nome, para que um link
+ * escrito em inglês e um escrito em português abram a mesma vista.
  */
 export function nomeDaEntrada(entrada: EntradaDaBusca): string {
   if (entrada.tipo === 'corpo') {
@@ -655,30 +654,21 @@ export function chaveDeLink(entrada: EntradaDaBusca): string {
 }
 
 /**
- * A CHAVE DO QUE ESTÁ EM QUADRO, achada pelo NOME que o Director
- * anunciou (é o que o cabeçalho da ficha mostra). `null` quando o nome
- * não é do índice — o link volta ao modo sem o alvo em vez de inventar
- * uma porta que a busca não saberia resolver.
- *
- * O SAGITTARIUS A✱ DEIXOU DE SER ESSE CASO (item 129/F5): enquanto ele
- * era só um rótulo alcançável pelo clique, o foco nele apagava o
- * `?foco=` da URL; agora ele é uma ENTRADA do índice (um `lugar`), a
- * chave dele é `sagittarius-a` e o link reproduz a vista. Continua
- * valendo quando o índice é construído SEM lugares — é o que os testes
- * do catálogo fazem, e lá o silêncio segue certo.
+ * A CHAVE DO QUE ESTÁ EM QUADRO, achada pelo ALVO que o Director anunciou
+ * (fase 3.1, 01/12/2026) — e não mais pelo nome, que muda com a língua e
+ * confundia homônimos (a estrela Atlas saía `?foco=atlas`, que reabre a
+ * LUA). Sonda, cometa e exoplaneta são entradas `corpo` do índice, pelo
+ * mesmo id; a estrela, pelo `n`. `null` quando o alvo não está no índice
+ * (construído sem lugares, como nos testes do catálogo): o link volta ao
+ * modo sem o alvo em vez de inventar uma porta.
  */
-export function chaveDoFoco(nome: string, indice: IndiceEstrelas): string | null {
-  // AS DUAS GRAFIAS DE UM CORPO (item 130/F2). O nome chega na língua em que
-  // o foco foi PUBLICADO, e o visitante pode ter trocado de língua depois —
-  // a troca é ao vivo e não reenquadra nada. Comparar só com a grafia de
-  // agora apagaria o `?foco=` da URL até o próximo enquadramento, que é
-  // regressão silenciosa; aceitar as duas custa uma comparação.
+export function chaveDeLinkDoAlvo(alvo: AlvoEmFoco, indice: IndiceEstrelas): string | null {
   const entrada = indice.entradas.find((e) =>
     e.tipo === 'corpo'
-      ? e.corpo.nome === nome || e.corpo.nomeEn === nome
+      ? alvo.classe !== 'lugar' && alvo.classe !== 'estrela' && e.corpo.id === alvo.id
       : e.tipo === 'lugar'
-        ? e.lugar.nome === nome || e.lugar.nomeEn === nome
-        : nomeDaEntrada(e) === nome
+        ? alvo.classe === 'lugar' && e.lugar.id === alvo.id
+        : alvo.classe === 'estrela' && e.estrela.n === alvo.id
   );
   return entrada ? chaveDeLink(entrada) : null;
 }

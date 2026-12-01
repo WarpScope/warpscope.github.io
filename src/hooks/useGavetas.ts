@@ -16,6 +16,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ArrastoDePonteiro } from '../three/arrastoDePonteiro';
 import type { EstadoDaEscada, Phase } from '../three/director';
+import { chaveDoAlvo } from '../lib/alvoEmFoco';
 import {
   REPOUSO,
   cancelar,
@@ -358,7 +359,6 @@ export interface Gavetas {
 
 export function useGavetas(
   escada: EstadoDaEscada,
-  foco: string | null,
   phase: Phase,
   celular: boolean
 ): Gavetas {
@@ -394,7 +394,9 @@ export function useGavetas(
    * como era.
    */
   const [alvoAnterior, setAlvoAnterior] = useState<string | null>(null);
-  const alvo = escada.corpoId ?? (escada.degrau === 'estrela' || escada.degrau === 'sonda' || escada.degrau === 'cometa' || escada.degrau === 'exoplaneta' ? foco : null);
+  // a CHAVE do alvo, nunca o nome: trocar de língua com um lugar de nome
+  // traduzido em foco (Plêiades) não é escolher outro alvo (fase 3.1)
+  const alvo = escada.alvo ? chaveDoAlvo(escada.alvo) : null;
   if (alvo !== alvoAnterior) {
     setAlvoAnterior(alvo);
     setGaveta((atual) => aoFocar(atual, alvo));

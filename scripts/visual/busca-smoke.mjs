@@ -760,14 +760,14 @@ async function principal() {
     const naFicha = JSON.parse(await sessao.js(`JSON.stringify({
       nome: (document.querySelector('.atlas-ficha-nome') || {}).textContent || '',
       classe: (document.querySelector('.atlas-ficha-classe') || {}).textContent || '',
-      corpoId: window.__director.escadaViva.corpoId,
+      alvo: window.__director.escadaViva.alvo,
       secoes: [...document.querySelectorAll('.atlas-ficha-titulo button')]
         .map((b) => b.innerText.trim().split(String.fromCharCode(10))[0]),
       primeiraLinha: (document.querySelector('.atlas-ficha-linha dt') || {}).textContent || '',
       valor: (document.querySelector('.atlas-ficha-valor') || {}).textContent || '',
     })`));
     conferir(
-      naFicha.nome === 'Titã' && naFicha.classe === 'lua' && naFicha.corpoId === 'titan',
+      naFicha.nome === 'Titã' && naFicha.classe === 'lua' && naFicha.alvo?.classe === 'corpo' && naFicha.alvo.id === 'titan',
       `a paleta acha "tita" e a FICHA abre com ele ("${naFicha.nome}" · "${naFicha.classe}")`
     );
     conferir(

@@ -47,6 +47,7 @@ import type { Planetas } from '../world/planetas/planetas';
 import type { FreeRoam } from '../cinematic/cameraRig';
 import type { CorpoBuscavel, LugarBuscavel } from '../../lib/buscaEstrelas';
 import { nomeDoLugar } from '../../lib/buscaEstrelas';
+import type { AlvoEmFoco } from '../../lib/alvoEmFoco';
 import { LUGARES_DA_BUSCA, poseDePertoDaEstrelaS, poseDoLugar, type PoseDoLugar } from '../world/lugaresDoCeu';
 import { poseDaSonda } from '../world/sondas';
 import {
@@ -177,22 +178,17 @@ export interface EstadoDaEscada {
    *  de um ponto fotométrico enquadraria um clarão sem corpo. */
   podeAproximar: boolean;
   /**
-   * O ID do corpo em foco — `null` no enquadramento de abertura e quando
-   * o foco é uma estrela (item 74, 22/08).
+   * O ALVO EM FOCO — classe e id (fase 3.1, 01/12/2026); `null` no
+   * enquadramento de abertura e no céu. Era só o `corpoId` (item 74).
    *
-   * O `onFoco` sempre emitiu só o NOME, que serve para escrever na tela e
-   * não serve para procurar nada: a ficha precisa do id para casar o corpo
-   * com `GM_CORPOS`, com `BODY_AXES` e com `corpos.json`. Ele viaja junto
-   * com o degrau porque a escada é a ÚNICA escritora do foco — a fronteira
-   * declarada no cabeçalho de `escolha.ts` —, e uma segunda rota do id para
-   * o React seria a segunda escritora.
-   *
-   * `degrau === 'estrela'` continua sendo o que diz que o foco é estelar:
-   * um campo `estrela` ao lado seria a mesma verdade escrita duas vezes. A
-   * ficha de ESTRELA (item 74, parte B) vai precisar do `NamedStar` inteiro,
-   * e é ela que o traz.
+   * O `onFoco` emite o NOME, que serve para escrever na tela e não serve
+   * para procurar nada nem para dizer "ainda é o mesmo alvo" (o nome muda
+   * com a língua). O alvo viaja junto com o degrau porque a escada é a
+   * ÚNICA escritora do foco — a fronteira declarada no cabeçalho de
+   * `escolha.ts` —, e uma segunda rota para o React seria a segunda
+   * escritora. Sai de `alvoVivo`, o mesmo estado de onde sai o nome.
    */
-  corpoId: string | null;
+  alvo: AlvoEmFoco | null;
 }
 
 /**
@@ -976,7 +972,7 @@ export class Escada {
               : 'sistema';
     return {
       degrau,
-      corpoId: this.focoCorpoId,
+      alvo: this.alvoVivo(),
       // aproximar só desce para corpo com MESH resolvido — a lista é
       // dos corpos CONSTRUÍDOS, nunca redigitada: a Terra (F2a), os
       // planetas rochosos (F3) e os gigantes (F4)
@@ -1095,20 +1091,40 @@ export class Escada {
     this.events.onFoco(this.nomeDoFocoVivo());
   }
 
+  /** o nome do alvo vivo — derivado dele, para os dois nunca divergirem */
   private nomeDoFocoVivo(): string | null {
-    if (this.focoCorpoId) return nomeDoCorpo(this.focoCorpoId);
-    if (this.pequeno) return this.objetoPequeno(this.pequeno.id)?.nome ?? null;
+    const alvo = this.alvoVivo();
+    if (!alvo) return null;
+    if (alvo.classe === 'corpo') return nomeDoCorpo(alvo.id);
+    if (alvo.classe === 'lugar') {
+      const lugar = LUGARES_DA_BUSCA.find((l) => l.id === alvo.id);
+      return lugar ? nomeDoLugar(lugar) : null;
+    }
+    if (alvo.classe === 'estrela') return alvo.id;
+    return this.objetoPequeno(alvo.id)?.nome ?? null;
+  }
+
+  /**
+   * O ALVO VIVO (fase 3.1, 01/12/2026) — o que a escada anuncia, por classe
+   * e id, na MESMA ordem do degrau: corpo (lua e anéis inclusive), objeto
+   * pequeno, e só então o foco estelar, que é lugar ou estrela.
+   */
+  private alvoVivo(): AlvoEmFoco | null {
+    if (this.focoCorpoId) return { classe: 'corpo', id: this.focoCorpoId };
+    if (this.pequeno) return { classe: this.pequeno.tipo, id: this.pequeno.id };
     if (!this.focoEstrela) return null;
-    // estrela tem nome de catálogo; o lugar do céu é o único que traduz, e
-    // se acha pelo id: S2, a Via Láctea de cima e Sgr A✱ dividem o centro.
-    // De perto no centro sem degrau próprio do lugar é o buraco
-    // (`aproximarDoBuraco`): o nome é o dele, não o do lugar que fica guardado
+    // o lugar do céu se acha pelo id: S2, a Via Láctea de cima e Sgr A✱
+    // dividem o centro. De perto no centro sem degrau próprio do lugar é o
+    // buraco (`aproximarDoBuraco`): o alvo é ele, não o lugar que fica
+    // guardado. Sem lugar guardado, o nome do ponto ainda pode ser o de um
+    // lugar (o clique no rótulo de Sgr A✱) — busca que sai na fatia de lugar
     const l = this.lugarFocado;
     const noBuraco = this.ver === 'corpo' && this.focoNoCentro && !l?.raioDePerto && !l?.estrelaDePerto;
     const nome = this.estrelaFocada ? this.estrelaFocada.nome : null;
     const id = noBuraco ? 'sagittarius-a' : l?.id;
     const lugar = LUGARES_DA_BUSCA.find((l) => (id ? l.id === id : nome === l.nome || nome === l.nomeEn));
-    return lugar ? nomeDoLugar(lugar) : nome;
+    if (lugar) return { classe: 'lugar', id: lugar.id };
+    return nome ? { classe: 'estrela', id: nome } : null;
   }
 
   /**

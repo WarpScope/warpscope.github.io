@@ -79,7 +79,7 @@ export interface LugarDoCeu {
   id: string;
   /** o nome que o Director ANUNCIA em pt-BR (rótulo e cabeçalho da
    *  ficha). Para o centro galáctico tem de ser igual letra a letra ao
-   *  de `director/rotulos.ts`: é por ele que `chaveDoFoco` o reconhece. */
+   *  de `director/rotulos.ts`: é por ele que a escada o reconhece (`alvoVivo`). */
   nome: string;
   /** o nome em inglês; ausente = o mesmo `nome` */
   nomeEn?: string;

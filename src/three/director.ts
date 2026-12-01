@@ -323,8 +323,8 @@ interface DirectorEvents {
    * enquadramento troca. É dele que o cabeçalho da ficha do objeto decide
    * quais botões mostrar (aproximar/sistema), que a barra decide se oferece
    * a ficha, e que o `urlComMomento` decide se `?ver=corpo` entra no link.
-   * Desde o item 74 ele carrega também o `corpoId` — o NOME serve para
-   * escrever, e o id para procurar.
+   * Ele carrega também o `alvo` (classe + id, fase 3.1; era o `corpoId`
+   * do item 74) — o NOME serve para escrever, e o alvo para procurar.
    */
   onEscada: (estado: EstadoDaEscada) => void;
   /**

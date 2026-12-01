@@ -64,6 +64,7 @@ import type { LugarDoCeu } from '../lib/lugaresDoFilme';
 import type { NamedStar } from '../three/config';
 import type { ManifestDeTexturas } from '../three/world/corpos/texturas';
 import { PROCEDENCIA } from '../three/selo';
+import { chaveDoAlvo, corpoDoAlvo, type AlvoEmFoco } from '../lib/alvoEmFoco';
 
 /** Acima disso uma frase não cabe nos 60% da coluna de valor sem virar
  *  uma palavra por linha — a linha empilha inteira (`.larga`, 04-atlas.css)
@@ -114,7 +115,7 @@ export function FichaDoObjeto({
   aberta,
   ativa,
   onFechar,
-  corpoId,
+  alvo,
   estrelaEmFoco,
   estrela,
   lugar = null,
@@ -142,8 +143,8 @@ export function FichaDoObjeto({
    *  §12.5 C1.2) */
   ativa: boolean;
   onFechar: () => void;
-  /** o corpo em FOCO — a escada é a única escritora dele */
-  corpoId: string | null;
+  /** o ALVO em foco (classe + id) — a escada é a única escritora dele */
+  alvo: AlvoEmFoco | null;
   /** o NOME da estrela em foco, quando o foco é estelar */
   estrelaEmFoco: string | null;
   /** a LINHA do catálogo daquele nome — `null` para o centro galáctico,
@@ -239,28 +240,18 @@ export function FichaDoObjeto({
     secoes: readonly IdDeSecao[];
   } | null>(null);
   const [introducaoExpandida, setIntroducaoExpandida] = useState<string | null>(null);
-  // sonda, cometa e exoplaneta pelo id, com o prefixo de `ficha.ts`: sem
-  // eles o alvo era `null` para os três, e as seções e o pulso de um
-  // passavam ao outro (item 1.1, 01/12)
-  const alvo =
-    corpoId ??
-    (lugar
-      ? `lugar:${lugar.id}`
-      : sonda
-        ? `sonda:${sonda.id}`
-        : cometa
-          ? `cometa:${cometa.id}`
-          : exoplaneta
-            ? `exoplaneta:${exoplaneta.planeta.id}`
-            : estrelaEmFoco);
-  const escolhidas = abertas && abertas.corpo === alvo ? abertas.secoes : null;
+  const corpoId = corpoDoAlvo(alvo);
+  // a CHAVE do alvo (`classe:id`), a mesma de toda a casa: as seções e o
+  // pulso de um alvo não passam ao outro, e o nome traduzido não conta
+  const chave = alvo ? chaveDoAlvo(alvo) : null;
+  const escolhidas = abertas && abertas.corpo === chave ? abertas.secoes : null;
   // A CONFIRMAÇÃO DA ESCOLHA (C3b, reaudit) — o ID ESTÁVEL do alvo, nunca
   // o nome/classe traduzidos: trocar de idioma muda o TEXTO sem trocar de
   // alvo, e não é escolha nenhuma para realçar. O MESMO número vai para o
   // nome e para a classe (acendem juntos); `BarraOuAlcas.tsx` realça o
   // `foco` que o Director publica no mesmo instante, para a migalha de
   // pão confirmar no mesmo quadro sem compartilhar estado React nenhum.
-  const vezesAlvo = useRealce(alvo);
+  const vezesAlvo = useRealce(chave);
 
   // A CARGA COMEÇA NA PRIMEIRA ABERTURA. `aberta` na lista de dependências
   // e não `corpoId`: trocar de corpo com a ficha fechada não pede rede.
@@ -717,7 +708,7 @@ export function FichaDoObjeto({
                     onClick={() => {
                       const base = escolhidas ?? (primeira ? [primeira] : []);
                       setAbertas({
-                        corpo: alvo,
+                        corpo: chave,
                         secoes: base.includes(secao.id)
                           ? base.filter((s) => s !== secao.id)
                           : [...base, secao.id],

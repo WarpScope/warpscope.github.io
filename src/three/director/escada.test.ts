@@ -55,6 +55,8 @@ import { MARGEM_DE_ENQUADRAMENTO } from '../cinematic/enquadramento';
 import { orientacaoInercialDoAnelNaCena } from '../world/corpos/orientacaoNaCena';
 import { ID_DO_PONTO_DO_ANEL, PISO_KM, RAIO_DO_PONTO_KM } from '../world/pontoDoAnel';
 import { construirIndice, resolverFoco } from '../../lib/buscaEstrelas';
+import { chaveDoAlvo, type AlvoEmFoco } from '../../lib/alvoEmFoco';
+import { conviteDoAtlasSome } from '../../components/passosDoConvite';
 import { estrelaVisitavelPorNome, raioDaEstrelaPc } from '../../lib/atlas/estrelasVisitaveis';
 import { raioDoPisoDoGas } from '../world/ventoDaEstrela';
 
@@ -234,7 +236,7 @@ describe('o degrau `corpo` de um corpo que não é a Terra', () => {
 
     // o que o boot da URL faz (useDirector → Director.focarNoCorpo)
     escada.focarNoCorpo('jupiter', 'corpo');
-    expect(escada.escadaViva).toMatchObject({ degrau: 'corpo', corpoId: 'jupiter' });
+    expect(escada.escadaViva).toMatchObject({ degrau: 'corpo', alvo: { classe: 'corpo', id: 'jupiter' } });
     expect(atlas.raioDoAlvo).toBe(RAIO_JUPITER);
     const poseDoGesto = camera.position.toArray();
     // a câmera fica a poucos raios de Júpiter — o enquadramento do corpo
@@ -288,7 +290,7 @@ describe('o degrau `corpo` de um corpo que não é a Terra', () => {
   it('a Terra não mudou um bit: gesto e religador dão a mesma pose', () => {
     const { escada, camera, aplicar } = bancada();
     escada.focarNoCorpo('earth', 'corpo');
-    expect(escada.escadaViva).toMatchObject({ degrau: 'corpo', corpoId: 'earth' });
+    expect(escada.escadaViva).toMatchObject({ degrau: 'corpo', alvo: { classe: 'corpo', id: 'earth' } });
     const poseDoGesto = camera.position.toArray();
     expect(camera.position.distanceTo(TERRA)).toBeLessThan(10 * RAIO_EQ_TERRA_PC);
 
@@ -304,7 +306,7 @@ describe('o degrau `corpo` de um corpo que não é a Terra', () => {
     // tique do relógio.
     const { escada, atlas, camera, aplicar } = bancada({ comEfemeride: true });
     escada.focarNoCorpo('io', 'corpo');
-    expect(escada.escadaViva).toMatchObject({ degrau: 'lua', corpoId: 'io' });
+    expect(escada.escadaViva).toMatchObject({ degrau: 'lua', alvo: { classe: 'corpo', id: 'io' } });
     const poseDoGesto = camera.position.toArray();
     const raioDeIo = raiosDoRochosoPc('io').a;
     expect(atlas.raioDoAlvo).toBe(raioDeIo);
@@ -336,7 +338,7 @@ describe('o degrau `corpo` de um corpo que não é a Terra', () => {
 
     escada.focarNoCorpo('titan', 'corpo');
     aplicar();
-    expect(escada.escadaViva).toMatchObject({ degrau: 'lua', corpoId: 'titan' });
+    expect(escada.escadaViva).toMatchObject({ degrau: 'lua', alvo: { classe: 'corpo', id: 'titan' } });
     // o gesto sobe com o eixo de TITÃ — o mesmo que orienta a malha dela
     // O TETO É 5° e não zero, e o motivo é do RIG, não do polo: o `up`
     // publicado passa por `upDoAtlas`, que mistura na direção da
@@ -418,7 +420,7 @@ describe('o degrau `corpo` de um corpo que não é a Terra', () => {
       escada.focarNoCorpo('jupiter', 'corpo');
       escada.pinarEmRaios(10);
       aplicar();
-      expect(escada.escadaViva).toMatchObject({ degrau: 'corpo', corpoId: 'jupiter' });
+      expect(escada.escadaViva).toMatchObject({ degrau: 'corpo', alvo: { classe: 'corpo', id: 'jupiter' } });
       expect(focos.at(-1)).toBe(nomeDeJupiter);
       expect(camera.position.distanceTo(JUPITER) / RAIO_JUPITER).toBeCloseTo(10, 3);
       // e a busca seguinte ainda move a câmera
@@ -456,7 +458,7 @@ describe('anões e asteroides: o degrau do globo (item 92)', () => {
     const { escada, camera, aplicar, focos } = bancada({ comEfemeride: true, comAnoes: true });
     escada.focarNoCorpo('eris', 'corpo');
     aplicar();
-    expect(escada.escadaViva).toMatchObject({ degrau: 'corpo', corpoId: 'eris' });
+    expect(escada.escadaViva).toMatchObject({ degrau: 'corpo', alvo: { classe: 'corpo', id: 'eris' } });
 
     const q = noQuadro(camera, ERIS, RAIO_ERIS);
     expect(q.noEixo).toBe(true);
@@ -481,7 +483,7 @@ describe('anões e asteroides: o degrau do globo (item 92)', () => {
     const { escada, camera, aplicar, focos } = bancada({ comEfemeride: true, comAnoes: true });
     escada.focarNoCorpo('vesta', 'corpo');
     aplicar();
-    expect(escada.escadaViva).toMatchObject({ degrau: 'corpo', corpoId: 'vesta' });
+    expect(escada.escadaViva).toMatchObject({ degrau: 'corpo', alvo: { classe: 'corpo', id: 'vesta' } });
     const q = noQuadro(camera, VESTA, RAIO_VESTA);
     expect(q.noEixo).toBe(true);
     expect(q.alturas).toBeGreaterThan(0.2);
@@ -495,14 +497,14 @@ describe('anões e asteroides: o degrau do globo (item 92)', () => {
     // antes de qualquer descida ser consultada.
     const { escada, camera, aplicar } = bancada({ comEfemeride: true, comAnoes: true });
     escada.focarNoCorpo('eris');
-    expect(escada.escadaViva).toMatchObject({ degrau: 'orbita', corpoId: 'eris' });
+    expect(escada.escadaViva).toMatchObject({ degrau: 'orbita', alvo: { classe: 'corpo', id: 'eris' } });
     aplicar();
     // na órbita o globo é invisível — é o quadro sem corpo do item
     expect(noQuadro(camera, ERIS, RAIO_ERIS).alturas).toBeLessThan(1e-5);
 
     escada.focarNoCorpo('eris');
     aplicar();
-    expect(escada.escadaViva).toMatchObject({ degrau: 'corpo', corpoId: 'eris' });
+    expect(escada.escadaViva).toMatchObject({ degrau: 'corpo', alvo: { classe: 'corpo', id: 'eris' } });
     expect(noQuadro(camera, ERIS, RAIO_ERIS).alturas).toBeGreaterThan(0.2);
   });
 
@@ -517,12 +519,12 @@ describe('anões e asteroides: o degrau do globo (item 92)', () => {
     const { escada, camera, aplicar, maquinaDoTempo } = bancada({ comAnoes: true });
     escada.focarNoCorpo('eris', 'corpo');
     // sem fonte não há degrau nenhum para dar: a escada pediu e voltou
-    expect(escada.escadaViva).toMatchObject({ degrau: 'orbita', corpoId: 'eris' });
+    expect(escada.escadaViva).toMatchObject({ degrau: 'orbita', alvo: { classe: 'corpo', id: 'eris' } });
 
     maquinaDoTempo.efemeride = efemerideDeMentira();
     escada.reenquadrarAposEfemeride();
     aplicar();
-    expect(escada.escadaViva).toMatchObject({ degrau: 'corpo', corpoId: 'eris' });
+    expect(escada.escadaViva).toMatchObject({ degrau: 'corpo', alvo: { classe: 'corpo', id: 'eris' } });
     expect(noQuadro(camera, ERIS, RAIO_ERIS).alturas).toBeGreaterThan(0.2);
   });
 
@@ -535,11 +537,11 @@ describe('anões e asteroides: o degrau do globo (item 92)', () => {
     // `anao-eris-orbita` do gate pegava, mas só no portão de captura).
     const { escada, aplicar, maquinaDoTempo } = bancada({ comAnoes: true });
     escada.focarNoCorpo('eris');
-    expect(escada.escadaViva).toMatchObject({ degrau: 'orbita', corpoId: 'eris' });
+    expect(escada.escadaViva).toMatchObject({ degrau: 'orbita', alvo: { classe: 'corpo', id: 'eris' } });
     maquinaDoTempo.efemeride = efemerideDeMentira();
     escada.reenquadrarAposEfemeride();
     aplicar();
-    expect(escada.escadaViva).toMatchObject({ degrau: 'orbita', corpoId: 'eris' });
+    expect(escada.escadaViva).toMatchObject({ degrau: 'orbita', alvo: { classe: 'corpo', id: 'eris' } });
   });
 
   it('`?foco=Éris` SEM `?ver=` continua na órbita — o contrato não mudou', () => {
@@ -550,7 +552,7 @@ describe('anões e asteroides: o degrau do globo (item 92)', () => {
     const { escada, camera, aplicar } = bancada({ comEfemeride: true, comAnoes: true });
     escada.focarNoCorpo('eris');
     aplicar();
-    expect(escada.escadaViva).toMatchObject({ degrau: 'orbita', corpoId: 'eris' });
+    expect(escada.escadaViva).toMatchObject({ degrau: 'orbita', alvo: { classe: 'corpo', id: 'eris' } });
     expect(noQuadro(camera, ERIS, RAIO_ERIS).raios).toBeGreaterThan(1e6);
   });
 });
@@ -763,7 +765,7 @@ describe('a vista dos anéis de Saturno (`ver=aneis`, 16/11): chegar à mão at�
     const { escada, atlas, camera, aplicar, focos } = bancada({ comSaturno: true });
     escada.focarNoCorpo('saturn', 'aneis');
     aplicar();
-    expect(escada.escadaViva).toMatchObject({ degrau: 'aneis', corpoId: 'saturn' });
+    expect(escada.escadaViva).toMatchObject({ degrau: 'aneis', alvo: { classe: 'corpo', id: 'saturn' } });
     expect(escada.verDaEscada).toBe('aneis');
     expect(focos.at(-1)).toBe(nomeDoCorpo('saturn'));
     expect(escada.anelDoDestino).toBe('saturn');
@@ -796,14 +798,14 @@ describe('a vista dos anéis de Saturno (`ver=aneis`, 16/11): chegar à mão at�
     // a bancada não tem posições desenhadas: a órbita vem pela seleção, com a efeméride
     const { escada } = bancada({ comSaturno: true, comEfemeride: true });
     escada.selecionarCorpo('saturn');
-    expect(escada.escadaViva).toMatchObject({ degrau: 'orbita', corpoId: 'saturn', podeAproximar: true });
+    expect(escada.escadaViva).toMatchObject({ degrau: 'orbita', alvo: { classe: 'corpo', id: 'saturn' }, podeAproximar: true });
     escada.aproximarDoCorpo();
-    expect(escada.escadaViva).toMatchObject({ degrau: 'corpo', corpoId: 'saturn', podeAproximar: false });
+    expect(escada.escadaViva).toMatchObject({ degrau: 'corpo', alvo: { classe: 'corpo', id: 'saturn' }, podeAproximar: false });
     escada.focarNoCorpo('saturn', 'aneis');
     // nos anéis, "Aproximar" leva ao planeta de perto
-    expect(escada.escadaViva).toMatchObject({ degrau: 'aneis', corpoId: 'saturn', podeAproximar: true });
+    expect(escada.escadaViva).toMatchObject({ degrau: 'aneis', alvo: { classe: 'corpo', id: 'saturn' }, podeAproximar: true });
     escada.aproximarDoCorpo();
-    expect(escada.escadaViva).toMatchObject({ degrau: 'corpo', corpoId: 'saturn' });
+    expect(escada.escadaViva).toMatchObject({ degrau: 'corpo', alvo: { classe: 'corpo', id: 'saturn' } });
     expect(escada.anelDoDestino).toBeNull();
   });
 
@@ -811,7 +813,7 @@ describe('a vista dos anéis de Saturno (`ver=aneis`, 16/11): chegar à mão at�
     const { escada } = bancada({ comSaturno: true });
     escada.focarNoCorpo('saturn', 'aneis');
     expect(escada.subirDegrau()).toBe(true);
-    expect(escada.escadaViva).toMatchObject({ degrau: 'corpo', corpoId: 'saturn' });
+    expect(escada.escadaViva).toMatchObject({ degrau: 'corpo', alvo: { classe: 'corpo', id: 'saturn' } });
     expect(escada.anelDoDestino).toBeNull();
   });
 
@@ -887,7 +889,7 @@ describe('a troca de idioma reemite o foco vivo na língua nova (20/11/2026)', (
     const pose = camera.position.toArray();
     expect(reemitido('en')).toBe('Earth');
     expect(camera.position.toArray()).toEqual(pose);
-    expect(escada.escadaViva).toMatchObject({ degrau: 'corpo', corpoId: 'earth' });
+    expect(escada.escadaViva).toMatchObject({ degrau: 'corpo', alvo: { classe: 'corpo', id: 'earth' } });
     expect(reemitido('pt-BR')).toBe('Terra');
     // o lugar escolhido pela busca (sem nome guardado) e pelo clique (com o nome da língua velha)
     escada.visitarLugar(andromeda);
@@ -936,6 +938,62 @@ describe('a troca de idioma reemite o foco vivo na língua nova (20/11/2026)', (
     definirIdioma('pt-BR');
     expect(escada.subirDegrau()).toBe(true);
     expect(focos.at(-1)).toBe(via.nome);
+    definirIdioma(antes);
+  });
+});
+
+describe('o alvo vivo: classe e id do que a escada anuncia (fase 3.1, 01/12/2026)', () => {
+  const lugar = (id: string) => LUGARES_DA_BUSCA.find((l) => l.id === id)!;
+  // o nome sai do alvo: reemiti-lo na mesma língua repete o anunciado
+  const mesmoNome = (escada: InstanceType<typeof Escada>, focos: (string | null)[]) => {
+    const anunciado = focos.at(-1);
+    escada.reemitirFoco();
+    expect(focos.at(-1)).toBe(anunciado);
+  };
+
+  it('um caso de cada classe — lua e anéis são corpo, o buraco é o lugar Sgr A✱', () => {
+    const { escada, focos, maquinaDoTempo } = bancada({ comSaturno: true });
+    const casos: [() => void, AlvoEmFoco | null, string?][] = [
+      [() => escada.focarNoCorpo('earth', 'corpo'), { classe: 'corpo', id: 'earth' }, 'corpo'],
+      [() => escada.focarNaLua('moon'), { classe: 'corpo', id: 'moon' }, 'lua'],
+      [() => escada.focarNoCorpo('saturn', 'aneis'), { classe: 'corpo', id: 'saturn' }, 'aneis'],
+      [() => escada.visitarSonda('voyager-1'), { classe: 'sonda', id: 'voyager-1' }, 'sonda'],
+      [() => escada.visitarSonda('halley'), { classe: 'cometa', id: 'halley' }, 'cometa'],
+      [() => escada.visitarSonda('proxima-b'), { classe: 'exoplaneta', id: 'proxima-b' }, 'exoplaneta'],
+      [() => escada.visitarLugar(lugar('pleiades')), { classe: 'lugar', id: 'pleiades' }, 'estrela'],
+      [() => escada.visitarEstrela({ n: 'Achernar', x: 40, y: 0, z: 0 }), { classe: 'estrela', id: 'Achernar' }, 'estrela'],
+      // Sgr A✱ pelo link sem pose guardada: chega como ponto, e o nome o acha
+      [() => escada.visitarEstrela({ n: lugar('sagittarius-a').nome, x: 0, y: 0, z: 0 }), { classe: 'lugar', id: 'sagittarius-a' }],
+      [() => (escada.visitarLugar(lugar('sagittarius-a')), escada.aproximarDoCorpo()), { classe: 'lugar', id: 'sagittarius-a' }],
+      [() => escada.focarNoSistema(), null, 'sistema'],
+    ];
+    maquinaDoTempo.jdVivo = 2446471.0;
+    for (const [fazer, alvo, degrau] of casos) {
+      fazer();
+      expect(escada.escadaViva.alvo, JSON.stringify(alvo)).toEqual(alvo);
+      if (degrau) expect(escada.escadaViva.degrau, JSON.stringify(alvo)).toBe(degrau);
+      mesmoNome(escada, focos);
+    }
+  });
+
+  it('trocar de língua com as Plêiades em foco muda o nome e NÃO muda o alvo (gaveta e convite)', async () => {
+    const { definirIdioma, idiomaAtual } = await import('../../lib/idioma');
+    const antes = idiomaAtual();
+    definirIdioma('pt-BR');
+    const { escada, focos } = bancada();
+    escada.visitarLugar(lugar('pleiades'));
+    const emPt = { nome: focos.at(-1), chave: chaveDoAlvo(escada.escadaViva.alvo!) };
+    definirIdioma('en');
+    escada.reemitirFoco();
+    const emEn = { nome: focos.at(-1), chave: chaveDoAlvo(escada.escadaViva.alvo!) };
+    // o nome troca (era ele que a gaveta e o convite comparavam)…
+    expect(emPt.nome).toBe('Plêiades');
+    expect(emEn.nome).toBe('Pleiades');
+    // …e a chave que eles comparam agora fica
+    expect(emEn.chave).toBe('lugar:pleiades');
+    expect(emEn.chave).toBe(emPt.chave);
+    const gestos = (alvo: string) => ({ girou: false, alvo, busca: false });
+    expect(conviteDoAtlasSome(gestos(emPt.chave), gestos(emEn.chave))).toBe(false);
     definirIdioma(antes);
   });
 });

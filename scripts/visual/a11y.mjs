@@ -1856,7 +1856,7 @@ try {
   await sessao.assentar();
   const sub2 = await sessao.js(`JSON.stringify({
     degrau: window.__director.escadaViva.degrau,
-    corpoId: window.__director.escadaViva.corpoId,
+    alvo: window.__director.escadaViva.alvo,
     ficha: document.querySelector('.atlas-ficha') !== null,
     botaoDaFicha: document.querySelector('[data-abre-dialogo="ficha"]') !== null,
   })`);
@@ -1865,7 +1865,7 @@ try {
   // abri-la — é o "nunca chuta" do item 74 medido na tela: a peça inteira
   // não monta, e nada ocupa aquele canto.
   conferir(
-    sub1 === 'orbita' && d3.degrau === 'sistema' && d3.corpoId === null
+    sub1 === 'orbita' && d3.degrau === 'sistema' && d3.alvo === null
       && !d3.ficha && !d3.botaoDaFicha,
     `escada: Esc sobe um degrau por vez (corpo → '${sub1}' → '${d3.degrau}'), e no sistema a ficha não monta`
   );

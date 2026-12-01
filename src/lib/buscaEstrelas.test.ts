@@ -33,7 +33,7 @@ import {
   alvoDoEnter,
   buscar,
   chaveDeLink,
-  chaveDoFoco,
+  chaveDeLinkDoAlvo,
   construirIndice,
   nomeDaEntrada,
   normalizarConsulta,
@@ -45,11 +45,15 @@ import type {
   LugarBuscavel,
   ResultadoBusca,
 } from './buscaEstrelas';
-import { CORPOS_DO_SISTEMA } from '../three/atlasConfig';
+import { CORPOS_DO_SISTEMA, HELIO_SEM_PONTO, LUAS_DO_SISTEMA } from '../three/atlasConfig';
+import { LUGARES_DA_BUSCA } from '../three/world/lugaresDoCeu';
 import { RETRATO_2026 } from '../three/world/planetas/retrato2026';
 import type { IdRetrato } from '../three/world/planetas/retrato2026';
 import { definirIdioma } from './idioma';
-import { SISTEMAS_PLANETARIOS, comAnfitrias } from './exoplanetas';
+import { SISTEMAS_PLANETARIOS, comAnfitrias, exoplanetaPorId } from './exoplanetas';
+import { SONDAS, sondaPorId } from './sondas';
+import { COMETAS, cometaPorId } from './cometas';
+import type { AlvoEmFoco } from './alvoEmFoco';
 
 const meta = JSON.parse(
   readFileSync(new URL('../../public/data/stars_meta.json', import.meta.url), 'utf8')
@@ -437,13 +441,13 @@ describe('os corpos do sistema entram no MESMO índice', () => {
     }
   });
 
-  it('chaveDoFoco acha pelo nome que a ficha mostra — corpo ou estrela', () => {
-    expect(chaveDoFoco('Terra', comCorpos)).toBe('terra');
-    expect(chaveDoFoco('Sirius', comCorpos)).toBe('hd48915');
+  it('chaveDeLinkDoAlvo acha pelo alvo em foco — corpo ou estrela', () => {
+    expect(chaveDeLinkDoAlvo({ classe: 'corpo', id: 'earth' }, comCorpos)).toBe('terra');
+    expect(chaveDeLinkDoAlvo({ classe: 'estrela', id: 'Sirius' }, comCorpos)).toBe('hd48915');
     // o que não está no índice não inventa porta — e este índice nasce
     // SEM lugares, então o Sagittarius A✱ ainda não é dele (com o lugar
     // injetado ele tem chave; ver o describe do centro galáctico)
-    expect(chaveDoFoco('Sagittarius A✱', comCorpos)).toBeNull();
+    expect(chaveDeLinkDoAlvo({ classe: 'lugar', id: 'sagittarius-a' }, comCorpos)).toBeNull();
   });
 });
 
@@ -567,10 +571,10 @@ describe('o centro galáctico é um lugar, e a busca o alcança', () => {
     }
   });
 
-  it('a porta do link fecha o círculo — nome em quadro → chave → alvo', () => {
+  it('a porta do link fecha o círculo — alvo em quadro → chave → alvo', () => {
     // era `null` até o item 129/F5, e por isso o `?foco=` sumia da URL
     // quando o que estava em quadro era o centro galáctico
-    expect(chaveDoFoco('Sagittarius A✱', comLugar)).toBe('sagittarius-a');
+    expect(chaveDeLinkDoAlvo({ classe: 'lugar', id: 'sagittarius-a' }, comLugar)).toBe('sagittarius-a');
     expect(achado('sagittarius-a')).toBe('sagittarius-a');
   });
 });
@@ -583,10 +587,9 @@ describe('o centro galáctico é um lugar, e a busca o alcança', () => {
 // mudos:
 //   · a LISTA da paleta continuar em português com a casa em inglês —
 //     `nomeDaEntrada` é quem a alimenta;
-//   · o `?foco=` SUMIR da URL depois de o visitante trocar de língua —
-//     o foco foi publicado numa grafia e `chaveDoFoco` procura na outra.
-//     A troca é ao vivo e não reenquadra nada, então o nome em quadro
-//     fica na grafia velha até o próximo enquadramento.
+//   · o `?foco=` MUDAR ou SUMIR da URL depois de o visitante trocar de
+//     língua — desde a fase 3.1 o link sai do ALVO (classe + id), que
+//     não tem grafia.
 // ============================================================
 describe('as duas grafias do corpo — a busca e o foco', () => {
   const corpos: readonly CorpoBuscavel[] = CORPOS_DO_SISTEMA.map((c) => ({
@@ -631,13 +634,11 @@ describe('as duas grafias do corpo — a busca e o foco', () => {
     expect(buscar('mercury', comCorpos, 8)[0]?.entrada.tipo).toBe('corpo');
   });
 
-  it('`chaveDoFoco` aceita AS DUAS grafias, em qualquer língua', () => {
+  it('a chave do link pelo alvo é a mesma em qualquer língua', () => {
     for (const lingua of ['pt-BR', 'en'] as const) {
       definirIdioma(lingua);
-      expect(chaveDoFoco('Mercúrio', comCorpos), lingua).toBe('mercurio');
-      expect(chaveDoFoco('Mercury', comCorpos), lingua).toBe('mercurio');
-      expect(chaveDoFoco('Terra', comCorpos), lingua).toBe('terra');
-      expect(chaveDoFoco('Earth', comCorpos), lingua).toBe('terra');
+      expect(chaveDeLinkDoAlvo({ classe: 'corpo', id: 'mercury' }, comCorpos), lingua).toBe('mercurio');
+      expect(chaveDeLinkDoAlvo({ classe: 'corpo', id: 'earth' }, comCorpos), lingua).toBe('terra');
     }
   });
 
@@ -649,10 +650,10 @@ describe('as duas grafias do corpo — a busca e o foco', () => {
     expect(resolverFoco(emPt, comCorpos)?.entrada.tipo).toBe('corpo');
   });
 
-  it('nome que não é do índice continua devolvendo `null` nas duas línguas', () => {
-    expect(chaveDoFoco('Vulcano', comCorpos)).toBeNull();
+  it('alvo que não é do índice continua devolvendo `null` nas duas línguas', () => {
+    expect(chaveDeLinkDoAlvo({ classe: 'corpo', id: 'vulcan' }, comCorpos)).toBeNull();
     definirIdioma('en');
-    expect(chaveDoFoco('Vulcan', comCorpos)).toBeNull();
+    expect(chaveDeLinkDoAlvo({ classe: 'corpo', id: 'vulcan' }, comCorpos)).toBeNull();
   });
 });
 
@@ -672,5 +673,96 @@ describe('a estrela antes dos planetas dela (13/11)', () => {
 
   it('o planeta digitado por inteiro continua na frente da estrela', () => {
     expect(nomeDaEntrada(buscar('trappist-1 e', comExo, 8)[0].entrada)).toBe('TRAPPIST-1 e');
+  });
+});
+
+// ============================================================
+// O LINK SAI DO ALVO (fase 3.1, 01/12/2026). O `?foco=` era achado pelo
+// NOME anunciado; agora a entrada do índice é achada pelo ALVO (classe +
+// id) e a chave escrita é a mesma `chaveDeLink` de sempre. O aceite: para
+// TODA entrada do índice do app o caminho novo escreve exatamente o texto
+// de antes, e os links de exemplo reabrem a mesma entrada. A exceção
+// declarada é a estrela Atlas, que saía `?foco=atlas` (a LUA).
+// ============================================================
+describe('o link pelo alvo em foco — o texto de `?foco=` não muda', () => {
+  const corpos: CorpoBuscavel[] = [
+    ...[...CORPOS_DO_SISTEMA, ...LUAS_DO_SISTEMA, ...HELIO_SEM_PONTO].map((c) => ({
+      id: c.id,
+      nome: c.nome,
+      nomeEn: c.nomeEn,
+      classe: c.classe,
+      rUA: Number.NaN,
+    })),
+    ...SONDAS.map((s) => ({ id: s.id, nome: s.nome, classe: 'sonda', rUA: Number.NaN, apelidos: s.apelidos })),
+    ...COMETAS.map((c) => ({
+      id: c.id,
+      nome: c.nome,
+      classe: c.classe,
+      rUA: Number.NaN,
+      apelidos: [c.designacao, ...c.apelidos],
+    })),
+    ...SISTEMAS_PLANETARIOS.flatMap((s) =>
+      s.planetas.map((p) => ({ id: p.id, nome: p.nome, classe: 'exoplaneta', rUA: Number.NaN, apelidos: p.apelidos }))
+    ),
+  ];
+  // o índice do app: as nomeadas com as anfitriãs acrescentadas, os corpos
+  // como a escada os monta e os lugares da busca
+  const doApp = construirIndice(comAnfitrias(nomeadas), corpos, LUGARES_DA_BUSCA);
+  const classeDoCorpo = (id: string): AlvoEmFoco['classe'] =>
+    sondaPorId(id) ? 'sonda' : cometaPorId(id) ? 'cometa' : exoplanetaPorId(id) ? 'exoplaneta' : 'corpo';
+  const alvoDe = (e: EntradaDaBusca): AlvoEmFoco =>
+    e.tipo === 'corpo'
+      ? { classe: classeDoCorpo(e.corpo.id), id: e.corpo.id }
+      : e.tipo === 'lugar'
+        ? { classe: 'lugar', id: e.lugar.id }
+        : { classe: 'estrela', id: e.estrela.n };
+
+  it('o id é único entre as entradas de corpo (corpo, lua, sonda, cometa, exoplaneta)', () => {
+    const ids = doApp.entradas.flatMap((e) => (e.tipo === 'corpo' ? [e.corpo.id] : []));
+    expect(ids.length).toBe(corpos.length);
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+
+  it('para TODA entrada do índice, a chave pelo alvo é `chaveDeLink(entrada)`', () => {
+    for (const e of doApp.entradas) {
+      expect(chaveDeLinkDoAlvo(alvoDe(e), doApp), nomeDaEntrada(e)).toBe(chaveDeLink(e));
+    }
+  });
+
+  it('os links de exemplo reabrem a mesma entrada, e o alvo dela escreve o mesmo texto', () => {
+    const exemplos: [string, AlvoEmFoco][] = [
+      ['terra', { classe: 'corpo', id: 'earth' }],
+      ['jupiter', { classe: 'corpo', id: 'jupiter' }],
+      ['saturno', { classe: 'corpo', id: 'saturn' }],
+      ['lua', { classe: 'corpo', id: 'moon' }],
+      ['tita', { classe: 'corpo', id: 'titan' }],
+      ['sagittarius-a', { classe: 'lugar', id: 'sagittarius-a' }],
+      ['pleiades', { classe: 'lugar', id: 'pleiades' }],
+      ['voyager 1', { classe: 'sonda', id: 'voyager-1' }],
+      ['new horizons', { classe: 'sonda', id: 'new-horizons' }],
+      ['halley', { classe: 'cometa', id: 'halley' }],
+      ['churyumov–gerasimenko', { classe: 'cometa', id: 'churyumov-gerasimenko' }],
+      ['proxima b', { classe: 'exoplaneta', id: 'proxima-b' }],
+      ['51 pegasi b', { classe: 'exoplaneta', id: '51-peg-b' }],
+      ['hd48915', { classe: 'estrela', id: 'Sirius' }],
+      ['hip70890', { classe: 'estrela', id: 'Proxima Centauri' }],
+      ['Acrux B', { classe: 'estrela', id: 'Acrux B' }],
+      ['TRAPPIST-1', { classe: 'estrela', id: 'TRAPPIST-1' }],
+    ];
+    for (const [link, alvo] of exemplos) {
+      const aberta = resolverFoco(link, doApp)!;
+      expect(aberta, link).not.toBeNull();
+      expect(alvoDe(aberta.entrada), link).toEqual(alvo);
+      expect(chaveDeLinkDoAlvo(alvo, doApp), link).toBe(link);
+    }
+  });
+
+  it('a estrela Atlas sai pela chave dela e reabre a estrela, não a lua (o conserto declarado)', () => {
+    const estrela = chaveDeLinkDoAlvo({ classe: 'estrela', id: 'Atlas' }, doApp)!;
+    expect(estrela).toBe('hd23850');
+    expect(alvoDe(resolverFoco(estrela, doApp)!.entrada)).toEqual({ classe: 'estrela', id: 'Atlas' });
+    // a lua Atlas segue no link de sempre
+    expect(chaveDeLinkDoAlvo({ classe: 'corpo', id: 'atlas' }, doApp)).toBe('atlas');
+    expect(alvoDe(resolverFoco('atlas', doApp)!.entrada)).toEqual({ classe: 'corpo', id: 'atlas' });
   });
 });

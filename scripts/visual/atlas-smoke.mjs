@@ -1503,12 +1503,12 @@ async function principal() {
         'JSON.stringify((()=>{const r=window.__director.atlas;const k=206264.806247096;'
         + 'return {ua:Math.hypot(r.alvo.x,r.alvo.y,r.alvo.z)*k,'
         + ' km:r.raioDoAlvo*k*149597870.7,'
-        + ' corpo:window.__director.escadaViva.corpoId,'
+        + ' alvo:window.__director.escadaViva.alvo,'
         + ' degrau:window.__director.escadaViva.degrau};})())'
       )
     );
     conferir(
-      emQuadro.corpo === 'jupiter'
+      emQuadro.alvo?.classe === 'corpo' && emQuadro.alvo.id === 'jupiter'
         && emQuadro.degrau === 'corpo'
         && Math.abs(emQuadro.ua / 5.2119 - 1) < 1e-2
         && Math.abs(emQuadro.km / 71492 - 1) < 1e-3,

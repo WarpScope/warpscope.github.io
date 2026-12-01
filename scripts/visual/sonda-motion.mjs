@@ -1926,7 +1926,7 @@ async function rodarFolha() {
     const dpr = await sessao.js('window.devicePixelRatio');
 
     // `?foco=saturno` ABRE A FICHA DIRETO (`useEspelhoDaUrl.ts`,
-    // `chaveDoFoco`) — o mesmo atalho que `atlas-smoke.mjs` já usa, sem
+    // `resolverFoco`) — o mesmo atalho que `atlas-smoke.mjs` já usa, sem
     // repetir o fluxo de busca+Enter da C3 (`--sequencia`).
     const queryComFoco = `${QUERY}&foco=saturno`;
 

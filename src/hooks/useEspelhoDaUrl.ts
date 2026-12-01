@@ -29,7 +29,8 @@ import {
   lerPortaTom,
   TOM_PADRAO,
 } from '../three/core/engine';
-import { chaveDoFoco, construirIndice } from '../lib/buscaEstrelas';
+import { chaveDeLinkDoAlvo, construirIndice } from '../lib/buscaEstrelas';
+import type { AlvoEmFoco } from '../lib/alvoEmFoco';
 import { CAMADAS } from '../three/atlasConfig';
 import { FILME_PADRAO } from '../three/cinematic/filme';
 import { estadoDoSelo } from '../three/selo';
@@ -80,11 +81,11 @@ function comParam(chave: string, valor: string | null) {
 export function useEspelhoDaUrl(dep: {
   directorRef: React.MutableRefObject<Director | null>;
   phase: Phase;
-  foco: string | null;
+  alvo: AlvoEmFoco | null;
   indice: ReturnType<typeof construirIndice>;
   quality: EstadoDaQualidade;
 }) {
-  const { directorRef, phase, foco, indice, quality } = dep;
+  const { directorRef, phase, alvo, indice, quality } = dep;
   // O ESTADO DE GOSTO, com um dono só (F2). Ele nasce da URL — que segue
   // sendo a fonte de verdade — e é lido por três hospedeiros: o painel de
   // Ajustes, a gaveta do Atlas e o selo de honestidade. Enquanto morava
@@ -209,16 +210,10 @@ export function useEspelhoDaUrl(dep: {
     else url.searchParams.delete('atlas');
     // O ALVO EM QUADRO (F3) viaja junto, e só de dentro do Atlas: é lá
     // que "foco" quer dizer alguma coisa. A chave é a canônica da lib
-    // (hd/hip quando existem), e ela some da URL quando o que está em
-    // quadro é o sistema — que é o enquadramento de abertura, o padrão.
-    //
-    // O QUE ESTA LINHA NÃO PROMETE, declarado: o foco que NÃO está no
-    // índice (o Sagittarius A✱, alcançável pelo clique no rótulo) não tem
-    // chave — o link volta ao modo sem o alvo em vez de inventar uma
-    // porta que a busca não saberia resolver. É o mesmo alcance da D4,
-    // dos dois lados. Os dez corpos do sistema ENTRAM: a chave deles é o
-    // nome normalizado (`?foco=terra`).
-    const emQuadro = foco === null ? null : chaveDoFoco(foco, indice);
+    // (hd/hip quando existem), achada pelo ALVO e não pelo nome (fase
+    // 3.1), e ela some da URL quando o que está em quadro é o sistema —
+    // que é o enquadramento de abertura, o padrão.
+    const emQuadro = alvo === null ? null : chaveDeLinkDoAlvo(alvo, indice);
     if (phase === 'atlas' && emQuadro) url.searchParams.set('foco', emQuadro);
     else url.searchParams.delete('foco');
     // `?ver=` ESPELHA O DEGRAU DE NOVO (auditoria rodada 2, item 12.1,

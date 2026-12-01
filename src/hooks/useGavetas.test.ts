@@ -115,12 +115,13 @@ describe('4. há seleção ⇒ há ficha (item 74)', () => {
 
 describe('5. os dois efeitos são do HOOK, e não do App', () => {
   it('a seleção→ficha e a travessia→fecha moram em useGavetas', () => {
+    expect(HOOK).toContain('const alvo = escada.alvo ? chaveDoAlvo(escada.alvo) : null;');
     expect(HOOK).toContain('setGaveta((atual) => aoFocar(atual, alvo))');
     expect(HOOK).toContain('setGaveta(aoTravessar)');
   });
 
   it('o App só CONSOME o enum — nenhuma regra dele sobrou lá', () => {
-    expect(APP).toContain('useGavetas(escada, foco, phase, celular)');
+    expect(APP).toContain('useGavetas(escada, phase, celular)');
     for (const regra of ['aoFocar', 'aoTravessar', 'aoAlternar', 'aoFechar']) {
       expect(APP, `${regra} voltou para o App`).not.toContain(regra);
     }

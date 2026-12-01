@@ -72,9 +72,9 @@ describe('o endereço do recomeço leva o lugar (M11)', () => {
     'window',
     'directorRef',
     'phase',
-    'foco',
+    'alvo',
     'indice',
-    'chaveDoFoco',
+    'chaveDeLinkDoAlvo',
     'FILME_PADRAO',
     ESPELHO.slice(inicioDoMomento, fimDoMomento) + '    return url;\n  }; return urlComMomento;'
   );

@@ -300,7 +300,7 @@ export class Escolha {
     }
     if (best.key === 'sgr-a') {
       // o rótulo do centro É o lugar Sagittarius A✱ da busca (o mesmo nome
-      // que `chaveDoFoco` reconhece): o mergulho vai pela porta dele, e a
+      // que `alvoVivo`, na escada, reconhece): o mergulho vai pela porta dele, e a
       // chegada é a do destino. Sem lei própria, `visitarLugar` cai no
       // mesmo `irAte` de antes.
       const lugar = LUGARES_DA_BUSCA.find((l) => l.nome === NOME_DE_SGR_A);

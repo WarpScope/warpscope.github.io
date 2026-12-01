@@ -37,6 +37,7 @@ import type { EstadoDoTempo } from './three/tempoDoAtlas';
 import { PaletaDeBusca } from './components/PaletaDeBusca';
 import { FichaDoObjeto } from './components/FichaDoObjeto';
 import { construirIndice } from './lib/buscaEstrelas';
+import { chaveDoAlvo, corpoDoAlvo } from './lib/alvoEmFoco';
 import { chegadaDaEntrada } from './lib/destinosDaBusca';
 import {
   Convite,
@@ -383,7 +384,7 @@ export default function App() {
   const [escada, setEscada] = useState<EstadoDaEscada>({
     degrau: 'sistema',
     podeAproximar: false,
-    corpoId: null,
+    alvo: null,
   });
   /**
    * O MOSTRADOR DA MÁQUINA DO TEMPO (F4). Estado e não leitura direta
@@ -446,7 +447,7 @@ export default function App() {
     fecharTodas,
     fichaExpandida,
     alternarFichaExpandida,
-  } = useGavetas(escada, foco, phase, celular);
+  } = useGavetas(escada, phase, celular);
   if (phase === 'atlas' && gaveta && maisAberto) setMaisAberto(false);
 
   // C6 (docs/PLANO-MOTION-UI.md §7/§12.5) — o halo de contorno está
@@ -820,7 +821,11 @@ export default function App() {
   // GESTO é o que acontece DEPOIS que o cartão apareceu: o retrato do
   // instante em que ele surge vale como "antes" (`conviteDoAtlasSome`),
   // e o tempo conta a partir dali, não a cada mudança.
-  const gestosAgora: GestosDoAtlas = { girou: girouNoAtlas, foco, busca: gaveta === 'busca' };
+  const gestosAgora: GestosDoAtlas = {
+    girou: girouNoAtlas,
+    alvo: escada.alvo ? chaveDoAlvo(escada.alvo) : null,
+    busca: gaveta === 'busca',
+  };
   const gestosDoInicio = useRef<{ de: object; antes: GestosDoAtlas } | null>(null);
   if (convite?.onde !== 'atlas') gestosDoInicio.current = null;
   else if (gestosDoInicio.current?.de !== convite) {
@@ -941,7 +946,7 @@ export default function App() {
         phase === 'atlas' || phase === 'free' ? (directorRef.current?.corpos ?? []) : [],
         // O CENTRO GALÁCTICO não depende de fase: ele está no céu em
         // todas elas, e o `?foco=` que a URL escreve precisa dele para
-        // reconhecer o que está em quadro (`chaveDoFoco`)
+        // reconhecer o que está em quadro (`chaveDeLinkDoAlvo`)
         LUGARES_DA_BUSCA
       ),
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -1038,7 +1043,7 @@ export default function App() {
     trocarRotulos3d,
     alternarCamada,
     espelharFilme,
-  } = useEspelhoDaUrl({ directorRef, phase, foco, indice, quality });
+  } = useEspelhoDaUrl({ directorRef, phase, alvo: escada.alvo, indice, quality });
 
   // O "TENTAR NOVAMENTE" DEPOIS DA PLACA DESISTIR (19/11) recomeça um
   // degrau abaixo, no mesmo filme e instante; o endereço é o espelho da
@@ -1122,10 +1127,11 @@ export default function App() {
    * fileira, escrita uma vez: sem alvo em foco não há ficha para abrir, e
    * botão que não faz nada é pior que botão nenhum.
    */
-  const ofereceFicha = Boolean(hud.ficha && foco && (escada.corpoId || escada.degrau === 'estrela' || escada.degrau === 'sonda' || escada.degrau === 'cometa' || escada.degrau === 'exoplaneta'));
+  const corpoEmFoco = corpoDoAlvo(escada.alvo);
+  const ofereceFicha = Boolean(hud.ficha && foco && (corpoEmFoco || escada.degrau === 'estrela' || escada.degrau === 'sonda' || escada.degrau === 'cometa' || escada.degrau === 'exoplaneta'));
   /** o corpo em foco que oferece a vista dos anéis (o botão "Anéis" da
    *  ficha) — dentro dela o botão some, como o "Aproximar" no corpo */
-  const vistaDosAneis = temVistaDosAneis(escada.corpoId) && escada.degrau !== 'aneis' ? escada.corpoId : null;
+  const vistaDosAneis = temVistaDosAneis(corpoEmFoco) && escada.degrau !== 'aneis' ? corpoEmFoco : null;
 
   /**
    * U11 (C5, PLANO-MOTION-UI.md §12.5) — a linha de rumo só confirma a
@@ -1575,7 +1581,7 @@ export default function App() {
         aberta={montada === 'ficha' && hud.ficha}
         ativa={gaveta === 'ficha' && hud.ficha}
         onFechar={() => fecharGaveta('ficha')}
-        corpoId={escada.corpoId}
+        alvo={escada.alvo}
         estrelaEmFoco={escada.degrau === 'estrela' ? foco : null}
         estrela={estrelaEmFoco}
         lugar={lugarEmFoco}
@@ -1591,13 +1597,13 @@ export default function App() {
         onSistema={() => directorRef.current?.focarNoSistema()}
         // a vista dos anéis, pelo MESMO caminho do `?ver=aneis`
         onAneis={vistaDosAneis ? () => directorRef.current?.focarNoCorpo(vistaDosAneis, 'aneis') : null}
-        relevoDaCor={directorRef.current?.relevoDaCor(escada.corpoId) ?? null}
+        relevoDaCor={directorRef.current?.relevoDaCor(corpoEmFoco) ?? null}
         // o fator do relevo QUE A TELA DESENHA neste corpo (item 232): a
         // ficha confessa o realçado; relido a cada troca de qualidade
-        realceDoRelevo={directorRef.current?.realceDoRelevo(escada.corpoId) ?? 1}
+        realceDoRelevo={directorRef.current?.realceDoRelevo(corpoEmFoco) ?? 1}
         onRelevoDaCor={(ligado) => {
-          if (!escada.corpoId) return;
-          directorRef.current?.definirRelevoDaCor(escada.corpoId, ligado);
+          if (!corpoEmFoco) return;
+          directorRef.current?.definirRelevoDaCor(corpoEmFoco, ligado);
           // o valor mora no corpo; o estado só força a ficha a reler
           setRelevoDaCor(ligado);
         }}

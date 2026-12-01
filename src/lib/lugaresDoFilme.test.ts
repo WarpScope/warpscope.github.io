@@ -10,7 +10,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import type { NamedStar } from '../three/config';
-import { buscar, chaveDoFoco, construirIndice, resolverFoco } from './buscaEstrelas';
+import { buscar, chaveDeLinkDoAlvo, construirIndice, resolverFoco } from './buscaEstrelas';
 import type { LugarBuscavel } from './buscaEstrelas';
 import { LUGARES_DO_FILME, foraDaViaLactea } from './lugaresDoFilme';
 
@@ -171,9 +171,8 @@ describe('os lugares do céu', () => {
     expect(Math.abs(tela.angGraus - ceu.angGraus)).toBeLessThan(6);
   });
 
-  it('o foco publicado numa língua é reconhecido na outra', () => {
-    expect(chaveDoFoco('Plêiades', indice)).toBe('pleiades');
-    expect(chaveDoFoco('Pleiades', indice)).toBe('pleiades');
-    expect(chaveDoFoco('Our place in the galaxy', indice)).toBe('nosso-lugar');
+  it('o lugar em foco vai ao link pelo id, que não tem língua', () => {
+    expect(chaveDeLinkDoAlvo({ classe: 'lugar', id: 'pleiades' }, indice)).toBe('pleiades');
+    expect(chaveDeLinkDoAlvo({ classe: 'lugar', id: 'nosso-lugar' }, indice)).toBe('nosso-lugar');
   });
 });

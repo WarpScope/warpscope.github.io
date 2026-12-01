@@ -28,6 +28,7 @@ import { useIdioma } from '../hooks/useIdioma';
 import { useRealce } from '../hooks/useRealce';
 import { usePresenca } from '../hooks/usePresenca';
 import { REGISTRO_ORBITAL } from '../lib/atlas/registroOrbital';
+import { chaveDoAlvo, corpoDoAlvo } from '../lib/alvoEmFoco';
 import { exoplanetaPorNome } from '../lib/exoplanetas';
 import { foraDaViaLactea } from '../lib/lugaresDoFilme';
 import { FILMES_EM_CARTAZ, filmeDe } from '../three/cinematic/filme';
@@ -114,7 +115,7 @@ export interface BarraOuAlcasProps {
 /**
  * A LINHA DE CONTEXTO (Lote 4, item 2/§3.2) — "Via Láctea › Sistema Solar
  * › Terra › Lua", derivada da escada, NUNCA digitada à mão: o degrau, o
- * `corpoId` e o corpo-PAI (`REGISTRO_ORBITAL[id].centro`, o mesmo dado que
+ * corpo do alvo e o corpo-PAI (`REGISTRO_ORBITAL[id].centro`, o mesmo dado que
  * `ficha.ts` já lê para a linha "Distância — {pai}") decidem os
  * trechos. "Via Láctea", "Sistema Solar" e o corpo-pai são BOTÕES — os
  * trechos com ação existente (a Via Láctea leva à vista de fora que a
@@ -180,7 +181,8 @@ function trechosDoContexto(
   // O CORPO-PAI só entra quando o centro da órbita NÃO é o Sol (uma lua):
   // um planeta é "Sistema Solar › Marte", nunca "Sistema Solar › Sol ›
   // Marte" — repetir o Sol no meio não ajudaria ninguém a se achar.
-  const pai = escada.corpoId ? REGISTRO_ORBITAL[escada.corpoId]?.centro : null;
+  const corpoId = corpoDoAlvo(escada.alvo);
+  const pai = corpoId ? REGISTRO_ORBITAL[corpoId]?.centro : null;
   const nomeDoPai = pai && pai !== 'sun' ? nomeDoCorpo(pai) : null;
   const trechos = [...viaLactea, sistemaSolar];
   if (nomeDoPai && pai) {
@@ -235,14 +237,13 @@ function ContextoDoAlvo({
    */
   abrirFicha?: () => void;
 }) {
-  // A CONFIRMAÇÃO DO ALVO (C3b, reaudit) — `foco` é o MESMO instante que
-  // `FichaDoObjeto.tsx` usa para o nome/classe (o Director publica os
-  // dois juntos, `App.tsx`): os dois `useRealce` são estados React
-  // separados, mas disparam no mesmo commit, então a migalha de pão e a
-  // ficha acendem juntas sem precisar compartilhar estado nenhum.
-  // a língua cala o realce: "Terra" virar "Earth" na troca de idioma não
-  // é o visitante confirmando alvo (auditoria de 20/11/2026, item 12.3)
-  const vezesFoco = useRealce(foco, useIdioma());
+  // A CONFIRMAÇÃO DO ALVO (C3b, reaudit) — a MESMA chave que
+  // `FichaDoObjeto.tsx` realça (`chaveDoAlvo`, publicada pela escada): os
+  // dois `useRealce` são estados React separados, mas disparam no mesmo
+  // commit, então a migalha de pão e a ficha acendem juntas sem precisar
+  // compartilhar estado nenhum. A chave não muda com a língua: "Terra"
+  // virar "Earth" não é o visitante confirmando alvo (item 12.3, 20/11)
+  const vezesFoco = useRealce(escada.alvo ? chaveDoAlvo(escada.alvo) : null);
   const todos = trechosDoContexto(
     escada,
     foco,
