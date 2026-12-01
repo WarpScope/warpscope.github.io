@@ -45,8 +45,11 @@ computador, NÃO publicada** (`1ea6e267`, `ec0ca59a`, `c67072b5`; `done` verde c
 `?fps=1` no fim do endereço. **Onda 2 fechada em 01/12, local, NÃO publicada** (`60d5ec0e` Selo e Partículas, `a529a80c` faxina, `25df66f5`
 `test:tocados`; `done` verde, 193 arquivos de teste). **Onda 3 fechada em 01/12, local, NÃO publicada** (`10ff4ca6` congelamento Cinema → Alta: 6,1 s → 0,3 s;
 `b1786f54` lint em todo o código; `ac70eec2` censo; `done` verde). Para ele ler: a tabela dos juízes em
-`capturas/fila-0112/2.3-tabela-dos-juizes.md`. **Em seguida, as duas últimas da fase 2:** 2.4 (rodada rápida do app) e
-2.5 (`chrome.mjs`). Depois vem a fase 3, que começa por um desenho escrito pela coordenação. O estado de cada item
+`capturas/fila-0112/2.3-tabela-dos-juizes.md`. **Fase 2 fechada em 01/12, local, NÃO publicada** (`1b742c68` `test:app` e
+`test:dados`; `c54af13d` `chrome.mjs` sem erro na importação e sem foto da capa; `done` verde, 194 arquivos de teste).
+Para ele decidir: tirar do `AGENTS.md` a armadilha do Chrome, que deixou de existir.
+**Em seguida, a fase 3,** que começa por um desenho escrito pela coordenação no `PLAN.md` (o contrato do `AlvoEmFoco`,
+a forma da tabela dos controles, a ordem das fatias); só depois, uma sessão por vez. O estado de cada item
 está no topo do `PLAN.md`. Medido em 01/12: o resumo automático em 300 mil está valendo nesta conversa.
 
 **Ambiente de trabalho (23/11):** a medição mostrou que o gasto de cada passo é o tamanho da conversa, e que duas
