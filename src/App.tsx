@@ -51,7 +51,7 @@ import { Ajustes } from './components/Ajustes';
 import { gravarPreferencia, lerPreferencias } from './lib/preferencias';
 import { LUGARES_DO_FILME } from './lib/lugaresDoFilme';
 import { SONDAS } from './lib/sondas';
-import { COMETAS } from './lib/cometas';
+import { COMETAS, nomeConhecido } from './lib/cometas';
 import { exoplanetaPorNome } from './lib/exoplanetas';
 import { useDirector, escolherAlvo, LUGARES_DA_BUSCA } from './hooks/useDirector';
 import { useAtalhos } from './hooks/useAtalhos';
@@ -1502,7 +1502,10 @@ export default function App() {
         temFilmeGuardado={
           phase === 'atlas' && (directorRef.current?.momentoGuardado ?? null) !== null
         }
-        foco={foco}
+        // a barra só MOSTRA o foco: o cometa sai com o nome da ficha
+        // ("67P/Churyumov–Gerasimenko", `nomeConhecido`), e a CHAVE
+        // (`foco`, o `c.nome`) segue igual para busca, URL e ficha
+        foco={cometaEmFoco ? nomeConhecido(cometaEmFoco) : foco}
         escada={escada}
         tempo={tempo}
         inJourney={inJourney}

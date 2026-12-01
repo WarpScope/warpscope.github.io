@@ -239,7 +239,20 @@ export function FichaDoObjeto({
     secoes: readonly IdDeSecao[];
   } | null>(null);
   const [introducaoExpandida, setIntroducaoExpandida] = useState<string | null>(null);
-  const alvo = corpoId ?? (lugar ? `lugar:${lugar.id}` : estrelaEmFoco);
+  // sonda, cometa e exoplaneta pelo id, com o prefixo de `ficha.ts`: sem
+  // eles o alvo era `null` para os três, e as seções e o pulso de um
+  // passavam ao outro (item 1.1, 01/12)
+  const alvo =
+    corpoId ??
+    (lugar
+      ? `lugar:${lugar.id}`
+      : sonda
+        ? `sonda:${sonda.id}`
+        : cometa
+          ? `cometa:${cometa.id}`
+          : exoplaneta
+            ? `exoplaneta:${exoplaneta.planeta.id}`
+            : estrelaEmFoco);
   const escolhidas = abertas && abertas.corpo === alvo ? abertas.secoes : null;
   // A CONFIRMAÇÃO DA ESCOLHA (C3b, reaudit) — o ID ESTÁVEL do alvo, nunca
   // o nome/classe traduzidos: trocar de idioma muda o TEXTO sem trocar de

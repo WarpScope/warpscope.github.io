@@ -16,6 +16,13 @@ import { ID_DO_PONTO_DO_ANEL, temVistaDosAneis } from '../three/world/pontoDoAne
 import { lerPortaVer } from '../three/selo';
 import { PT } from '../lib/idioma/pt';
 import { EN } from '../lib/idioma/en';
+import { sondaPorId } from '../lib/sondas';
+import { COMETAS, cometaPorId, nomeConhecido } from '../lib/cometas';
+import { SISTEMAS_PLANETARIOS } from '../lib/exoplanetas';
+import { montarFichaDeCometa, montarFichaDeExoplaneta, montarFichaDeSonda } from '../lib/atlas/ficha';
+import { chaveDoFoco, construirIndice } from '../lib/buscaEstrelas';
+import type { CorpoBuscavel } from '../lib/buscaEstrelas';
+import { passoDoRealce } from '../hooks/useRealce';
 
 const FONTE = readFileSync(new URL('./FichaDoObjeto.tsx', import.meta.url), 'utf8');
 
@@ -84,9 +91,64 @@ describe('o botão "Aproximar" segue só a escada', () => {
 
 // O ALVO DE UM LUGAR DO CÉU (M5, rodada 3): o `foco` de um lugar é o NOME
 // TRADUZIDO, então trocar a língua fechava as seções e piscava o realce.
+// SONDA, COMETA E EXOPLANETA (item 1.1, 01/12): o alvo era `null` para os
+// três, então as seções abertas numa sonda passavam ao cometa seguinte (que
+// abria com todas fechadas) e o pulso da troca não tocava.
 describe('a ficha guarda o alvo pelo id estável', () => {
+  const alvoNoFonte = FONTE.replace(/\s+/g, ' ');
+
   it('o alvo de um lugar do céu é o id do lugar, não o nome traduzido', () => {
-    expect(FONTE).toContain('const alvo = corpoId ?? (lugar ? `lugar:${lugar.id}` : estrelaEmFoco);');
+    expect(alvoNoFonte).toContain('const alvo = corpoId ?? (lugar ? `lugar:${lugar.id}` : sonda ?');
+  });
+
+  it('sonda → 67P → exoplaneta: cada passo tem alvo próprio, as seções não passam e o pulso toca', () => {
+    expect(alvoNoFonte).toContain(
+      'sonda ? `sonda:${sonda.id}` : cometa ? `cometa:${cometa.id}` : exoplaneta ? `exoplaneta:${exoplaneta.planeta.id}` : estrelaEmFoco);'
+    );
+    const sonda = sondaPorId('voyager-1')!;
+    const cometa = cometaPorId('churyumov-gerasimenko')!;
+    const sistema = SISTEMAS_PLANETARIOS[0];
+    const planeta = sistema.planetas[0];
+    const alvos = [`sonda:${sonda.id}`, `cometa:${cometa.id}`, `exoplaneta:${planeta.id}`];
+    // o mesmo id que a ficha montada já carrega: o prefixo não diverge
+    expect([
+      montarFichaDeSonda(sonda, null).id,
+      montarFichaDeCometa(cometa, null, null).id,
+      montarFichaDeExoplaneta(planeta, sistema, null).id,
+    ]).toEqual(alvos);
+    // as seções abertas valem só para o alvo que as abriu (`escolhidas`)
+    const abertas = { corpo: alvos[0], secoes: ['sonda', 'missao'] };
+    expect(alvos.map((alvo) => (abertas.corpo === alvo ? abertas.secoes : null))).toEqual([abertas.secoes, null, null]);
+    // o pulso (`useRealce(alvo)`) conta uma troca a cada passo
+    let passo = { valor: alvos[0] as unknown, calado: undefined as unknown, vezes: 0 };
+    const vezes = alvos.slice(1).map((alvo) => (passo = passoDoRealce(passo, alvo, undefined)).vezes);
+    expect(vezes).toEqual([1, 2]);
+  });
+});
+
+// O NOME DO 67P (item 1.1, 01/12): a barra dizia "Churyumov–Gerasimenko" e a
+// ficha "67P/Churyumov–Gerasimenko". O nome curto continua sendo a CHAVE
+// (busca, `?foco=`, `App.tsx` acha o cometa por ele); só o que se mostra muda.
+describe('o 67P mostra o mesmo nome na barra e na ficha, pela chave de hoje', () => {
+  const APP = readFileSync(new URL('../App.tsx', import.meta.url), 'utf8');
+
+  it('a chave de hoje abre a ficha, o link antigo segue valendo e a barra mostra o nome da ficha', () => {
+    const chave = 'Churyumov–Gerasimenko';
+    // o índice da busca com o cometa como `escada.ts` o monta
+    const cometas: CorpoBuscavel[] = COMETAS.map((c) => ({
+      id: c.id,
+      nome: c.nome,
+      classe: c.classe,
+      rUA: Number.NaN,
+      apelidos: [c.designacao, ...c.apelidos],
+    }));
+    expect(chaveDoFoco(chave, construirIndice([], cometas))).toBe('churyumov–gerasimenko');
+    // `App.tsx` acha o cometa em foco pelo nome: a ficha dele abre
+    const emFoco = COMETAS.find((c) => c.nome === chave)!;
+    expect(montarFichaDeCometa(emFoco, null, null).nome).toBe('67P/Churyumov–Gerasimenko');
+    expect(nomeConhecido(emFoco)).toBe(montarFichaDeCometa(emFoco, null, null).nome);
+    expect(APP).toContain('foco={cometaEmFoco ? nomeConhecido(cometaEmFoco) : foco}');
+    expect(APP).toContain('COMETAS.find((c) => c.nome === foco)');
   });
 });
 
