@@ -42,8 +42,9 @@ uma sessão mais eficaz e apropriada quando possível, com o nível certo de esf
 (juntar o `r4-revisao`), 1.1 (a ficha, com o 67P) e 1.2 (Safari). **Onda 1 fechada em 01/12, no principal do
 computador, NÃO publicada** (`1ea6e267`, `ec0ca59a`, `c67072b5`; `done` verde com 4.355 testes; fotos em
 `capturas/fila-0112/`; cota semanal em 50 % depois dela). Falta dele: olhar no iPhone, depois de publicar, com
-`?fps=1` no fim do endereço. **Onda 2 aberta em seguida:** 1.3 (Partículas e o Selo), 1.4 (faxina) e 2.1
-(`test:tocados`); o estado de cada item está no topo do `PLAN.md`. Medido em 01/12: o resumo automático em 300 mil está valendo nesta conversa.
+`?fps=1` no fim do endereço. **Onda 2 fechada em 01/12, local, NÃO publicada** (`60d5ec0e` Selo e Partículas, `a529a80c` faxina, `25df66f5`
+`test:tocados`; `done` verde, 193 arquivos de teste). **Onda 3 aberta em seguida:** 1.5 (congelamento Cinema → Alta),
+2.2 (lint em todo o código) e 2.3 (`censo`); o estado de cada item está no topo do `PLAN.md`. Medido em 01/12: o resumo automático em 300 mil está valendo nesta conversa.
 
 **Ambiente de trabalho (23/11):** a medição mostrou que o gasto de cada passo é o tamanho da conversa, e que duas
 conversas longas levaram 87 % dos tokens de 18 a 23/11. Por isso: uma tarefa por conversa, curta; coordenador que fica
