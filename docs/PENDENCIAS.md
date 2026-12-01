@@ -35,9 +35,11 @@ depois do 1.2.
 que o trabalho pare, eu vou estar longe do computador"; e, sobre abrir coordenador novo: "tenho medo de um coordenador
 Fable não estar vendo tudo [...] será que não rola a gente fazer daqui mesmo, você me passa uma prompt de compactação
 e continuamos daqui?". Combinado: a conversa principal coordena, compactada entre as ondas; o desenho está na linha
-"Como a fila anda", no topo do `PLAN.md`. **Nada começou:** faltam a palavra de partida dele, o teto de cota e a
-autorização para juntar ao principal local o que passar nos testes. Primeira onda: item 0 (juntar o `r4-revisao`),
-1.1 (a ficha, com o 67P) e 1.2 (Safari). Medido em 01/12: o resumo automático em 300 mil está valendo nesta conversa.
+"Como a fila anda", no topo do `PLAN.md`. **Partida dada por ele em 01/12:** "Pode começar a onda 1 daqui. Autorizo mudar a regra escrita para a coordenação
+ficar nesta conversa, e autorizo juntar ao principal do computador o que passar nos testes. Siga para a onda 2 sem
+me esperar. Pare se a cota semanal passar de 75%. Não publique e não apague nada."; e depois: "sempre coordenando
+uma sessão mais eficaz e apropriada quando possível, com o nível certo de esforço e modelo". Primeira onda: item 0
+(juntar o `r4-revisao`), 1.1 (a ficha, com o 67P) e 1.2 (Safari). Medido em 01/12: o resumo automático em 300 mil está valendo nesta conversa.
 
 **Ambiente de trabalho (23/11):** a medição mostrou que o gasto de cada passo é o tamanho da conversa, e que duas
 conversas longas levaram 87 % dos tokens de 18 a 23/11. Por isso: uma tarefa por conversa, curta; coordenador que fica
