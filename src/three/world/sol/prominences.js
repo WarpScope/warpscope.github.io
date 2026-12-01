@@ -20,7 +20,7 @@
 import * as THREE from 'three';
 
 export function createProminences(ctx){
-  var scene = ctx.scene, srand = ctx.srand, knob = ctx.knob,
+  var scene = ctx.scene, srand = ctx.srand,
       SUN_RADIUS = ctx.SUN_RADIUS, PROMINENCE_COUNT = ctx.PROMINENCE_COUNT,
       NOISE_GLSL = ctx.NOISE_GLSL, bFieldJS = ctx.act.bFieldJS,
       samplePILAnchor = ctx.pil.samplePILAnchor;

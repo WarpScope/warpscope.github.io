@@ -87,7 +87,7 @@ export function createPIL(ctx){
       if (t3.lengthSq() > 1e-8) anchor.pilTangent = t3.normalize();
       pilStats.mode = 'pil';
       return anchor;
-    } catch(e){ pilStats.mode = 'fallback'; return null; }
+    } catch{ pilStats.mode = 'fallback'; return null; }
   }
   ctx.PIL_W = PIL_W; ctx.PIL_H = PIL_H;
   return { pilBrAt: pilBrAt, refreshPILBuffer: refreshPILBuffer,

@@ -41,6 +41,24 @@ export default defineConfig([
       globals: { ...globals.node, ...globals.es2023, WebSocket: 'readonly' },
     },
   },
+  // O RESTO DO JAVASCRIPT ENTRA NO LINT (item 2.2 da auditoria de 01/12): o
+  // motor do Sol (`src/three/world/sol/*.js`), o experimento WebGPU e o
+  // próprio config recebiam só a regra da câmera ou nada, e um erro de
+  // verdade ali passava sem ninguém ver.
+  {
+    files: ['src/**/*.{js,mjs}', '*.js'],
+    extends: [js.configs.recommended],
+    languageOptions: {
+      ecmaVersion: 2023,
+      sourceType: 'module',
+      globals: { ...globals.browser, ...globals.es2023 },
+    },
+  },
+  // `.mjs` do experimento WebGPU rodam no Node (servidor e bancada), não no navegador.
+  {
+    files: ['src/experimentos/**/*.mjs'],
+    languageOptions: { globals: { ...globals.node, ...globals.es2023 } },
+  },
   // A `Camera` BASE DO THREE NÃO DESENHA (PLAN-PROFUNDIDADE.md). Com a
   // profundidade invertida o three chama `updateProjectionMatrix()` em
   // toda câmera que passa por `render`, e a base não tem o método: a

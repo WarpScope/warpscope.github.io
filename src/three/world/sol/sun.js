@@ -18,7 +18,7 @@ export function createSunBase(ctx){
 export function createSunUniforms(ctx){
   var SUN_RADIUS = ctx.SUN_RADIUS, charges = ctx.charges, knob = ctx.knob,
       TP = ctx.TP, simRTs = ctx.simRTs, simUniforms = ctx.simUniforms,
-      pairStates = ctx.pairStates, spotRand = ctx.spotRand,
+      spotRand = ctx.spotRand,
       // BLOCO C: envelope com rampas esticadas sob lapse (os grupos de
       // manchas correm no MESMO relógio warpado das regiões — o easing
       // acompanha p/ manter manchas e plage em sincronia; com lapse=0

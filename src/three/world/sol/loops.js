@@ -6,7 +6,7 @@ import * as THREE from 'three';
 
 export function createLoops(ctx){
   var scene = ctx.scene, renderer = ctx.renderer, TP = ctx.TP,
-      knob = ctx.knob, lk = ctx.lk, SUN_RADIUS = ctx.SUN_RADIUS,
+      knob = ctx.knob, SUN_RADIUS = ctx.SUN_RADIUS,
       lifeEnvelope = ctx.act.lifeEnvelope,
       pairStates = ctx.pairStates, charges = ctx.charges,
       coronaRaysUniforms = ctx.coronaRaysUniforms;
