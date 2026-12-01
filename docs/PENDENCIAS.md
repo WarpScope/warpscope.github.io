@@ -28,8 +28,16 @@ engavetado a fase 3 e parte da 2 como "sem dor medida"; ele corrigiu no mesmo di
 **Decidido por ele em 01/12 ("Sim, registre", sobre as cinco recomendações):** juntar o ramo `r4-revisao` antes de
 tudo (não é retomar a rodada 4; o ramo não se apaga sem a palavra dele); tirar as imagens duplicadas da publicação só
 depois de o conserto do Safari ser visto no iPhone dele; o teto do `censo` fica em 37,5 min e ele corta com uma tabela
-na mão; separar os testes com o `done` rodando tudo; a regra da abertura não muda. **Próxima conversa: o item 0 da
-fila (juntar o `r4-revisao`); depois o 1.1 (a ficha, com o 67P).** Falta dele: uma sessão no iPhone depois do 1.2.
+na mão; separar os testes com o `done` rodando tudo; a regra da abertura não muda. Falta dele: uma sessão no iPhone
+depois do 1.2.
+
+**Mudança de rotina pedida por ele em 01/12:** "eu não quero ter que ficar toda hora mandando prompt, eu não quero
+que o trabalho pare, eu vou estar longe do computador"; e, sobre abrir coordenador novo: "tenho medo de um coordenador
+Fable não estar vendo tudo [...] será que não rola a gente fazer daqui mesmo, você me passa uma prompt de compactação
+e continuamos daqui?". Combinado: a conversa principal coordena, compactada entre as ondas; o desenho está na linha
+"Como a fila anda", no topo do `PLAN.md`. **Nada começou:** faltam a palavra de partida dele, o teto de cota e a
+autorização para juntar ao principal local o que passar nos testes. Primeira onda: item 0 (juntar o `r4-revisao`),
+1.1 (a ficha, com o 67P) e 1.2 (Safari). Medido em 01/12: o resumo automático em 300 mil está valendo nesta conversa.
 
 **Ambiente de trabalho (23/11):** a medição mostrou que o gasto de cada passo é o tamanho da conversa, e que duas
 conversas longas levaram 87 % dos tokens de 18 a 23/11. Por isso: uma tarefa por conversa, curta; coordenador que fica
