@@ -1,5 +1,6 @@
+// Serve: chão — a mesma sequência de gestos reais (mouse, teclado, dedo) mede o movimento dos painéis em instantes fixos, para comparar antes/depois de uma mudança de motion
 // ============================================================
-// Custo: ~25 s por corrida nesta máquina (medido 10/09) — a maior parte é
+// Custo: 0,4 min (~25 s por corrida nesta máquina, medido 10/09) — a maior parte é
 // a espera de assentamento inicial, que cai no teto de segurança por
 // contagem de quadros (~14 s) em vez do sinal rápido do app; os gestos e
 // os dois clipes somam só uns 12 s.

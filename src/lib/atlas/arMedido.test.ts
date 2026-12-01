@@ -1,3 +1,4 @@
+// Serve: lei — o Sol visto através do ar da Terra: 1 exato fora do ar, vermelho fundo rente ao chão, 0 batendo na Terra; sem isso o pôr do sol fica branco ou preto
 import { describe, expect, it } from 'vitest';
 import { RAIO_DO_AR_KM, transmitanciaDoSolVisto } from './arMedido';
 

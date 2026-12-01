@@ -1,3 +1,4 @@
+// Serve: lei — exoplanetas: zona habitável (Kopparapu), classe, temperatura, maré e densidade saem dos números medidos, e o trânsito põe o planeta entre a estrela e o Sol
 import { describe, expect, it } from 'vitest';
 import {
   SISTEMAS_PLANETARIOS,

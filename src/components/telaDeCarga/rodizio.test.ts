@@ -1,3 +1,4 @@
+// Serve: dono — "revezar é melhor do que sortear": cada visita vê a tela seguinte, nunca a mesma duas vezes, e storage quebrado não impede a tela de aparecer
 // ============================================================
 // O RODÍZIO DAS TELAS DE CARREGAMENTO — o pedido dele ("revezar é melhor
 // do que sortear"): cada visita mostra a seguinte à última vista neste

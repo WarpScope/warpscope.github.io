@@ -1,3 +1,4 @@
+// Serve: lei — a nebulosa de Órion: geometria (frente, Barra, bolha de ~4 pc), luz D⁻²·cos e cores das linhas Hα/[O III] saem das medidas, e a ficha diz a lei que a tela usa
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { corDaLinhaDeEmissao } from '../luzDaCasa';

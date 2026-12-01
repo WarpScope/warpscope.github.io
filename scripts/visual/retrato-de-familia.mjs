@@ -1,8 +1,8 @@
-// Serve: R2 (régua única) — o RETRATO DE FAMÍLIA: os 47 corpos que refletem
+// Serve: lei — a régua única dos mapas (R2): o RETRATO DE FAMÍLIA: os 47 corpos que refletem
 // luz no Atlas, fotografados na mesma luz, na mesma fase (30°, face acesa
 // para a câmera), com UMA exposição fixa e o mesmo tamanho aparente; mede o
 // disco de cada um e escreve uma prancha (JPEG) e os números (.md).
-// Custo: ~25 s por corpo (uma captura de Chrome por vez, quatro fotos por
+// Custo: ~19,6 min (estimado: 47 corpos × ~25 s por corpo, número do cabeçalho do autor, nunca medido de ponta a ponta; uma captura de Chrome por vez, quatro fotos por
 // captura); os 47 em lotes de ≤ 9 min, retomáveis (cache por corpo).
 //
 //   node scripts/visual/retrato-de-familia.mjs --rotulo antes

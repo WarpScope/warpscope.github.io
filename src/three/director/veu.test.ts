@@ -1,3 +1,4 @@
+// Serve: chão — "reduzir movimento" ligado no meio de um véu o assenta no mesmo quadro; sem isso o véu preto fica preso em tela
 // "reduzir movimento" ligado NO MEIO de um véu em curso assenta o véu
 // no MESMO quadro, como o ramo instantâneo de `atravessar` — o mesmo
 // contrato das gavetas: a preferência que muda ao vivo vale no próximo

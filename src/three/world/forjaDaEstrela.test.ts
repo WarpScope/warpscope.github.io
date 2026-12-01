@@ -1,3 +1,4 @@
+// Serve: lei — o botão GRAVIDADE da Forja: célula de convecção, contraste e fração escura saem das medidas publicadas (Trampedach, Ludwig & Kučinskas, Steffen) e sem degrau entre estrelas
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { SOL_PARAMS } from '../director/estrelasNoQuadro';

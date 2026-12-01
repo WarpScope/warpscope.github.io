@@ -1,3 +1,4 @@
+// Serve: chão — o clique acha o rótulo pelo texto desenhado, não só pela âncora; sem isso "Júpiter" clicado na ponta do nome não escolhe nada
 // O CLIQUE ACHA O RÓTULO PELO TEXTO DESENHADO, não só pela âncora (07/09).
 // Medido no juiz de a11y: a ponta de "Júpiter" ficava a 77 px da âncora
 // numa tela de 1200 (fora do raio de 6%) e o clique ali não escolhia nada.

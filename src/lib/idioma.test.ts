@@ -1,3 +1,4 @@
+// Serve: dono — a língua do visitante: padrão inglês (ordem dele, 03/09), as duas tabelas com as mesmas chaves e a troca ao vivo sem recarregar
 // ============================================================
 // A LÍNGUA DO VISITANTE — as guardas do item 130 (lista do §19).
 //

@@ -1,3 +1,4 @@
+// Serve: lei — o achatamento por giro (Roche + Espinosa Lara & Rieutord 2011): rotadoras medidas conferem, dado faltando vira estrela redonda, nunca o teto
 import { describe, expect, it } from 'vitest';
 import { achatamentoDe, estrelaVisitavelPorNome, rotacaoDe } from '../../lib/atlas/estrelasVisitaveis';
 import {

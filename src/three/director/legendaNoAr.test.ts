@@ -1,3 +1,4 @@
+// Serve: chão — a legenda do filme acompanha a troca de língua no meio do trecho e o Director usa a regra (não uma cópia); sem isso a legenda fica na língua velha
 // ============================================================
 // A LEGENDA REEMITIDA NA TROCA DE LÍNGUA (item 130/F3, lista do §19).
 //

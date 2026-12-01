@@ -1,3 +1,4 @@
+// Serve: chão — o worker da tela de carga morre junto com a capa (no máximo 1 s depois); se ficar vivo, o juiz de memória volta a contar a capa como vazamento
 // ============================================================
 // O WORKER DA CAPA MORRE COM ELA — o contrato de que o juiz de memória
 // (`scripts/visual/memoria.mjs`, régua D) depende desde 13/11/2026: a tela

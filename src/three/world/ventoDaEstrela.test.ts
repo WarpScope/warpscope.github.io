@@ -1,3 +1,4 @@
+// Serve: lei — o vento das estrelas quentes (Vink, de Koter & Lamers 2001): receita, salto de biestabilidade, teto do gás e disco sem borda; sem NaN rente à borda
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';

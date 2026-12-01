@@ -1,3 +1,4 @@
+// Serve: lei — a posição dos cometas confere com o Horizons (erro < 0,02 UA) e a atividade acende só perto do Sol; sem isso o cometa aparece fora do lugar ou aceso no escuro
 import { describe, expect, it } from 'vitest';
 import {
   COMETAS,

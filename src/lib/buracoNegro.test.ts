@@ -1,3 +1,4 @@
+// Serve: lei — Sagittarius A✱ e S2 batem com as medidas publicadas (sombra ≈ 52 µas da EHT, periastro ≈ 120 UA) e a ficha do filme diz os mesmos números
 import { describe, expect, it } from 'vitest';
 import { LUGARES_DO_FILME } from './lugaresDoFilme';
 import {

@@ -1,3 +1,4 @@
+// Serve: lei — a luz das estrelas S segue as razões do céu real (magnitude e distância) e o clarão cresce com o brilho até o teto de ocupação da tela
 import { describe, expect, it } from 'vitest';
 import { EXPO_M0, SIGMA_PX } from '../luzDaCasa';
 import { MAGNITUDE_DO_TETO_DA_ARTE, OCUPACAO_MAXIMA_DA_TELA } from './clarao';

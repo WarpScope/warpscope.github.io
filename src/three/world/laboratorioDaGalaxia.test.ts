@@ -1,3 +1,4 @@
+// Serve: chão — cada controle do laboratório da galáxia vai à URL e volta igual, "Voltar ao padrão" apaga tudo e os controles bloqueados seguem o caminho de desenho
 // O laboratório da galáxia (Ajustes, 13/11/2026): a porta de URL de cada
 // controle vai e volta, "Voltar ao padrão" apaga todas, e a regra de quem
 // fica desligado depende do caminho que desenha (e, para as filhas, do teto).

@@ -1,3 +1,4 @@
+// Serve: chão — o foco do diálogo volta ao fechar (não ao fim da animação de saída); se voltar a esperar, o teclado cai no <body> por ~100 ms depois do Esc
 // ============================================================
 // FOCO NO FECHAMENTO LÓGICO, NÃO NA PRESENÇA (E2, reauditoria de motion,
 // PLANO-MOTION-UI.md §12.5 C1.2) — o runner da casa é `node`, sem DOM

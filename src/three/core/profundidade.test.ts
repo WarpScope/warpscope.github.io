@@ -1,3 +1,4 @@
+// Serve: chão — a profundidade invertida (near de 3 m, far de 60.000 pc) segue certa depois do reset do three; se quebrar, a cena apaga ou os corpos se desenham fora de ordem
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';

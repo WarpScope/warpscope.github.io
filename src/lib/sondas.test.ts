@@ -1,3 +1,4 @@
+// Serve: lei — sondas e cometas seguem o Horizons fora dos nós da tabela, passam no planeta certo e a órbita nunca devolve NaN (que vira tela branca com o bloom)
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';

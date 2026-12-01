@@ -1,3 +1,4 @@
+// Serve: chão — as caudas de perto: a exposição desce sem salto, o cometa apagado não apaga os acesos e o telefone não pesa mais que antes; de longe as vistas aprovadas não mudam
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { brilhoRelativo, cometaPorId } from '../../lib/cometas';
