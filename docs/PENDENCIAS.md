@@ -25,6 +25,12 @@ testes; 3 simplificações estruturais em fatias (`AlvoEmFoco` e a tabela única
 o aparelho dele ou decisão de produto. Cada tarefa é uma conversa curta que ele abre. A primeira triagem (01/12) tinha
 engavetado a fase 3 e parte da 2 como "sem dor medida"; ele corrigiu no mesmo dia.
 
+**Decidido por ele em 01/12 ("Sim, registre", sobre as cinco recomendações):** juntar o ramo `r4-revisao` antes de
+tudo (não é retomar a rodada 4; o ramo não se apaga sem a palavra dele); tirar as imagens duplicadas da publicação só
+depois de o conserto do Safari ser visto no iPhone dele; o teto do `censo` fica em 37,5 min e ele corta com uma tabela
+na mão; separar os testes com o `done` rodando tudo; a regra da abertura não muda. **Próxima conversa: o item 0 da
+fila (juntar o `r4-revisao`); depois o 1.1 (a ficha, com o 67P).** Falta dele: uma sessão no iPhone depois do 1.2.
+
 **Ambiente de trabalho (23/11):** a medição mostrou que o gasto de cada passo é o tamanho da conversa, e que duas
 conversas longas levaram 87 % dos tokens de 18 a 23/11. Por isso: uma tarefa por conversa, curta; coordenador que fica
 aberto por dias, não. O diagnóstico e o plano estão fora do repositório, em
