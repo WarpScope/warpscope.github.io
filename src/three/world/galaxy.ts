@@ -194,6 +194,16 @@ export class Galaxy {
   private cessao = 0;
   /** a lei de longe é toda da camada WebGPU neste quadro: o WebGL só desenha a de perto */
   private longeNoWebgpu = false;
+  /**
+   * A FRAÇÃO DE PARTÍCULAS PESA NA IMAGEM DESTE QUADRO (01/12/2026, para o
+   * selo). Ela só corta o que o WebGL desenha; com a lei de longe toda na
+   * camada WebGPU (`cessao` 1) o WebGL guarda só a lei de perto, que dali
+   * não chega a mudar um nível de cinza — LIMIAR MEDIDO em 01/12, não
+   * construído: 0 pixel na Via Láctea vista de cima e de 1,15 a 1,8 kpc
+   * acima do disco (quatro visadas a 1,3 kpc, até rasante e sobre o
+   * centro); 0,03 % a 1 kpc (cessão 0,81), 2 % a 0,7 kpc, 7–9 % de dentro.
+   */
+  particulasNaTela = false;
   /** quem acompanha a troca do caminho que desenha (Director → painel e selo) */
   aoMudarCaminho: (() => void) | null = null;
   private descartada = false;
@@ -1147,6 +1157,7 @@ export class Galaxy {
     const perto = 1 - THREE.MathUtils.smoothstep(externalFade, 0.8, 1);
     // a parte da luz que a camada WebGPU desenharia desta câmera
     this.cessao = this.group.visible ? 1 - perto * (1 - longeW) : 0;
+    this.particulasNaTela = false;
     if (!this.group.visible) return;
 
     // SOMA, não max. As duas rampas são complementares por construção
@@ -1183,6 +1194,7 @@ export class Galaxy {
         : brightFade / this.fracaoDeParticulas;
       if (this.camadaWebgpu?.falhou) this.soltarWebgpu();
       this.longeNoWebgpu = !!(this.soParticulas && this.camadaWebgpu && camera && screenW);
+      this.particulasNaTela = brightFade > 0.001 && !(this.longeNoWebgpu && this.cessao >= 1);
       let longe = externalFade;
       // as duas rampas em zero (só os marcadores à vista): ganho 0, não 0/0
       const somaDasRampas = brightFade + Galaxy.GANHO_DAS_LAMINAS * externalFade;

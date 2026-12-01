@@ -4108,6 +4108,9 @@ export class Director {
       // o relevo que a TELA desenha: o realçado só existe na `profundidade`
       realceDoRelevo: this.realceDoRelevo('earth'),
       particulas: this.particulasForcadas,
+      // e se a fração pesa na imagem DESTE quadro (de fora, com a camada
+      // WebGPU, não pesa); sem galáxia não há partícula na tela
+      particulasNaTela: this.galaxy?.particulasNaTela ?? false,
       galaxia: this.galaxiaForcada,
       laboratorio: this.laboratorio,
       // a bancada `?poeira=teste` vence a variante enquanto vale (ver

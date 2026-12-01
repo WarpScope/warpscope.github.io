@@ -255,7 +255,7 @@ export const PT = {
   // (Avançado, ao lado do gás e da nebulosa) e pela dica.
   'ajustes.particulasControle': 'Partículas',
   'ajustes.particulasNota':
-    'Quantas das partículas carregadas a cena desenha, com o brilho total compensado: menos pontos, cada um mais forte — o mesmo fluxo, granulação diferente.',
+    'Quantas das partículas carregadas a cena desenha, com o brilho total compensado: menos pontos, cada um mais forte — o mesmo fluxo, granulação diferente. Vale de dentro da galáxia; de fora, só quando a galáxia é desenhada em WebGL ou Clássica — com a WebGPU a vista de fora não muda.',
   'ajustes.particulas.todas': 'Todas',
   'ajustes.particulas.metade': 'Metade',
   'ajustes.particulas.quarto': '¼',

@@ -18,7 +18,7 @@
 // ============================================================
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { CAMADAS, poeiraEmTexto } from './atlasConfig';
+import { CAMADAS, particulasDaGalaxiaEmTexto, poeiraEmTexto } from './atlasConfig';
 import {
   ARQUIVOS_GOVERNADOS,
   BRILHO_ASSISTIDO,
@@ -81,6 +81,9 @@ const LIMPA: EstadoDaVista = {
   // o relevo medido (item 232): o realçado é desvio declarado
   realceDoRelevo: 1,
   particulas: null,
+  // de dentro do sistema solar o WebGL desenha as partículas: a fração
+  // pesa na imagem (o caso de fora tem os testes próprios, bloco 2)
+  particulasNaTela: true,
   galaxia: null,
   laboratorio: LABORATORIO_PADRAO,
   poeira: null,
@@ -342,6 +345,26 @@ describe('2. nenhum controle desmente o selo', () => {
     // é o que o Director publica para `?poeira=xyz`: nem variante do
     // menu (`lerPortaPoeira` → null) nem a bancada
     const v = estadoDoSelo(com({ poeira: null, portas: ['poeira'] }));
+    expect(v.brilho).toBe('real');
+    expect(v.desvios).toEqual([]);
+  });
+
+  // ============================================================
+  // AS PARTÍCULAS SÓ ACUSAM ONDE MUDAM A IMAGEM (01/12/2026): a fração
+  // corta só o que o WebGL desenha; de fora, com a camada WebGPU levando
+  // toda a luz, a troca não muda pixel nenhum e o selo não pode dizer
+  // que mudou.
+  // ============================================================
+  it('partículas à mão onde a troca muda a imagem viram desvio, com o nível no rótulo', () => {
+    const v = estadoDoSelo(com({ particulas: 'quarto', particulasNaTela: true }));
+    expect(v.brilho).toBe('assistido');
+    const linha = v.desvios.find((d) => d.chave === 'particulas');
+    expect(linha, 'partículas sem entrada nos desvios').toBeDefined();
+    expect(linha!.rotulo).toContain(particulasDaGalaxiaEmTexto('quarto'));
+  });
+
+  it('partículas à mão onde a troca não muda a imagem (de fora, pela WebGPU) não acusam', () => {
+    const v = estadoDoSelo(com({ particulas: 'quarto', particulasNaTela: false }));
     expect(v.brilho).toBe('real');
     expect(v.desvios).toEqual([]);
   });

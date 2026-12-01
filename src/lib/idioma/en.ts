@@ -248,7 +248,7 @@ export const EN: Record<keyof typeof PT, string> = {
   'ajustes.poeira.forte': 'Strong',
   'ajustes.particulasControle': 'Galaxy particles',
   'ajustes.particulasNota':
-    'How many of the loaded particles the scene draws, with total brightness compensated: fewer points, each stronger — same flux, different grain.',
+    'How many of the loaded particles the scene draws, with total brightness compensated: fewer points, each stronger — same flux, different grain. Applies inside the galaxy; from outside, only when the galaxy is drawn with WebGL or Classic — with WebGPU the outside view does not change.',
   'ajustes.particulas.todas': 'All',
   'ajustes.particulas.metade': 'Half',
   'ajustes.particulas.quarto': '¼',

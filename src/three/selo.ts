@@ -427,6 +427,14 @@ export interface EstadoDaVista {
    */
   particulas: ParticulasDaGalaxia | null;
   /**
+   * A FRAÇÃO DE PARTÍCULAS PESA NA IMAGEM QUE ESTÁ NA TELA (01/12/2026) —
+   * `Galaxy.particulasNaTela`, o que a tela desenha (como `realceDoRelevo`).
+   * Ela só corta o que o WebGL desenha: de fora, com a lei de longe toda
+   * na camada WebGPU, a troca não muda pixel nenhum, e o selo acusava
+   * ali uma imagem que não tinha mudado.
+   */
+  particulasNaTela: boolean;
+  /**
    * A GALÁXIA DE FORA escolhida à mão (12/11/2026) — `null` = a cadeia do
    * preset (WebGPU → partículas → clássica). Estado vivo do Director.
    */
@@ -866,16 +874,17 @@ export const REGISTRO: readonly CaminhoDoSelo[] = [
   /**
    * O QUINTO CONTROLE DA GAVETA AVANÇADO (item 149), no mesmo molde dos
    * quatro de cima: estado VIVO, `volta: 'vivo'`, porta de URL como
-   * espelho. Mexe na imagem de verdade — menos pontos desenhados, mesmo
-   * fluxo integrado (a compensação mora em `Galaxy.update`), mas a
-   * granulação muda.
+   * espelho. Mexe na imagem ONDE O WebGL DESENHA AS PARTÍCULAS — menos
+   * pontos, mesmo fluxo integrado (a compensação mora em `Galaxy.update`),
+   * granulação diferente. De fora, com a lei de longe toda na camada
+   * WebGPU, não muda pixel nenhum, e ali a linha cala (`particulasNaTela`).
    */
   {
     chave: 'particulas',
     eixo: 'brilho',
     get rotulo() { return t('selo.desvio.particulas'); },
     volta: 'vivo',
-    desvia: (e) => e.particulas !== null,
+    desvia: (e) => e.particulas !== null && e.particulasNaTela,
     rotuloVivo: (e) =>
       t('selo.desvio.particulasCom', {
         nivel: e.particulas === null ? '' : particulasDaGalaxiaEmTexto(e.particulas),
