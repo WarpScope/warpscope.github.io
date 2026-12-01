@@ -5099,6 +5099,10 @@ export class Director {
     } else {
       this.engine.scene.background = this.nebula.texture;
       this.nebula.render(this.engine.renderer, cam);
+      // o gás pedido ainda aquecendo (troca de tier ou da gaveta): a tela
+      // vai trocar sozinha, então a contagem de estabilidade só começa
+      // quando ele pousar
+      if (this.nebula.gasEmVoo) this.perturbar();
     }
     // C6 — o halo de contorno, fundido no FILM_SHADER de `this.post`
     // (zero passe extra): escreve os uniforms ANTES do render, para o

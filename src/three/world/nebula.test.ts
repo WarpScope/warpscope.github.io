@@ -163,20 +163,55 @@ describe('o quadro congelado da nebulosa (item 144)', () => {
   // item 145b — a variante do gás volumétrico troca ao vivo: o quad do
   // raymarch ganha outro material E o volume assado reassa (fino/macio
   // têm layouts de canal diferentes; ver glslBakeDensity em common.ts).
-  // A câmera não se move nestes dois renders: a diferença de desenhos é
-  // só o efeito de `setVariante`, isolado do resto do quadro congelado.
-  it('setVariante troca o material e suja o volume; a mesma variante de novo é no-op', () => {
-    const { renderer, camera, nebula, desenhos } = bancada();
+  // A câmera não se move nestes renders: a diferença de desenhos é só o
+  // efeito de `setVariante`, isolado do resto do quadro congelado.
+  // Item 1.5 (01/12): depois do primeiro desenho o gás novo AQUECE antes
+  // de pousar — compilar no primeiro desenho travou a tela ~6,2 s no
+  // D3D11 na troca Cinema → Alta (fino → macio).
+  it('setVariante depois do primeiro desenho: o gás de antes fica enquanto o novo compila; aquecido, pousa e reassa', () => {
+    const { renderer, camera, nebula, estado, desenhos } = bancada();
+    const { quad } = nebula as unknown as { quad: THREE.Mesh };
     nebula.render(renderer, camera); // bake (128) + LUT + raymarch + blur
     expect(desenhos()).toBe(131);
+    const doMacio = quad.material;
     nebula.setVariante('fino');
-    nebula.render(renderer, camera); // reassa (128) + raymarch + blur — LUT reusa (câmera parada)
-    expect(desenhos()).toBe(261);
+    expect(nebula.gasEmVoo, 'a captura espera o gás pedido').toBe(true);
+    estado.programasProntos = false;
+    nebula.render(renderer, camera); // compilando: nada desenha, o macio segue
+    nebula.render(renderer, camera);
+    expect(renderer.compile).toHaveBeenCalledTimes(1);
+    expect(quad.material).toBe(doMacio);
+    expect(desenhos()).toBe(131);
+    estado.programasProntos = true;
+    // cada quadro de aquecimento: o desenho a frio (1 pixel) e o raymarch
+    // + blur do macio que ele sujou
+    nebula.render(renderer, camera); // o raymarch do fino, a frio
+    nebula.render(renderer, camera); // o bake do fino, a frio
+    expect(desenhos()).toBe(137);
+    expect(quad.material).toBe(doMacio);
+    nebula.render(renderer, camera); // pousa: reassa (128) + raymarch + blur — LUT reusa
+    expect(desenhos()).toBe(267);
+    expect(quad.material).not.toBe(doMacio);
+    expect(nebula.gasEmVoo).toBe(false);
     nebula.render(renderer, camera); // nada mudou: quadro congelado de novo
-    expect(desenhos()).toBe(261);
     nebula.setVariante('fino'); // já é a variante ativa: no-op
     nebula.render(renderer, camera);
-    expect(desenhos()).toBe(261);
+    expect(desenhos()).toBe(267);
+  });
+
+  it('antes do primeiro desenho a variante troca na hora (o aquecimento do init compila a certa); com o gás apagado nada espera', () => {
+    const { renderer, camera, nebula } = bancada();
+    const { quad } = nebula as unknown as { quad: THREE.Mesh };
+    const doMacio = quad.material;
+    nebula.setVariante('fino');
+    expect(quad.material).not.toBe(doMacio);
+    expect(nebula.warmupMaterials[0]).toBe(quad.material);
+    expect(nebula.gasEmVoo).toBe(false);
+    nebula.render(renderer, camera);
+    nebula.setVariante('antigo');
+    expect(nebula.gasEmVoo).toBe(true);
+    nebula.setFade(0); // o director nem chama o render: a captura não espera
+    expect(nebula.gasEmVoo).toBe(false);
   });
 
   it('o assado de Órion desenha com o trio que o aquecimento compilou e só o solta depois de assar', () => {
@@ -311,8 +346,12 @@ describe('poeira medida (E2/E3) — Nebula.setPoeiraMedida/setPoeira', () => {
     expect(material.uniforms.uPoeiraModo.value).toBe(2);
 
     // a variante antiga não lê poeira: efetivo 0, e pedir de novo não
-    // provoca as 128 fatias de um bake (o antigo nunca assa)
+    // provoca as 128 fatias de um bake (o antigo nunca assa). Enquanto o
+    // antigo aquece, o fino segue na tela com o modo dele (item 1.5)
     nebula.setVariante('antigo');
+    expect(material.uniforms.uPoeiraModo.value).toBe(2);
+    nebula.render(renderer, camera); // o raymarch do antigo, a frio
+    nebula.render(renderer, camera); // pousa
     expect(material.uniforms.uPoeiraModo.value).toBe(0);
     const antes = desenhos();
     nebula.setPoeira({ modo: 2, ganho: 46.9, gama: 1, lanes: 0 });
@@ -733,6 +772,30 @@ describe('a pirâmide da poeira na GPU (E3c) — a Nebula', () => {
     expect(entranhas().material.fragmentShader).toContain('poeiraMedidaNiveis(ph, t, forcaDasLanes)');
     expect(entranhas().volumeMaterial).not.toBe(bakeDeHoje);
     expect(renderer.compile).toHaveBeenCalledTimes(1);
+  });
+
+  it('com um gás pedido a caminho, a pirâmide espera: aquece o gás novo primeiro e só então a pirâmide dele', () => {
+    const { renderer, camera, nebula } = comPoeira('fino');
+    const { piramide, fonte } = piramideDeTeste();
+    nebula.setPiramide({ piramide, fonte, orcamento: montarOrcamento(16, 2 ** 22, 2048) });
+    nebula.render(renderer, camera);
+    nebula.setVariante('macio');
+    const compilados = () =>
+      (renderer.compile as ReturnType<typeof vi.fn>).mock.calls.map(([cena]) =>
+        (cena as THREE.Scene).children.map((m) => ((m as THREE.Mesh).material as THREE.ShaderMaterial).fragmentShader)
+      );
+    // a pirâmide do fino, que está saindo, não compila
+    nebula.aquecerPiramide(renderer);
+    expect(compilados()).toHaveLength(0);
+    // o gás novo: raymarch e bake do macio, sem a pirâmide
+    for (let quadro = 0; quadro < 3; quadro++) nebula.render(renderer, camera);
+    expect(nebula.gasEmVoo).toBe(false);
+    expect(compilados()).toHaveLength(1);
+    expect(compilados()[0].some((f) => f.includes('poeiraMedidaNiveis'))).toBe(false);
+    // pousado, a pirâmide aquece a do macio
+    nebula.aquecerPiramide(renderer);
+    expect(compilados()).toHaveLength(2);
+    expect(compilados()[1]).toHaveLength(2);
   });
 
   it('cada material pronto é desenhado uma vez a frio, num pixel do alvo do raymarch — um por quadro — e só no quadro seguinte troca', () => {

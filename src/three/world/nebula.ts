@@ -352,6 +352,11 @@ export class Nebula {
    * variante trocou.
    */
   private variante: GasVolumetrico = VARIANTE_DE_NASCENCA;
+  /** o gás pedido (`setVariante`); difere de `variante` (o da tela)
+   *  enquanto os programas dele aquecem (`aquecerVariante`) */
+  private variantePedida: GasVolumetrico = VARIANTE_DE_NASCENCA;
+  /** já houve um `render`: daqui em diante trocar de gás aquece antes */
+  private jaDesenhou = false;
   private materiaisRaymarch = new Map<string, THREE.ShaderMaterial>();
   private materiaisBake = new Map<string, THREE.ShaderMaterial>();
   private scale: number;
@@ -866,10 +871,22 @@ export class Nebula {
     return this.modoEsperado !== 0;
   }
 
-  /** o gás atual lê as nuvens-semente da câmera (`setSeedClouds`)? Só o
-   *  antigo — fino e macio leem as do bake */
+  /** o gás PEDIDO lê as nuvens-semente da câmera (`setSeedClouds`)? Só o
+   *  antigo — fino e macio leem as do bake. O pedido e não o da tela: o
+   *  director as zera no clique, e elas já estão no lugar quando o antigo
+   *  pousa (`aquecerVariante`); o gás de antes não as lê */
   get leSementes(): boolean {
-    return this.variante === 'antigo';
+    return this.variantePedida === 'antigo';
+  }
+
+  /**
+   * UM GÁS PEDIDO AINDA AQUECENDO (`aquecerVariante`): a tela mostra o de
+   * antes e vai trocar sozinha — a captura espera. Com o gás apagado o
+   * `render` nem roda e o aquecimento não anda: nada a esperar (a mesma
+   * régua de `poeiraAssentada`).
+   */
+  get gasEmVoo(): boolean {
+    return this.variantePedida !== this.variante && (this.material.uniforms.uFade.value as number) > 0.02;
   }
 
   /**
@@ -901,17 +918,56 @@ export class Nebula {
    * bloco de 20 pc), e a residência já vai buscando tijolos.
    */
   aquecerPiramide(renderer: THREE.WebGLRenderer) {
+    // com um gás pedido a caminho, a pirâmide do gás que está saindo seria
+    // compilação jogada fora: ela espera o novo pousar (`aquecerVariante`)
+    if (this.variantePedida !== this.variante) return;
+    if (this.aquecer(renderer, this.materiaisDaPiramide()).virou) this.aplicarMateriais();
+  }
+
+  /**
+   * O GÁS NOVO, AQUECIDO ANTES DE IR À TELA (fila de 01/12, item 1.5).
+   * Cinema desenha o fino e Alta o macio, e numa sessão aberta em Cinema
+   * os programas do macio nunca compilaram: a troca de tier os linkava no
+   * primeiro desenho, e no Chrome do Windows (D3D11) o raymarch do macio
+   * travou a tela por ~6,2 s (medido 6 vezes em 6 em 01/12, perfil de CPU:
+   * `getProgramInfoLog` dentro do `render` daqui). Agora o pedido espera
+   * pelo MESMO aquecimento da pirâmide — compilação nas threads do driver,
+   * um desenho a frio por quadro, a troca no quadro seguinte — e até lá a
+   * tela segue com o gás de antes (com os passos e a escala do tier novo,
+   * que são uniforms). Gás cujo programa já existe (voltar ao de antes)
+   * passa pelo mesmo caminho e pousa em poucos quadros.
+   */
+  private aquecerVariante(renderer: THREE.WebGLRenderer) {
+    const v = this.variantePedida;
+    const lista = [{ material: this.materialDoRaymarch(v), geometria: this.quad.geometry }];
+    if (v !== 'antigo') lista.push({ material: this.materialDoBake(v), geometria: this.volumeQuad.geometry });
+    if (this.aquecer(renderer, lista).faltam === 0) this.trocarVariante(v);
+  }
+
+  /**
+   * UM PASSO DO AQUECIMENTO de uma lista de materiais, chamado uma vez
+   * por quadro (ver `aquecerPiramide`): os desenhados a frio no quadro
+   * anterior viram aquecidos (`virou`), os que faltam são mandados ao
+   * driver, e um pronto é desenhado a frio. `faltam` = quantos da lista
+   * ainda não estão aquecidos.
+   */
+  private aquecer(
+    renderer: THREE.WebGLRenderer,
+    lista: { material: THREE.ShaderMaterial; geometria: THREE.BufferGeometry }[]
+  ): { virou: boolean; faltam: number } {
     // os desenhados a frio no quadro anterior já pagaram o pipeline: agora
     // podem ir à tela
-    if (this.desenhados.size > 0) {
-      for (const m of this.desenhados) this.aquecidos.add(m);
-      this.desenhados.clear();
-      this.aplicarMateriais();
+    let virou = false;
+    for (const { material } of lista) {
+      if (!this.desenhados.delete(material)) continue;
+      this.aquecidos.add(material);
+      virou = true;
     }
-    const faltam = this.materiaisDaPiramide().filter(
+    const faltam = lista.filter(
       (m) => !this.aquecidos.has(m.material) && !this.desenhados.has(m.material)
     );
-    if (faltam.length === 0) return;
+    const pendentes = lista.filter((m) => !this.aquecidos.has(m.material)).length;
+    if (faltam.length === 0) return { virou, faltam: pendentes };
     const novos = faltam.filter((m) => !this.aquecendo.has(m.material));
     if (novos.length > 0) {
       const cena = new THREE.Scene();
@@ -935,10 +991,11 @@ export class Nebula {
       this.desenhados.add(material);
       break;
     }
+    return { virou, faltam: pendentes };
   }
 
   /**
-   * O DESENHO A FRIO de um material "+pirâmide" (ver `aquecerPiramide`):
+   * O DESENHO A FRIO de um material a aquecer (ver `aquecerPiramide`):
    * um desenho de verdade, com os uniforms de agora — sem a pirâmide
    * chegada, os samplers de reserva (`fallbackAtlas`/`fallbackTabelas`)
    * e as rampas desligadas; com ela, o atlas dela —, mas cortado a UM
@@ -1008,8 +1065,20 @@ export class Nebula {
    * do raymarch, sempre — não há como aproveitar o volume da variante
    * anterior. `antigo` não tem bake (`volumeMaterial` fica como estava,
    * intocado — `render()` nunca o usa nesse caminho).
+   *
+   * Antes do primeiro desenho a troca é na hora: quem compila é o
+   * aquecimento do `init` (`warmupMaterials`), e o material tem de já ser
+   * o certo. Depois dele, o pedido espera os programas aquecerem
+   * (`aquecerVariante`, no `render`) e só então pousa.
    */
   setVariante(v: GasVolumetrico) {
+    if (v === this.variantePedida) return;
+    this.variantePedida = v;
+    if (!this.jaDesenhou) this.trocarVariante(v);
+  }
+
+  /** o gás pedido vai à tela: materiais, volume a reassar, quadro sujo */
+  private trocarVariante(v: GasVolumetrico) {
     if (v === this.variante) return;
     this.variante = v;
     this.aplicarMateriais();
@@ -1854,6 +1923,9 @@ export class Nebula {
   render(renderer: THREE.WebGLRenderer, camera: THREE.PerspectiveCamera) {
     // a nebulosa de Órion: assada uma vez, no primeiro quadro
     if (assarOrionSePreciso(renderer)) this.sujo = true;
+    this.jaDesenhou = true;
+    // o gás pedido pousa aqui, já aquecido — antes do bake que ele suja
+    if (this.variantePedida !== this.variante) this.aquecerVariante(renderer);
     if (this.variante !== 'antigo') {
       const recentrar = this.precisaRecentrar(camera.position);
       if (recentrar) this.recentrar(camera.position);
