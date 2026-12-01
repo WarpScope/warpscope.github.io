@@ -8,6 +8,7 @@
 // ============================================================
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { montarContadorDeFps } from './contadorDeFps';
+import { IMAGENS_QUE_CHEGARAM } from '../three/world/corpos/texturas';
 
 /** O <div> mínimo que `montarContadorDeFps` precisa, com um `remove()`
  *  observável — é o que prova que `descartar` tira o mostrador da tela. */
@@ -76,6 +77,22 @@ describe('montarContadorDeFps', () => {
     atualizar(0);
     atualizar(500);
     expect(el.textContent).toBe('fps 4 · p95 0 ms · máx 0 ms · bake(CPU) 0 ms');
+  });
+
+  it('com a prova do webp respondida, a segunda linha diz o que chegou (a olhada no iPhone)', () => {
+    const { el } = comDocumento();
+    comPoeira();
+    Object.assign(IMAGENS_QUE_CHEGARAM, { webp: true, leves: 12, pesadas: 0 });
+    try {
+      const { atualizar } = montarContadorDeFps();
+      atualizar(0);
+      atualizar(500);
+      expect(el.textContent).toBe(
+        'fps 4 · p95 0 ms · máx 0 ms · bake(CPU) 0 ms\nimagens leves: sim · 12 webp · 0 png/jpg'
+      );
+    } finally {
+      Object.assign(IMAGENS_QUE_CHEGARAM, { webp: null, leves: 0, pesadas: 0 });
+    }
   });
 
   it('descartar remove o <div> da tela', () => {

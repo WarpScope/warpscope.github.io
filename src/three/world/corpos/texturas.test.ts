@@ -13,7 +13,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as THREE from 'three';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   CANAL_HORIZONTE,
   CANAL_HORIZONTE2,
@@ -1439,5 +1439,56 @@ describe('a fila das cargas: o destino primeiro, a tela pelo tamanho, a vizinhan
     await f.respirar();
     expect(f.pedidos).toEqual([mapa('moon', '_1024')]);
     expect(lua.carregando).toBe(false);
+  });
+});
+
+// ------------------------------------------------------------
+// O WEBP DO SAFARI (auditoria de 01/12, item 1.2): quem decide é LER
+// ------------------------------------------------------------
+
+describe('webp: a escolha segue a LEITURA, não a escrita', () => {
+  /** um navegador cujo canvas não escreve webp (o Safari), e cujo
+   *  `createImageBitmap` lê ou não lê webp. "Lê" decodifica DE VERDADE,
+   *  pelo sharp, os bytes de prova embutidos: um webp de prova estragado
+   *  reprova aqui, e não em silêncio no navegador de todo mundo. */
+  async function pedidoNumNavegador(leWebp: boolean): Promise<string[]> {
+    vi.resetModules();
+    vi.stubGlobal('document', {
+      createElement: () => ({ toDataURL: () => 'data:image/png;base64,' }),
+    });
+    vi.stubGlobal('createImageBitmap', async (blob: Blob) => {
+      if (!leWebp) throw new Error('formato não suportado');
+      const { default: sharp } = await import('sharp');
+      // decodifica os pixels, não só o cabeçalho
+      const { info } = await sharp(Buffer.from(await blob.arrayBuffer()))
+        .raw()
+        .toBuffer({ resolveWithObject: true });
+      return { width: info.width, height: info.height, close: () => undefined };
+    });
+    try {
+      const modulo = await import('./texturas');
+      const pedidos: string[] = [];
+      await modulo.carregarCanaisDoCorpo('earth', [modulo.CANAL_MAP], {
+        tier: () => 'cinema',
+        maxTextureSize: 16384,
+        base: '',
+        buscarManifest: async () => MANIFEST,
+        carregarTextura: async (url) => {
+          pedidos.push(url);
+          return new THREE.Texture();
+        },
+      }, 'cinema', nunca);
+      return pedidos;
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  }
+
+  it('lê e não escreve webp (Safari) → pede o .webp', async () => {
+    expect(await pedidoNumNavegador(true)).toEqual(['textures/atlas/earth/map.webp']);
+  });
+
+  it('não lê webp → pede o par pesado, na mesma largura', async () => {
+    expect(await pedidoNumNavegador(false)).toEqual(['textures/atlas/earth/map.jpg']);
   });
 });

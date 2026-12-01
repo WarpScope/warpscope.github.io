@@ -355,16 +355,51 @@ export function escolherVariante(
 }
 
 /**
- * O navegador decodifica webp? Detecção por reencode de canvas — quem
- * não encoda webp devolve um data-URL de png. Safari antigo cai no jpg
- * com honestidade; falso negativo custa bytes, nunca imagem quebrada.
+ * Dois webp de 1×1, um de cada sabor que o atlas publica (com perda, VP8;
+ * sem perda, VP8L — 116 e 140 arquivos em 01/12/2026), gerados pelo sharp.
  */
-export function detectarWebp(): boolean {
+const WEBP_DE_PROVA = [
+  'UklGRiQAAABXRUJQVlA4IBgAAABQAQCdASoBAAEAAsBMJaQABHQAAORAAAA=',
+  'UklGRh4AAABXRUJQVlA4TBEAAAAvAAAAAAdQwAIWsP+BiOh/AAA=',
+];
+
+let webpLido: Promise<boolean> | null = null;
+
+/**
+ * O QUE CHEGOU DE FATO, para o contador de `?fps=1` (`contadorDeFps.ts`)
+ * mostrar no telefone sem DevTools: a resposta da prova (`null` antes
+ * dela) e quantas imagens a rede entregou decodificadas, leves (`.webp`)
+ * e pesadas (`.png`/`.jpg`).
+ */
+export const IMAGENS_QUE_CHEGARAM = { webp: null as boolean | null, leves: 0, pesadas: 0 };
+
+/**
+ * O navegador LÊ webp? Decodifica os dois webp de prova pelo MESMO
+ * `createImageBitmap` da carga (`carregarPelaRede`), uma vez por página.
+ * O teste antigo perguntava se o canvas ESCREVIA webp, e o Safari lê sem
+ * escrever: iPhone e Mac baixavam os `.png`/`.jpg` pesados (auditoria de
+ * 01/12, item 1.2). Qualquer falha é "não": custa bytes, nunca imagem
+ * quebrada.
+ */
+export function detectarWebp(): Promise<boolean> {
+  webpLido ??= Promise.all(WEBP_DE_PROVA.map(decodificaUmPixel)).then((r) => {
+    IMAGENS_QUE_CHEGARAM.webp = r.every(Boolean);
+    return IMAGENS_QUE_CHEGARAM.webp;
+  });
+  return webpLido;
+}
+
+async function decodificaUmPixel(base64: string): Promise<boolean> {
   try {
-    return document
-      .createElement('canvas')
-      .toDataURL('image/webp')
-      .startsWith('data:image/webp');
+    const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
+    const bitmap = await createImageBitmap(new Blob([bytes], { type: 'image/webp' }), {
+      imageOrientation: 'flipY',
+      premultiplyAlpha: 'none',
+      colorSpaceConversion: 'none',
+    });
+    const leu = bitmap.width === 1 && bitmap.height === 1;
+    bitmap.close();
+    return leu;
   } catch {
     return false;
   }
@@ -592,7 +627,7 @@ export interface OpcoesDeTextura {
    * promessa partilhada não pode cair porque um corpo só desistiu.
    */
   sinal?: AbortSignal;
-  /** injeção de teste; default = detectarWebp() no primeiro uso. */
+  /** injeção de teste; default = `detectarWebp()`, esperado junto do manifest. */
   webp?: boolean;
   /** injeção de teste do fetch do manifest. */
   buscarManifest?: BuscadorDeManifest;
@@ -757,6 +792,8 @@ const carregarPelaRede: CarregadorDeTextura = async (url, sinal, aoChegar, aVez)
     bitmap.close();
     throw new Error(`${url}: carga cancelada`);
   }
+  if (url.endsWith('.webp')) IMAGENS_QUE_CHEGARAM.leves++;
+  else IMAGENS_QUE_CHEGARAM.pesadas++;
   const tex = new THREE.Texture(bitmap);
   tex.flipY = false;
   tex.needsUpdate = true;
@@ -1045,15 +1082,20 @@ export async function carregarCanaisDoCorpo(
   const { base, maxTextureSize } = opcoes;
   const buscar = opcoes.buscarManifest ?? buscarPelaRede;
   const carregar = opcoes.carregarTextura ?? carregarPelaRede;
-  const webpOk = opcoes.webp ?? detectarWebp();
   const umaPorVez = vez?.ligada ? vez : null;
 
-  // o sinal da SESSÃO, não o `sinal` do lote: o manifest é partilhado
+  // o sinal da SESSÃO, não o `sinal` do lote: o manifest é partilhado. A
+  // prova do webp corre junto dele: nenhuma imagem é pedida antes das duas
+  // respostas, e a abertura não espera nada a mais
+  const provaDoWebp = opcoes.webp ?? detectarWebp();
   const manifest = await buscarManifestUmaVez(
     buscar,
     `${base}data/atlas/texturas.json`,
     opcoes.sinal
   );
+  // sem `await` quando a resposta já é sabida: um passo de espera a mais
+  // muda a ordem que os testes vizinhos contam (rochoso, "volta a fria")
+  const webpOk = typeof provaDoWebp === 'boolean' ? provaDoWebp : await provaDoWebp;
 
   const lote = await Promise.allSettled(
     canais.map(async (pedido) => {
