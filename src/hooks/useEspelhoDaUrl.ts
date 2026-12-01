@@ -610,26 +610,6 @@ export function useEspelhoDaUrl(dep: {
   const alternarCamada = (flag: string, ligar: boolean) => {
     const camada = CAMADAS.find((c) => c.flag === flag);
     if (!camada) return;
-    if (!camada.viva) {
-      // O RAMO DE RECARGA, hoje sem nenhuma camada: as três que passavam
-      // por aqui (nodisc/nogdust/noglow) viraram vivas em 2026-08-12. Ele
-      // fica como o outro lado do contrato `viva` — uma camada nova que
-      // realmente precise reconstruir o mundo cai aqui, com o ↻ do painel
-      // junto. Desde os Ajustes C a QUALIDADE já não passa por aqui: o
-      // Director assa o mundo novo em segundo plano e troca ao vivo, e
-      // uma camada que precisasse do mesmo teria esse caminho pronto.
-      //
-      // Reconstruir o mundo — reload de verdade. E pelo `urlComMomento`,
-      // que é o que o "voltar ao brilho real" já faz: sem ele, desmarcar
-      // uma camada ↻ de DENTRO do Atlas (onde a URL costuma estar limpa)
-      // recarregava em `/?nodisc=1` e devolvia o visitante à tela de
-      // título — modo, foco, instante do céu e alvo em quadro, perdidos.
-      const url = urlComMomento();
-      if (ligar) url.searchParams.delete(flag);
-      else url.searchParams.set(flag, '1');
-      window.location.assign(url.toString());
-      return;
-    }
     directorRef.current?.setLayerHidden(flag, !ligar);
     setEscondidas((prev) => {
       const s = new Set(prev);

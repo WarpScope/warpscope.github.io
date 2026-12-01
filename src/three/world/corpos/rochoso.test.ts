@@ -59,7 +59,6 @@ import {
   ROCHOSO_LAMBERT_FRAG,
   ROCHOSO_LS_FRAG,
   ROCHOSO_PROC_FRAG,
-  ROCHOSO_PROC_LS_FRAG,
   RochosoResolvido,
   portaoDoRochoso,
   posicaoDoRochosoUA,
@@ -153,12 +152,12 @@ function malhaDaSuperficie(group: THREE.Object3D): THREE.Mesh {
 
 describe('2. o needle dos GLSL montados', () => {
   it('o chunk do eclipse existe nos DOIS shaders e multiplica SÓ a direta, depois do BRDF', () => {
-    for (const frag of [ROCHOSO_LS_FRAG, ROCHOSO_LAMBERT_FRAG, ROCHOSO_PROC_LS_FRAG]) {
+    for (const frag of [ROCHOSO_LS_FRAG, ROCHOSO_LAMBERT_FRAG]) {
       expect(frag).toContain('vec3 fatorDeEclipse(vec3 p, vec3 n, float ndotlGeo)');
       expect(frag).toContain('if (uEclipseAtivo < 0.5) return vec3(1.0);');
       expect(frag).toContain('fatorDeEclipse(pElip, n,');
     }
-    for (const frag of [ROCHOSO_LS_FRAG, ROCHOSO_PROC_LS_FRAG]) {
+    for (const frag of [ROCHOSO_LS_FRAG]) {
       expect(frag).toContain('vec3 sombras = fatorDeEclipse(pElip, n, mu0);');
       expect(frag).toContain('vec3 luzSol = vec3(ls * uLuzGanho) * sombras;');
     }
@@ -179,8 +178,7 @@ describe('2. o needle dos GLSL montados', () => {
     // (`normSeguro(...)`) e nunca casaram. Renomear o parâmetro do chunk
     // fez o guarda cair sem que uma linha de shader tivesse mudado. Agora
     // ele lê o `main` e amarra o ARGUMENTO à variável que veio do eclipse.
-    for (const frag of [ROCHOSO_LS_FRAG, ROCHOSO_PROC_LS_FRAG,
-      ROCHOSO_LAMBERT_FRAG, ROCHOSO_PROC_FRAG]) {
+    for (const frag of [ROCHOSO_LS_FRAG, ROCHOSO_LAMBERT_FRAG, ROCHOSO_PROC_FRAG]) {
       const corpo = frag.slice(frag.indexOf('void main()'));
       const chamada = /lanternaDeLeitura\(\s*\w+,[^,]*,\s*(\w+)\s*\)/.exec(corpo);
       expect(chamada, 'o `main` não chama a lanterna').not.toBeNull();
@@ -190,7 +188,7 @@ describe('2. o needle dos GLSL montados', () => {
 
   /**
    * ITEM 93 — QUEM RECEBE A LOGÍSTICA E QUEM NÃO RECEBE, contado por
-   * DERIVAÇÃO e não por lista decorada: os quatro fragmentos desta
+   * DERIVAÇÃO e não por lista decorada: os três fragmentos desta
    * classe repartem-se pelo BRDF, e é o BRDF que decide. Lambert (com
    * mapa ou procedural) usa a curva do Eyes; Lommel-Seeliger fica com o
    * disco chato, que é o fato da foto. Todos os quatro recebem a
@@ -199,9 +197,9 @@ describe('2. o needle dos GLSL montados', () => {
   it('a logística entra nos Lambert e NÃO nos Lommel-Seeliger; a lanterna entra em todos', () => {
     const main = (glsl: string) => glsl.slice(glsl.indexOf('void main()'));
     const comLogistica = [ROCHOSO_LAMBERT_FRAG, ROCHOSO_PROC_FRAG];
-    const semLogistica = [ROCHOSO_LS_FRAG, ROCHOSO_PROC_LS_FRAG];
-    // a contagem é derivada das listas acima, e elas cobrem os QUATRO
-    expect(new Set([...comLogistica, ...semLogistica]).size).toBe(4);
+    const semLogistica = [ROCHOSO_LS_FRAG];
+    // a contagem é derivada das listas acima, e elas cobrem os TRÊS
+    expect(new Set([...comLogistica, ...semLogistica]).size).toBe(3);
     for (const frag of comLogistica) expect(main(frag)).toContain('terminadorSuave(');
     for (const frag of semLogistica) expect(main(frag)).not.toContain('terminadorSuave(');
     for (const frag of [...comLogistica, ...semLogistica]) {
@@ -214,7 +212,6 @@ describe('2. o needle dos GLSL montados', () => {
 
   it('o C de Lommel-Seeliger é o LITERAL da Lua — uma fonte só, nunca redigitado', () => {
     expect(ROCHOSO_LS_FRAG).toContain(`${LS_NORMALIZACAO_GLSL} * mu0 / max(mu0 + mu, 1.0e-4)`);
-    expect(ROCHOSO_PROC_LS_FRAG).toContain(`${LS_NORMALIZACAO_GLSL} * mu0 / max(mu0 + mu, 1.0e-4)`);
     expect(FONTE).toContain("import { LS_NORMALIZACAO_GLSL } from './lua';");
     expect(FONTE).not.toContain('1.3333');
   });
@@ -403,7 +400,7 @@ describe('1. o oráculo de orientação por corpo (D-E4)', () => {
   });
 
   it('o anel de Quaoar é inercial: um dia não gira o padrão', async () => {
-    const { corpo } = rochosoDeTeste('quaoar', 'lambert', 'procedural');
+    const { corpo } = rochosoDeTeste('quaoar', 'lambert');
     const q1 = quadro('quaoar', 4, { jdTdb: JD });
     corpo.atualizar(q1);
     await flush();
@@ -426,7 +423,7 @@ describe('1. o oráculo de orientação por corpo (D-E4)', () => {
 
   it('Haumea e Quaoar nascem com o anel fino no plano equatorial, e a malha dá folga ao piso de pixels', async () => {
     for (const id of ['haumea', 'quaoar'] as const) {
-      const { corpo } = rochosoDeTeste(id, id === 'haumea' ? 'ls' : 'lambert', 'procedural');
+      const { corpo } = rochosoDeTeste(id, id === 'haumea' ? 'ls' : 'lambert');
       corpo.atualizar(quadro(id, 4));
       await flush();
       expect(corpo.atualizar(quadro(id, 4)).emQuadro, id).toBe(true);
@@ -553,7 +550,7 @@ describe('4. a classe — gate, carga, retrato × sem-retrato, cessão', () => {
       // corpo      brdf        superficie      sob a reversão (item 91)
       { id: 'mars', brdf: 'lambert' as const, sup: undefined, revertido: 1.067588635207, familia: 'rochoso' },
       { id: 'titan', brdf: 'lambert' as const, sup: undefined, revertido: 0.987842741269, familia: 'lua (herda o pai)' },
-      { id: 'eris', brdf: 'lambert' as const, sup: 'procedural' as const, revertido: 0.796563463514, familia: 'TNO' },
+      { id: 'eris', brdf: 'lambert' as const, sup: undefined, revertido: 0.796563463514, familia: 'TNO' },
     ]) {
       it(`${caso.id} — ${caso.familia}`, async () => {
         const { corpo } = rochosoDeTeste(caso.id, caso.brdf, caso.sup);
@@ -743,11 +740,10 @@ describe('5. texto-fonte (as leis do cabeçalho, pinadas)', () => {
     expect(matCedo.uniforms.uBumpAlbedo.value).toBe(escalaDoBumpDoAlbedo('triton'));
     cedo.dispose();
 
-    // sem o que ligar: esculpido, config já procedural, relevo medido
+    // sem o que ligar: esculpido, relevo medido
     // (Mercúrio, Mimas) e bump zerado (Europa) dizem `null` — o botão só
     // existe onde o relevo seria fingido da cor
     expect(rochosoDeTeste('phoebe', 'lambert', 'esculpido').corpo.relevoDaCor).toBeNull();
-    expect(rochosoDeTeste('quaoar', 'lambert', 'procedural').corpo.relevoDaCor).toBeNull();
     for (const id of ['mercury', 'mimas', 'europa']) {
       expect(rochosoDeTeste(id, 'lambert').corpo.relevoDaCor, id).toBeNull();
     }
@@ -757,7 +753,6 @@ describe('5. texto-fonte (as leis do cabeçalho, pinadas)', () => {
     for (const c of ROCHOSOS) {
       expect(IAU_ORIENTATIONS[c.id], `${c.id} sem IAU`).toBeTruthy();
       expect(BODY_AXES[c.id], `${c.id} sem BODY_AXES`).toBeTruthy();
-      if (c.superficie === 'procedural') continue;
       if (c.superficie === 'esculpido') {
         // sem textura por desenho: a forma e a família de regolito são o dado
         expect(FORMAS_ESCULPIDAS[c.id], `${c.id} sem forma esculpida`).toBeTruthy();
@@ -1220,8 +1215,6 @@ describe('10. o horizonte assado — só quem declara `horizonte`', () => {
     expect(mainLs.indexOf('vec3 nGeo = n;')).toBeLessThan(mainLs.indexOf('normalDoMapa(n, vUv)'));
     expect(mainLs).toContain('luzSol *= sombraRelevo;');
     expect(mainLs).toContain('* visibilidadeDoCeu(vUv);');
-    expect(ROCHOSO_PROC_LS_FRAG).not.toContain('sombraDoHorizonte(');
-    expect(ROCHOSO_PROC_LS_FRAG).not.toContain('visibilidadeDoCeu(');
     expect(GLSL_SOMBRA_DO_HORIZONTE).not.toMatch(/uAmbient|ambientLight|uPiso|fresnel/);
     // sem alfa (o Safari do iPhone o pré-multiplica): toda leitura é `.rgb`
     expect(GLSL_SOMBRA_DO_HORIZONTE.match(/amostraEquiretangular\(uMapaHorizonte2?, uv\)/g)).toHaveLength(4);

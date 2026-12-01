@@ -157,12 +157,11 @@ export interface ConfigDoRochoso {
   readonly id: string;
   readonly brdf: BrdfDoRochoso;
   /**
-   * F6: Haumea/Makemake/Éris/Quaoar — o −3 inventado; sem mapa.
-   * S3 (item 134): `esculpido` é o terceiro caminho — sem mapa E sem
+   * S3 (item 134): `esculpido` é o segundo caminho — sem mapa E sem
    * esfera, malha própria com o campo de crateras nos atributos
    * (`esculpido.ts`). É o único que troca a GEOMETRIA.
    */
-  readonly superficie?: 'mapa' | 'procedural' | 'esculpido';
+  readonly superficie?: 'mapa' | 'esculpido';
 }
 
 /**
@@ -963,43 +962,6 @@ export function linhasDoGelo(semente: readonly [number, number, number]): { linh
   return { linhas, trechos };
 }
 
-/**
- * PROCEDURAL + LS (F7) — o mesmo −3, com o C = 4/3 importado da
- * Lua. Palas (sem mapa licenciado) e Haumea (corpo da F6, só o
- * BRDF muda: a casa não refaz a figura). Como no LS texturado, o item
- * 93 lhe dá a LANTERNA e NÃO lhe dá a logística.
- */
-export const ROCHOSO_PROC_LS_FRAG = /* glsl */ `
-uniform vec3 uAlbedoBase;
-uniform vec3 uDirSolLocal;
-uniform vec3 uCamLocal;
-uniform float uLuzGanho;
-uniform vec3 uNormalEsc;
-uniform vec3 uEscalaLocal;
-varying vec3 vLocal;
-varying vec2 vUv;
-vec3 normSeguro(vec3 v) { return v / max(length(v), 1.0e-6); }
-${GLSL_NORMAL_ELIPSOIDE}
-${GLSL_SOMBRA_ECLIPSE}
-${GLSL_LUZ_DA_VISITA}
-${GLSL_RUIDO_DE_VALOR}
-void main() {
-  vec3 n = normalDoCorpo(vLocal, uNormalEsc);
-  vec3 pElip = vLocal * uEscalaLocal;
-  float g = 0.5 * ruido(vLocal * 3.0) + 0.3 * ruido(vLocal * 7.0) + 0.2 * ruido(vLocal * 15.0);
-  vec3 albedo = uAlbedoBase * (0.72 + 0.56 * g);
-  vec3 dirCam = normSeguro(uCamLocal - pElip);
-  float mu0 = clamp(dot(n, uDirSolLocal), 0.0, 1.0);
-  float mu = clamp(dot(n, dirCam), 0.0, 1.0);
-  float ls = ${LS_NORMALIZACAO_GLSL} * mu0 / max(mu0 + mu, 1.0e-4);
-  vec3 sombras = fatorDeEclipse(pElip, n, mu0);
-  vec3 luzSol = vec3(ls * uLuzGanho) * sombras;
-  gl_FragColor = vec4(
-    albedo * luzDoRegolito(luzSol, lanternaDeLeitura(n, dirCam, sombras)), 1.0
-  );
-}
-`;
-
 // A tabela de cores-base do −3 inventado (haumea/makemake/eris/quaoar/
 // pallas) saiu no item 151: as cinco ganharam ilustração por IA e
 // nenhuma ROCHOSOS entra mais como `superficie: 'procedural'` — sem
@@ -1161,7 +1123,6 @@ export class RochosoResolvido {
       oQueNaoNasce: 'o corpo não nasce',
       publicar: (porCanal) => {
         this.garantirCasca();
-        // o procedural chega com o lote VAZIO — o shader dele não lê mapa
         const u = this.matSuperficie!.uniforms;
         const tex = porCanal.get('map');
         if (tex) {
@@ -1185,9 +1146,6 @@ export class RochosoResolvido {
         const hor2 = porCanal.get('horizon2');
         if (hor2) u.uMapaHorizonte2.value = hor2;
       },
-      // o procedural nunca chega aqui (não há texel residente para
-      // soltar), mas o uniform dele também não existe — a guarda serve
-      // aos dois
       soltar: () => {
         const u = this.matSuperficie?.uniforms;
         if (!u) return;
@@ -1447,9 +1405,8 @@ export class RochosoResolvido {
     this.geometria = esculpido
       ? criaGeometriaEsculpida(this.config.id)
       : this.esferaDaCasca(128, 64);
-    const procedural = this.config.superficie === 'procedural';
-    // sem ROCHOSOS `procedural` hoje (item 151), `uAlbedoBase` nunca é lido
-    // por um fragmento vivo — o cinza neutro é só o padrão do uniform.
+    // `uAlbedoBase` nunca é lido por um fragmento vivo — o cinza neutro é
+    // só o padrão do uniform.
     const albedo: readonly [number, number, number] = [0.5, 0.5, 0.5];
     this.matSuperficie = new THREE.ShaderMaterial({
       vertexShader: esculpido
@@ -1459,13 +1416,9 @@ export class RochosoResolvido {
           : ROCHOSO_VERT,
       fragmentShader: esculpido
         ? ESCULPIDO_FRAG
-        : procedural
-          ? this.config.brdf === 'ls'
-            ? ROCHOSO_PROC_LS_FRAG
-            : ROCHOSO_PROC_FRAG
-          : this.config.brdf === 'ls'
-            ? ROCHOSO_LS_FRAG
-            : ROCHOSO_LAMBERT_FRAG,
+        : this.config.brdf === 'ls'
+          ? ROCHOSO_LS_FRAG
+          : ROCHOSO_LAMBERT_FRAG,
       uniforms: {
         uMapaDia: { value: null },
         // B1 — o relevo fingido da cor nasce DESLIGADO (item 144) e só a
@@ -1508,7 +1461,6 @@ export class RochosoResolvido {
         uEscalaLocal: { value: new THREE.Vector3(1, this.razaoC, this.razaoB) },
         ...uniformsDaLuzDaVisita(),
         ...uniformsDeEclipseNeutros(),
-        ...(procedural ? uniformsDaFace() : {}),
       },
       // corpo resolvido OPACO: escreve e testa o depth do palco (F0)
       depthWrite: true,

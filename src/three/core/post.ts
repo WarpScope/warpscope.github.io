@@ -810,10 +810,9 @@ export const AMOSTRAS_DO_ALVO = 4;
  * intermediário na beira, não quatro. Em dpr 2 seria diferente, e é por
  * isso que os outros dois tiers não herdam este número.
  *
- * E A VÁLVULA JÁ EXISTE: o auto-quality mede fps e desce de tier
- * sozinho, então uma placa que não aguenta o MSAA cheio cai para
- * `performance` e paga um terço, pelo mesmo caminho que já baixava o
- * raymarch caro.
+ * E A VÁLVULA JÁ EXISTE: o engine mede o fps e o Director desce de tier
+ * quando o visitante escolheu Auto, então uma placa que não aguenta o
+ * MSAA cheio cai para `performance` e paga um terço.
  */
 export const AMOSTRAS_POR_TIER: Record<QualityLevel, number> = {
   cinema: AMOSTRAS_DO_ALVO,

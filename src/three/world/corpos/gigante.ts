@@ -2234,7 +2234,7 @@ export class GiganteResolvido {
     if (this.temAnel) {
       const anel = ANEIS_CITADOS[this.idCorpo] ?? ANEL_SATURNO;
       const placa = this.idCorpo === 'saturn';
-      const modo = this.idCorpo === 'neptune' ? 1 : this.idCorpo === 'quaoar' ? 2 : 0;
+      const modo = this.idCorpo === 'neptune' ? 1 : 0;
       this.geoAnel = new THREE.RingGeometry(anel.rInt, anel.rExt, 192);
       this.matAnel = new THREE.ShaderMaterial({
         vertexShader: placa ? ANEL_VERT_DAS_PEDRAS : ANEL_VERT,

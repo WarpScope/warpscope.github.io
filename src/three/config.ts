@@ -86,18 +86,6 @@ export const CALIBRACAO_ATLAS = {
   /** Multiplicador da emissão das luzes de cidade no lado noturno da Terra. */
   EARTH_NIGHT_LIGHT_INTENSITY: 0.2,
 
-  /** Opacidade da sombra analítica dos anéis projetada na superfície de Saturno. */
-  RING_SHADOW_INTENSITY: 0.34,
-
-  /** Multiplicador sobre a cor-base do material do sol (faixa HDR). */
-  SUN_EMISSIVE_POWER: 2.7,
-
-  /** Intensidade do brilho emissivo do material dos anéis. */
-  RING_EMISSIVE_POWER: 0.2,
-
-  /** Roughness padrão para superfícies planetárias sem mapa de roughness dedicado. */
-  DEFAULT_PLANET_ROUGHNESS: 0.7,
-
   /**
    * Metalness padrão das superfícies planetárias.
    *

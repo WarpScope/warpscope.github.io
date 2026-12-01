@@ -433,7 +433,7 @@ export interface QualityPreset {
 // a fileira de Ajustes sempre vencem.
 // GALÁXIA (12/11/2026, a nova virou padrão): cinema e alta tentam o motor
 // WebGPU; performance (o telefone) vai às partículas no WebGL com teto
-// próprio — WebGPU em telefone não está provado. Medido em `PLAN-GALAXIA.md`.
+// próprio — WebGPU em telefone não está provado. Medido em `PLAN-GALAXIA.md` (hoje só no git: `git show 49df9c52:PLAN-GALAXIA.md`).
 // EXPORTADO (redesenho do painel de Ajustes): o painel precisa mostrar
 // qual valor da gaveta o preset RESOLVE, para marcar o segmento efetivo
 // quando o controle está em "do preset" — sem isso ele lê `null` e não
