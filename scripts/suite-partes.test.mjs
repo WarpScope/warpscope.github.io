@@ -16,7 +16,7 @@ for (const padrao of ['src/**/*.test.ts', 'scripts/**/*.test.mjs']) {
 describe('as duas metades da suíte', () => {
   it('os comandos usam a regra da pasta', () => {
     expect(scripts['test:dados']).toBe(`vitest run ${PASTA}`); // filtro por trecho do caminho
-    expect(scripts['test:app']).toBe(`vitest run --exclude ${PASTA}**`);
+    expect(scripts['test:app']).toBe(`vitest run --exclude "${PASTA}**"`);
   });
 
   it('cada arquivo de teste cai em exatamente uma metade', () => {

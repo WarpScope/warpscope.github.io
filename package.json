@@ -11,7 +11,7 @@
     "lint": "eslint .",
     "preview": "vite preview",
     "test": "vitest run",
-    "test:app": "vitest run --exclude scripts/data/**",
+    "test:app": "vitest run --exclude \"scripts/data/**\"",
     "test:dados": "vitest run scripts/data/",
     "test:tocados": "node scripts/tocados.mjs",
     "censo": "node scripts/censo-dos-juizes.mjs",
