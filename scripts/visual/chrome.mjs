@@ -52,8 +52,11 @@ const CAMINHOS = {
 
 const ANGLE = { darwin: 'metal', win32: 'd3d11', linux: 'gl' };
 
+// IMPORTAR NÃO EXIGE CHROME (01/12): a falta só grita quando alguém vai
+// LANÇÁ-LO (`lancarChrome`). Antes o `throw` morava aqui, no topo, e como o
+// `npm test` importa este arquivo, uma máquina sem Chrome reprovava a suíte
+// inteira por um motivo alheio ao app. `undefined` quando não achou.
 export const CHROME = process.env.CHROME_BIN || (CAMINHOS[process.platform] ?? []).find((p) => existsSync(p));
-if (!CHROME) throw new Error(`Chrome não encontrado (${process.platform})`);
 
 /**
  * AS FLAGS QUE O BINÁRIO PEDE. O Edge entra sozinho na conta e nas
@@ -307,6 +310,7 @@ export function lancarChrome({ perfil, args, stdio = 'ignore' }) {
   if (args.some((a) => String(a).startsWith('--user-data-dir'))) {
     throw new Error('lancarChrome é quem põe o --user-data-dir: passe `perfil`, não a flag');
   }
+  if (!CHROME) throw new Error(`Chrome não encontrado (${process.platform})`);
   armarVigia();
   const processo = spawn(CHROME, [`--user-data-dir=${perfil}`, ...flagsDoBinario(CHROME), ...SEM_ATUALIZADOR, ...args], { stdio });
   const sessao = { processo, perfil };
@@ -604,9 +608,21 @@ export async function esperarAssentar({ send, cartografia, quadros = 700, teto =
  *
  * Devolve o `estado`, e quem chama o IMPRIME: `ausente` (a capa nem
  * montou — o caso do `?shot=2`), `saiu` (esperou e ela saiu), `erro` (a
- * capa é a tela de falha, e aí ELA é a verdade do quadro: fotografa-se),
- * `ficou` (o teto estourou — a foto sai suspeita e diz que é).
+ * capa é a tela de falha, e aí ELA é a verdade do quadro: fotografa-se).
+ *
+ * A CAPA QUE FICA É ERRO (`CapaFicou`, 01/12), não estado: até aqui o teto
+ * estourado devolvia `ficou` e a captura seguia — saía uma foto da tela de
+ * carga com cara de prova, e só o `chapa-do-real` conferia. Lançar aqui
+ * cobre todo chamador de uma vez, inclusive os que não leem o retorno.
  */
+export class CapaFicou extends Error {
+  constructor(ms) {
+    super(`a capa de carga não saiu em ${(ms / 1000).toFixed(1)} s — sem foto: ela seria a tela de carga`);
+    this.name = 'CapaFicou';
+    this.ms = ms;
+  }
+}
+
 export async function esperarCapaSair(send, teto = 8000) {
   const t0 = Date.now();
   let estava = false;
@@ -620,7 +636,7 @@ export async function esperarCapaSair(send, teto = 8000) {
     if (!capa) return { estado: estava ? 'saiu' : 'ausente', ms };
     estava = true;
     if (capa.includes('tc-falhou')) return { estado: 'erro', ms };
-    if (ms > teto) return { estado: 'ficou', ms };
+    if (ms > teto) throw new CapaFicou(ms);
     await dorme(100);
   }
 }

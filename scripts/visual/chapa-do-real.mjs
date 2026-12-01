@@ -85,7 +85,7 @@ async function capturarSelo(app) {
     // `Page.captureScreenshot` cru não espera nada, e a foto saiu sendo a
     // tela de carregamento — sem HUD, sem Saturno, sem selo.
     const capa = await esperarCapaSair(sessao.send);
-    if (capa.estado === 'erro' || capa.estado === 'ficou') {
+    if (capa.estado === 'erro') {
       throw new Error(`a capa de carga não saiu (${capa.estado}, ${capa.ms} ms)`);
     }
     // ...e o corpo tem de estar EM FOCO: sem isso o selo declara a chapa

@@ -1,7 +1,6 @@
 // Serve: chão — o sinal de prontidão quebrado no alvo padrão é ERRO, não silêncio
 // O juízo do fallback do harness, sem subir Chrome e sem tocar na GPU
-// (importar `chrome.mjs` ainda exige o binário instalado — ele resolve o
-// caminho no topo do módulo, de propósito).
+// (importar `chrome.mjs` não exige o binário: a falta só grita ao lançar).
 //
 // Existe porque o caso que mais importa — dev server com o sinal QUEBRADO —
 // não tem como ser encenado de fora sem editar `src/`: no dev server o sinal
@@ -12,8 +11,8 @@
 // nenhum arranjo de servidor encena de propósito.
 import { createServer } from 'node:http';
 import { createHash } from 'node:crypto';
-import { describe, it, expect } from 'vitest';
-import { julgarProntidao, APP_PADRAO, ligarSocketCDP, esperarAssentar, PrazoSemPronto, esperarCapaSair, flagsDoBinario, lancarChrome, julgarFolgaDoLimite, folgaDoLimiteGb, julgarTetoDoRuido, julgarDiferente, diferencaPorPixel, TETO_DO_RUIDO, semBarraNoFim, fotoTodaPreta, julgarFotoVazia, NAO_MEDE, SAIDA_NAO_MEDE } from './chrome.mjs';
+import { describe, it, expect, vi } from 'vitest';
+import { julgarProntidao, APP_PADRAO, ligarSocketCDP, esperarAssentar, PrazoSemPronto, CapaFicou, esperarCapaSair, flagsDoBinario, lancarChrome, julgarFolgaDoLimite, folgaDoLimiteGb, julgarTetoDoRuido, julgarDiferente, diferencaPorPixel, TETO_DO_RUIDO, semBarraNoFim, fotoTodaPreta, julgarFotoVazia, NAO_MEDE, SAIDA_NAO_MEDE } from './chrome.mjs';
 
 describe('o teto de ruído da foto (22/11)', () => {
   // a tela do par nulo do planeta-pixel (diagnóstico §1)
@@ -397,9 +396,29 @@ describe('esperarCapaSair', () => {
     expect(r.estado).toBe('erro');
   });
 
-  it('capa que nunca sai estoura o teto e DIZ que ficou, em vez de travar', async () => {
-    const r = await esperarCapaSair(sendDeCapa(['tc-tela tc-desfecho']), 0);
-    expect(r.estado).toBe('ficou');
+  it('capa que nunca sai estoura o teto e é ERRO nomeado: nenhuma foto da tela de carga sai como prova', async () => {
+    const erro = await esperarCapaSair(sendDeCapa(['tc-tela tc-desfecho']), 0).catch((e) => e);
+    expect(erro).toBeInstanceOf(CapaFicou);
+    expect(erro.message).toContain('a capa de carga não saiu');
+  });
+});
+
+describe('sem Chrome achável (a armadilha do `npm test`)', () => {
+  it('importar não lança; lançar o Chrome é que diz que ele falta', async () => {
+    const binario = process.env.CHROME_BIN;
+    delete process.env.CHROME_BIN;
+    vi.resetModules();
+    vi.doMock('node:fs', async (original) => ({ ...(await original()), existsSync: () => false }));
+    try {
+      const m = await import('./chrome.mjs');
+      expect(m.CHROME).toBeUndefined();
+      expect(() => m.lancarChrome({ perfil: 'nunca-sobe', args: [] }))
+        .toThrow(`Chrome não encontrado (${process.platform})`);
+    } finally {
+      vi.doUnmock('node:fs');
+      vi.resetModules();
+      if (binario !== undefined) process.env.CHROME_BIN = binario;
+    }
   });
 });
 
