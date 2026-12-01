@@ -50,7 +50,9 @@ computador, NÃO publicada** (`1ea6e267`, `ec0ca59a`, `c67072b5`; `done` verde c
 Para ele decidir: tirar do `AGENTS.md` a armadilha do Chrome, que deixou de existir.
 **Fase 3: o desenho está escrito no `PLAN.md`** ("Desenho da fase 3": o contrato do `AlvoEmFoco`, a forma da tabela dos
 controles, as fatias). Ordem: os dois pilotos primeiro, uma sessão por vez — 3.1a (inventário do foco, só leitura),
-3.1b (cometa de ponta a ponta), 3.2a ("Partículas" na tabela); o resto se decide com os números deles. O estado de cada item
+3.1b (cometa de ponta a ponta), 3.2a ("Partículas" na tabela); o resto se decide com os números deles.
+Feitas em 01/12, locais: 3.1a (inventário, que corrigiu o desenho) e 3.1b1 (`991ca1d8`, o encanamento: a escada publica o alvo).
+**Em seguida:** 3.1b2 (cometa), depois 3.2a. O estado de cada item
 está no topo do `PLAN.md`. Medido em 01/12: o resumo automático em 300 mil está valendo nesta conversa.
 
 **Ambiente de trabalho (23/11):** a medição mostrou que o gasto de cada passo é o tamanho da conversa, e que duas
