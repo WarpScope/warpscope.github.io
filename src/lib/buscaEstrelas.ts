@@ -53,6 +53,7 @@ import { APELIDOS_DE_ESTRELAS } from './apelidosDeEstrelas';
 import { CONSTELACOES, NOMES_DAS_CONSTELACOES } from './atlas/constelacoes';
 import { LUGARES_DO_FILME } from './lugaresDoFilme';
 import { exoplanetaPorId } from './exoplanetas';
+import { cometaPorId, nomeConhecido } from './cometas';
 import { idiomaAtual } from './idioma';
 import type { AlvoEmFoco } from './alvoEmFoco';
 
@@ -413,9 +414,17 @@ function pontuar(chave: string, consulta: string): number {
  *
  * Ela é só TELA: o que a URL GRAVA é o nome pt-BR normalizado
  * (`chaveDeLink`), achado pelo alvo e não por este nome, para que um link
- * escrito em inglês e um escrito em português abram a mesma vista.
+ * escrito em inglês e um escrito em português abram a mesma vista. O
+ * COMETA mostra o nome conhecido ("1P/Halley"), o mesmo da barra e da
+ * ficha; a ordem da lista segue pelo nome curto (`nomeCanonico`).
  */
 export function nomeDaEntrada(entrada: EntradaDaBusca): string {
+  const cometa = entrada.tipo === 'corpo' ? cometaPorId(entrada.corpo.id) : undefined;
+  return cometa ? nomeConhecido(cometa) : nomeNaLingua(entrada);
+}
+
+/** o nome da entrada na língua de agora, sem a designação do cometa */
+function nomeNaLingua(entrada: EntradaDaBusca): string {
   if (entrada.tipo === 'corpo') {
     const corpo = entrada.corpo;
     return idiomaAtual() === 'en' ? (corpo.nomeEn ?? corpo.nome) : corpo.nome;
@@ -437,7 +446,7 @@ const brilhoDe = (entrada: EntradaDaBusca) =>
   entrada.tipo === 'estrela' ? entrada.estrela.m : 0;
 
 /** o nome canônico da entrada, normalizado — a régua do desempate final */
-const nomeCanonico = (entrada: EntradaDaBusca) => normalizarConsulta(nomeDaEntrada(entrada));
+const nomeCanonico = (entrada: EntradaDaBusca) => normalizarConsulta(nomeNaLingua(entrada));
 
 /**
  * Resultados por score decrescente; empate desempata primeiro pelo TIPO

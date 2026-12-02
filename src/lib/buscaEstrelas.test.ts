@@ -729,6 +729,20 @@ describe('o link pelo alvo em foco — o texto de `?foco=` não muda', () => {
     }
   });
 
+  it('a lista desenha o cometa pelo nome conhecido; o link e a ordem seguem pelo nome curto (fase 3.1h2)', () => {
+    for (const [consulta, desenho, link] of [
+      ['halley', '1P/Halley', 'halley'],
+      ['churyumov', '67P/Churyumov–Gerasimenko', 'churyumov–gerasimenko'],
+    ] as const) {
+      const achado = buscar(consulta, doApp)[0];
+      expect(nomeDaEntrada(achado.entrada), consulta).toBe(desenho);
+      expect(chaveDeLink(achado.entrada), consulta).toBe(link);
+    }
+    // sem número na designação, o cometa fica com o nome
+    const haleBopp = doApp.entradas.find((e) => e.tipo === 'corpo' && e.corpo.id === 'hale-bopp')!;
+    expect(nomeDaEntrada(haleBopp)).toBe('Hale–Bopp');
+  });
+
   it('os links de exemplo reabrem a mesma entrada, e o alvo dela escreve o mesmo texto', () => {
     const exemplos: [string, AlvoEmFoco][] = [
       ['terra', { classe: 'corpo', id: 'earth' }],
