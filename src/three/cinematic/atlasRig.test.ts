@@ -3567,6 +3567,23 @@ describe('a luneta (02/12) — no piso a roda fecha a lente, a câmera não anda
     expect(camera.quaternion.angleTo(quat)).toBeLessThan(1e-9);
   });
 
+  it('soltar a luneta ao sair do Atlas devolve os 58° na hora, e o Atlas volta neles', () => {
+    const { camera, rig } = noSol(true);
+    rig.pinarZoom(rig.pisoEfetivo);
+    rig.apply(camera);
+    expect(camera.fov).toBeCloseTo(LENTE_MINIMA_DA_LUNETA_GRAUS, 9);
+    rig.soltarLuneta(camera);
+    expect(camera.fov).toBe(ATLAS_FOV_GRAUS);
+    expect(camera.projectionMatrix.elements[5]).toBeCloseTo(
+      1 / Math.tan((ATLAS_FOV_GRAUS * GRAU) / 2),
+      12
+    );
+    expect(rig.zoomEfetivo).toBe(rig.distancia);
+    rig.apply(camera, 1, LARGURA_DE_MESA_PX, 1 / 60);
+    expect(rig.animando).toBe(false);
+    expect(camera.fov).toBe(ATLAS_FOV_GRAUS);
+  });
+
   it('re-mirar com a lente EM VOO parte da lente e da pose da tela, sem salto', () => {
     const { camera, rig } = noSol(true);
     const quadro = () => rig.apply(camera, 1.4, LARGURA_DO_CELULAR_PX, 1 / 60);

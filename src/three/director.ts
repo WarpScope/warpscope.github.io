@@ -2504,7 +2504,13 @@ export class Director {
     // fase nova, tela nova: nada dela foi desenhado ainda (ver
     // `quadrosDaFase` — é o que mantém o deep-link seco)
     this.quadrosDaFase = 0;
+    const antes = this.escritorDeCamera;
     this.escritorDeCamera = ESCRITOR_DE_CAMERA[p];
+    // saindo do Atlas a luneta acaba: o voo livre não escreve `fov` e
+    // levaria a lente fechada (ver `soltarLuneta`)
+    if (antes === 'atlas' && this.escritorDeCamera !== 'atlas') {
+      this.atlas.soltarLuneta(this.engine.camera);
+    }
     // trocar de fase encerra o gesto da roda: meio empurrão guardado não
     // pode virar degrau na próxima entrada no Atlas
     this.gestos?.esquecerRoda();

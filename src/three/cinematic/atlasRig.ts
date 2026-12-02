@@ -1259,6 +1259,21 @@ export class AtlasRig {
     this.kLente = efetivo <= this.pisoEfetivo ? K_MIN_DA_LUNETA : efetivo / piso;
   }
 
+  /**
+   * A LUNETA É DO ATLAS e acaba quando ele deixa de escrever a câmera: o
+   * voo livre não escreve `fov`, e herdaria os 28°. A volta
+   * aos 58° na troca de modo é de um quadro, e é aceita.
+   */
+  soltarLuneta(camera: THREE.PerspectiveCamera) {
+    this.kLente = 1;
+    this.lenteNaTela = 1;
+    this.partida.lente = 1;
+    if (camera.fov !== ATLAS_FOV_GRAUS) {
+      camera.fov = ATLAS_FOV_GRAUS;
+      camera.updateProjectionMatrix();
+    }
+  }
+
   /** a inclinação da vista, em radianos (0 = olhando o alvo) — ver `incl` */
   get inclinacao(): number {
     return this.incl;
