@@ -55,7 +55,8 @@ Feitas em 01/12, locais: 3.1a (inventário, que corrigiu o desenho), 3.1b1 (`991
 e 3.1b2 (`ec33814c`, o cometa achado pelo alvo; a lista da busca ainda mostra "Halley", decisão que ficou para o fecho).
 O piloto 3.2a ("Partículas" na tabela) foi feito e NÃO juntado: ramo `piloto-3.2a-tabela-controles`, motivo e números no item 3.2 do `PLAN.md`.
 Feita também a 3.1c (`1b996258`, sonda e exoplaneta pelo alvo, por ajudante).
-**Em seguida:** 3.1e (lugar): o coordenador decide antes o caso `sgr-a` lendo `capturas/fila-0112/3.1a-inventario.md`; depois f (corpo), g (estrela), h (fecho, com a lista da busca do cometa). O dono disse "Pode seguir" em 01/12. O aplicativo só deixa abrir dez sessões
+Feita também a 3.1e (`6ef4616f`, lugar pelo alvo, por ajudante; `sagittarius-a` e `sgr-a` ficam os dois, cada um no seu papel).
+**Em seguida:** 3.1f (corpo: o que sobrar por nome, 9 lugares no inventário), depois g (estrela, 30 lugares) e h (fecho: lista da busca do cometa, `rotulos.ts`, o nome sai do estado do React). Cada uma por ajudante, com os fatos levantados antes por um `Explore`. O dono disse "Pode seguir" em 01/12. O aplicativo só deixa abrir dez sessões
 seguidas sem uma mensagem dele: quando recusar, propor num cartão e avisar. O estado de cada item
 está no topo do `PLAN.md`. Medido em 01/12: o resumo automático em 300 mil está valendo nesta conversa.
 
