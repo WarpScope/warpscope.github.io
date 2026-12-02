@@ -80,7 +80,8 @@ export interface SorteioEmpacotado {
  * por partícula. Do primeiro vêm também os indivíduos (estrela jovem, nó
  * H II, aglomerado, halo, núcleo); dos seguintes só as populações
  * contínuas, que passam a dividir a luz pelo número de sorteios. CPU pura:
- * os sorteios extras se empacotam no trabalhador da carga (13/11/2026), e
+ * os sorteios do app se empacotam no trabalhador da carga (os extras desde
+ * 13/11/2026, a principal desde 02/12/2026), e
  * só os 24 bytes por partícula atravessam para a thread, não os 32 do `bright`.
  */
 export function empacotarSorteio(bright: Float32Array, n: number, primeiro: boolean): SorteioEmpacotado {

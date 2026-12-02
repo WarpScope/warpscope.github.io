@@ -138,7 +138,14 @@ describe('montarCarga: a camada WebGPU só quando querida (19/11/2026)', () => {
     await new Promise((r) => setTimeout(r, 0));
     expect(criar).toHaveBeenCalledOnce();
     expect(assarCarga).toHaveBeenCalledTimes(4);
-    expect(assarCarga.mock.calls[1][0]).toMatchObject({ seed: assarCarga.mock.calls[0][0].seed, nuvens: true });
+    // a principal que não é da camada não paga o empacotamento; a da camada vem empacotada do trabalhador
+    expect(assarCarga.mock.calls[0][0].paraOMotor).toBeUndefined();
+    expect(assarCarga.mock.calls[1][0]).toMatchObject({
+      seed: assarCarga.mock.calls[0][0].seed,
+      nuvens: true,
+      paraOMotor: 'principal',
+      soOMotor: true,
+    });
     vi.restoreAllMocks();
   });
 });

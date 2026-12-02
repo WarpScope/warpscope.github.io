@@ -261,8 +261,11 @@ export async function montarCarga(opts: {
   // extra em paralelo atrasa a principal em ~0,5–1 s (dois trabalhadores
   // em quatro núcleos rápidos); depois dela, em fila, a vista de fora
   // passava de 12 s. Os sorteios entram no motor na ordem.
+  // a camada querida já: a principal vem também empacotada para o motor
+  // (no trabalhador; na thread eram ~0,7 s de quadro parado, 02/12/2026)
+  const camadaJa = caminho === 'webgpu' && opts.camadaQuerida;
   const principal = assarCargaEmWorker(
-    { ...pedido, nuvens: pedido.soParticulas },
+    { ...pedido, nuvens: pedido.soParticulas, paraOMotor: camadaJa ? 'principal' : undefined },
     aoAvancar,
     sinal
   );
@@ -273,7 +276,7 @@ export async function montarCarga(opts: {
   const pedirCamada = (prima: Promise<CargaAssada>) => {
     const extras = Array.from({ length: sorteios - 1 }, (_, i) =>
       assarCargaEmWorker(
-        { ...pedido, seed: SEMENTE_DA_GALAXIA + (i + 1) * 7919, paraOMotor: true },
+        { ...pedido, seed: SEMENTE_DA_GALAXIA + (i + 1) * 7919, paraOMotor: 'extra', soOMotor: true },
         () => {},
         sinal
       ).then((c) => c.pacote!)
@@ -290,9 +293,15 @@ export async function montarCarga(opts: {
       ? () =>
           webgpuFalhouNestaPagina() || sinal?.aborted
             ? null
-            : pedirCamada(assarCargaEmWorker({ ...pedido, nuvens: true }, () => {}, sinal))
+            : pedirCamada(
+                assarCargaEmWorker(
+                  { ...pedido, nuvens: true, paraOMotor: 'principal', soOMotor: true },
+                  () => {},
+                  sinal
+                )
+              )
       : null;
-  const camada = pedirWebgpu && opts.camadaQuerida ? pedirCamada(principal) : null;
+  const camada = camadaJa ? pedirCamada(principal) : null;
   const assar = async (soParticulas: boolean, pronta?: Promise<CargaAssada>) => {
     const carga = await (pronta ?? assarCargaEmWorker({ ...pedido, soParticulas }, aoAvancar, sinal));
     const dustMapTexture = texturaDoMapa(carga.poeira);

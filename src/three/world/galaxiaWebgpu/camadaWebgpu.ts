@@ -29,7 +29,6 @@
 // ocupada, e a camada entra quando chegar.
 // ============================================================
 import * as THREE from 'three';
-import type { GalaxyBuffers } from '../geradorDaGalaxia';
 import { MotorDaGalaxia } from './motor';
 import type { OpcoesDoQuadro, SorteioEmpacotado } from './motor';
 import type { OpcoesDoLaboratorioWebgpu } from '../laboratorioDaGalaxia';
@@ -67,6 +66,13 @@ function falhar(motivo: MotivoDaQueda, detalhe: string, erro?: unknown) {
   if (falhaDaPagina !== null) return;
   falhaDaPagina = motivo;
   console.warn(`[galáxia] WebGPU fora (${detalhe}) — segue o WebGL.`, erro ?? '');
+}
+
+/** a carga principal como a camada a recebe: o primeiro sorteio já empacotado
+ *  no trabalhador (`paraOMotor: 'principal'`) e o τ⊥ das nuvens */
+export interface PrincipalDoMotor {
+  pacote: SorteioEmpacotado | null;
+  nuvens?: Uint16Array | null;
 }
 
 /** a camada pedida e o aviso do prazo, que não a cancela */
@@ -170,7 +176,9 @@ export class CamadaWebgpu {
   /**
    * `pronta` dá `null` sem WebGPU (ou com a ponte quebrada). O primeiro sorteio é a
    * carga principal (`principal`, a mesma que o WebGL desenha); `sortear(s)`
-   * entrega os seguintes (s = 1, 2, …), já empacotados, que entram na ordem.
+   * entrega os seguintes (s = 1, 2, …). Todos chegam já empacotados pelo
+   * trabalhador e entram na ordem: empacotar a principal aqui parava a
+   * thread ~0,7 s logo depois de sair do sistema solar (02/12/2026).
    *
    * CHAMADA NO INÍCIO DA CARGA (13/11/2026), e não depois dela: dispositivo,
    * shaders e a sonda da ponte sobem enquanto os trabalhadores assam, e a
@@ -178,7 +186,7 @@ export class CamadaWebgpu {
    * esperas em fila depois da carga (motor, sonda, sorteio extra).
    */
   static criar(
-    principal: Promise<GalaxyBuffers & { nuvens?: Uint16Array | null }>,
+    principal: Promise<PrincipalDoMotor>,
     sorteios: number,
     sortear: (s: number) => Promise<SorteioEmpacotado>
   ): CamadaPedida {
@@ -189,7 +197,7 @@ export class CamadaWebgpu {
   }
 
   private static async montar(
-    principal: Promise<GalaxyBuffers & { nuvens?: Uint16Array | null }>,
+    principal: Promise<PrincipalDoMotor>,
     sorteios: number,
     sortear: (s: number) => Promise<SorteioEmpacotado>
   ): Promise<CamadaWebgpu | null> {
@@ -244,7 +252,8 @@ export class CamadaWebgpu {
     });
     if (!buffers) return null;
     try {
-      motor.acrescentar(buffers.bright, buffers.brightCount);
+      if (!buffers.pacote) throw new Error('a carga principal veio sem o pacote do motor');
+      motor.acrescentarPacote(buffers.pacote);
     } catch (e) {
       falhar('erro', 'erro ao subir as partículas', e);
       camada.dispose();

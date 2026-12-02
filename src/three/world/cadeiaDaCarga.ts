@@ -40,9 +40,12 @@ export interface EntradaDaCarga {
   /** devolver também o τ⊥ das nuvens (`nuvens`): só a carga principal do
    *  modo só-partículas o pede — os sorteios extras não */
   nuvens?: boolean;
-  /** um sorteio EXTRA do motor WebGPU: volta só empacotado (`pacote`) e o
-   *  `bright` vem vazio — a thread não precisa dele */
-  paraOMotor?: boolean;
+  /** o sorteio volta também no formato do motor WebGPU (`pacote`), empacotado
+   *  aqui e não na thread (~0,7 s, 02/12/2026): a `principal` leva os
+   *  indivíduos, cada `extra` só as populações contínuas */
+  paraOMotor?: 'principal' | 'extra';
+  /** só o motor quer este sorteio: o `bright` vem vazio — a thread não precisa dele */
+  soOMotor?: boolean;
 }
 
 export interface CargaAssada {
@@ -70,7 +73,7 @@ export interface CargaAssada {
  * worker a thread congela como sempre congelou, mas o rótulo pinta.
  */
 export async function assarCarga(
-  { seed, catalogos, populationScale, soParticulas, nuvens, paraOMotor }: EntradaDaCarga,
+  { seed, catalogos, populationScale, soParticulas, nuvens, paraOMotor, soOMotor }: EntradaDaCarga,
   aoAvancar: (etapa: EtapaDaCadeia) => void | Promise<void>
 ): Promise<CargaAssada> {
   const poeira = bakeDustMap(catalogos ? catalogos.dustDensity : null);
@@ -101,9 +104,11 @@ export async function assarCarga(
     estrutura: estrutura.pixels,
     coberturaDeGas: estrutura.gasCoverageFraction,
     coberturaDeJovens: estrutura.youngCoverageFraction,
-    bright: paraOMotor ? new Float32Array(0) : populacao.bright,
+    bright: soOMotor ? new Float32Array(0) : populacao.bright,
     brightCount: populacao.brightCount,
     nuvens: nuvens ? tauDasNuvensEmMeia() : null,
-    pacote: paraOMotor ? empacotarSorteio(populacao.bright, populacao.brightCount, false) : null,
+    pacote: paraOMotor
+      ? empacotarSorteio(populacao.bright, populacao.brightCount, paraOMotor === 'principal')
+      : null,
   };
 }
