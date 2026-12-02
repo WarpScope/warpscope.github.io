@@ -1510,6 +1510,7 @@ export class Escada {
     this.atlas.focar(p.pos, quadro, p.pos, {
       rampa: this.rampaDaEscada(),
       pisoRaio: raio,
+      pouso: raio,
       ...(quadro > raio ? { regua: raio } : {}),
     });
     this.enquadrarAgora();
@@ -1560,7 +1561,7 @@ export class Escada {
       ORIGEM,
       this.solRaioPc,
       this.casaViva()?.eixo ?? orbitaMaisExterna().posicao,
-      { rampa: this.rampaDaEscada() }
+      { rampa: this.rampaDaEscada(), pouso: this.solRaioPc }
     );
     this.enquadrarAgora();
     this.focoCorpoId = 'sun';

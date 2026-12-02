@@ -42,12 +42,19 @@ import {
   giroQueProduz,
   raioDeEnquadramentoEstelar,
   retanguloUtilDoAtlas,
+  FRACAO_DA_EMENDA,
+  POUSO_S,
+  RAMPA_MAX_COM_POUSO_S,
+  fracaoDoQuadro,
+  planoDoPouso,
+  progressoDoPouso,
 } from './atlasRig';
 import { distanciaAposEstalos } from '../zoomDaRoda';
 import { LARGURA_DO_CELULAR_PX } from '../../lib/uiScale';
 import { AU_PARA_PC, eclipticaParaEquatorial } from '../../lib/atlas/frameGalactico';
 import { RAIO_DO_SOL_NA_CENA, RAIO_SOL_KM, RAIO_SOL_PC } from '../escala';
 import { EPOCA_JD_TDB, RETRATO_2026 } from '../world/planetas/retrato2026';
+import { estrelaVisitavelPorNome, raioDaEstrelaPc } from '../../lib/atlas/estrelasVisitaveis';
 import { baseCorpoEquatorial } from '../../lib/atlas/orientacao';
 import { IAU_ORIENTATIONS } from '../../lib/atlas/iauOrientation';
 
@@ -3274,5 +3281,165 @@ describe('a inclinação θ (07/10) — o olhar sai do centro do corpo e sobe ao
       expect(maiorPasso, troca).toBeLessThan(0.1);
       expect(rig.inclinacao, troca).toBe(0);
     }
+  });
+});
+
+// ============================================================
+// O POUSO (02/12) — "Aproximar" de uma estrela ou do Sol desacelera no
+// fim, para a dobra do filtro solar (o disco de 1/20 a 1/10 da altura)
+// durar ≥ 0,25 s em vez de 3 quadros. A viagem é a de verdade: o Sol
+// enquadrado, a estrela escolhida (a câmera não sai do lugar), e o
+// "Aproximar" com o pouso, simulado a 60 quadros/s.
+// ============================================================
+describe('o pouso dos "Aproximar" estelares', () => {
+  const QUADRO_S = 1 / 60;
+  const cam = () => new THREE.PerspectiveCamera(35, 1.6, 1e-12, 1e6);
+  // distâncias publicadas (Fomalhaut: Hipparcos, 7,70 pc; Betelgeuse:
+  // Joyce et al. 2020, 168 pc) e os raios da tabela das estrelas
+  const raioDe = (nome: string) => {
+    const e = estrelaVisitavelPorNome(nome);
+    if (!e) throw new Error(nome);
+    return raioDaEstrelaPc(e);
+  };
+  const ESTRELAS = [
+    { nome: 'Fomalhaut', pos: new THREE.Vector3(3.1, -5.2, 4.8).setLength(7.7), raio: raioDe('Fomalhaut') },
+    { nome: 'Betelgeuse', pos: new THREE.Vector3(-60, 140, 70).setLength(168), raio: raioDe('Betelgeuse') },
+  ];
+  const ORIGEM = new THREE.Vector3();
+
+  /** o "Aproximar" a 60 quadros/s: quadros na dobra do filtro, o maior crescimento por quadro nela, a duração */
+  const aproximar = (rig: AtlasRig, camera: THREE.PerspectiveCamera, alvo: THREE.Vector3, raio: number, pouso: boolean) => {
+    rig.focar(alvo, raio, alvo, { rampa: true, pisoRaio: raio, ...(pouso ? { pouso: raio } : {}) });
+    const duracao = rig.duracaoDaRampa;
+    let naDobra = 0;
+    let maiorPasso = 1;
+    let antes = fracaoDoQuadro(raio, camera.position.distanceTo(alvo));
+    let quadros = 0;
+    while (rig.animando && quadros < 600) {
+      rig.apply(camera, 1, LARGURA_DE_MESA_PX, QUADRO_S);
+      quadros++;
+      expect(camera.fov).toBe(ATLAS_FOV_GRAUS);
+      const f = fracaoDoQuadro(raio, camera.position.distanceTo(alvo));
+      if (f >= 1 / 20 && f <= 1 / 10) {
+        naDobra++;
+        maiorPasso = Math.max(maiorPasso, f / antes);
+      }
+      antes = f;
+    }
+    return { duracao, naDobra, maiorPasso };
+  };
+
+  /** o Sol enquadrado e a estrela escolhida (a câmera fica em casa) */
+  const deCasa = (alvo: THREE.Vector3, raio: number) => {
+    const camera = cam();
+    const rig = new AtlasRig();
+    rig.focar(ORIGEM, RAIO_SOL_PC, alvo);
+    rig.apply(camera);
+    rig.selecionar(alvo, raio, alvo, { pisoRaio: raio });
+    rig.apply(camera);
+    return { rig, camera };
+  };
+  /** a vista de órbita da estrela (`Escada.irAte`) — de onde o botão "Aproximar" parte */
+  const daOrbita = (alvo: THREE.Vector3, raio: number) => {
+    const camera = cam();
+    const rig = new AtlasRig();
+    rig.focar(alvo, raioDeEnquadramentoEstelar(alvo.length()), alvo, { pisoRaio: raio });
+    rig.apply(camera);
+    return { rig, camera };
+  };
+  const CASOS = ESTRELAS.flatMap((e) => [
+    { ...e, partida: 'de casa', de: deCasa },
+    { ...e, partida: 'da órbita', de: daOrbita },
+  ]);
+
+  it.each(CASOS)('$nome, $partida: a dobra do filtro dura ≥ 15 quadros, e a chegada é a de sempre', ({ pos, raio, de }) => {
+    const hoje = de(pos, raio);
+    const semPouso = aproximar(hoje.rig, hoje.camera, pos, raio, false);
+    const { rig, camera } = de(pos, raio);
+    const comPouso = aproximar(rig, camera, pos, raio, true);
+    // antes: 3 quadros na dobra, o disco crescendo ~27% por quadro
+    expect(semPouso.naDobra).toBeLessThanOrEqual(4);
+    expect(semPouso.maiorPasso).toBeGreaterThan(1.2);
+    expect(comPouso.naDobra).toBeGreaterThanOrEqual(15);
+    expect(comPouso.maiorPasso).toBeLessThan(1.1);
+    expect(comPouso.duracao).toBeLessThanOrEqual(RAMPA_MAX_COM_POUSO_S);
+    expect(comPouso.duracao).toBeGreaterThan(POUSO_S);
+    // a rampa muda o caminho, nunca a chegada
+    expect(camera.position.equals(hoje.camera.position)).toBe(true);
+    expect(camera.quaternion.equals(hoje.camera.quaternion)).toBe(true);
+  });
+
+  it('o Sol, de casa: a mesma dobra lenta', () => {
+    const camera = cam();
+    const rig = new AtlasRig();
+    const eixo = new THREE.Vector3(1, 0.3, 0.2);
+    rig.focar(ORIGEM, 40 * AU_PARA_PC, eixo);
+    rig.apply(camera);
+    const { naDobra, maiorPasso, duracao } = aproximar(rig, camera, ORIGEM, RAIO_SOL_PC, true);
+    expect(naDobra).toBeGreaterThanOrEqual(15);
+    expect(maiorPasso).toBeLessThan(1.1);
+    expect(duracao).toBeLessThanOrEqual(RAMPA_MAX_COM_POUSO_S);
+  });
+
+  it('a velocidade é contínua na emenda (em log da distância)', () => {
+    for (const { pos, raio } of ESTRELAS) {
+      const dA = pos.length();
+      const dB = 3.77 * raio;
+      const plano = planoDoPouso(dA, dB, raio, 1.2);
+      expect(plano).not.toBeNull();
+      if (!plano) return;
+      const total = plano.foraS + plano.pousoS;
+      const te = plano.foraS / total;
+      const h = 1e-7;
+      const k = (t: number) => progressoDoPouso(t, dA, dB, plano);
+      const antes = (k(te) - k(te - h)) / h;
+      const depois = (k(te + h) - k(te)) / h;
+      expect(antes).toBeGreaterThan(0);
+      expect(depois / antes).toBeCloseTo(1, 3);
+      // o disco na emenda é 1/40 da altura
+      const dE = dA * Math.exp(-k(te) * Math.log(dA / dB));
+      expect(fracaoDoQuadro(raio, dE)).toBeCloseTo(FRACAO_DA_EMENDA, 6);
+      // ...e o progresso nunca recua nem passa do fim
+      let anterior = 0;
+      for (let i = 1; i <= 1000; i++) {
+        const ki = k(i / 1000);
+        expect(ki).toBeGreaterThanOrEqual(anterior);
+        anterior = ki;
+      }
+      expect(anterior).toBe(1);
+    }
+  });
+
+  it('começando dentro da emenda, a viagem é só pouso, do repouso, proporcional ao que falta', () => {
+    const raio = RAIO_SOL_PC;
+    const dB = 3.77 * raio;
+    const dE = raio / Math.tan(FRACAO_DA_EMENDA * Math.tan((ATLAS_FOV_GRAUS * GRAU) / 2));
+    const dA = Math.sqrt(dE * dB);
+    const plano = planoDoPouso(dA, dB, raio, 0.6);
+    expect(plano?.foraS).toBe(0);
+    expect(plano?.pousoS).toBeCloseTo(POUSO_S / 2, 6);
+    if (!plano) return;
+    expect(progressoDoPouso(1e-6, dA, dB, plano)).toBeLessThan(1e-9);
+  });
+
+  it('sem pouso quando o enquadramento não chega à emenda ou a câmera se afasta', () => {
+    const raio = RAIO_SOL_PC;
+    expect(planoDoPouso(10, 1e4 * raio, raio, 1)).toBeNull();
+    expect(planoDoPouso(3 * raio, 4 * raio, raio, 1)).toBeNull();
+  });
+
+  it('clicar no meio do pouso não salta — o gêmeo de `poseNaTela` usa o mesmo progresso', () => {
+    const { pos, raio } = ESTRELAS[0];
+    const { rig, camera } = deCasa(pos, raio);
+    rig.focar(pos, raio, pos, { rampa: true, pisoRaio: raio, pouso: raio });
+    // dentro do pouso: depois da emenda, antes do fim
+    const quadros = Math.round((rig.duracaoDaRampa - 0.6) / QUADRO_S);
+    for (let i = 0; i < quadros; i++) rig.apply(camera, 1, LARGURA_DE_MESA_PX, QUADRO_S);
+    expect(rig.animando).toBe(true);
+    const antes = camera.position.clone();
+    const terceiro = pos.clone().add(new THREE.Vector3(2e-6, 0, 0));
+    rig.focar(terceiro, raio, terceiro, { rampa: true });
+    rig.apply(camera, 1, LARGURA_DE_MESA_PX, 0);
+    expect(antes.distanceTo(camera.position) / antes.distanceTo(terceiro)).toBeLessThan(1e-9);
   });
 });

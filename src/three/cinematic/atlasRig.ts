@@ -62,6 +62,113 @@ export const RAMPA_MAX_S = 2.2;
 const RAMPA_POR_RADIANO_S = 0.9;
 const RAMPA_POR_DECADA_S = 0.1;
 
+// O POUSO (02/12): "Aproximar" de uma estrela ou do Sol atravessa ~28
+// dobras de tamanho em ~1,5 s, e a dobra do filtro solar (o disco de 1/20
+// a 1/10 da altura, `JANELA_DO_QUADRO` em `estrela.ts`) passava em 3
+// quadros — o corpo "saltava". A viagem segue a curva de sempre até o
+// disco ocupar `FRACAO_DA_EMENDA` da altura; dali ao enquadramento leva
+// `POUSO_S`, com a velocidade (em log da distância) contínua na emenda:
+// um FREIO curto (`FREIO_DO_POUSO_S`) baixa a velocidade da curva de
+// sempre a um deslize, e o deslize para no enquadramento
+// (`progressoDoPouso`). Só os dois "Aproximar" estelares pedem o pouso.
+export const FRACAO_DA_EMENDA = 1 / 40;
+export const POUSO_S = 1.3;
+/** o teto da viagem COM pouso; sem pouso vale `RAMPA_MAX_S` */
+export const RAMPA_MAX_COM_POUSO_S = 2.3;
+const FREIO_DO_POUSO_S = 0.12;
+/** o deslize é `1 − x^m`: quase constante, e para no fim sem tranco */
+const EXPOENTE_DO_DESLIZE = 4;
+const TAN_MEIO_FOV_DO_ATLAS = Math.tan(THREE.MathUtils.degToRad(ATLAS_FOV_GRAUS) / 2);
+
+/** os dois trechos de uma rampa com pouso, em s, e o raio do disco que o filtro mede (pc) */
+export interface PlanoDoPouso {
+  readonly raio: number;
+  readonly foraS: number;
+  readonly pousoS: number;
+}
+
+/** a fração da ALTURA da tela que o disco ocupa — a régua de `discoAparentePx`/`filtroPeloQuadro` */
+export function fracaoDoQuadro(raio: number, d: number): number {
+  return Math.atan(raio / d) / TAN_MEIO_FOV_DO_ATLAS;
+}
+
+/** a distância em que o disco de `raio` ocupa a fração `f` da altura */
+function distanciaDaFracao(raio: number, f: number): number {
+  return raio / Math.tan(f * TAN_MEIO_FOV_DO_ATLAS);
+}
+
+const suave = (t: number) => t * t * (3 - 2 * t);
+/** o inverso fechado do smoothstep em [0, 1] */
+const suaveInverso = (k: number) => 0.5 - Math.sin(Math.asin(1 - 2 * k) / 3);
+
+/**
+ * A DURAÇÃO de cada trecho, escolhida no `focar` com a distância de
+ * partida `dA` e o enquadramento estimado `dB`. Começando de fora da
+ * emenda, o trecho de fora é o pedaço da curva de sempre (`duracaoHoje`)
+ * que leva até ela, grampeado para a viagem caber em
+ * `RAMPA_MAX_COM_POUSO_S`. Começando de dentro, a viagem é só pouso, com
+ * a duração proporcional ao que falta dele. `null` = sem pouso: não é
+ * aproximação, ou o enquadramento não chega à emenda.
+ */
+export function planoDoPouso(
+  dA: number,
+  dB: number,
+  raio: number,
+  duracaoHoje: number
+): PlanoDoPouso | null {
+  if (!(raio > 0) || !(dB > 0) || !(dA > dB)) return null;
+  const dE = distanciaDaFracao(raio, FRACAO_DA_EMENDA);
+  if (!(dB < dE)) return null;
+  const U = Math.log(dA / dB);
+  if (dA > dE) {
+    const te = suaveInverso(Math.log(dA / dE) / U);
+    return {
+      raio,
+      foraS: Math.min(te * duracaoHoje, RAMPA_MAX_COM_POUSO_S - POUSO_S),
+      pousoS: POUSO_S,
+    };
+  }
+  return { raio, foraS: 0, pousoS: Math.max(duracaoHoje, (POUSO_S * U) / Math.log(dE / dB)) };
+}
+
+/**
+ * O PROGRESSO da rampa com pouso no tempo `t` ∈ [0, 1] — a fração da
+ * travessia em log da distância (`k` de `apply`, que também leva a
+ * direção e a mira: as três terminam juntas). `dA`/`dB` são os do quadro.
+ *
+ * Fora (`τ < foraS`): o smoothstep de sempre até a emenda, `k = s(tₑ·τ/foraS)`.
+ * Pouso (`x = (τ − foraS)/pousoS`): `k = kₑ + (1 − kₑ)·g(x)`, com a
+ * velocidade `g' = c·(1 − xᵐ) + (S − c)·(1 − x/x_b)²₊` — `S` é a
+ * velocidade da emenda (contínua por construção), o termo do freio some
+ * em `x_b = FREIO/pousoS`, e `c` sai de `g(1) = 1`. Começando de dentro,
+ * `S = 0` e o mesmo termo vira a saída suave do repouso.
+ */
+export function progressoDoPouso(t: number, dA: number, dB: number, plano: PlanoDoPouso): number {
+  if (t >= 1) return 1;
+  const U = Math.log(dA / dB);
+  if (!(U > 0)) return suave(t);
+  const tau = t * (plano.foraS + plano.pousoS);
+  const ke =
+    plano.foraS > 0
+      ? THREE.MathUtils.clamp(Math.log(dA / distanciaDaFracao(plano.raio, FRACAO_DA_EMENDA)) / U, 0, 1)
+      : 0;
+  const te = suaveInverso(ke);
+  if (tau < plano.foraS) return suave((te * tau) / plano.foraS);
+  const resto = 1 - ke;
+  if (!(resto > 0)) return 1;
+  // a velocidade da emenda, em fração do pouso por unidade de x
+  const S = plano.foraS > 0 ? (6 * te * (1 - te) * te * plano.pousoS) / (plano.foraS * resto) : 0;
+  let xb = Math.min(1, FREIO_DO_POUSO_S / plano.pousoS);
+  if (S * xb > 2) xb = 2 / S; // c ≥ 0: o freio cabe dentro do pouso
+  const m = EXPOENTE_DO_DESLIZE;
+  const c = (1 - (S * xb) / 3) / (m / (m + 1) - xb / 3);
+  const x = Math.min(1, (tau - plano.foraS) / plano.pousoS);
+  const g =
+    c * (x - x ** (m + 1) / (m + 1)) +
+    (S - c) * (xb / 3) * (1 - (1 - Math.min(x, xb) / xb) ** 3);
+  return ke + resto * g;
+}
+
 /**
  * O PISO DO ZOOM, em RAIOS do alvo — o de quem NÃO é um corpo com solo
  * conhecido: o SOL e os alvos sem corpo (estrela, centro galáctico,
@@ -409,6 +516,8 @@ export class AtlasRig {
   private rampaT = 1;
   /** a duração DESTA rampa, escolhida pela travessia no `focar` (item 110) */
   private rampaDuracaoS = RAMPA_DO_DEGRAU_S;
+  /** o pouso DESTA rampa (`focar({ pouso })`); `null` = o smoothstep de sempre */
+  private pouso: PlanoDoPouso | null = null;
   private readonly partida = {
     alvo: new THREE.Vector3(),
     raio: 0,
@@ -464,6 +573,11 @@ export class AtlasRig {
       regua?: number | null;
       /** o núcleo do enquadramento (ver `distanciaComNucleo`) */
       nucleo?: NucleoDoEnquadramento | null;
+      /**
+       * o raio do DISCO que o filtro solar mede, em pc: pede o pouso na
+       * rampa (ver `FRACAO_DA_EMENDA`). Só os "Aproximar" estelares.
+       */
+      pouso?: number | null;
     } = {}
   ) {
     const pai = opcoes.pai ?? null;
@@ -534,8 +648,14 @@ export class AtlasRig {
         RAMPA_MAX_S,
         RAMPA_DO_DEGRAU_S + RAMPA_POR_RADIANO_S * pan + RAMPA_POR_DECADA_S * decadas
       );
+      // o pouso mede a partida até o alvo NOVO (`_dirB`), que é o `dA` do `apply`
+      this.pouso = opcoes.pouso
+        ? planoDoPouso(_dirB.length(), dDestino, opcoes.pouso, this.rampaDuracaoS)
+        : null;
+      if (this.pouso) this.rampaDuracaoS = this.pouso.foraS + this.pouso.pousoS;
       this.rampaT = 0;
     } else {
+      this.pouso = null;
       this.rampaT = 1;
     }
     this.alvo.copy(alvo);
@@ -659,6 +779,7 @@ export class AtlasRig {
     //    acabou: a inércia não segue para o alvo escolhido
     this.esquecerOGiro();
     this.anelDaChegada = null;
+    this.pouso = null;
     const polo = opcoes.polo ?? POLO_ECLIPTICO;
     this.alvo.copy(alvo);
     this.raio = raio;
@@ -775,6 +896,7 @@ export class AtlasRig {
     this.guardarSolo(opcoes);
     this.incl = 0;
     this.rampaT = 1;
+    this.pouso = null;
     // 3. a MESMA pose, escrita no referencial novo
     _dirB.copy(posicao).sub(this.alvo);
     const distancia = _dirB.length();
@@ -898,12 +1020,11 @@ export class AtlasRig {
     _posPartida.copy(p.alvo).addScaledVector(_dir, dPartida);
     _baseDaPose.lookAt(_posPartida, p.alvo, _up);
     inclinarQuat(_quatPartida.setFromRotationMatrix(_baseDaPose), p.incl);
-    const t = this.rampaT;
-    const k = t * t * (3 - 2 * t);
     _dirA.copy(_posPartida).sub(this.alvo);
     _dirB.copy(_posDestino).sub(this.alvo);
     const dA = Math.max(_dirA.length(), 1e-30);
     const dB = Math.max(_dirB.length(), 1e-30);
+    const k = this.progressoDaRampa(dA, dB);
     _dirA.multiplyScalar(1 / dA);
     _dirB.multiplyScalar(1 / dB);
     slerpDir(_dirA, _dirB, k, _dir);
@@ -954,6 +1075,17 @@ export class AtlasRig {
     this.repousoDe(p.eixoDe, p.alvo, null, p.polo, _repouso);
     _dir.copy(outMira).negate();
     giroQueProduz(_dir, outUp, _repouso, p.polo, p.giro);
+  }
+
+  /**
+   * O PROGRESSO da rampa viva — o `k` que leva distância (em log),
+   * direção e mira. Sem pouso, o smoothstep de toda rampa da casa (C¹
+   * nas duas bordas); com pouso, `progressoDoPouso`. Um lugar só porque
+   * `apply` e `poseNaTela` são gêmeos por contrato.
+   */
+  private progressoDaRampa(dA: number, dB: number): number {
+    const t = this.rampaT;
+    return this.pouso ? progressoDoPouso(t, dA, dB, this.pouso) : t * t * (3 - 2 * t);
   }
 
   /** a rampa entre degraus ainda está andando? (a captura espera por ela) */
@@ -1592,9 +1724,6 @@ export class AtlasRig {
       1,
       this.rampaT + (Number.isFinite(dt) ? Math.max(dt, 0) : 0) / this.rampaDuracaoS
     );
-    const t = this.rampaT;
-    // o mesmo smoothstep de toda rampa da casa (C¹ nas duas bordas)
-    const k = t * t * (3 - 2 * t);
 
     this.registrarEnquadramento(
       this.escreverPose(
@@ -1628,6 +1757,7 @@ export class AtlasRig {
     _dirB.copy(_posDestino).sub(this.alvo);
     const dA = Math.max(_dirA.length(), 1e-30);
     const dB = Math.max(_dirB.length(), 1e-30);
+    const k = this.progressoDaRampa(dA, dB);
     _dirA.multiplyScalar(1 / dA);
     _dirB.multiplyScalar(1 / dB);
     slerpDir(_dirA, _dirB, k, _dir);
