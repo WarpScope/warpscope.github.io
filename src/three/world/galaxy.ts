@@ -275,6 +275,12 @@ export class Galaxy {
     firsts: Int32Array;
     counts: Int32Array;
     insts: Int32Array;
+    /** rascunho da passagem geométrica (geometriaDasCelulas) */
+    estado: Uint8Array;
+    projMax: Float64Array;
+    den: Float64Array;
+    kPerto: Float64Array;
+    kLonge: Float64Array;
     dados: Float32Array;
     textura: THREE.DataTexture;
     fade: number;
@@ -940,6 +946,14 @@ export class Galaxy {
       firsts: Int32Array.from(inicio),
       counts: new Int32Array(D),
       insts: new Int32Array(D),
+      // rascunho da passagem geométrica de cada quadro (planejarCelulas):
+      // 0 intervalo global · 1 fora · 2 ativa; Float64 para o plano sair
+      // bit a bit o mesmo que com as contas refeitas
+      estado: new Uint8Array(D),
+      projMax: new Float64Array(D),
+      den: new Float64Array(D),
+      kPerto: new Float64Array(D),
+      kLonge: new Float64Array(D),
       dados, textura, fade: 0,
     };
     return lod;
@@ -975,6 +989,10 @@ export class Galaxy {
    * rampa k = fade·smoothstep(300, 1500, d) entra na menor distância para
    * o prefixo e na maior para as filhas. Pedir de mais só custa vértices
    * que saem cedo; pedir de menos tiraria luz.
+   * Duas passagens (02/12/2026): a geometria de cada célula (`geometriaDasCelulas`)
+   * não depende de (ρ, fK) e é feita uma vez por quadro; a bisseção do
+   * teto só refaz a parte numérica (`planejarCom`). Antes ela refazia a
+   * geometria até 14 vezes.
    */
   private planejarCelulas(camera: THREE.Camera) {
     const t0 = performance.now();
@@ -984,6 +1002,7 @@ export class Galaxy {
       camera.coordinateSystem,
       camera.reversedDepth
     );
+    this.geometriaDasCelulas();
     // o teto: o plano é monótono em (ρ, fK), então uma bisseção num
     // parâmetro só — t ∈ [1, 2] encolhe as filhas (fK = t − 1, o K de
     // cada partícula vezes fK), t ∈ [0, 1] baixa ρ com uma filha por mãe —
@@ -1015,44 +1034,46 @@ export class Galaxy {
     this.lodStats.cpuMs = performance.now() - t0;
   }
 
-  /** Um plano com o alvo ρ e a fração fK das filhas; devolve as instâncias. */
-  private planejarCom(rho: number, fK: number) {
+  /**
+   * A passagem geométrica, uma vez por quadro: por célula, o estado
+   * (global, fora ou ativa) e, das ativas, o que não depende de (ρ, fK) —
+   * abertura máxima, σ·dMin² e as duas rampas k.
+   */
+  private geometriaDasCelulas() {
     const L = this.lod!;
     const u = this.brightMat.uniforms;
     const cam = u.uCamPos.value as THREE.Vector3;
-    const f = (u.uScreenH.value as number) / (2 * (u.uTanHalfFov.value as number));
     const fr = Galaxy.frustum;
     const caixa = Galaxy.caixaTmp;
     const zc =
       (cam.x - GAL.GC_POS.x) * EZ.x + (cam.y - GAL.GC_POS.y) * EZ.y + (cam.z - GAL.GC_POS.z) * EZ.z;
     const ss = THREE.MathUtils.smoothstep;
-    const kmax = this.kmaxLod;
-    let pais = 0, instancias = 0, desenhos = 0;
     const D = L.inicio.length;
     for (let d = 0; d < D; d++) {
-      const disp = L.dados[d * 4 + 1];
+      if (L.dados[d * 4 + 1] === 0) {
+        L.estado[d] = 0;
+        continue;
+      }
       const o = d * 6;
       caixa.min.set(L.caixa[o], L.caixa[o + 1], L.caixa[o + 2]);
       caixa.max.set(L.caixa[o + 3], L.caixa[o + 4], L.caixa[o + 5]);
-      if (disp === 0) {
-        // intervalo global: inteiro, uma instância
-        const n = Math.max(1, Math.round(L.total[d] * this.fracaoDeParticulas));
-        L.counts[d] = n;
-        L.insts[d] = 1;
-        pais += n; instancias += n; desenhos++;
-        continue;
-      }
       const dMin = Math.max(caixa.distanceToPoint(cam), 1);
       const dx = Math.max(Math.abs(cam.x - caixa.min.x), Math.abs(cam.x - caixa.max.x));
       const dy = Math.max(Math.abs(cam.y - caixa.min.y), Math.abs(cam.y - caixa.max.y));
       const dz = Math.max(Math.abs(cam.z - caixa.min.z), Math.abs(cam.z - caixa.max.z));
       const dMax = Math.max(Math.hypot(dx, dy, dz), dMin);
+      const kPerto = L.fade * ss(dMin, 300, 1500);
+      // com a lei de longe na camada WebGPU, célula toda além de 1,5 kpc
+      // não tem luz de perto nenhuma para o WebGL
+      if (this.longeNoWebgpu && kPerto >= 1) {
+        L.estado[d] = 1;
+        continue;
+      }
       // margem de 300 pc: o ponto é um quadrado de até 40 px e o corte do
       // vértice já tem a sua; aqui só não pode faltar
       caixa.expandByScalar(300);
       if (!fr.intersectsBox(caixa)) {
-        L.counts[d] = 0;
-        L.insts[d] = 0;
+        L.estado[d] = 1;
         continue;
       }
       // abertura: altura da câmera sobre a fatia z da célula
@@ -1068,16 +1089,41 @@ export class Galaxy {
       let projMax = Math.max(proj(muLo), proj(muHi));
       if (muPico > muLo && muPico < muHi) projMax = Math.max(projMax, proj(muPico));
       const sig = L.dados[d * 4 + 2];
-      const mMax = (rho * f * f * projMax) / (sig * dMin * dMin);
-      const kPerto = this.lod!.fade * ss(dMin, 300, 1500);
-      const kLonge = this.lod!.fade * ss(dMax, 300, 1500);
-      // com a lei de longe na camada WebGPU, célula toda além de 1,5 kpc
-      // não tem luz de perto nenhuma para o WebGL
-      if (this.longeNoWebgpu && kPerto >= 1) {
+      L.estado[d] = 2;
+      L.projMax[d] = projMax;
+      L.den[d] = sig * dMin * dMin;
+      L.kPerto[d] = kPerto;
+      L.kLonge[d] = L.fade * ss(dMax, 300, 1500);
+    }
+  }
+
+  /** A passagem numérica: um plano com o alvo ρ e a fração fK das filhas; devolve as instâncias. */
+  private planejarCom(rho: number, fK: number) {
+    const L = this.lod!;
+    const u = this.brightMat.uniforms;
+    const f = (u.uScreenH.value as number) / (2 * (u.uTanHalfFov.value as number));
+    const kmax = this.kmaxLod;
+    let pais = 0, instancias = 0, desenhos = 0;
+    const D = L.inicio.length;
+    for (let d = 0; d < D; d++) {
+      const estado = L.estado[d];
+      if (estado === 0) {
+        // intervalo global: inteiro, uma instância
+        const n = Math.max(1, Math.round(L.total[d] * this.fracaoDeParticulas));
+        L.counts[d] = n;
+        L.insts[d] = 1;
+        pais += n; instancias += n; desenhos++;
+        continue;
+      }
+      if (estado === 1) {
         L.counts[d] = 0;
         L.insts[d] = 0;
         continue;
       }
+      const disp = L.dados[d * 4 + 1];
+      const mMax = (rho * f * f * L.projMax[d]) / L.den[d];
+      const kPerto = L.kPerto[d];
+      const kLonge = L.kLonge[d];
       const qMax = mMax >= 1 ? 1 : 1 - kPerto * (1 - mMax);
       const kMax = Math.min(kmax, (1 + kLonge * Math.max(mMax - 1, 0)) * fK);
       const n = Math.min(disp, Math.ceil(qMax * disp) + 1);

@@ -243,6 +243,31 @@ describe('a camada WebGPU só onde a câmera pode vir a vê-la (19/11/2026)', ()
   });
 });
 
+describe('o plano do nível de detalhe faz a geometria uma vez por quadro (02/12/2026)', () => {
+  it('com a bisseção do teto disparando, a distância de cada célula é medida uma vez, não 14', async () => {
+    const galaxia = await galaxiaDeTeste();
+    const g = galaxia as unknown as {
+      tetoLod: number; rhoLod: number; lod: { inicio: Int32Array };
+      brightMat: THREE.ShaderMaterial; planejarCelulas(c: THREE.Camera): void;
+    };
+    const u = g.brightMat.uniforms;
+    u.uScreenH.value = 1440;
+    u.uTanHalfFov.value = 0.5;
+    g.tetoLod = 0; // nenhum plano cabe: a bisseção roda inteira
+    const cam = new THREE.PerspectiveCamera();
+    cam.position.set(50, 0, 500);
+    cam.updateMatrixWorld();
+    (u.uCamPos.value as THREE.Vector3).copy(cam.position);
+    const medir = vi.spyOn(THREE.Box3.prototype, 'distanceToPoint');
+    g.planejarCelulas(cam);
+    expect(u.uRho.value).toBeLessThan(g.rhoLod);
+    expect(medir.mock.calls.length).toBeLessThanOrEqual(g.lod.inicio.length);
+    medir.mockRestore();
+    galaxia.dispose();
+    vi.unstubAllGlobals();
+  });
+});
+
 describe('a cópia JS das partículas sai do heap mesmo de fora do disco (13/11/2026)', () => {
   it('o modo só-partículas sobe o buffer na carga, sem esperar o WebGL desenhar', () => {
     // De fora quem desenha é a camada WebGPU; sem a subida na carga o
