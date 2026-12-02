@@ -54,7 +54,8 @@ controles, as fatias). Ordem: os dois pilotos primeiro, uma sessão por vez — 
 Feitas em 01/12, locais: 3.1a (inventário, que corrigiu o desenho), 3.1b1 (`991ca1d8`, o encanamento: a escada publica o alvo)
 e 3.1b2 (`ec33814c`, o cometa achado pelo alvo; a lista da busca ainda mostra "Halley", decisão que ficou para o fecho).
 O piloto 3.2a ("Partículas" na tabela) foi feito e NÃO juntado: ramo `piloto-3.2a-tabela-controles`, motivo e números no item 3.2 do `PLAN.md`.
-**Em seguida:** 3.1c (sonda e exoplaneta pelo alvo, no molde do cometa `ec33814c`), por ajudante. O dono disse "Pode seguir" em 01/12. O aplicativo só deixa abrir dez sessões
+Feita também a 3.1c (`1b996258`, sonda e exoplaneta pelo alvo, por ajudante).
+**Em seguida:** 3.1e (lugar): o coordenador decide antes o caso `sgr-a` lendo `capturas/fila-0112/3.1a-inventario.md`; depois f (corpo), g (estrela), h (fecho, com a lista da busca do cometa). O dono disse "Pode seguir" em 01/12. O aplicativo só deixa abrir dez sessões
 seguidas sem uma mensagem dele: quando recusar, propor num cartão e avisar. O estado de cada item
 está no topo do `PLAN.md`. Medido em 01/12: o resumo automático em 300 mil está valendo nesta conversa.
 
