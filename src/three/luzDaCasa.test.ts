@@ -49,6 +49,7 @@ import {
   psfPointSizePx,
   radianciaDeCorpoNegro,
   radianciaDeTela,
+  radianciaVisivelDeCorpoNegro,
   razaoDiscoPonto,
   sigmaDaPsfPx,
   vaoEmMagnitudes,
@@ -76,6 +77,27 @@ const FOV = FOV_DA_CASA;
 /** O buffer do harness de captura (`ab-identidade.mjs`, 1800×1800 → 1713 úteis)
  *  e o da régua da luz (900). O invariante vale nos dois. */
 const ALTURAS = [900, 1080, 1713];
+
+describe('a radiância visível de corpo negro: as tabelas de λ⁵ e ȳ não mudam o valor, bit a bit', () => {
+  // a conta do jeito de antes das tabelas: pow e as duas gaussianas dentro do laço
+  const lobo = (nm: number, mu: number, sE: number, sD: number) => {
+    const t = (nm - mu) / (nm < mu ? sE : sD);
+    return Math.exp(-0.5 * t * t);
+  };
+  const integral = (T: number) => {
+    let soma = 0;
+    for (let nm = 380; nm <= 780; nm += 1) {
+      const planck = 1 / (Math.pow(nm, 5) * (Math.exp(1.4387769e7 / (nm * T)) - 1));
+      soma += planck * (0.821 * lobo(nm, 568.8, 46.9, 40.5) + 0.286 * lobo(nm, 530.9, 16.3, 31.1));
+    }
+    return soma;
+  };
+  it('é igual, com toBe, à conta de referência em doze temperaturas', () => {
+    for (const T of [2000, 3054, 4286, 5772, 6500.5, 7570.3, 9845, 12730, 14520, 20000, 28000.7, 40000]) {
+      expect(radianciaVisivelDeCorpoNegro(T), `T=${T}`).toBe(integral(T) / integral(TEFF_SOL_K));
+    }
+  });
+});
 
 // ------------------------------------------------------------
 describe('1. a F1 é INERTE — a ponte devolve os números de hoje, bit a bit', () => {

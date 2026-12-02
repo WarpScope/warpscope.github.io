@@ -300,10 +300,20 @@ export function corDaLinhaDeEmissao(lambdaNm: number): [number, number, number] 
   return rgb.map((c) => Math.max(0, Y + s * (c - Y))) as [number, number, number];
 }
 
+// λ⁵ e ȳ(λ) de 380 a 780 nm, índice nm − 380 (ver `integralPlanckCie`)
+const POT5_380_780 = new Float64Array(401);
+const YBARRA_380_780 = new Float64Array(401);
+for (let i = 0; i < 401; i++) {
+  POT5_380_780[i] = Math.pow(380 + i, 5);
+  YBARRA_380_780[i] = cieYBarra(380 + i);
+}
+
 /**
  * ∫ B_λ(T)·ȳ(λ) dλ em 380–780 nm, soma de Riemann com passo de 1 nm — passo
  * FIXO de propósito: o valor é determinístico bit a bit, como toda régua.
  * Unidade arbitrária (a normalização pelo Sol é quem dá a unidade da casa).
+ * λ⁵ e ȳ(λ) não dependem de T: vêm das tabelas acima, feitas uma vez, com
+ * as mesmas operações na mesma ordem — o valor continua o mesmo bit a bit.
  */
 function integralPlanckCie(teffK: number): number {
   // c2 = h·c/k em nm·K — a única constante física de que a RAZÃO precisa
@@ -311,8 +321,9 @@ function integralPlanckCie(teffK: number): number {
   const C2_NM_K = 1.4387769e7;
   let soma = 0;
   for (let nm = 380; nm <= 780; nm += 1) {
-    const planck = 1 / (Math.pow(nm, 5) * (Math.exp(C2_NM_K / (nm * teffK)) - 1));
-    soma += planck * cieYBarra(nm);
+    const i = nm - 380;
+    const planck = 1 / (POT5_380_780[i] * (Math.exp(C2_NM_K / (nm * teffK)) - 1));
+    soma += planck * YBARRA_380_780[i];
   }
   return soma;
 }

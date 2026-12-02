@@ -18,6 +18,7 @@ import {
 import { RAIO_DO_SOL_NA_CENA } from '../escala';
 import type { NamedStar } from '../config';
 import type { StarField } from '../world/stars';
+import type { PoliticaDeLuz } from '../../lib/atlas/luz';
 import type { CorposResolvidos } from '../world/corpos/corpos';
 import { VAGAS_DE_VISITADAS } from '../world/clarao';
 import { ESTRELAS_VISITAVEIS, estrelaVisitavelPorNome, celulaQuenteDe } from '../../lib/atlas/estrelasVisitaveis';
@@ -149,7 +150,19 @@ describe('a exposição da visita: ¼ com o filtro do Sol, o pico do disco nas q
 
 // o motor do Sol precisa de WebGL: no teste ele é um corpo vazio, com a
 // montagem em segundo plano nas mãos do teste (`prontos`)
-const motor = vi.hoisted(() => ({ prontos: true, adiados: [] as boolean[], montagens: 0, primados: 0, descartados: 0 }));
+const motor = vi.hoisted(() => ({
+  prontos: true, adiados: [] as boolean[], montagens: 0, primados: 0, descartados: 0, brilhos: [] as number[][], integrais: 0,
+}));
+vi.mock('../luzDaCasa', async (original) => {
+  const m = await original<typeof import('../luzDaCasa')>();
+  return {
+    ...m,
+    radianciaVisivelDeCorpoNegro: (teffK: number) => {
+      motor.integrais++;
+      return m.radianciaVisivelDeCorpoNegro(teffK);
+    },
+  };
+});
 vi.mock('../world/stellarBody', async (original) => ({
   ...(await original<typeof import('../world/stellarBody')>()),
   StellarBody: class {
@@ -167,7 +180,9 @@ vi.mock('../world/stellarBody', async (original) => ({
       motor.primados++;
     }
     escreverFiltroSolar() {}
-    escreverBrilho() {}
+    escreverBrilho(a: number, b: number) {
+      motor.brilhos.push([a, b]);
+    }
     escreverPesoDaLei() {}
     escreverCiclo() {}
     update() {}
@@ -301,6 +316,40 @@ describe('a nomeada fora da lista à mão ganha piloto pelo foco', () => {
     expect(foto.candidatasAoClarao()).toHaveLength(1);
     motor.prontos = true;
     foto.dispose();
+  });
+
+  it('o ganho da visita e a radiância da fotosfera são calculados uma vez, e o ganho refeito só quando a política muda', () => {
+    let politica: PoliticaDeLuz = 'real';
+    const q = new EstrelasNoQuadro(named, {
+      stars: () => stars,
+      palco: () => palco,
+      escondido: () => false,
+      janelaDoQuadro: 'hoje',
+      politicaDeLuz: () => politica,
+      motorDoSol: () => ({ renderer: {} as THREE.WebGLRenderer, camera: new THREE.PerspectiveCamera(), quality: 'alta' }),
+    });
+    // a câmera encostada na estrela: o disco enche o quadro, o corpo arma e é escrito
+    const camPos = new THREE.Vector3();
+    const quadroDe = () => q.atualizar({ camPos, hPx: 1000, prAtual: 1, fovDeg: 50, jd: 2461000, tempoS: 0, focoNome: 'Proxima Centauri' });
+    const T = estrelaVisitavelPorNome('Proxima Centauri')!.teffK.v;
+    motor.prontos = true;
+    quadroDe();
+    camPos.copy(q.posicaoDe('Proxima Centauri')!).x += 1e-8;
+    quadroDe();
+    const b0 = motor.brilhos.length;
+    expect(b0).toBeGreaterThan(0);
+    // o quadro com tudo em cache faz só a integral que a lei da repartição (`repartir`) pede por conta própria
+    const n0 = motor.integrais;
+    quadroDe();
+    expect(motor.brilhos.length).toBeGreaterThan(b0);
+    expect(motor.integrais - n0).toBe(1);
+    politica = 'assistida';
+    const n1 = motor.integrais;
+    quadroDe();
+    expect(motor.integrais - n1).toBeGreaterThan(1);
+    const [, plena] = motor.brilhos.at(-1)!;
+    expect(plena).toBeCloseTo(radianciaVisivelDeCorpoNegro(T) * ganhoDaVisita(T, 'assistida'), 12);
+    q.dispose();
   });
 
   it('o pronto das fotos espera a estrela montar', () => {

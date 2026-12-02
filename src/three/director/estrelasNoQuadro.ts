@@ -440,6 +440,21 @@ export class EstrelaPeloMotorDoSol {
       teffK: params.teffK,
       teffDoPicoK: params.achatamento ? rocheDe(0, params.achatamento).teffK : params.teffK,
     };
+    this.radianciaDaFotosfera = radianciaVisivelDeCorpoNegro(this.fotosfera.teffK);
+  }
+
+  /** a radiância da Teff média, calculada uma vez (a Teff não muda) */
+  private readonly radianciaDaFotosfera: number;
+  /** o último `ganhoDaVisita`, chaveado pela política (que pode mudar) */
+  private ganhoEmCache: { politica: PoliticaDeLuz; valor: number } | null = null;
+
+  /** `ganhoDaVisita` desta fotosfera, refeito só quando a política muda */
+  ganhoDaVisitaPara(politica: PoliticaDeLuz): number {
+    if (this.ganhoEmCache?.politica !== politica) {
+      const { teffK, teffDoPicoK } = this.fotosfera;
+      this.ganhoEmCache = { politica, valor: ganhoDaVisita(teffK, politica, teffDoPicoK) };
+    }
+    return this.ganhoEmCache.valor;
   }
 
   /** o passo do quadro: a lei da repartição entra pelos mesmos fios do Sol */
@@ -457,7 +472,7 @@ export class EstrelaPeloMotorDoSol {
     this.group.position.copy(q.posPc);
     if (this.group.visible) {
       this.corpo.escreverFiltroSolar(q.g, q.alturaCss);
-      const rad = radianciaVisivelDeCorpoNegro(this.fotosfera.teffK);
+      const rad = this.radianciaDaFotosfera;
       this.corpo.escreverBrilho(rad * q.exposicao, rad * q.exposicaoPlena);
       this.corpo.escreverPesoDaLei(q.peso);
     }
@@ -1120,7 +1135,7 @@ export class EstrelasNoQuadro {
     const g = lei.overrideExpoente;
     // a exposição da visita entra pela MESMA rampa do filtro, ao contrário:
     // plena com o disco enchendo o quadro (g = 0), nenhuma no ponto (g = 1)
-    const plena = ganhoDaVisita(s.corpo.fotosfera.teffK, this.fios.politicaDeLuz(), s.corpo.fotosfera.teffDoPicoK);
+    const plena = s.corpo.ganhoDaVisitaPara(this.fios.politicaDeLuz());
     s.corpo.escrever({
       posPc: pos,
       g,
