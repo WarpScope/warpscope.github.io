@@ -653,8 +653,9 @@ export class Escada {
    * UMA SONDA OU UM COMETA — os dois são "um objeto pequeno numa
    * trajetória real" e chegam pelo mesmo quadro (o segmento Sol→objeto
    * de `poseDoSegmento`); o cometa abre mais o quadro para as caudas.
-   * O cometa se anuncia pelo nome CONHECIDO ("1P/Halley", o da ficha);
-   * o rótulo da cena fica com o curto, por espaço (fase 3.1b2).
+   * O cometa se anuncia pelo nome CONHECIDO ("1P/Halley", o da ficha); o
+   * rótulo da cena usa o mesmo (decisão do dono, 02/12/2026: um nome só
+   * em toda parte).
    */
   private objetoPequeno(id: string) {
     const sonda = sondaPorId(id);

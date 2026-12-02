@@ -27,6 +27,7 @@ import {
   brilhoRelativo,
   conjuntoVigente,
   estadoDoCometa,
+  nomeConhecido,
   pontoDaConica,
   semieixo,
   type ConjuntoOsculante,
@@ -127,7 +128,7 @@ export function projetarCometas(
   for (const c of COMETAS) {
     if (!posicaoDoCometaNaCena(c.id, jd, _pos)) continue;
     if (c.id !== foco && _pos.length() > NOME_ATE_UA * AU_PC) continue;
-    const l = projectForced(camera, c.nome, '', _pos, `${CHAVE_DE_COMETA}${c.id}`);
+    const l = projectForced(camera, nomeConhecido(c), '', _pos, `${CHAVE_DE_COMETA}${c.id}`);
     if (!l) continue;
     l.distPc = _pos.distanceTo(camera.position);
     // A LEI DOS PLANETAS (`projectCorpos`): o nome sai quando o corpo enche
