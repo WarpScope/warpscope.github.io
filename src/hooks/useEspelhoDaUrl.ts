@@ -13,7 +13,6 @@ import type {
   EscolhaDeQualidade,
   GasVolumetrico,
   NivelDaNebulosa,
-  ParticulasDaGalaxia,
   CaminhoDaGalaxia,
   RelevoDaTerra,
   TipoDePoeira,
@@ -29,6 +28,8 @@ import {
   lerPortaTom,
   TOM_PADRAO,
 } from '../three/core/engine';
+import { ehChaveDeControle } from '../three/core/controlesForcados';
+import type { ChaveDeControle, ValorDeControle } from '../three/core/controlesForcados';
 import { chaveDeLinkDoAlvo, construirIndice } from '../lib/buscaEstrelas';
 import type { AlvoEmFoco } from '../lib/alvoEmFoco';
 import { CAMADAS } from '../three/atlasConfig';
@@ -49,15 +50,17 @@ export const EXPOSICAO_PADRAO = 1.02;
 /**
  * Como o clique na linha BRILHO solta cada controle escolhido à mão — as
  * chaves são as de `FORCADOS_QUE_O_CLIQUE_SOLTA` (selo.ts), e o tipo
- * cobra as duas listas iguais.
+ * cobra as duas listas iguais. Os da tabela única (`CONTROLES_FORCADOS`)
+ * não entram aqui: soltam todos pelo mesmo verbo, `forcar(chave, null)`.
  */
-const SOLTAR_DO_DIRECTOR: { readonly [K in ChaveForcada]: (d: Director) => void } = {
+const SOLTAR_DO_DIRECTOR: {
+  readonly [K in Exclude<ChaveForcada, ChaveDeControle>]: (d: Director) => void;
+} = {
   msaa: (d) => d.forcarAmostras(null),
   nebula: (d) => d.forcarNebulosa(null),
   escala: (d) => d.forcarEscala(null),
   gas: (d) => d.forcarGas(null),
   terra: (d) => d.forcarTerra(null),
-  particulas: (d) => d.forcarParticulas(null),
   galaxia: (d) => d.forcarGalaxia(null),
   // desarma TAMBÉM `poeiraTeste` (dentro de `forcarPoeira`): sem isto um
   // `?poeira=teste` de bancada continuaria no ar depois do clique
@@ -385,12 +388,12 @@ export function useEspelhoDaUrl(dep: {
   };
 
   /**
-   * AS PARTÍCULAS DA GALÁXIA, AO VIVO (item 149) — o quinto controle da
-   * gaveta Avançado, no mesmo molde exato dos quatro de cima.
+   * UM CONTROLE DA TABELA ÚNICA, AO VIVO (fase 3.2) — o verbo de todos:
+   * o Director troca e a URL espelha a escolha (`null` apaga a chave).
    */
-  const trocarParticulas = (nivel: ParticulasDaGalaxia | null) => {
-    directorRef.current?.forcarParticulas(nivel);
-    window.history.replaceState(null, '', comParam('particulas', nivel));
+  const trocar = <K extends ChaveDeControle>(chave: K, valor: ValorDeControle<K> | null) => {
+    directorRef.current?.forcar(chave, valor);
+    window.history.replaceState(null, '', comParam(chave, valor));
   };
 
   /**
@@ -543,12 +546,14 @@ export function useEspelhoDaUrl(dep: {
       } else if (c.chave === 'lente') {
         d.definirLente('nenhuma');
         setLente('nenhuma');
-      } else if (Object.hasOwn(SOLTAR_DO_DIRECTOR, c.chave)) {
-        // os controles escolhidos à mão voltam ao preset — e sem este
-        // ramo cairiam no `setLayerHidden` lá embaixo, que não os
+      } else if (ehChaveDeControle(c.chave)) {
+        // os controles escolhidos à mão voltam ao preset — e sem estes
+        // dois ramos cairiam no `setLayerHidden` lá embaixo, que não os
         // conhece: o selo apagaria a linha da URL e a cena continuaria
         // com o valor forçado
-        SOLTAR_DO_DIRECTOR[c.chave as ChaveForcada](d);
+        d.forcar(c.chave, null);
+      } else if (Object.hasOwn(SOLTAR_DO_DIRECTOR, c.chave)) {
+        SOLTAR_DO_DIRECTOR[c.chave as keyof typeof SOLTAR_DO_DIRECTOR](d);
       } else if (c.chave === 'relevo') {
         d.definirRelevo('real');
       } else if (CONTROLES_DO_LABORATORIO.some((l) => l.id === c.chave)) {
@@ -663,7 +668,7 @@ export function useEspelhoDaUrl(dep: {
     trocarGas,
     trocarTerra,
     trocarRelevo,
-    trocarParticulas,
+    trocar,
     trocarGalaxia,
     trocarLaboratorio,
     zerarLaboratorio,

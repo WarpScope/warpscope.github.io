@@ -62,7 +62,7 @@ import {
   QUALIDADES,
   gasVolumetricoEmTexto,
   nivelDaNebulosaEmTexto,
-  particulasDaGalaxiaEmTexto,
+  valorDoControleEmTexto,
   galaxiaEmTexto,
   nomeDoControleDoLaboratorio,
   valorDoLaboratorioEmTexto,
@@ -78,7 +78,6 @@ import type {
   GasVolumetrico,
   ModoDaLente,
   NivelDaNebulosa,
-  ParticulasDaGalaxia,
   CaminhoDaGalaxia,
   RelevoDaTerra,
   TipoDePoeira,
@@ -86,6 +85,8 @@ import type {
   VarianteDaTerra,
 } from '../three/core/engine';
 import { FORCA_DA_LENTE, MODOS_DA_LENTE } from '../three/core/engine';
+import { CONTROLES_FORCADOS } from '../three/core/controlesForcados';
+import type { ChaveDeControle, ValorDeControle } from '../three/core/controlesForcados';
 import { AMOSTRAS_POR_TIER } from '../three/core/post';
 import {
   CONTROLES_DO_LABORATORIO,
@@ -190,19 +191,6 @@ const RELEVOS: { valor: RelevoDaTerra; nome: () => string }[] = [
 ];
 
 /**
- * OS QUATRO ESTADOS DAS PARTÍCULAS DA GALÁXIA (item 149) — o quinto
- * controle da gaveta, no mesmo molde do gás: `null` é "do preset", e os
- * valores são as chaves que vão à URL (`?particulas=`) e ao selo.
- */
-const PARTICULAS: { valor: ParticulasDaGalaxia | null; nome: () => string }[] = [
-  { valor: null, nome: () => t('ajustes.preset') },
-  ...(['todas', 'metade', 'quarto'] as const).map((p) => ({
-    valor: p,
-    nome: () => particulasDaGalaxiaEmTexto(p),
-  })),
-];
-
-/**
  * OS QUATRO ESTADOS DA GALÁXIA DE FORA (12/11/2026), no molde das
  * partículas: `null` é "do preset" — a cadeia WebGPU → WebGL → clássica —,
  * e os valores são as chaves que vão à URL (`?galaxia=`) e ao selo.
@@ -277,6 +265,51 @@ function LinhaDeAjuste({
   );
 }
 
+/**
+ * A FILEIRA DE UM CONTROLE DA TABELA ÚNICA (fase 3.2) — nome, dica,
+ * valores e texto saem da linha de `CONTROLES_FORCADOS`; o "Preset" vem
+ * primeiro (`null`), e o pontilhado (`efetivo`) marca o valor que o tier
+ * vivo resolve. Onde a fileira aparece continua escrito no painel.
+ */
+function LinhaDoControle<K extends ChaveDeControle>({
+  chave,
+  qualidade,
+  onForcar,
+  dicaPresa,
+  onAlternarDica,
+}: {
+  chave: K;
+  qualidade: EstadoDaQualidade;
+  onForcar: (chave: K, valor: ValorDeControle<K> | null) => void;
+  dicaPresa: string | null;
+  onAlternarDica: (id: string) => void;
+}) {
+  const c = CONTROLES_FORCADOS[chave];
+  const escolhido = qualidade[c.campo];
+  const doPreset = PRESETS[qualidade.tier][c.campo];
+  const valores: readonly ValorDeControle<K>[] = c.valores;
+  return (
+    <LinhaDeAjuste
+      id={chave}
+      rotulo={t(c.rotulo)}
+      dica={t(c.dica)}
+      dicaPresa={dicaPresa}
+      onAlternarDica={onAlternarDica}
+    >
+      <Segmentado<ValorDeControle<K> | null>
+        aria={t(c.rotulo)}
+        valor={escolhido}
+        opcoes={[null, ...valores].map((v) => ({
+          valor: v,
+          nome: v === null ? t('ajustes.preset') : valorDoControleEmTexto(chave, v),
+          efetivo: escolhido === null && v !== null && v === doPreset,
+        }))}
+        onEscolher={(v) => onForcar(chave, v)}
+      />
+    </LinhaDeAjuste>
+  );
+}
+
 export function Ajustes({
   aberto,
   ativo,
@@ -289,7 +322,7 @@ export function Ajustes({
   onGas,
   onTerra,
   onRelevo,
-  onParticulas,
+  onForcar,
   onGalaxia,
   onLaboratorio,
   onZerarLaboratorio,
@@ -331,8 +364,8 @@ export function Ajustes({
   onTerra: (variante: VarianteDaTerra | null) => void;
   /** o relevo da Terra (item 232): real ou o realçado declarado */
   onRelevo: (relevo: RelevoDaTerra) => void;
-  /** a fração de partículas da galáxia escolhida à mão (item 149); `null` = do preset */
-  onParticulas: (nivel: ParticulasDaGalaxia | null) => void;
+  /** um controle da tabela única (`CONTROLES_FORCADOS`); `null` = do preset */
+  onForcar: <K extends ChaveDeControle>(chave: K, valor: ValorDeControle<K> | null) => void;
   /** a galáxia de fora escolhida à mão (12/11/2026); `null` = a cadeia do preset */
   onGalaxia: (caminho: CaminhoDaGalaxia | null) => void;
   /** um controle do laboratório da galáxia (13/11/2026); `null` = padrão */
@@ -863,27 +896,13 @@ export function Ajustes({
               />
             </LinhaDeAjuste>
 
-            <LinhaDeAjuste
-              id="particulas"
-              rotulo={t('ajustes.particulasControle')}
-              dica={t('ajustes.particulasNota')}
+            <LinhaDoControle
+              chave="particulas"
+              qualidade={qualidade}
+              onForcar={onForcar}
               dicaPresa={dicaPresa}
               onAlternarDica={alternarDica}
-            >
-              <Segmentado
-                aria={t('ajustes.particulasControle')}
-                valor={qualidade.particulas}
-                opcoes={PARTICULAS.map((p) => ({
-                  valor: p.valor,
-                  nome: p.nome(),
-                  efetivo:
-                    qualidade.particulas === null &&
-                    p.valor !== null &&
-                    p.valor === presetVivo.particulas,
-                }))}
-                onEscolher={onParticulas}
-              />
-            </LinhaDeAjuste>
+            />
 
             {/* A GALÁXIA (12/11/2026): o `.efetivo` marca quem ESTÁ desenhando —
                 a cadeia pode ter caído para o degrau de baixo, com o preset OU

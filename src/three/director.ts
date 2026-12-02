@@ -15,7 +15,6 @@ import {
   lerPortaGas,
   lerPortaNebulosa,
   lerPortaGalaxia,
-  lerPortaParticulas,
   lerPortaPoeira,
   lerPortaRelevo,
   lerPortaTerra,
@@ -36,13 +35,14 @@ import type {
   ModoDaLente,
   NivelDaNebulosa,
   CaminhoDaGalaxia,
-  ParticulasDaGalaxia,
   QuedaDaGalaxia,
   QualityLevel,
   RelevoDaTerra,
   TipoDePoeira,
   VarianteDaTerra,
 } from './core/engine';
+import { CHAVES_DE_CONTROLE, lerPortaDoControle } from './core/controlesForcados';
+import type { ChaveDeControle, ControlesForcados, ValorDeControle } from './core/controlesForcados';
 import type { EstadoDaPoeira, EstadoDaVista } from './selo';
 import type { MotorEfemerides } from '../lib/atlas/efemerides';
 import { CAMADA_DO_CAMPO, Post } from './core/post';
@@ -1206,13 +1206,14 @@ export class Director {
    */
   private relevoDaTerra: RelevoDaTerra = lerPortaRelevo(this.debug.get('relevo'));
   /**
-   * A FRAÇÃO DE PARTÍCULAS DA GALÁXIA ESCOLHIDA À MÃO (item 149) —
-   * `null` = a do preset. Mesmo contrato de `gasForcado`: lido no CAMPO,
-   * para valer já na primeira galáxia que o init carrega.
+   * OS CONTROLES DA TABELA ÚNICA ESCOLHIDOS À MÃO (fase 3.2; hoje só a
+   * fração de partículas, item 149) — `null` = o do preset. Mesmo contrato
+   * de `gasForcado`: lidos da porta de cada um no CAMPO, para valer já na
+   * primeira galáxia que o init carrega.
    */
-  private particulasForcadas: ParticulasDaGalaxia | null = lerPortaParticulas(
-    this.debug.get('particulas')
-  );
+  private forcados = Object.fromEntries(
+    CHAVES_DE_CONTROLE.map((k) => [k, lerPortaDoControle(k, this.debug.get(k))])
+  ) as ControlesForcados;
   /**
    * A GALÁXIA ESCOLHIDA À MÃO (12/11/2026) — `null` = a cadeia do preset
    * (WebGPU → partículas no WebGL → clássica). Troca o MUNDO (o sorteio
@@ -3366,7 +3367,7 @@ export class Director {
       gas: this.gasForcado,
       terra: this.terraForcada,
       relevo: this.relevoDaTerra,
-      particulas: this.particulasForcadas,
+      particulas: this.forcados.particulas,
       poeira: this.poeiraForcada,
       galaxia: this.galaxiaForcada,
       galaxiaViva: this.galaxy?.caminhoNoPainel ?? this.galaxiaForcada ?? this.engine.preset.galaxia,
@@ -3585,7 +3586,7 @@ export class Director {
    */
   private aplicarParticulas() {
     this.galaxy?.setFracaoDeParticulas(
-      FRACAO_DE_PARTICULAS[this.particulasForcadas ?? this.engine.preset.particulas]
+      FRACAO_DE_PARTICULAS[this.forcados.particulas ?? this.engine.preset.particulas]
     );
   }
 
@@ -3660,15 +3661,24 @@ export class Director {
   }
 
   /**
-   * A FRAÇÃO DE PARTÍCULAS DA GALÁXIA, TROCADA AO VIVO (item 149) —
-   * `drawRange` na `Galaxy`, sem recarregar. `null` devolve à fração do
-   * preset.
+   * O MOTOR DE CADA CONTROLE DA TABELA (fase 3.2) — o que aplica o valor
+   * escolhido (ou o do preset) na cena. Linha da tabela sem motor aqui
+   * não compila.
    */
-  forcarParticulas(nivel: ParticulasDaGalaxia | null) {
-    this.particulasForcadas = nivel;
-    this.aplicarParticulas();
-    // a granulação mudou (menos pontos, cada um mais forte): a contagem
-    // de estabilidade da captura recomeça, como nos outros três controles
+  private readonly aplicarControle: { readonly [K in ChaveDeControle]: () => void } = {
+    // `drawRange` na `Galaxy`, sem recarregar (item 149)
+    particulas: () => this.aplicarParticulas(),
+  };
+
+  /**
+   * UM CONTROLE DA TABELA, TROCADO AO VIVO (fase 3.2) — `null` devolve ao
+   * valor do preset. A imagem mudou (nas partículas, a granulação: menos
+   * pontos, cada um mais forte): a contagem de estabilidade da captura
+   * recomeça, e o painel recebe o estado novo.
+   */
+  forcar<K extends ChaveDeControle>(chave: K, valor: ValorDeControle<K> | null) {
+    this.forcados[chave] = valor;
+    this.aplicarControle[chave]();
     this.perturbar();
     this.publicarQualidade();
   }
@@ -3709,7 +3719,7 @@ export class Director {
     // a fração de partículas (item 149) é a mesma lei de `aplicarParticulas`
     // — só que aplicada na galáxia NOVA, antes de ela existir em `this.galaxy`
     g.setFracaoDeParticulas(
-      FRACAO_DE_PARTICULAS[this.particulasForcadas ?? this.engine.preset.particulas]
+      FRACAO_DE_PARTICULAS[this.forcados.particulas ?? this.engine.preset.particulas]
     );
     g.definirLaboratorio(this.laboratorio);
   }
@@ -4107,7 +4117,7 @@ export class Director {
       terra: this.terraForcada,
       // o relevo que a TELA desenha: o realçado só existe na `profundidade`
       realceDoRelevo: this.realceDoRelevo('earth'),
-      particulas: this.particulasForcadas,
+      particulas: this.forcados.particulas,
       // e se a fração pesa na imagem DESTE quadro (de fora, com a camada
       // WebGPU, não pesa); sem galáxia não há partícula na tela
       particulasNaTela: this.galaxy?.particulasNaTela ?? false,

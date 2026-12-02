@@ -46,9 +46,10 @@ import type {
   VarianteDaTerra,
   NivelDaNebulosa,
   CaminhoDaGalaxia,
-  ParticulasDaGalaxia,
   TipoDePoeira,
 } from './core/engine';
+import { CHAVES_DE_CONTROLE, CONTROLES_FORCADOS } from './core/controlesForcados';
+import type { ChaveDeControle, ValorDeControle } from './core/controlesForcados';
 
 /**
  * O AGRUPAMENTO DA GAVETA — três, e são as três escalas da casa: o que
@@ -285,12 +286,15 @@ export function varianteDaTerraEmTexto(variante: VarianteDaTerra): string {
 }
 
 /**
- * AS PARTÍCULAS DA GALÁXIA COMO O VISITANTE AS LÊ (item 149). Mesma
- * doutrina do gás: o nível é chave (`todas`/`metade`/`quarto`, a mesma
- * que vai ao `?particulas=`), e a tradução mora no caminho da tela.
+ * O VALOR DE UM CONTROLE DA TABELA COMO O VISITANTE O LÊ (fase 3.2).
+ * Mesma doutrina do gás: o valor é chave (a mesma que vai à URL), e a
+ * tradução mora no caminho da tela, pelo prefixo da linha da tabela.
  */
-export function particulasDaGalaxiaEmTexto(nivel: ParticulasDaGalaxia): string {
-  return t(`ajustes.particulas.${nivel}` as ChaveDeTexto);
+export function valorDoControleEmTexto<K extends ChaveDeControle>(
+  chave: K,
+  valor: ValorDeControle<K>
+): string {
+  return t(`${CONTROLES_FORCADOS[chave].textoDoValor}${valor}` as ChaveDeTexto);
 }
 
 /** O NOME DE UM CONTROLE DO LABORATÓRIO DA GALÁXIA, como o visitante lê (13/11/2026) */
@@ -372,7 +376,7 @@ export const foraDoPreset = (e: EstadoDaQualidade): boolean =>
   e.escala !== null ||
   e.gas !== null ||
   e.terra !== null ||
-  e.particulas !== null ||
+  CHAVES_DE_CONTROLE.some((k) => e[CONTROLES_FORCADOS[k].campo] !== null) ||
   e.poeira !== null ||
   e.galaxia !== null ||
   laboratorioMexido(e.laboratorio);

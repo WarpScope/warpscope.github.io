@@ -35,7 +35,7 @@ import {
   gasVolumetricoEmTexto,
   varianteDaTerraEmTexto,
   nivelDaNebulosaEmTexto,
-  particulasDaGalaxiaEmTexto,
+  valorDoControleEmTexto,
   galaxiaEmTexto,
   nomeDoControleDoLaboratorio,
   valorDoLaboratorioEmTexto,
@@ -56,6 +56,7 @@ import type {
   ToneMapMode,
 } from './core/engine';
 import { TOM_PADRAO } from './core/engine';
+import { CAMPOS_DOS_CONTROLES } from './core/controlesForcados';
 import { CONTROLES_DO_LABORATORIO } from './world/laboratorioDaGalaxia';
 import type { Laboratorio } from './world/laboratorioDaGalaxia';
 import type { PoliticaDeLuz } from '../lib/atlas/luz';
@@ -887,7 +888,7 @@ export const REGISTRO: readonly CaminhoDoSelo[] = [
     desvia: (e) => e.particulas !== null && e.particulasNaTela,
     rotuloVivo: (e) =>
       t('selo.desvio.particulasCom', {
-        nivel: e.particulas === null ? '' : particulasDaGalaxiaEmTexto(e.particulas),
+        nivel: e.particulas === null ? '' : valorDoControleEmTexto('particulas', e.particulas),
       }),
   },
   /**
@@ -1272,7 +1273,9 @@ export function escalaDaVista(
  * UMA SÓ: o oráculo abaixo a percorre, e o clique de verdade
  * (`voltarAoBrilhoReal`, em `useEspelhoDaUrl.ts`) despacha por uma tabela
  * tipada com estas mesmas chaves — controle novo que entre num lado e
- * falte no outro não compila. O laboratório já tem a lista dele
+ * falte no outro não compila. Os controles da tabela única
+ * (`CONTROLES_FORCADOS`, engine.ts) entram por ela; os de baixo ainda
+ * estão escritos à mão (fase 3.2b). O laboratório já tem a lista dele
  * (`CONTROLES_DO_LABORATORIO`), usada igual pelos dois.
  */
 export const FORCADOS_QUE_O_CLIQUE_SOLTA = {
@@ -1281,9 +1284,9 @@ export const FORCADOS_QUE_O_CLIQUE_SOLTA = {
   escala: 'escala',
   gas: 'gas',
   terra: 'terra',
-  particulas: 'particulas',
   galaxia: 'galaxia',
   poeira: 'poeira',
+  ...CAMPOS_DOS_CONTROLES,
 } as const satisfies Record<string, keyof EstadoDaVista>;
 
 export type ChaveForcada = keyof typeof FORCADOS_QUE_O_CLIQUE_SOLTA;

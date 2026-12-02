@@ -77,7 +77,9 @@ const N_CAMADAS = (() => {
 export function contarAvancadoNaFonte(fonte) {
   const inicio = fonte.indexOf('<Sanfona id="ajustes-avancado"');
   if (inicio < 0) return 0;
-  const marcas = /<Sanfona\b|<\/Sanfona>|<LinhaDeAjuste\b/g;
+  // `<LinhaDoControle` é a fileira desenhada da tabela única (fase 3.2):
+  // ela monta UMA `LinhaDeAjuste`, e conta como uma
+  const marcas = /<Sanfona\b|<\/Sanfona>|<Linha(?:DeAjuste|DoControle)\b/g;
   marcas.lastIndex = inicio;
   let profundidade = 0;
   let n = 0;

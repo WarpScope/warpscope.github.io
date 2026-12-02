@@ -1028,7 +1028,7 @@ export default function App() {
     trocarGas,
     trocarTerra,
     trocarRelevo,
-    trocarParticulas,
+    trocar,
     trocarGalaxia,
     trocarLaboratorio,
     zerarLaboratorio,
@@ -1645,7 +1645,7 @@ export default function App() {
         onGas={trocarGas}
         onTerra={trocarTerra}
         onRelevo={trocarRelevo}
-        onParticulas={trocarParticulas}
+        onForcar={trocar}
         onGalaxia={trocarGalaxia}
         onLaboratorio={trocarLaboratorio}
         onZerarLaboratorio={zerarLaboratorio}

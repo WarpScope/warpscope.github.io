@@ -10,6 +10,7 @@
 // quando o visitante escolheu Auto.
 // ============================================================
 import type { Laboratorio } from '../world/laboratorioDaGalaxia';
+import type { ValorDeControle } from './controlesForcados';
 import * as THREE from 'three';
 import { LIMIAR_SISTEMA_SOLAR_PC } from '../escala';
 import { prepararAInvertida } from './profundidade';
@@ -220,7 +221,7 @@ export function lerPortaGas(bruto: string | null | undefined): GasVolumetrico | 
  * — aquele decide quanto se GERA no carregamento; este decide quanto do
  * já gerado se DESENHA agora.
  */
-export type ParticulasDaGalaxia = 'todas' | 'metade' | 'quarto';
+export type ParticulasDaGalaxia = ValorDeControle<'particulas'>;
 
 /** a fração de cada nível — a única tabela que traduz nome em número. */
 export const FRACAO_DE_PARTICULAS: Record<ParticulasDaGalaxia, number> = {
@@ -228,15 +229,6 @@ export const FRACAO_DE_PARTICULAS: Record<ParticulasDaGalaxia, number> = {
   metade: 0.5,
   quarto: 0.25,
 };
-
-const NIVEIS_DE_PARTICULAS: readonly ParticulasDaGalaxia[] = ['todas', 'metade', 'quarto'];
-
-/** a lei da porta `?particulas=`, no mesmo contrato de `lerPortaGas`. */
-export function lerPortaParticulas(
-  bruto: string | null | undefined
-): ParticulasDaGalaxia | null {
-  return NIVEIS_DE_PARTICULAS.find((v) => v === bruto) ?? null;
-}
 
 /**
  * COMO A GALÁXIA DE FORA É DESENHADA (12/11/2026: a nova virou padrão).
@@ -751,7 +743,7 @@ export interface EstadoDaQualidade {
   /**
    * A FRAÇÃO DE PARTÍCULAS DA GALÁXIA escolhida à mão (item 149) —
    * `null` = a do preset. Quem a publica é o Director, que é onde o
-   * override mora (`forcarParticulas`/`aplicarParticulas`): é ele que
+   * override mora (`forcar('particulas', …)`/`aplicarParticulas`): é ele que
    * troca o `drawRange` da `Galaxy` ao vivo.
    */
   particulas: ParticulasDaGalaxia | null;

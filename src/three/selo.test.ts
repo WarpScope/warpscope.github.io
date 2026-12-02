@@ -18,7 +18,8 @@
 // ============================================================
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { CAMADAS, particulasDaGalaxiaEmTexto, poeiraEmTexto } from './atlasConfig';
+import { CAMADAS, poeiraEmTexto, valorDoControleEmTexto } from './atlasConfig';
+import { CHAVES_DE_CONTROLE } from './core/controlesForcados';
 import {
   ARQUIVOS_GOVERNADOS,
   BRILHO_ASSISTIDO,
@@ -360,7 +361,7 @@ describe('2. nenhum controle desmente o selo', () => {
     expect(v.brilho).toBe('assistido');
     const linha = v.desvios.find((d) => d.chave === 'particulas');
     expect(linha, 'partículas sem entrada nos desvios').toBeDefined();
-    expect(linha!.rotulo).toContain(particulasDaGalaxiaEmTexto('quarto'));
+    expect(linha!.rotulo).toContain(valorDoControleEmTexto('particulas', 'quarto'));
   });
 
   it('partículas à mão onde a troca não muda a imagem (de fora, pela WebGPU) não acusam', () => {
@@ -670,6 +671,15 @@ describe('3. clicar volta ao real', () => {
       const linha = REGISTRO.find((c) => c.chave === chave);
       expect(linha?.volta, chave).toBe('vivo');
       expect(linha?.desvia(com({ [campo]: A_MAO[campo] })), chave).toBe(true);
+    }
+  });
+
+  it('toda linha da tabela única dos controles tem linha viva no registro e entra na lista dos soltos', () => {
+    // o Director lê a porta destes pela chave da tabela (`debug.get(k)`),
+    // que a varredura por literal acima não enxerga: o pino é este
+    for (const chave of CHAVES_DE_CONTROLE) {
+      expect(REGISTRO.find((c) => c.chave === chave)?.volta, chave).toBe('vivo');
+      expect(Object.keys(FORCADOS_QUE_O_CLIQUE_SOLTA), chave).toContain(chave);
     }
   });
 });
