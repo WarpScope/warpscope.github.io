@@ -29,7 +29,7 @@ import { useRealce } from '../hooks/useRealce';
 import { usePresenca } from '../hooks/usePresenca';
 import { REGISTRO_ORBITAL } from '../lib/atlas/registroOrbital';
 import { chaveDoAlvo, corpoDoAlvo } from '../lib/alvoEmFoco';
-import { exoplanetaPorNome } from '../lib/exoplanetas';
+import { exoplanetaPorId } from '../lib/exoplanetas';
 import { foraDaViaLactea } from '../lib/lugaresDoFilme';
 import { FILMES_EM_CARTAZ, filmeDe } from '../three/cinematic/filme';
 import { BotaoDaGaveta, BotaoDoTempo } from './HudDoAtlas';
@@ -166,7 +166,7 @@ function trechosDoContexto(
   // UM EXOPLANETA (12/11): "Via Láctea › TRAPPIST-1 › TRAPPIST-1 e" — o
   // sistema dele, nunca o Solar
   if (escada.degrau === 'exoplaneta') {
-    const sistema = foco ? exoplanetaPorNome(foco)?.sistema : null;
+    const sistema = escada.alvo?.classe === 'exoplaneta' ? exoplanetaPorId(escada.alvo.id)?.sistema : null;
     return [
       ...viaLactea,
       ...(sistema ? [{ chave: 'sistema', texto: sistema.nome }] : []),

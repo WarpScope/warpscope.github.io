@@ -16,9 +16,9 @@ import { ID_DO_PONTO_DO_ANEL, temVistaDosAneis } from '../three/world/pontoDoAne
 import { lerPortaVer } from '../three/selo';
 import { PT } from '../lib/idioma/pt';
 import { EN } from '../lib/idioma/en';
-import { sondaPorId } from '../lib/sondas';
+import { SONDAS, sondaPorId } from '../lib/sondas';
 import { cometaPorId, nomeConhecido } from '../lib/cometas';
-import { SISTEMAS_PLANETARIOS } from '../lib/exoplanetas';
+import { SISTEMAS_PLANETARIOS, exoplanetaPorId } from '../lib/exoplanetas';
 import { montarFichaDeCometa, montarFichaDeExoplaneta, montarFichaDeSonda } from '../lib/atlas/ficha';
 import { passoDoRealce } from '../hooks/useRealce';
 import { chaveDoAlvo } from '../lib/alvoEmFoco';
@@ -143,6 +143,31 @@ describe('o 67P mostra o mesmo nome na barra e na ficha, e é achado pelo alvo',
     expect(APP).toContain("escada.alvo?.classe === 'cometa' ? (cometaPorId(escada.alvo.id) ?? null) : null");
     expect(APP).not.toContain('COMETAS.find(');
     expect(APP).not.toContain('nomeConhecido');
+  });
+});
+
+// A SONDA E O EXOPLANETA (fase 3.1c): `App.tsx` e a barra os acham pelo
+// ALVO, não pelo nome. A escada já anuncia `sonda.nome` / `planeta.nome`,
+// o mesmo texto da ficha: nada muda na tela.
+describe('a sonda e o exoplaneta em foco saem do alvo, com o nome da ficha', () => {
+  const APP = readFileSync(new URL('../App.tsx', import.meta.url), 'utf8');
+  const BARRA = readFileSync(new URL('./BarraOuAlcas.tsx', import.meta.url), 'utf8');
+
+  it('o id acha cada sonda e cada exoplaneta, e a ficha tem o nome que a escada anuncia', () => {
+    for (const sonda of SONDAS) {
+      expect(montarFichaDeSonda(sondaPorId(sonda.id)!, null).nome, sonda.id).toBe(sonda.nome);
+    }
+    for (const sistema of SISTEMAS_PLANETARIOS) {
+      for (const planeta of sistema.planetas) {
+        const emFoco = exoplanetaPorId(planeta.id)!;
+        expect(emFoco.sistema, planeta.id).toBe(sistema);
+        expect(montarFichaDeExoplaneta(emFoco.planeta, emFoco.sistema, null).nome, planeta.id).toBe(planeta.nome);
+      }
+    }
+    expect(APP).toContain("escada.alvo?.classe === 'sonda' ? (sondaPorId(escada.alvo.id) ?? null) : null");
+    expect(APP).toContain("escada.alvo?.classe === 'exoplaneta' ? exoplanetaPorId(escada.alvo.id) : null");
+    expect(APP).not.toContain('SONDAS.find(');
+    expect(APP + BARRA).not.toContain('exoplanetaPorNome');
   });
 });
 

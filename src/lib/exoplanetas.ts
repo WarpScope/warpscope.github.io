@@ -466,14 +466,6 @@ export function exoplanetaPorId(id: string): { planeta: Exoplaneta; sistema: Sis
   return null;
 }
 
-export function exoplanetaPorNome(nome: string): { planeta: Exoplaneta; sistema: SistemaPlanetario } | null {
-  for (const sistema of SISTEMAS_PLANETARIOS) {
-    const planeta = sistema.planetas.find((pl) => pl.nome === nome);
-    if (planeta) return { planeta, sistema };
-  }
-  return null;
-}
-
 // ─── A ZONA HABITÁVEL ────────────────────────────────────────────────────
 
 /**

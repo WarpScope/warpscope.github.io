@@ -51,9 +51,9 @@ import {
 import { Ajustes } from './components/Ajustes';
 import { gravarPreferencia, lerPreferencias } from './lib/preferencias';
 import { LUGARES_DO_FILME } from './lib/lugaresDoFilme';
-import { SONDAS } from './lib/sondas';
+import { sondaPorId } from './lib/sondas';
 import { cometaPorId } from './lib/cometas';
-import { exoplanetaPorNome } from './lib/exoplanetas';
+import { exoplanetaPorId } from './lib/exoplanetas';
 import { useDirector, escolherAlvo, LUGARES_DA_BUSCA } from './hooks/useDirector';
 import { useAtalhos } from './hooks/useAtalhos';
 import { useChromeDoFilme } from './hooks/useChromeDoFilme';
@@ -990,10 +990,10 @@ export default function App() {
     [escada.degrau, foco]
   );
 
-  /** A SONDA EM FOCO (pilar 4, 12/11) — o nome é o mesmo nas duas línguas */
+  /** A SONDA EM FOCO (pilar 4, 12/11) — achada pelo ALVO (fase 3.1c), não pelo nome */
   const sondaEmFoco = useMemo(
-    () => (escada.degrau === 'sonda' && foco ? (SONDAS.find((s) => s.nome === foco) ?? null) : null),
-    [escada.degrau, foco]
+    () => (escada.alvo?.classe === 'sonda' ? (sondaPorId(escada.alvo.id) ?? null) : null),
+    [escada.alvo]
   );
 
   /** O COMETA EM FOCO (pilar 4, 12/11) — achado pelo ALVO (fase 3.1b2), não pelo nome */
@@ -1002,10 +1002,10 @@ export default function App() {
     [escada.alvo]
   );
 
-  /** O EXOPLANETA EM FOCO (12/11) — o nome é o mesmo nas duas línguas */
+  /** O EXOPLANETA EM FOCO (12/11) — achado pelo ALVO (fase 3.1c), não pelo nome */
   const exoplanetaEmFoco = useMemo(
-    () => (escada.degrau === 'exoplaneta' && foco ? exoplanetaPorNome(foco) : null),
-    [escada.degrau, foco]
+    () => (escada.alvo?.classe === 'exoplaneta' ? exoplanetaPorId(escada.alvo.id) : null),
+    [escada.alvo]
   );
 
   // A URL COMO ESPELHO (corte 6): o gosto nasce dela e volta para ela
