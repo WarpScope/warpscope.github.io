@@ -426,13 +426,13 @@ export class EstrelaPeloMotorDoSol {
   private readonly meios: MeiosDoMotor;
   private readonly epocasDoDisco: readonly (readonly [number, number])[] | null;
   private readonly escurecimento: EscurecimentoDoMotor | null;
-  constructor(params: StellarParams, meios: MeiosDoMotor, jd: number) {
+  constructor(params: StellarParams, meios: MeiosDoMotor, jd: number, adiarMontagem = false) {
     this.meios = meios;
     this.epocasDoDisco = params.gas?.disco?.epocas ?? null;
     this.escurecimento = params.escurecimento ?? null;
     this.quality = meios.quality;
     const t0 = performance.now();
-    this.corpo = new StellarBody(params, meios.renderer, meios.camera, meios.quality, faseDoCiclo(jd), jd);
+    this.corpo = new StellarBody(params, meios.renderer, meios.camera, meios.quality, faseDoCiclo(jd), jd, adiarMontagem);
     this.msDeConstrucao = performance.now() - t0;
     this.group = this.corpo.group;
     this.raioPc = params.radiusPc;
@@ -549,6 +549,12 @@ interface Piloto {
   companheira: (Superficie & { ponto: PontoDeEstrela; pos: THREE.Vector3 }) | null;
   /** a última cessão escrita no campo (evita escrita por quadro) */
   cedeu: number;
+  /**
+   * OS PROGRAMAS NO DRIVER (`criar` fora do modo foto): até ficarem prontos a
+   * estrela segue como antes de ter corpo — ponto inteiro, nada no palco,
+   * nada no clarão, corpo invisível e parado. A dupla espera as duas.
+   */
+  montando: boolean;
   /** a vaga do clarão da principal (a companheira, a seguinte) — fixa */
   vaga: number;
   /** nasceu pelo foco (uma nomeada fora da lista à mão): sai da lista
@@ -593,6 +599,7 @@ function novoPiloto(
     pontoProprio: null,
     companheira: null,
     cedeu: 0,
+    montando: false,
     vaga,
     sobDemanda,
   };
@@ -662,6 +669,11 @@ export class EstrelasNoQuadro {
     politicaDeLuz: () => PoliticaDeLuz;
     /** os meios do motor do Sol (renderer, câmera e o tier vivo) */
     motorDoSol: () => MeiosDoMotor;
+    /**
+     * O MODO FOTO (`?shot=`): o corpo nasce montado no mesmo tique, como o
+     * aquecimento do director pula o `compileAsync` sob o tempo virtual
+     */
+    montagemSincrona?: boolean;
   };
   /** as candidatas ao clarão deste quadro (`atualizar` escreve) */
   private readonly candidatas: (CandidataVisitada & { raioPc: number })[] = [];
@@ -743,10 +755,22 @@ export class EstrelasNoQuadro {
     return this.pilotos.find((p) => p.dados.nomeNoCatalogo === nomeNoCatalogo)?.pos ?? null;
   }
 
+  /** alguma estrela com os programas ainda no driver (o `pronto` das fotos espera) */
+  get montando(): boolean {
+    return this.pilotos.some((p) => p.montando);
+  }
+
+  /**
+   * O CORPO NASCE SEM PARAR A TELA: os programas vão ao driver
+   * (`montarProgramas`) e o `prime` espera por eles — o link síncrono custava
+   * de 0,3 a 1 s na escolha e outro tanto no primeiro quadro visível (02/12).
+   */
   private criar(p: Piloto, jd: number) {
     const meios = this.fios.motorDoSol();
     const d = p.dados;
-    const corpo = new EstrelaPeloMotorDoSol({ ...parametrosDoMotor(d, p.eixo, p.pos), foraDaOrigem: true }, meios, jd);
+    const adiar = !this.fios.montagemSincrona;
+    const corpo = new EstrelaPeloMotorDoSol({ ...parametrosDoMotor(d, p.eixo, p.pos), foraDaOrigem: true }, meios, jd, adiar);
+    corpo.group.visible = !adiar;
     corpo.group.position.copy(p.pos);
     this.group.add(corpo.group);
     const stars = this.fios.stars();
@@ -789,7 +813,8 @@ export class EstrelasNoQuadro {
     if (pb && d.companheira) {
       // a companheira pelo MESMO motor (segunda instância); o ponto de luz
       // fica — de longe ela é sub-pixel
-      const cb = new EstrelaPeloMotorDoSol(pb, meios, jd);
+      const cb = new EstrelaPeloMotorDoSol(pb, meios, jd, adiar);
+      cb.group.visible = !adiar;
       const ponto = new PontoDeEstrela(
         { teffK: d.companheira.teffK.v, raioRsol: d.companheira.raioRsol.v },
         stars?.expoM0 ?? EXPO_M0,
@@ -814,6 +839,21 @@ export class EstrelasNoQuadro {
         pos: posB,
       };
     }
+    if (adiar) {
+      for (const s of [p.principal, p.companheira]) s?.corpo.corpo.montarProgramas(meios.camera);
+      p.montando = true;
+    }
+  }
+
+  /** a montagem do piloto acabou: o `prime` adiado roda agora, com os programas prontos */
+  private montagemPronta(p: Piloto): boolean {
+    const a = p.principal!.corpo.corpo;
+    const b = p.companheira?.corpo.corpo;
+    if (!a.programasProntos() || (b && !b.programasProntos())) return false;
+    a.primar();
+    b?.primar();
+    p.montando = false;
+    return true;
   }
 
   /**
@@ -913,6 +953,18 @@ export class EstrelasNoQuadro {
         }
         this.criar(p, q.jd);
       }
+      if (p.montando && !this.montagemPronta(p)) {
+        // como antes de existir corpo: o ponto próprio e o da companheira esperam também
+        if (p.pontoProprio) p.pontoProprio.points.visible = false;
+        if (p.companheira) p.companheira.ponto.points.visible = false;
+        // o palco sim, pela regra de \`passo\`: sem ele o near da casa corta o
+        // ponto de perto e a estrela some (medido 02/12 com a montagem presa)
+        const id = `estrela:${p.principal!.estado.id}`;
+        if (!escondido && q.camPos.distanceTo(p.pos) < RAIO_DE_DESMONTE_PC) {
+          this.fios.palco().registrar(id, p.principal!.corpo.raioPc, p.pos);
+        } else this.fios.palco().remover(id);
+        continue;
+      }
       const a = p.principal!;
       const leiA = this.passo(a, p.pos, q, alturaCss, tanHalfFov, escondido);
       // a cessão do ponto do catálogo: a MESMA do Sol-ponto
@@ -981,6 +1033,7 @@ export class EstrelasNoQuadro {
       ponto?.dispose();
     }
     p.pontoProprio = null;
+    p.montando = false;
     p.principal = null;
     p.companheira = null;
     if (stars && p.indice >= 0 && p.cedeu !== 0) stars.writeFocus(p.indice, 0);

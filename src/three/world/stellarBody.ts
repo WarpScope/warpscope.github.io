@@ -2450,6 +2450,25 @@ const LIMIAR_DE_REASSAR = 7.2;
  */
 const PRIME_STEPS = 320;
 
+/**
+ * AS FÁBRICAS DO DOADOR DESENHAM NA CHAMADA — a semente do sim em
+ * `createActivity`, a primeira passada da cromosfera em `createChromo` — e
+ * cada desenho linkaria o programa na hora, parando a tela (02/12: 0,3 a
+ * 0,6 s na escolha). Com a montagem adiada esses desenhos não saem; o
+ * `prime` re-semeia o sim e assa o retrato inteiro quando os programas
+ * estiverem prontos, e nenhuma fatia lê os alvos da primeira passada.
+ */
+function semDesenhar<T>(renderer: THREE.WebGLRenderer, adiar: boolean, fabrica: () => T): T {
+  if (!adiar) return fabrica();
+  const render = renderer.render;
+  renderer.render = () => {};
+  try {
+    return fabrica();
+  } finally {
+    renderer.render = render;
+  }
+}
+
 /** Passos de simulação por quadro durante o re-bake fatiado. */
 const PASSOS_DO_REASSAR_POR_QUADRO = 16;
 
@@ -2554,6 +2573,8 @@ export class StellarBody {
   /** as malhas das cenas de quad (`makeFullscreenScene`) — elas não moram
    *  no `group`, então só esta lista leva geometria e material ao `dispose()` */
   private readonly quadsDasCenas: THREE.Mesh[] = [];
+  /** os materiais cujos programas ainda estão no driver (`montarProgramas`) */
+  private readonly montando = new Set<THREE.Material>();
   /** a câmera relativa ao centro DESTA estrela (o Sol: a própria posição) */
   private readonly camRel = new THREE.Vector3();
   /** outra cor que não a do Sol (`teffK` ≠ 5.772 K): a matiz por quadro */
@@ -2598,7 +2619,13 @@ export class StellarBody {
      */
     cicloInicial: FaseDoCiclo = { fase01: 0, ciclo: 0 },
     /** a data do nascimento (o relógio do app): a malha nasce no giro 0, e o lugar da célula quente é levado até ela */
-    jdDoNascimento: number | null = null
+    jdDoNascimento: number | null = null,
+    /**
+     * A MONTAGEM EM SEGUNDO PLANO (as visitadas, 02/12): sem o `prime` aqui.
+     * Quem cria pede `montarProgramas`, espera `programasProntos` e só então
+     * chama `primar` — o link dos programas sai da thread. O Sol não passa.
+     */
+    adiarMontagem = false
   ) {
     this.params = params;
     this.faseDoCicloViva = cicloInicial;
@@ -2762,7 +2789,7 @@ export class StellarBody {
     ctx.simRTOptions = ctx.gran.simRTOptions;
     ctx.pil = createPIL(ctx);
     createSunBase(ctx);
-    ctx.act = createActivity(ctx);
+    ctx.act = semDesenhar(renderer, adiarMontagem, () => createActivity(ctx));
     ctx.charges = ctx.act.charges;
     ctx.pairStates = ctx.act.pairStates;
     // SEM DÍNAMO, SEM CARGAS: as regiões e o dipolo polar vão a zero (o
@@ -2789,7 +2816,7 @@ export class StellarBody {
       ctx.cirurgiaDoAssado = (f: string) => cirurgiaDoAssado(f, forja, eixos);
       ctx.cirurgiaDoSmear = cirurgiaDoSmear;
     }
-    ctx.chromo = createChromo(ctx);
+    ctx.chromo = semDesenhar(renderer, adiarMontagem, () => createChromo(ctx));
     if (this.forja) this.assadoSoDaConveccao(ctx);
     createSunMesh(ctx);
     // a fotosfera é ocultador do rascunho do campo (item 47): estrela
@@ -2872,7 +2899,50 @@ export class StellarBody {
       this.criarABordaDifusa(ctx);
     }
 
-    this.prime(renderer);
+    if (!adiarMontagem) this.prime(renderer);
+  }
+
+  /**
+   * OS PROGRAMAS MANDADOS AO DRIVER sem esperar por eles (KHR_parallel_
+   * shader_compile): o `compile` do three só cria e linka; quem espera é o
+   * primeiro uso. As MESMAS chaves do desenho: os quads de passo com a câmera
+   * deles e um alvo amarrado (saída linear, sem tom — a dos RTs onde
+   * desenham), e o grupo com a câmera e a cena de verdade (luzes e névoa
+   * entram na chave) e um alvo amarrado, porque na tela tudo desenha dentro
+   * do composer (o argumento do aquecimento do director). O grupo já tem de
+   * estar na cena.
+   */
+  montarProgramas(camera: THREE.Camera) {
+    const ctx = this.ctx;
+    const renderer: THREE.WebGLRenderer = ctx.renderer;
+    let raiz: THREE.Object3D = this.group;
+    while (raiz.parent) raiz = raiz.parent;
+    const alvo = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType });
+    const antes = renderer.getRenderTarget();
+    renderer.setRenderTarget(alvo);
+    const cenas = new Set<THREE.Object3D>();
+    for (const q of this.quadsDasCenas) if (q.parent) cenas.add(q.parent);
+    for (const c of cenas) for (const m of renderer.compile(c, ctx.quadCamera)) this.montando.add(m);
+    for (const m of renderer.compile(this.group, camera, raiz instanceof THREE.Scene ? raiz : null)) {
+      this.montando.add(m);
+    }
+    renderer.setRenderTarget(antes);
+    alvo.dispose();
+  }
+
+  /** os programas de `montarProgramas` terminaram no driver (consulta sem espera) */
+  programasProntos(): boolean {
+    const props = this.ctx.renderer.properties;
+    for (const m of this.montando) {
+      const p = (props.get(m) as { currentProgram?: { isReady(): boolean } }).currentProgram;
+      if (!p || p.isReady()) this.montando.delete(m);
+    }
+    return this.montando.size === 0;
+  }
+
+  /** o `prime` adiado (`adiarMontagem`), com os programas já prontos */
+  primar() {
+    this.prime(this.ctx.renderer);
   }
 
   /**

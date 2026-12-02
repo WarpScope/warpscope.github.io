@@ -59,6 +59,8 @@ export interface TermosDaProntidao {
    * A espera acaba com o volume novo assado OU com o veredito de falha.
    */
   poeiraAssentada: boolean;
+  /** nenhuma visitada com os programas do corpo ainda no driver (`EstrelasNoQuadro.montando`) */
+  estrelasMontadas: boolean;
   quadrosEstaveis: number;
   tier: QualityLevel;
   /**
@@ -109,6 +111,8 @@ export interface TermosDaProntidao {
  *    nem fetch em voo. Capturar assim fotografaria o ponto fingindo a
  *    vista do globo; a carga que desistiu (3 tentativas, terra.ts)
  *    deixa a captura REPROVAR por teto em vez de mentir.
+ *  - estrelas montadas (02/12): nenhuma visitada com os programas do
+ *    corpo ainda no driver — até montar ela é só o ponto.
  *  - fonte assentada (item 5c): efeméride PEDIDA e indisponível com
  *    corpos em cena segura a janela da retentativa
  *    (QUADROS_TENTANDO_FONTE) — depois dela o aviso único já acusou o
@@ -130,6 +134,7 @@ export function julgarProntidao(t: TermosDaProntidao) {
       !t.andando &&
       t.solAssentado &&
       t.corposAssentados &&
+      t.estrelasMontadas &&
       t.fonteAssentada &&
       t.poeiraAssentada &&
       t.quadrosEstaveis >= QUADROS_ESTAVEIS,
@@ -138,6 +143,7 @@ export function julgarProntidao(t: TermosDaProntidao) {
     andando: t.andando,
     sol: t.solAssentado,
     corpos: t.corposAssentados,
+    estrelas: t.estrelasMontadas,
     fonte: t.fonteAssentada,
     poeira: t.poeiraAssentada,
     tier: t.tier,

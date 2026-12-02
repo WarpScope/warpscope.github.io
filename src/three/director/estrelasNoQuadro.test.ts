@@ -25,6 +25,7 @@ import { radianciaVisivelDeCorpoNegro } from '../luzDaCasa';
 import { pesoDoFiltro } from '../world/stellarBody';
 import { BORDA_DA_MANCHA_FRIA, MANCHA_DE_HAUBOIS, direcaoNoCeu, pesoDoPico, regiaoDoEscurecimento } from '../world/forjaDaEstrela';
 import { anoDoJd } from '../world/ventoDaEstrela';
+import { julgarProntidao } from './prontidao';
 
 describe('toda estrela visitável vira parâmetros do MESMO motor, sem nome', () => {
   it('cada uma tem raio, período e atividade finitos', () => {
@@ -146,17 +147,33 @@ describe('a exposição da visita: ¼ com o filtro do Sol, o pico do disco nas q
   });
 });
 
-// o motor do Sol precisa de WebGL: no teste ele é um corpo vazio
+// o motor do Sol precisa de WebGL: no teste ele é um corpo vazio, com a
+// montagem em segundo plano nas mãos do teste (`prontos`)
+const motor = vi.hoisted(() => ({ prontos: true, adiados: [] as boolean[], montagens: 0, primados: 0, descartados: 0 }));
 vi.mock('../world/stellarBody', async (original) => ({
   ...(await original<typeof import('../world/stellarBody')>()),
   StellarBody: class {
     group = new THREE.Group();
+    constructor(...args: unknown[]) {
+      motor.adiados.push(args[6] === true);
+    }
+    montarProgramas() {
+      motor.montagens++;
+    }
+    programasProntos() {
+      return motor.prontos;
+    }
+    primar() {
+      motor.primados++;
+    }
     escreverFiltroSolar() {}
     escreverBrilho() {}
     escreverPesoDaLei() {}
     escreverCiclo() {}
     update() {}
-    dispose() {}
+    dispose() {
+      motor.descartados++;
+    }
   },
 }));
 
@@ -226,6 +243,73 @@ describe('a nomeada fora da lista à mão ganha piloto pelo foco', () => {
     expect(quadro.candidatasAoClarao().map((c) => c.nomeada)).toEqual([named.length - 1]);
     passo(null);
     stars.points.visible = true;
+  });
+
+  it('montando: a estrela segue ponto (sem palco, clarão nem cessão) e o prime espera os programas', () => {
+    motor.prontos = false;
+    const [m0, p0] = [motor.montagens, motor.primados];
+    passo('Arcturus');
+    expect(quadro.montando).toBe(true);
+    expect(motor.montagens).toBe(m0 + 1);
+    expect(motor.adiados.at(-1)).toBe(true);
+    expect(quadro.group.children[0].visible).toBe(false);
+    expect(quadro.candidatasAoClarao()).toHaveLength(0);
+    expect(cedencias.get(named.length - 1) ?? 0).toBe(0);
+    passo('Arcturus');
+    expect(motor.primados).toBe(p0);
+    expect(motor.montagens).toBe(m0 + 1);
+    motor.prontos = true;
+    passo('Arcturus');
+    expect(quadro.montando).toBe(false);
+    expect(motor.primados).toBe(p0 + 1);
+    expect(quadro.candidatasAoClarao()).toHaveLength(1);
+    passo('Arcturus');
+    expect(motor.primados).toBe(p0 + 1);
+    passo(null);
+  });
+
+  it('o foco que sai com a montagem pendente descarta o corpo, e ele nunca é primado nem volta', () => {
+    motor.prontos = false;
+    const [d0, p0] = [motor.descartados, motor.primados];
+    passo('Arcturus');
+    passo(null);
+    expect(quadro.montando).toBe(false);
+    expect(quadro.group.children).toHaveLength(0);
+    expect(motor.descartados).toBe(d0 + 1);
+    motor.prontos = true;
+    passo(null);
+    expect(motor.primados).toBe(p0);
+    expect(quadro.group.children).toHaveLength(0);
+  });
+
+  it('no modo foto o corpo nasce montado no mesmo tique, sem pedir montagem', () => {
+    const foto = new EstrelasNoQuadro(named, {
+      stars: () => stars,
+      palco: () => palco,
+      escondido: () => false,
+      janelaDoQuadro: 'hoje',
+      politicaDeLuz: () => 'real',
+      motorDoSol: () => ({ renderer: {} as THREE.WebGLRenderer, camera: new THREE.PerspectiveCamera(), quality: 'alta' }),
+      montagemSincrona: true,
+    });
+    motor.prontos = false;
+    const m0 = motor.montagens;
+    foto.atualizar({ camPos: new THREE.Vector3(), hPx: 1000, prAtual: 1, fovDeg: 50, jd: 2461000, tempoS: 0, focoNome: 'Arcturus' });
+    expect(motor.adiados.at(-1)).toBe(false);
+    expect(motor.montagens).toBe(m0);
+    expect(foto.montando).toBe(false);
+    expect(foto.candidatasAoClarao()).toHaveLength(1);
+    motor.prontos = true;
+    foto.dispose();
+  });
+
+  it('o pronto das fotos espera a estrela montar', () => {
+    const termos = {
+      fase: 'free', andando: false, solAssentado: true, corposAssentados: true, estrelasMontadas: true,
+      fonteAssentada: true, poeiraAssentada: true, quadrosEstaveis: 99, tier: 'alta', tierDoMundo: 'alta',
+    } as const;
+    expect(julgarProntidao(termos).pronto).toBe(true);
+    expect(julgarProntidao({ ...termos, estrelasMontadas: false }).pronto).toBe(false);
   });
 });
 

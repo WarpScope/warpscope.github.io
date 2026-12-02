@@ -2152,6 +2152,8 @@ export class Director {
           camera: this.engine.camera,
           quality: this.engine.quality,
         }),
+        // sob `?shot=` o corpo monta no mesmo tique (a guarda do aquecimento)
+        montagemSincrona: this.shotMode,
       });
     }
 
@@ -2649,6 +2651,9 @@ export class Director {
     // fotografaria o ponto (ou nada) fingindo a vista do globo. O
     // precedente é `sun.assentado`: prontidão espera o retrato completo.
     const corposAssentados = !this.noPalco.some((p) => p.friaNoGate);
+    // A ESTRELA COM OS PROGRAMAS NO DRIVER (02/12): até o corpo montar ela
+    // é só o ponto — capturar agora fotografaria a visitada sem corpo
+    const estrelasMontadas = !(this.estrelasNoQuadro?.montando ?? false);
     // O RETRATO ACUSADO (item 5c): efeméride PEDIDA indisponível com os
     // corpos em cena segura a janela da retentativa (o tick conta os
     // quadros e dá o aviso único quando ela esgota — ver o bloco no tick).
@@ -2682,6 +2687,7 @@ export class Director {
       andando,
       solAssentado: this.sun.assentado,
       corposAssentados,
+      estrelasMontadas,
       fonteAssentada,
       poeiraAssentada,
       quadrosEstaveis: this.quadrosEstaveis,
