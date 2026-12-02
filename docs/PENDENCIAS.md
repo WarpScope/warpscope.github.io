@@ -6,9 +6,11 @@ Número é identidade, não posição: item novo entra no fim da sua seção. **
 
 ## O BASTÃO — onde a rodada parou (01/12) — UMA TAREFA POR CONVERSA; A FILA ESTÁ NO TOPO DO `PLAN.md`
 
-**No ar:** `origin/main` = `7bdafcca` (publicado em 01/12 às 00:03, com a abertura mais rápida, `07ac2c7b`: 26,4 para
-19,2 s no Chrome do Windows, `capturas/abertura-windows/resultado.md`). O envio saiu deste PC fora do Claude (talvez o
-botão de sincronizar do VS Code, que publica sem aviso); o site no ar não foi olhado depois. A cópia vai por
+**No ar:** `origin/main` = `6518d519` (publicado em 02/12 às 22:03 UTC pelo dono, no terminal dele, depois de "legal, vamos
+publicar": as 70 mudanças desde `7bdafcca`, com a luneta). A corrida do GitHub passou inteira (lint, dados, testes, build).
+Conferido no ar pela roda de verdade: o build novo está servido e a lente do Sol vai de 58° a 28° em 7 estalos e volta
+(`capturas/sol-de-perto-0212/luneta-no-ar-sol-fim.png`); a distância não é legível no ar (não há `window.__director`), e só o
+Sol foi olhado — nada das outras 69 mudanças foi conferido no ar, nem Safari, nem iPhone. A cópia vai por
 `git push origin main:backup`; push no `main` publica o site.
 
 **Diretriz dele (01/12), nas palavras dele:** "Eu não tenho apego a 'visuais aprovados' como se fossem intocáveis.
