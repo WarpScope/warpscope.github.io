@@ -56,7 +56,9 @@ e 3.1b2 (`ec33814c`, o cometa achado pelo alvo; a lista da busca ainda mostra "H
 O piloto 3.2a ("Partículas" na tabela) foi feito e NÃO juntado: ramo `piloto-3.2a-tabela-controles`, motivo e números no item 3.2 do `PLAN.md`.
 Feita também a 3.1c (`1b996258`, sonda e exoplaneta pelo alvo, por ajudante).
 Feita também a 3.1e (`6ef4616f`, lugar pelo alvo, por ajudante; `sagittarius-a` e `sgr-a` ficam os dois, cada um no seu papel).
-**Em seguida:** 3.1f (corpo: o que sobrar por nome, 9 lugares no inventário), depois g (estrela, 30 lugares) e h (fecho: lista da busca do cometa, `rotulos.ts`, o nome sai do estado do React). Cada uma por ajudante, com os fatos levantados antes por um `Explore`. O dono disse "Pode seguir" em 01/12. O aplicativo só deixa abrir dez sessões
+Feitas também: 3.1f (corpo: não precisou de código), 3.1g (`8afd76e3`, estrela pelo alvo) e 3.1h1 (`6f7ae5f1`, o nome viaja no estado da escada; o aviso à parte e o estado `foco` do app saíram).
+Feita a 3.1h2 (`1c255210`, o rótulo do Sgr A✱ olha o id do lugar; `a5073870`, a lista da busca mostra "1P/Halley", única mudança visível da frente). A frente 3.1 está FECHADA; o que ficou sem conferir está no fim do item 3.1 do `PLAN.md`.
+**Em seguida:** o que estiver aberto na fila do `PLAN.md`, por ajudante. O dono disse "Pode seguir" em 01/12. O aplicativo só deixa abrir dez sessões
 seguidas sem uma mensagem dele: quando recusar, propor num cartão e avisar. O estado de cada item
 está no topo do `PLAN.md`. Medido em 01/12: o resumo automático em 300 mil está valendo nesta conversa.
 
