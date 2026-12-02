@@ -120,6 +120,14 @@ describe('projectCorpos', () => {
     expect(rotulos.at(-1)?.detalhe).toBe('planeta anão');
   });
 
+  it('só os planetas podem escrever do outro lado da âncora (02/12)', () => {
+    const rotulos = projectCorpos(camera(), CORPOS_DO_SISTEMA, posicoes());
+    const comOutroLado = rotulos.filter((l) => l.outroLado).map((l) => l.key);
+    expect(comOutroLado).toEqual(
+      CORPOS_DO_SISTEMA.filter((c) => c.classe === 'planeta').map((c) => c.chave)
+    );
+  });
+
   it('quem está fora do quadro não vira rótulo', () => {
     const cam = camera();
     const p = posicoes();

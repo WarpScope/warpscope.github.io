@@ -178,7 +178,9 @@ export interface StarLabel {
    * `disputar`): um nome pode perder para a marca de um corpo cujo TEXTO
    * foi cortado, ou cujo texto passa a 2 px da caixa dele. Exposta para o
    * juiz (item 132): sem ela, Urano perdia para o anel do Sol e o juiz
-   * não achava vencedor.
+   * não achava vencedor. Desde 02/12 o planeta que encosta nessa marca
+   * escreve do outro lado (`outroLado`) antes de perder: só perde se os
+   * dois lados estiverem tomados.
    */
   caixaDaMarca?: CaixaDaDisputa;
   /**
@@ -203,7 +205,8 @@ export interface StarLabel {
    * PODE ESCREVER DO OUTRO LADO da âncora quando o lado natural está
    * ocupado (13/11) — só o lado, na mesma linha, sem o peso nem o
    * holofote do `dirigido`. É dos planetas do sistema em quadro, irmãos
-   * que projetam a poucos pixels um do outro.
+   * que projetam a poucos pixels um do outro — os dos exossistemas e,
+   * desde 02/12, os do nosso (`projectCorpos`).
    */
   outroLado?: boolean;
   /**
@@ -1277,6 +1280,11 @@ export function projectCorpos(
       key: corpos[i].chave,
       prioridade: prioridadeDeCorpo(classe),
       canalPrimario: classe === 'planeta' || classe === 'estrela',
+      // O PLANETA PODE ESCREVER DO OUTRO LADO (02/12): "URANUS" é mais largo
+      // que "URANO" e, do lado natural, encostava no anel do Sol e sumia —
+      // nome e anel — só em inglês. A disputa segue a mesma; o planeta só
+      // ganha a segunda vaga que os planetas dos exossistemas já tinham.
+      ...(classe === 'planeta' ? { outroLado: true } : {}),
       // A CAUSA DE FORA MANDA, e a ordem é a do Eyes: as duas são o
       // mesmo `hidden` do `DivComponent`, testado na mesma função e na
       // mesma ordem — fade zero primeiro, oclusão depois (O9).

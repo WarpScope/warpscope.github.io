@@ -4,6 +4,7 @@ import { relogio } from '../hooks/movimentoDaGaveta';
 import { t } from '../lib/idioma';
 import { UA_POR_PC, notaDeDistancia } from '../lib/unidades';
 import { numeroDoIdioma } from '../three/tempoDoAtlas';
+import { CHAVE_DE_CORPO } from '../three/atlasConfig';
 import {
   OPACIDADE_MINIMA_DO_ROTULO,
   PRIORIDADE_DO_ROTULO,
@@ -402,13 +403,14 @@ type PesoDoRotulo = (typeof PESOS_DO_ROTULO)[keyof typeof PESOS_DO_ROTULO];
  * `getLabelClass` devolve o nome da classe da entidade, e a folha
  * estiliza `.planet`, `.sun`).
  *
- * Aqui a classe chega em dois campos que já existiam: `canalPrimario`
- * (escrito por `projectCorpos` a partir da classe em pt-BR 'planeta' e
- * 'estrela' — o mesmo par que o CSS deles marca como primário) e
- * `detalhe`, que carrega a palavra da classe e separa a ESTRELA da
- * casa, que é o `.sun`. Estrela do céu de fundo não tem `canalPrimario`
- * e cai na base — que é o certo: no Eyes ela é `Star`, sem ícone e sem
- * caixa alta.
+ * Aqui a classe chega em `canalPrimario` (escrito por `projectCorpos` a
+ * partir da classe em pt-BR 'planeta' e 'estrela' — o mesmo par que o
+ * CSS deles marca como primário), e a ESTRELA da casa, que é o `.sun`,
+ * se separa pela CHAVE do corpo. Até 02/12 ela se separava pelo
+ * `detalhe`, que é a palavra da classe JÁ TRADUZIDA: em inglês chegava
+ * 'star' e o Sol perdia o estilo dele. Estrela do céu de fundo não tem
+ * `canalPrimario` e cai na base — que é o certo: no Eyes ela é `Star`,
+ * sem ícone e sem caixa alta.
  *
  * O ASSUNTO DIRIGIDO PELO FILME fica no desenho do filme mesmo trazendo
  * `prioridade` (E4c: o corpo da casa passa inteiro pela projeção do
@@ -417,7 +419,7 @@ type PesoDoRotulo = (typeof PESOS_DO_ROTULO)[keyof typeof PESOS_DO_ROTULO];
  */
 export function pesoVisual(label: StarLabel) {
   if (label.dirigido || label.prioridade === undefined) return PESOS_DO_ROTULO.filme;
-  if (label.detalhe === 'estrela') return PESOS_DO_ROTULO.sol;
+  if (label.key === `${CHAVE_DE_CORPO}sun`) return PESOS_DO_ROTULO.sol;
   return label.canalPrimario ? PESOS_DO_ROTULO.primario : PESOS_DO_ROTULO.base;
 }
 

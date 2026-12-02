@@ -478,6 +478,25 @@ describe('um lugar por nome — ou cabe ali, ou some', () => {
     expect(a.ladoEsquerdo === d.ladoEsquerdo).toBe(false);
   });
 
+  it('o planeta cujo nome encosta no anel do Sol escreve do outro lado, e fica lá (02/12)', () => {
+    // "URANUS" é mais largo que "URANO": do lado natural encosta no anel do Sol
+    const cena = (outroLado: boolean) => {
+      const { rotulos } = bancada();
+      const sol = { ...rotulo('corpo:sun', 'Sun', 0.5, 0.45, 100), comAnel: true };
+      const urano = { ...rotulo('corpo:uranus', 'Uranus', 0.5 - 60 / 1200, 0.45, 50), comAnel: true, outroLado };
+      const lados: (boolean | undefined)[] = [];
+      for (let i = 0; i < 3; i++) {
+        rotulos.draw([sol, urano]);
+        lados.push(urano.ladoEsquerdo);
+      }
+      return { sol, urano, lados };
+    };
+    expect(cena(false).urano.desenhado).toBe(false);
+    const { sol, urano, lados } = cena(true);
+    expect([sol.desenhado, urano.desenhado]).toEqual([true, true]);
+    expect(lados).toEqual([true, true, true]);
+  });
+
   it('o nome pousa na MESMA ALTURA da âncora: acabaram os traços em diagonal', () => {
     // A TEIA QUE O DONO VIU eram os deslocamentos verticais: um nome que
     // não cabia subia até 102 px e puxava um risco diagonal até o ponto.
@@ -1019,7 +1038,7 @@ describe('os DOIS níveis tipográficos (item 125, F5 · T9/T10)', () => {
 
   it('a CLASSE escolhe o nível, não a prioridade', () => {
     expect(pesoVisual(daClasse('planeta', 50))).toBe(PESOS_DO_ROTULO.primario);
-    expect(pesoVisual(daClasse('estrela', 100))).toBe(PESOS_DO_ROTULO.sol);
+    expect(pesoVisual({ ...daClasse('estrela', 100), key: 'corpo:sun' })).toBe(PESOS_DO_ROTULO.sol);
     expect(pesoVisual(daClasse('lua', 25))).toBe(PESOS_DO_ROTULO.base);
     expect(pesoVisual(daClasse('planeta anão', 30))).toBe(PESOS_DO_ROTULO.base);
     expect(pesoVisual(daClasse('asteroide', 20))).toBe(PESOS_DO_ROTULO.base);
@@ -1029,6 +1048,13 @@ describe('os DOIS níveis tipográficos (item 125, F5 · T9/T10)', () => {
     // e o FOCO não muda de nível: promover a 201 dá peso na disputa, não
     // um corpo tipográfico novo
     expect(pesoVisual(daClasse('lua', 201))).toBe(PESOS_DO_ROTULO.base);
+  });
+
+  it('o Sol veste o nível do Sol em qualquer língua e em foco (02/12)', () => {
+    // em inglês a classe chega 'star'; a chave do corpo não muda com a língua
+    const sol = { ...daClasse('star', 100), key: 'corpo:sun', canalPrimario: true };
+    expect(pesoVisual(sol)).toBe(PESOS_DO_ROTULO.sol);
+    expect(pesoVisual({ ...sol, prioridade: 201 })).toBe(PESOS_DO_ROTULO.sol);
   });
 
   it('o eixo da hierarquia NÃO é o tamanho da fonte', () => {
@@ -1657,7 +1683,7 @@ describe('F4 — o nome ocluído pinta sem ocupar', () => {
 
   it('PINTA a rampa, mas não é alvo de clique nem tem caixa julgada', () => {
     const { rotulos, ctx } = bancada(1200, 900);
-    const preso = atrasDoGlobo(rotulo('corpo:sun', 'Sol', 0.5, 0.45, 100));
+    const preso = atrasDoGlobo(rotulo('corpo:x', 'Sol', 0.5, 0.45, 100));
     rotulos.draw([preso]);
     expect(ctx.pintadas.map((p) => p.texto)).toContain('Sol');
     // ...com a tinta da rampa, não com a cheia
