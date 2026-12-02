@@ -173,7 +173,7 @@ function bancada({
     efemeride: comEfemeride ? efemerideDeMentira() : null,
     garantirEfemerides() {},
   };
-  /** tudo que o HUD ouviu, na ordem — o `onFoco` é o nome em quadro */
+  /** o nome em quadro de cada emissão da escada, na ordem — o que o HUD ouviu */
   const focos: (string | null)[] = [];
   const escada = new Escada({
     atlas,
@@ -182,10 +182,9 @@ function bancada({
     solRaioPc: 2.2546e-8,
     teletransportou: () => {},
     events: {
-      onFoco: (nome: string | null) => {
-        focos.push(nome);
+      onEscada: (estado) => {
+        focos.push(estado.nome);
       },
-      onEscada: () => {},
     },
     fios: {
       engine: () => ({ camera }) as unknown as Engine,
@@ -937,6 +936,21 @@ describe('a troca de idioma reemite o foco vivo na língua nova (20/11/2026)', (
     definirIdioma('pt-BR');
     expect(escada.subirDegrau()).toBe(true);
     expect(focos.at(-1)).toBe(via.nome);
+    definirIdioma(antes);
+  });
+
+  it('o reemissor entrega uma escada NOVA com o nome na língua nova, não só o getter (fase 3.1h1)', async () => {
+    const { definirIdioma, idiomaAtual } = await import('../../lib/idioma');
+    const antes = idiomaAtual();
+    definirIdioma('pt-BR');
+    const { escada, focos } = bancada();
+    escada.focarNoCorpo('earth', 'corpo');
+    const emitidas = focos.length;
+    expect(focos.at(-1)).toBe('Terra');
+    definirIdioma('en');
+    escada.reemitirFoco();
+    expect(focos).toHaveLength(emitidas + 1);
+    expect(focos.at(-1)).toBe('Earth');
     definirIdioma(antes);
   });
 });

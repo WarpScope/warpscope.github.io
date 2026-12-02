@@ -181,14 +181,14 @@ export interface EstadoDaEscada {
    * O ALVO EM FOCO — classe e id (fase 3.1, 01/12/2026); `null` no
    * enquadramento de abertura e no céu. Era só o `corpoId` (item 74).
    *
-   * O `onFoco` emite o NOME, que serve para escrever na tela e não serve
-   * para procurar nada nem para dizer "ainda é o mesmo alvo" (o nome muda
-   * com a língua). O alvo viaja junto com o degrau porque a escada é a
-   * ÚNICA escritora do foco — a fronteira declarada no cabeçalho de
-   * `escolha.ts` —, e uma segunda rota para o React seria a segunda
-   * escritora. Sai de `alvoVivo`, o mesmo estado de onde sai o nome.
+   * O alvo e o nome viajam junto com o degrau porque a escada é a ÚNICA
+   * escritora do foco — a fronteira declarada no cabeçalho de `escolha.ts`.
+   * Os dois saem de `alvoVivo`, então nunca divergem.
    */
   alvo: AlvoEmFoco | null;
+  /** o NOME do alvo, na língua de agora: serve para escrever na tela, não
+   *  para procurar nada nem para dizer "ainda é o mesmo alvo" */
+  nome: string | null;
 }
 
 /**
@@ -347,9 +347,8 @@ export class Escada {
   /** a câmera saltou — o punho é do director (LUT do raymarch, snap da
    *  cessão e contagem da captura moram lá) */
   private readonly teletransportou: () => void;
-  /** as duas emissões da escada para o React — fio de DirectorEvents */
+  /** a emissão da escada para o React — fio de DirectorEvents */
   private readonly events: {
-    onFoco: (nome: string | null) => void;
     onEscada: (estado: EstadoDaEscada) => void;
   };
 
@@ -529,7 +528,6 @@ export class Escada {
     this.focoSonda = null;
     this.ver = r.ver;
     this.pinoDeBoot = null;
-    this.events.onFoco(nomeDoCorpo(id));
     this.emitirEscada();
     this.teletransportou();
   }
@@ -551,7 +549,6 @@ export class Escada {
     this.lugarFocado = lugar ? poseDoLugar(lugar) : null;
     this.ver = 'orbita';
     this.pinoDeBoot = null;
-    this.events.onFoco(nome);
     this.emitirEscada();
     this.teletransportou();
   }
@@ -624,7 +621,6 @@ export class Escada {
     // sobrevivia e o "Aproximar" da ficha do lugar descia até ela
     this.estrelaFocada = null;
     this.ver = 'orbita';
-    this.events.onFoco(nome);
     this.emitirEscada();
     this.teletransportou();
   }
@@ -650,7 +646,7 @@ export class Escada {
       // a vista da casa, pela porta dela — e o foco volta a ser a sonda
       this.focarNoSistema();
     }
-    this.marcarSonda(objeto.nome, objeto.tipo, id);
+    this.marcarSonda(objeto.tipo, id);
   }
 
   /**
@@ -695,18 +691,17 @@ export class Escada {
       pisoRaio: pose.pisoRaio,
     });
     this.enquadrarAgora();
-    this.marcarSonda(objeto.nome, objeto.tipo, id);
+    this.marcarSonda(objeto.tipo, id);
   }
 
   /** o trio do foco, escrito para uma sonda ou um cometa */
-  private marcarSonda(nome: string, tipo: 'sonda' | 'cometa' | 'exoplaneta', id: string) {
+  private marcarSonda(tipo: 'sonda' | 'cometa' | 'exoplaneta', id: string) {
     this.focoCorpoId = null;
     this.focoEstrela = false;
     this.noCeu = false;
     this.ver = 'orbita';
     this.pinoDeBoot = null;
     this.pequeno = { tipo, id };
-    this.events.onFoco(nome);
     this.emitirEscada();
     this.teletransportou();
   }
@@ -776,7 +771,6 @@ export class Escada {
       this.estrelaFocada = { nome, pos: pos.clone(), ...(lugar ? { lugar } : {}) };
       this.lugarFocado = null;
       this.ver = 'orbita';
-      this.events.onFoco(nome);
       this.emitirEscada();
       this.teletransportou();
       return;
@@ -911,7 +905,6 @@ export class Escada {
     this.focoSonda = null;
     this.noCeu = false;
     this.ver = 'orbita';
-    this.events.onFoco(null);
     this.emitirEscada();
     this.teletransportou();
   }
@@ -979,6 +972,7 @@ export class Escada {
     return {
       degrau,
       alvo: this.alvoVivo(),
+      nome: this.nomeDoFocoVivo(),
       // aproximar só desce para corpo com MESH resolvido — a lista é
       // dos corpos CONSTRUÍDOS, nunca redigitada: a Terra (F2a), os
       // planetas rochosos (F3) e os gigantes (F4)
@@ -1031,7 +1025,6 @@ export class Escada {
     this.ver = 'corpo';
     // o lugar em foco (a Via Láctea de cima) FICA: o Esc sobe por ele de
     // volta à vista do lugar. A barra diz o que está na tela: Sgr A✱
-    this.events.onFoco(this.nomeDoFocoVivo());
     this.emitirEscada();
     this.teletransportou();
   }
@@ -1088,13 +1081,13 @@ export class Escada {
   }
 
   /**
-   * O NOME DO ALVO VIVO NA LÍNGUA DE AGORA (20/11/2026): o `onFoco` é um
-   * texto já traduzido, e a troca de idioma o reemite pelo mesmo alvo —
-   * só o texto muda, a câmera e o degrau não.
+   * O NOME DO ALVO VIVO NA LÍNGUA DE AGORA (20/11/2026): o `nome` da escada
+   * é um texto já traduzido, e a troca de idioma reemite a escada pelo
+   * mesmo alvo — só o texto muda, a câmera e o degrau não.
    */
   reemitirFoco() {
     if (this.phase !== 'atlas') return;
-    this.events.onFoco(this.nomeDoFocoVivo());
+    this.emitirEscada();
   }
 
   /** o nome do alvo vivo — derivado dele, para os dois nunca divergirem */
@@ -1259,7 +1252,6 @@ export class Escada {
     this.focoEstrela = false;
     this.focoSonda = null;
     this.ver = 'orbita';
-    this.events.onFoco(nomeDoCorpo(CORPOS_DO_SISTEMA[i].id));
     this.emitirEscada();
     this.teletransportou();
   }
@@ -1396,7 +1388,6 @@ export class Escada {
     // VER O FILME" no corpo; em Marte o nome sobrevive). Sem esta
     // troca o conserto do `?ver=corpo` acima ENTREGARIA o globo com a
     // legenda apagada.
-    this.events.onFoco(nomeDoCorpo(id));
     this.emitirEscada();
     this.teletransportou();
   }
@@ -1424,7 +1415,6 @@ export class Escada {
     this.focoEstrela = false;
     this.focoSonda = null;
     this.ver = 'aneis';
-    this.events.onFoco(nomeDoCorpo(PLANETA_DO_PONTO_DO_ANEL));
     this.emitirEscada();
     this.teletransportou();
   }
@@ -1518,7 +1508,6 @@ export class Escada {
     this.enquadrarAgora();
     this.focoCorpoId = null;
     this.ver = 'corpo';
-    this.events.onFoco(p.nome);
     this.emitirEscada();
     this.teletransportou();
   }
@@ -1571,7 +1560,6 @@ export class Escada {
     this.focoEstrela = false;
     this.focoSonda = null;
     this.ver = 'corpo';
-    this.events.onFoco(nomeDoCorpo('sun'));
     this.emitirEscada();
     this.teletransportou();
   }
@@ -1592,7 +1580,6 @@ export class Escada {
     this.focoEstrela = false;
     this.focoSonda = null;
     this.ver = 'corpo';
-    this.events.onFoco(nomeDoCorpo(entrada.id));
     this.emitirEscada();
     if (!this.maquinaDoTempo.efemeride) {
       // a ficha já anuncia a lua; o enquadramento chega com a fonte
@@ -1893,7 +1880,6 @@ export class Escada {
       this.enquadrarAgora();
       this.ver = 'orbita';
       // do buraco, a barra volta ao nome do lugar
-      this.events.onFoco(this.nomeDoFocoVivo());
       this.emitirEscada();
       this.teletransportou();
       return true;
@@ -2102,7 +2088,6 @@ export class Escada {
     this.focoEstrela = false;
     this.focoSonda = null;
     this.ver = 'orbita';
-    this.events.onFoco(nomeDoCorpo(entrada.id));
     this.emitirEscada();
     // A EFEMÉRIDE VEM ANTES DOS DOIS DEGRAUS, e nesta classe isso não é
     // detalhe: os oito estão FORA do `RETRATO_2026`, então sem a fonte
@@ -2137,7 +2122,7 @@ export class Escada {
 
   /**
    * ESCREVE A CÂMERA JÁ, antes de avisar o HUD. Sem esta linha o
-   * `onFoco` chega ao React com a câmera do enquadramento ANTERIOR, e o
+   * `onEscada` chega ao React com a câmera do enquadramento ANTERIOR, e o
    * selo — que lê a vista do Director na hora de desenhar — declara a
    * vista velha: depois de visitar uma estrela a dezenas de parsecs ele
    * ainda dizia ESCALA REAL, e a gradação por contexto (F6) herdaria a
@@ -2204,7 +2189,6 @@ export class Escada {
     this.focoSonda = null;
     this.noCeu = p.degrau === 'ceu';
     this.ver = p.corpoId ? 'corpo' : 'orbita';
-    this.events.onFoco(p.corpoId ? nomeDoCorpo(p.corpoId) : null);
     this.emitirEscada();
     this.teletransportou();
   }

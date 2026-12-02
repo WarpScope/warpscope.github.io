@@ -374,10 +374,9 @@ export default function App() {
   const [capturado, setCapturado] = useState(false);
   /** o navegador negou a captura vezes demais e ela parou de se oferecer */
   const [capturaNegada, setCapturaNegada] = useState(false);
-  /** o que está EM QUADRO no Atlas; null = o enquadramento de abertura */
-  const [foco, setFoco] = useState<string | null>(null);
   /** o DEGRAU da escada (F2b/D7) — decide os botões do cabeçalho da ficha
-   *  e o `?ver=corpo` do link; publicado pelo Director junto com o foco */
+   *  e o `?ver=corpo` do link; traz o NOME do que está em quadro (`nome`,
+   *  null no enquadramento de abertura) */
   /** o eco do interruptor da ficha — o VALOR mora no corpo (Director);
    *  isto só existe para a ficha rerenderizar ao clicar */
   const [, setRelevoDaCor] = useState(false);
@@ -385,6 +384,7 @@ export default function App() {
     degrau: 'sistema',
     podeAproximar: false,
     alvo: null,
+    nome: null,
   });
   /**
    * O MOSTRADOR DA MÁQUINA DO TEMPO (F4). Estado e não leitura direta
@@ -530,7 +530,6 @@ export default function App() {
     contextoPerdido: () => setContextoPerdido(true),
     setNomeadas,
     setEstadoDaPoeira,
-    setFoco,
     setTempo,
     setEscada,
     girou: () => setGirouNoAtlas(true),
@@ -1119,7 +1118,7 @@ export default function App() {
    * botão que não faz nada é pior que botão nenhum.
    */
   const corpoEmFoco = corpoDoAlvo(escada.alvo);
-  const ofereceFicha = Boolean(hud.ficha && foco && (corpoEmFoco || escada.degrau === 'estrela' || escada.degrau === 'sonda' || escada.degrau === 'cometa' || escada.degrau === 'exoplaneta'));
+  const ofereceFicha = Boolean(hud.ficha && escada.nome && (corpoEmFoco || escada.degrau === 'estrela' || escada.degrau === 'sonda' || escada.degrau === 'cometa' || escada.degrau === 'exoplaneta'));
   /** o corpo em foco que oferece a vista dos anéis (o botão "Anéis" da
    *  ficha) — dentro dela o botão some, como o "Aproximar" no corpo */
   const vistaDosAneis = temVistaDosAneis(corpoEmFoco) && escada.degrau !== 'aneis' ? corpoEmFoco : null;
@@ -1499,7 +1498,6 @@ export default function App() {
         temFilmeGuardado={
           phase === 'atlas' && (directorRef.current?.momentoGuardado ?? null) !== null
         }
-        foco={foco}
         escada={escada}
         tempo={tempo}
         inJourney={inJourney}
@@ -1570,7 +1568,7 @@ export default function App() {
         ativa={gaveta === 'ficha' && hud.ficha}
         onFechar={() => fecharGaveta('ficha')}
         alvo={escada.alvo}
-        estrelaEmFoco={escada.degrau === 'estrela' ? foco : null}
+        estrelaEmFoco={escada.degrau === 'estrela' ? escada.nome : null}
         estrela={estrelaEmFoco}
         lugar={lugarEmFoco}
         sonda={sondaEmFoco}

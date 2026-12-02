@@ -76,12 +76,11 @@ export interface BarraOuAlcasProps {
    * não voltava para lugar nenhum.
    */
   temFilmeGuardado: boolean;
-  foco: string | null;
   /**
    * A ESCADA (Lote 4, item 2) — de onde a LINHA DE CONTEXTO deriva:
    * "Via Láctea › Sistema Solar › Terra › Lua". Só existe de verdade no
-   * Atlas (`hud.saidasDoAtlas`), mas o tipo vem sempre — o mesmo padrão
-   * de `foco`, que também é `null` fora dele.
+   * Atlas (`hud.saidasDoAtlas`), mas o tipo vem sempre; o `nome` do alvo
+   * em foco também mora nela, `null` fora dele.
    */
   escada: EstadoDaEscada;
   tempo: EstadoDoTempo | null;
@@ -303,7 +302,6 @@ export function BarraOuAlcas({
   alternarGaveta,
   ofereceFicha,
   temFilmeGuardado,
-  foco,
   escada,
   tempo,
   inJourney,
@@ -324,6 +322,8 @@ export function BarraOuAlcas({
   visitarViaLactea,
 }: BarraOuAlcasProps) {
   useIdioma();
+  /** o nome do alvo em foco, publicado pela escada (null = sem alvo) */
+  const foco = escada.nome;
   /**
    * A RÉGUA (Lote 4½, PLAN-UI.md) — o Atlas de mesa: as quatro
    * ferramentas saem da barra e viram abas verticais na borda direita.

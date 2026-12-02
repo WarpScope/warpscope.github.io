@@ -306,25 +306,20 @@ interface DirectorEvents {
   /** opacidade do véu do Atlas (0..1); custom property, não estado */
   onVeu: (k: number) => void;
   /**
-   * O QUE ESTÁ EM QUADRO no Atlas — o nome do alvo enquadrado, ou
-   * `null` quando é o enquadramento de abertura (o degrau `sistema`) ou
-   * quando o Director não tem nome para dar. `null` não é "vazio": é a
-   * a ficha do objeto NÃO montando, em vez de chutar um nome (D6).
-   */
-  onFoco: (nome: string | null) => void;
-  /**
    * O MOSTRADOR DA MÁQUINA DO TEMPO. Sai no ritmo de
    * `PASSO_DO_MOSTRADOR_S` enquanto o relógio anda, e na hora quando o
    * visitante mexe em alguma coisa.
    */
   onTempo: (estado: EstadoDoTempo) => void;
   /**
-   * O DEGRAU DA ESCADA (F2b/D7) — sai junto com `onFoco`, sempre que o
-   * enquadramento troca. É dele que o cabeçalho da ficha do objeto decide
+   * O DEGRAU DA ESCADA (F2b/D7) — sai sempre que o enquadramento troca
+   * (e na troca de língua, pelo nome). É dele que o cabeçalho da ficha do objeto decide
    * quais botões mostrar (aproximar/sistema), que a barra decide se oferece
    * a ficha, e que o `urlComMomento` decide se `?ver=corpo` entra no link.
    * Ele carrega também o `alvo` (classe + id, fase 3.1; era o `corpoId`
    * do item 74) — o NOME serve para escrever, e o alvo para procurar.
+   * O `nome` é `null` no enquadramento de abertura ou quando o Director não
+   * tem nome para dar: a ficha do objeto NÃO monta, em vez de chutar (D6).
    */
   onEscada: (estado: EstadoDaEscada) => void;
   /**
@@ -1325,7 +1320,6 @@ export class Director {
     solRaioPc: this.solRaioPc,
     teletransportou: () => this.teletransportou(),
     events: {
-      onFoco: (nome) => this.events.onFoco(nome),
       onEscada: (estado) => this.events.onEscada(estado),
     },
     fios: {
@@ -2866,7 +2860,7 @@ export class Director {
     this.escada.focarNoSistema();
   }
 
-  /** a troca de língua repete o nome do alvo vivo na língua nova */
+  /** a troca de língua reemite a escada, com o nome na língua nova */
   reemitirFoco() {
     this.escada.reemitirFoco();
   }

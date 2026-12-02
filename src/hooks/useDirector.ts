@@ -104,7 +104,6 @@ export interface FiosDoDirector {
   contextoPerdido: () => void;
   setNomeadas: (v: readonly NamedStar[]) => void;
   setEstadoDaPoeira: (v: EstadoDaPoeira) => void;
-  setFoco: (v: string | null) => void;
   setTempo: (v: EstadoDoTempo | null) => void;
   setEscada: (v: EstadoDaEscada) => void;
   /** o primeiro arrasto dentro do Atlas — apaga a dica dos gestos */
@@ -138,7 +137,6 @@ export function useDirector(fios: FiosDoDirector) {
     contextoPerdido,
     setNomeadas,
     setEstadoDaPoeira,
-    setFoco,
     setTempo,
     setEscada,
     girou,
@@ -184,7 +182,6 @@ export function useDirector(fios: FiosDoDirector) {
       onVeu: (k) => {
         rootRef.current?.style.setProperty('--veu-atlas', `${k}`);
       },
-      onFoco: setFoco,
       onTempo: setTempo,
       onEscada: setEscada,
       onGirou: girou,
