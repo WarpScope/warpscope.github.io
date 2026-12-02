@@ -33,7 +33,7 @@ export default defineConfig([
   // gpu-profile), consertados junto. O plano previa cair para
   // `scripts/visual` se acendesse demais — não precisou.
   {
-    files: ['scripts/**/*.mjs'],
+    files: ['scripts/**/*.{mjs,js}'],
     extends: [js.configs.recommended],
     languageOptions: {
       ecmaVersion: 2023,

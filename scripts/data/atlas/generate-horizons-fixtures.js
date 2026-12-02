@@ -11,6 +11,9 @@
 //   3. Vênus, Júpiter, Saturno e Urano saem de SUBPOINT_ONLY_BODIES (que
 //      some com o desvio MODE_BODIES) e entram em TARGET_BODIES: o item 27
 //      é a decisão explícita que o doador exigia para cunhar posição.
+//   4. Na expressão que lê o vetor de estado, doze barras sem efeito antes
+//      do hífen saíram quando o lint passou a cobrir este arquivo
+//      (01/12/2026); ela casa exatamente os mesmos textos.
 // Todo o resto é conteúdo verbatim.
 // ============================================================
 
@@ -283,8 +286,10 @@ function parseSubpointResponse(text) {
 }
 
 function parseHorizonsResponse(data) {
+  // Casa: `[+\-]` do doador virou `[+-]` — no fim de uma classe o hífen já é
+  // literal, a expressão casa exatamente os mesmos textos.
   const match = data.result.match(
-    /\$\$SOE[\s\S]*?X\s*=\s*([+\-]?\d+\.\d+E[+\-]?\d+)\s+Y\s*=\s*([+\-]?\d+\.\d+E[+\-]?\d+)\s+Z\s*=\s*([+\-]?\d+\.\d+E[+\-]?\d+)\s*[\r\n]+\s*VX=\s*([+\-]?\d+\.\d+E[+\-]?\d+)\s+VY=\s*([+\-]?\d+\.\d+E[+\-]?\d+)\s+VZ=\s*([+\-]?\d+\.\d+E[+\-]?\d+)/m
+    /\$\$SOE[\s\S]*?X\s*=\s*([+-]?\d+\.\d+E[+-]?\d+)\s+Y\s*=\s*([+-]?\d+\.\d+E[+-]?\d+)\s+Z\s*=\s*([+-]?\d+\.\d+E[+-]?\d+)\s*[\r\n]+\s*VX=\s*([+-]?\d+\.\d+E[+-]?\d+)\s+VY=\s*([+-]?\d+\.\d+E[+-]?\d+)\s+VZ=\s*([+-]?\d+\.\d+E[+-]?\d+)/m
   );
 
   if (!match) {

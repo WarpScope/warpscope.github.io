@@ -12,6 +12,9 @@
 //      runtime (regra M6) segue sendo o time.ts. O checklist pré-fusão
 //      (item 7) pedia "casar exatamente" — a medição mostrou que o doador
 //      nunca casou, e o desvio registrado aqui é a forma honesta de herdar.
+//   4. Dois ajudantes de vetor sem nenhum chamador (`sub`, `scale`) saíram
+//      quando o lint passou a cobrir este arquivo (01/12/2026, "// Casa:");
+//      eram funções puras, a saída do script não depende deles.
 // ============================================================
 
 /**
@@ -115,8 +118,7 @@ const cross = (a, b) => [
   a[0] * b[1] - a[1] * b[0],
 ];
 const norm = (a) => Math.sqrt(dot(a, a));
-const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
-const scale = (a, s) => [a[0] * s, a[1] * s, a[2] * s];
+// Casa: `sub` e `scale` do doador saíram daqui — nunca foram chamados.
 
 /**
  * Invert a state vector (r, v) into classical orbital elements.
