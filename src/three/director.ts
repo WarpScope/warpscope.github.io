@@ -4967,6 +4967,7 @@ export class Director {
       // 73): o dono do foco é a escada, e o rótulo só precisa do id
       foco: this.escada.focoCorpoId,
       focoEstrela: this.escada.nomeDaEstrelaEmFoco,
+      lugarEmFoco: this.escada.lugarDaEstrelaEmFoco,
       focoSonda: this.escada.focoSonda,
       focoCometa: this.escada.focoCometa,
       focoExoplaneta: this.escada.focoExoplaneta,

@@ -48,6 +48,7 @@ import { LUGARES_DA_BUSCA, poseDePertoDaEstrelaS, poseDoLugar } from '../world/l
 import { posicaoDoCometaNaCena, poseDoCometaDePerto } from '../world/cometas';
 import { M31 } from '../world/geradorDasVizinhas';
 import { GAL } from '../world/baseGalactica';
+import { NOME_DE_SGR_A } from '../world/labels';
 import { ENTREGA_DO_BURACO_PC, kmParaPc } from '../escala';
 import { RS_SGR_A_PC } from '../../lib/buracoNegro';
 import { ATLAS_FOV_GRAUS, enquadrar, retanguloUtilDoAtlas } from '../cinematic/atlasRig';
@@ -1013,6 +1014,30 @@ describe('o alvo vivo: classe e id do que a escada anuncia (fase 3.1, 01/12/2026
       definirIdioma('en');
       escada.reemitirFoco();
       expect(escada.escadaViva.alvo, caso).toEqual(alvo);
+    }
+    definirIdioma(antes);
+  });
+
+  it('o rótulo do centro se sabe em foco pelo id do lugar, e o id anda junto do nome de Sgr A✱ (fase 3.1h2)', async () => {
+    const { definirIdioma, idiomaAtual } = await import('../../lib/idioma');
+    const antes = idiomaAtual();
+    const sgrA = lugar('sagittarius-a');
+    const { escada } = bancada();
+    const casos: [string, () => void, string | null, string | null][] = [
+      ['busca', () => escada.visitarLugar(sgrA), 'sagittarius-a', NOME_DE_SGR_A],
+      ['rótulo', () => escada.selecionarPonto(GAL.GC_POS.clone(), 1, NOME_DE_SGR_A, sgrA), 'sagittarius-a', NOME_DE_SGR_A],
+      ['esc', () => (escada.visitarLugar(sgrA), escada.aproximarDoCorpo(), escada.subirDegrau()), 'sagittarius-a', NOME_DE_SGR_A],
+      ['estrela', () => escada.visitarEstrela({ n: 'Achernar', x: 40, y: 0, z: 0 }), null, 'Achernar'],
+      // a Via Láctea de cima até o buraco: nem nome nem id, como antes
+      ['via → buraco', () => (escada.visitarLugar(lugar('via-lactea')), escada.aproximarDoCorpo()), null, null],
+    ];
+    for (const idioma of ['pt-BR', 'en'] as const) {
+      definirIdioma(idioma);
+      for (const [caso, fazer, id, nome] of casos) {
+        fazer();
+        expect(escada.lugarDaEstrelaEmFoco, `${caso} ${idioma}`).toBe(id);
+        expect(escada.nomeDaEstrelaEmFoco, `${caso} ${idioma}`).toBe(nome);
+      }
     }
     definirIdioma(antes);
   });

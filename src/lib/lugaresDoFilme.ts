@@ -78,8 +78,8 @@ export interface LugarDoCeu {
   /** a chave do link (`?foco=sagittarius-a`) — ASCII, sem espaço */
   id: string;
   /** o nome que o Director ANUNCIA em pt-BR (rótulo e cabeçalho da
-   *  ficha). Para o centro galáctico tem de ser igual letra a letra ao
-   *  de `director/rotulos.ts`: é por ele que a escada o reconhece (`alvoVivo`). */
+   *  ficha). Para o centro galáctico é o mesmo texto do rótulo
+   *  (`NOME_DE_SGR_A`), para barra e rótulo dizerem o mesmo; quem o reconhece é o id. */
   nome: string;
   /** o nome em inglês; ausente = o mesmo `nome` */
   nomeEn?: string;

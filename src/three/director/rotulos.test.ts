@@ -1596,13 +1596,13 @@ describe('os nomes na escala da galáxia (crítica de 12/11)', () => {
     cam.position.copy(GAL.GC_POS).add(new THREE.Vector3(0, 0, 5000));
     cam.lookAt(GAL.GC_POS);
     expect(noAtlas(cam).some((l) => l.key === 'sgr-a')).toBe(false);
-    const centro = noAtlas(cam, { focoEstrela: 'Sagittarius A✱' }).find((l) => l.key === 'sgr-a')!;
+    const centro = noAtlas(cam, { focoEstrela: 'Sagittarius A✱', lugarEmFoco: 'sagittarius-a' }).find((l) => l.key === 'sgr-a')!;
     expect(centro.prioridade).toBe(PRIORIDADE_DO_ROTULO.foco);
     expect(centro.opacity).toBeGreaterThan(0.5);
     // o que ele é, na língua do visitante — não a sigla inglesa (13/11)
     expect([centro.spect, centro.detalhe]).toEqual(['', 'buraco negro']);
     definirIdioma('en');
-    expect(noAtlas(cam, { focoEstrela: 'Sagittarius A✱' }).find((l) => l.key === 'sgr-a')!.detalhe).toBe('black hole');
+    expect(noAtlas(cam, { focoEstrela: 'Sagittarius A✱', lugarEmFoco: 'sagittarius-a' }).find((l) => l.key === 'sgr-a')!.detalhe).toBe('black hole');
     definirIdioma('pt-BR');
   });
 

@@ -73,6 +73,9 @@ export interface QuadroDeRotulos {
   /** o NOME da estrela ou do ponto em foco no Atlas (`Sagittarius A✱`,
    *  uma estrela do catálogo) — o alvo escolhido não cede a nada */
   focoEstrela?: string | null;
+  /** o id do LUGAR desse foco (`sagittarius-a`), ou null — é por ele, e
+   *  não pelo nome, que o rótulo do centro se sabe em foco */
+  lugarEmFoco?: string | null;
   /** a SONDA em foco (pilar 4) — a escada é a dona; `null` fora dela */
   focoSonda?: string | null;
   /** o COMETA em foco (pilar 4) — o nome dele aparece mesmo longe do Sol */
@@ -1252,7 +1255,7 @@ export class Rotulos {
           TETO_DE_CANDIDATAS_ESTELARES,
           this.prevLabelKeys,
           this.oclusoresDeRotulo,
-          quadro.focoEstrela === NOME_DE_SGR_A
+          quadro.lugarEmFoco === 'sagittarius-a'
         );
         // a prioridade das ESTRELAS é escrita AQUI e não dentro de
         // `projectLabels`, que é o mesmo caminho do FILME: sem
@@ -1330,7 +1333,7 @@ export class Rotulos {
         // a ESTRELA (ou o centro) em foco, pelo nome — a chave de uma
         // estrela do céu É o nome dela; a do centro é `sgr-a`
         if (quadro.focoEstrela) {
-          const chaveDoFoco = quadro.focoEstrela === NOME_DE_SGR_A ? 'sgr-a' : quadro.focoEstrela;
+          const chaveDoFoco = quadro.lugarEmFoco === 'sagittarius-a' ? 'sgr-a' : quadro.focoEstrela;
           for (const l of lista) {
             if (l.key === chaveDoFoco) l.prioridade = PRIORIDADE_DO_ROTULO.foco;
           }

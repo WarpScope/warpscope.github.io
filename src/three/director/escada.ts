@@ -1040,6 +1040,12 @@ export class Escada {
     return this.phase === 'atlas' && this.focoEstrela ? (this.estrelaFocada?.nome ?? null) : null;
   }
 
+  /** o id do LUGAR que viaja com esse nome (Sgr A✱), com a mesma guarda —
+   *  o rótulo do centro se reconhece em foco por ele, não pelo texto */
+  get lugarDaEstrelaEmFoco(): string | null {
+    return this.phase === 'atlas' && this.focoEstrela ? (this.estrelaFocada?.lugar ?? null) : null;
+  }
+
   /** o lugar em foco, se ele tem degrau de perto e o rig ainda mira nele */
   private lugarDePerto(): PoseDoLugar | null {
     const l = this.lugarFocado;
