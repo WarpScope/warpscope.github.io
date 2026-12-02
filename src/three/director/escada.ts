@@ -132,16 +132,17 @@ function paraPc(p: { x: number; y: number; z: number }): THREE.Vector3 {
  *    o maior semieixo de `BODY_AXES` vezes o pico do relevo de vértice ou
  *    da forma esculpida (`fatorDoRaioMaximo`), para a câmera nunca entrar
  *    na malha que se vê;
- *  · o SOL fica em 2 raios físicos (`K_MIN_RAIOS`, o padrão do rig): é o
- *    regime de brilho que a `luz-do-quadro` julga;
+ *  · o SOL fica em 2 raios físicos (`K_MIN_RAIOS`, o padrão do rig) —
+ *    mais perto o detalhe borra — e ganha a LUNETA: no piso a roda fecha
+ *    a lente (`LENTE_MINIMA_DA_LUNETA_GRAUS`);
  *  · fora de `BODY_AXES`, nenhum solo — o rig cai no raio de
  *    enquadramento, como sempre.
  */
 export function soloDoCorpo(
   id: string,
   solRaioPc: number
-): { pisoRaio: number | null; kDoPiso?: number } {
-  if (id === 'sun') return { pisoRaio: solRaioPc };
+): { pisoRaio: number | null; kDoPiso?: number; luneta?: boolean } {
+  if (id === 'sun') return { pisoRaio: solRaioPc, luneta: true };
   if (!BODY_AXES[id]) return { pisoRaio: null };
   return { pisoRaio: raiosDoRochosoPc(id).a * fatorDoRaioMaximo(id), kDoPiso: K_PISO_DO_CORPO };
 }
@@ -470,6 +471,7 @@ export class Escada {
     eixoDe: THREE.Vector3;
     pisoRaio: number | null;
     kDoPiso?: number;
+    luneta?: boolean;
     ver: VerDaEscada;
   } | null {
     if (id === 'sun') {
@@ -519,6 +521,7 @@ export class Escada {
     this.atlas.selecionar(r.alvo, r.raio, r.eixoDe, {
       pisoRaio: r.pisoRaio,
       kDoPiso: r.kDoPiso,
+      luneta: r.luneta,
       // a re-mira desliza (item 110) — mesma guarda das trocas de degrau
       rampa: this.rampaDaEscada(),
     });
@@ -756,12 +759,13 @@ export class Escada {
           rampa: this.rampaDaEscada(),
           polo: pose.polo,
           pisoRaio: pose.pisoRaio,
+          luneta: true,
         });
       } else {
         this.atlas.focar(pos, centroGalactico ? RAIO_DO_CENTRO_GALACTICO_PC : raioEstelar, pos, {
           rampa: this.rampaDaEscada(),
           ...(centroGalactico ? { polo: GAL.NGP, pisoRaio: raioEstelar } : {}),
-          ...(piloto ? { pisoRaio: raioDaEstrelaPc(piloto) } : {}),
+          ...(piloto ? { pisoRaio: raioDaEstrelaPc(piloto), luneta: true } : {}),
         });
       }
       this.enquadrarAgora();
@@ -890,15 +894,14 @@ export class Escada {
     // desce DO TETO (onde a abertura nasce desde 29/08) até o Sol num
     // curso de dezenas de estalos — a mesma ordem das ~50 de Saturno.
     //
-    // A queda não abre regime de brilho novo: 2 raios solares é MAIS
-    // PERTO que o degrau do corpo do Sol (3,77 raios sob a lente de
-    // 58°; eram 6,40 a 35°), que a `luz-do-quadro` já julga, e a etapa
-    // 1 conferiu na tela que não lava o quadro. O que ela revoga é a
-    // nota "descer ao Sol é outro degrau" — que valia enquanto a roda
-    // trocava de degrau.
+    // O piso fica em 2 raios porque mais perto o detalhe borra (ver
+    // `K_MIN_RAIOS`); dali para dentro é a luneta. O que a queda revoga
+    // é a nota "descer ao Sol é outro degrau" — que valia enquanto a
+    // roda trocava de degrau.
     this.atlas.focar(ORIGEM, casa.raio, casa.eixo, {
       rampa: this.rampaDaEscada(),
       pisoRaio: this.solRaioPc,
+      luneta: true,
     });
     this.enquadrarAgora();
     this.focoCorpoId = null;
@@ -1278,7 +1281,7 @@ export class Escada {
    * eclíptica — que é o que o Atlas sempre fez.
    */
   /** o solo da câmera deste corpo — ver `soloDoCorpo` */
-  private soloDe(id: string): { pisoRaio: number | null; kDoPiso?: number } {
+  private soloDe(id: string): { pisoRaio: number | null; kDoPiso?: number; luneta?: boolean } {
     return soloDoCorpo(id, this.solRaioPc);
   }
 
@@ -1510,6 +1513,7 @@ export class Escada {
     this.atlas.focar(p.pos, quadro, p.pos, {
       rampa: this.rampaDaEscada(),
       pisoRaio: raio,
+      luneta: true,
       pouso: raio,
       ...(quadro > raio ? { regua: raio } : {}),
     });
@@ -1561,7 +1565,7 @@ export class Escada {
       ORIGEM,
       this.solRaioPc,
       this.casaViva()?.eixo ?? orbitaMaisExterna().posicao,
-      { rampa: this.rampaDaEscada(), pouso: this.solRaioPc }
+      { rampa: this.rampaDaEscada(), pouso: this.solRaioPc, luneta: true }
     );
     this.enquadrarAgora();
     this.focoCorpoId = 'sun';
@@ -2190,6 +2194,7 @@ export class Escada {
       polo: p.polo,
       pisoRaio: p.pisoRaio,
       kDoPiso: p.kDoPiso,
+      luneta: p.luneta,
     });
     this.enquadrarAgora();
     this.focoCorpoId = p.corpoId;
@@ -2211,6 +2216,7 @@ export class Escada {
     polo: THREE.Vector3 | null;
     pisoRaio: number | null;
     kDoPiso?: number;
+    luneta?: boolean;
   } {
     const distancia = posicao.length();
     // A FRONTEIRA: a esfera do sistema. Fora dela nem o corpo nem o
@@ -2239,6 +2245,7 @@ export class Escada {
         corpoId: null,
         polo: null,
         pisoRaio: this.solRaioPc,
+        luneta: true,
       };
     }
     return {
@@ -2281,6 +2288,7 @@ export class Escada {
     polo: THREE.Vector3 | null;
     pisoRaio: number | null;
     kDoPiso?: number;
+    luneta?: boolean;
   } | null {
     const aoSol = posicao.length();
     let melhor: { id: string; centro: THREE.Vector3; d: number } | null = null;

@@ -1627,11 +1627,13 @@ export class Director {
       // objeto escolhido nunca troca sozinho — a queixa "nem conseguimos
       // mais selecionar para onde vamos" morre aqui, não num remendo.
       zoom: (estalos) => {
-        const antes = this.atlas.distancia;
-        const piso = this.atlas.pisoDeZoom;
+        // a coordenada é o ZOOM (distância × lente): num alvo com luneta
+        // a roda passa do piso para a lente, e a parede é o batente dela
+        const antes = this.atlas.zoomEfetivo;
+        const piso = this.atlas.pisoEfetivo;
         const teto = this.atlas.tetoDeZoom;
         const d = distanciaAposEstalos(antes, piso, teto, estalos);
-        this.atlas.pinarDistancia(d);
+        this.atlas.pinarZoom(d);
         // NA PAREDE O EMBALO MORRE (item 115). Sem isto a inércia
         // continua queimando contra o grampo: um detente deixa 8
         // estalos/s, que só caem na zona morta 0,55 s depois; uma rajada

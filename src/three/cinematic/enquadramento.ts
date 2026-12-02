@@ -237,6 +237,9 @@ export const MARGEM_DE_ENQUADRAMENTO = 1.2;
  * inteiro"* (25/08) e cravou com a foto A/B na mão (29/08). Uma lente
  * só para a casa toda: quem mudar o fov de fábrica muda o Atlas junto,
  * e brilho POR MODO continua proibido.
+ *
+ * A lente continua nunca herdada de um shot do filme: o único que a
+ * move é a luneta do próprio rig do Atlas (`AtlasRig.pinarZoom`).
  */
 export const ATLAS_FOV_GRAUS = FOV_DA_CASA;
 
@@ -254,6 +257,12 @@ export interface PedidoDeEnquadramento {
   /** Largura/altura do quadro. */
   aspect: number;
   retanguloUtil: RetanguloUtil;
+  /**
+   * `tan(lente viva/2) / tan(fovDeg/2)` — a luneta do Atlas. Só os GIROS
+   * usam a lente viva (o alvo fica no mesmo ponto da tela enquanto ela
+   * fecha); a distância segue em `fovDeg`. Ausente = 1, a conta de sempre.
+   */
+  fatorDaLente?: number;
 }
 
 export interface Enquadramento {
@@ -309,8 +318,10 @@ export function enquadrar(pedido: PedidoDeEnquadramento): Enquadramento {
   // baixo. O `cos(giroX)` no giro horizontal não é refinamento: as duas
   // rotações são compostas, e sem ele o alvo erra o centro do retângulo
   // por décimos de por cento quando os dois desvios são grandes.
-  const giroX = Math.atan(tanV * (topo - base));
-  const giroY = Math.atan(tanH * (esq - dir) * Math.cos(giroX));
+  const lente = pedido.fatorDaLente;
+  const tanGiroV = lente !== undefined && Number.isFinite(lente) && lente > 0 ? tanV * lente : tanV;
+  const giroX = Math.atan(tanGiroV * (topo - base));
+  const giroY = Math.atan(tanGiroV * asp * (esq - dir) * Math.cos(giroX));
 
   // alvo sem raio (o próprio Sol, um alvo ainda não resolvido) não
   // tem escala para enquadrar: distância 0 e quem chamou decide

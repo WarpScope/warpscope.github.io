@@ -30,6 +30,9 @@ import {
   pixelsDaPinca,
   pixelsDoGiro,
 } from './zoomDaRoda';
+import * as THREE from 'three';
+import { AtlasRig, orbitaMaisExterna } from './cinematic/atlasRig';
+import { RAIO_DO_SOL_NA_CENA } from './escala';
 
 const pixel = (deltaY: number, ctrlKey = false) => ({ deltaY, deltaMode: 0, ctrlKey });
 const linha = (deltaY: number) => ({ deltaY, deltaMode: 1, ctrlKey: false });
@@ -327,7 +330,7 @@ describe('Director — a roda está ligada, e ligada do jeito que funciona', () 
       DIRECTOR.indexOf('      zoom: (estalos) => {'),
       DIRECTOR.indexOf('    // clique curto no voo livre')
     );
-    expect(fio).toContain('this.atlas.pinarDistancia(d)');
+    expect(fio).toContain('this.atlas.pinarZoom(d)');
     expect(fio).not.toContain('focoCorpoId');
     expect(fio).not.toContain('focar');
     expect(fio).not.toContain('Degrau');
@@ -366,11 +369,11 @@ describe('Director — a roda está ligada, e ligada do jeito que funciona', () 
     const rig = {
       piso: 1,
       teto: 100,
-      distancia: parede ? 1 : 10,
-      pisoDeZoom: 1,
+      zoomEfetivo: parede ? 1 : 10,
+      pisoEfetivo: 1,
       tetoDeZoom: 100,
-      pinarDistancia(pc: number) {
-        this.distancia = Math.min(Math.max(pc, this.piso), this.teto);
+      pinarZoom(pc: number) {
+        this.zoomEfetivo = Math.min(Math.max(pc, this.piso), this.teto);
       },
     };
     const alvo = {
@@ -388,7 +391,7 @@ describe('Director — a roda está ligada, e ligada do jeito que funciona', () 
       t += QUADRO;
       if (estalos !== 0) zoom(estalos);
     }
-    return { segundos: t, distancia: rig.distancia };
+    return { segundos: t, distancia: rig.zoomEfetivo };
   };
 
   it('na parede o embalo MORRE — a roda responde à inversão em um quadro', () => {
@@ -417,6 +420,42 @@ describe('Director — a roda está ligada, e ligada do jeito que funciona', () 
     expect(rajada.segundos).toBeLessThan(0.9);
     // ...e o gesto ANDOU: aproximou de 10 rumo ao piso
     expect(leve.distancia).toBeLessThan(10);
+  });
+
+  it('num alvo com LUNETA a roda passa do piso para a lente, e o embalo morre no batente', () => {
+    // o rig de VERDADE do outro lado do fio: o Sol com a luneta, a
+    // câmera já no piso de 2 raios — onde, sem luneta, a parede mataria
+    // o gesto no primeiro quadro
+    const roda = new ZoomDaRoda();
+    const atlas = new AtlasRig();
+    const camera = new THREE.PerspectiveCamera(58, 1.6, 1e-12, 1000);
+    atlas.focar(new THREE.Vector3(), RAIO_DO_SOL_NA_CENA, orbitaMaisExterna().posicao, {
+      luneta: true,
+    });
+    atlas.apply(camera);
+    const piso = atlas.pisoDeZoom;
+    atlas.pinarZoom(piso);
+    const zoom = fioDeZoom({
+      atlas,
+      gestos: { esquecerRoda: () => roda.esquecer() },
+      escada: { esquecerPinoDoLink: () => {} },
+      perturbar: () => {},
+    });
+    roda.empurrar(-ESTALO_EM_PX * 10);
+    const QUADRO = 1 / 60;
+    let quadrosNoBatente = 0;
+    for (let t = 0; roda.embalando && t < 5; t += QUADRO) {
+      const estalos = roda.avancar(QUADRO);
+      if (estalos !== 0) zoom(estalos);
+      if (atlas.zoomEfetivo === atlas.pisoEfetivo) quadrosNoBatente++;
+    }
+    // a câmera não saiu do piso: quem andou foi a lente, até o batente
+    expect(atlas.distancia).toBe(piso);
+    expect(atlas.pisoEfetivo).toBeLessThan(piso);
+    expect(atlas.zoomEfetivo).toBe(atlas.pisoEfetivo);
+    // e no batente o embalo morreu como na parede de sempre
+    expect(quadrosNoBatente).toBeGreaterThan(0);
+    expect(quadrosNoBatente).toBeLessThanOrEqual(2);
   });
 
   it('o embalo é gasto DENTRO do tick, antes de a câmera ser escrita', () => {

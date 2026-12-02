@@ -181,9 +181,12 @@ export function progressoDoPouso(t: number, dA: number, dB: number, plano: Plano
  * 1,1 raio do centro (um décimo de raio de altura) o near vale 1e-3
  * raio, cem vezes mais perto que o chão.
  *
- * O SOL FICA EM 2 POR CAUSA DO BRILHO, não do near: 2 raios solares é
- * o regime que a `luz-do-quadro` já julga (ver abaixo), e descer mais
- * abriria um regime de exposição que ninguém conferiu.
+ * O SOL FICA EM 2 PORQUE MAIS PERTO O DETALHE BORRA, não pelo near nem
+ * pelo brilho: medido em 02/12, a 1,5 raio a superfície já sai mole e a
+ * 1,2 raio esticada. O caminho para dentro é a LUNETA
+ * (`LENTE_MINIMA_DA_LUNETA_GRAUS`): no piso a roda fecha a lente em vez
+ * de mover a câmera. O brilho a 2 raios foi medido com lentes de 20° a
+ * 58° e nenhum pixel estourou.
  *
  * QUAL RAIO, e a resposta tem duas metades porque o alvo tem dois tipos:
  *
@@ -219,6 +222,25 @@ export const K_MIN_RAIOS = 2.0;
  * vezes mais perto que o chão.
  */
 export const K_PISO_DO_CORPO = 1.1;
+
+/**
+ * O BATENTE DA LUNETA, em graus (02/12). Num alvo que a aceita (o Sol e
+ * as estrelas com corpo, por opção explícita da escada) a roda que passa
+ * do piso FECHA A LENTE com a câmera parada a 2 raios: o detalhe fino do
+ * Sol (`stellarBody.ts`) é medido pela distância corrigida por
+ * `tan(fov/2)`, e a 58° no piso ele está 0% ligado; a ≤ ~33° está 100%
+ * e nítido. 28° deixa folga além disso.
+ */
+export const LENTE_MINIMA_DA_LUNETA_GRAUS = 28;
+
+/** o fator da lente no batente — `tan(lente/2) / tan(58°/2)` */
+const K_MIN_DA_LUNETA =
+  Math.tan(THREE.MathUtils.degToRad(LENTE_MINIMA_DA_LUNETA_GRAUS) / 2) / TAN_MEIO_FOV_DO_ATLAS;
+
+/** a lente, em graus, de um fator `k`; com `k = 1` é o pino da casa, bit a bit */
+function lenteDoFator(k: number): number {
+  return k === 1 ? ATLAS_FOV_GRAUS : 2 * THREE.MathUtils.radToDeg(Math.atan(k * TAN_MEIO_FOV_DO_ATLAS));
+}
 
 /**
  * O CÉU ALÉM DO HORIZONTE na inclinação máxima — ver `tetoDaInclinacao`.
@@ -493,6 +515,16 @@ export class AtlasRig {
   private pisoRaio: number | null = null;
   /** quantos `pisoRaio` dá o piso — `K_PISO_DO_CORPO` num corpo, `K_MIN_RAIOS` no resto */
   private kDoPiso = K_MIN_RAIOS;
+  /**
+   * A LUNETA (ver `LENTE_MINIMA_DA_LUNETA_GRAUS`): se este alvo a aceita
+   * (opção explícita de quem focou), e o fator da lente de DESTINO,
+   * `tan(lente/2) / tan(58°/2)` em `[K_MIN_DA_LUNETA, 1]`. Só fica abaixo
+   * de 1 com a câmera no piso: a roda gasta a lente antes da distância.
+   */
+  private aceitaLuneta = false;
+  private kLente = 1;
+  /** o fator da lente que o último quadro escreveu — a rampa o interpola */
+  private lenteNaTela = 1;
   /** a distância PURA do enquadramento, do último quadro escrito (pc) */
   private distanciaEnquadrada = 0;
   /**
@@ -531,6 +563,8 @@ export class AtlasRig {
     distancia: null as number | null,
     /** a inclinação que a câmera MOSTRAVA — a rampa a leva ao θ do destino */
     incl: 0,
+    /** o fator da lente que a câmera MOSTRAVA — a rampa o leva ao do destino */
+    lente: 1,
   };
 
   /**
@@ -563,6 +597,8 @@ export class AtlasRig {
       pisoRaio?: number | null;
       /** quantos `pisoRaio` dá o piso; ausente = `K_MIN_RAIOS` */
       kDoPiso?: number;
+      /** o alvo aceita a luneta no piso (ver `LENTE_MINIMA_DA_LUNETA_GRAUS`) */
+      luneta?: boolean;
       /**
        * o polo do plano do ANEL, quando o alvo tem anel: a chegada vai
        * para a face que o Sol ilumina (ver `chegarPeloLadoIluminado`).
@@ -618,6 +654,7 @@ export class AtlasRig {
         this.partida.polo.copy(this.polo);
         this.partida.distancia = this.distanciaPinada;
         this.partida.incl = this.incl;
+        this.partida.lente = this.kLente;
         this.repousoDe(this.eixoDe, this.alvo, this.pai, this.polo, _dirAgora);
         poseDoVisitante(_dirAgora, this.polo, this.giro, _dirAgora, _upAgora);
         _posPartida.copy(this.alvo).addScaledVector(_dirAgora, this.distancia);
@@ -737,6 +774,7 @@ export class AtlasRig {
       polo?: THREE.Vector3 | null;
       pisoRaio?: number | null;
       kDoPiso?: number;
+      luneta?: boolean;
       rampa?: boolean;
     } = {}
   ) {
@@ -765,6 +803,7 @@ export class AtlasRig {
       this.partida.polo.copy(this.polo);
       this.partida.distancia = this.distanciaPinada;
       this.partida.incl = this.incl;
+      this.partida.lente = this.kLente;
       // assentada, a mira da tela é o próprio alvo — arfada pela inclinação
       inclinarMira(_miraNaTela.copy(this.alvo).sub(_posPartida), _upAgora, this.incl);
     }
@@ -815,17 +854,27 @@ export class AtlasRig {
       piso,
       Math.max(piso, this.tetoDeZoom)
     );
+    // ...e a LUNETA FICA se a câmera parada cai no piso de um alvo que a
+    // aceita: re-clicar a estrela em que se está não mexe um bit. Fora
+    // disso a lente de destino é a da casa (`guardarSolo`)
+    if (this.aceitaLuneta && Math.abs(this.distanciaPinada - piso) <= piso * 1e-9) {
+      this.kLente = this.partida.lente;
+    }
     // 5. a re-mira DESLIZA quando há o que ver (item 110): pan da vista
     //    e décadas do grampo somam a duração; sem mudança perceptível a
     //    seleção segue seca — idempotente como sempre foi. Com rampa em
     //    voo o ramo seco é PROIBIDO por construção: "seco" escreveria o
     //    destino no quadro seguinte, e a tela ainda está no meio do
-    //    caminho — o pedaço que falta viraria salto
+    //    caminho — o pedaço que falta viraria salto. A LENTE QUE MUDA
+    //    também rampa: ela nunca troca num quadro só
     const decadas =
       this.distanciaPinada > 0
         ? Math.abs(Math.log10(this.distanciaPinada / distancia))
         : 0;
-    if (opcoes.rampa && (emRampa || pan > 1e-4 || decadas > 1e-6)) {
+    if (
+      opcoes.rampa &&
+      (emRampa || pan > 1e-4 || decadas > 1e-6 || this.partida.lente !== this.kLente)
+    ) {
       this.rampaDuracaoS = Math.min(
         RAMPA_MAX_S,
         RAMPA_DO_DEGRAU_S + RAMPA_POR_RADIANO_S * pan + RAMPA_POR_DECADA_S * decadas
@@ -879,7 +928,12 @@ export class AtlasRig {
     alvo: THREE.Vector3,
     raio: number,
     eixoDe: THREE.Vector3,
-    opcoes: { polo?: THREE.Vector3 | null; pisoRaio?: number | null; kDoPiso?: number } = {}
+    opcoes: {
+      polo?: THREE.Vector3 | null;
+      pisoRaio?: number | null;
+      kDoPiso?: number;
+      luneta?: boolean;
+    } = {}
   ) {
     // 2. o referencial novo (o passo 1 do `selecionar` é o argumento) —
     //    a câmera vem do FILME, e nada do Atlas anterior a acompanha
@@ -993,7 +1047,9 @@ export class AtlasRig {
    * diferença contra o que o último quadro escreveu vira salto no
    * quadro do clique. Duas ausências são deliberadas: os giros de
    * recentragem do HUD (são da LENTE, iguais nas duas pontas, e o slerp
-   * comuta com eles — reaplicá-los aqui os dobraria) e a caixa de
+   * comuta com eles — reaplicá-los aqui os dobraria; com a lente da
+   * luneta andando, o `apply` refaz as duas pontas na MESMA lente viva
+   * justamente para isso continuar verdade) e a caixa de
    * entrada do dedo (o que ainda não foi consumido não está na tela).
    * A INCLINAÇÃO ENTRA, e é por isso que `escreverPose` a aplica ANTES
    * dos giros do HUD: ela difere nas duas pontas (a partida inclinada,
@@ -1072,6 +1128,8 @@ export class AtlasRig {
         : this.raio;
     p.distancia = aoLonge;
     p.incl = 0;
+    // a lente da tela é a do último quadro: a rampa nova parte dela
+    p.lente = this.lenteNaTela;
     this.repousoDe(p.eixoDe, p.alvo, null, p.polo, _repouso);
     _dir.copy(outMira).negate();
     giroQueProduz(_dir, outUp, _repouso, p.polo, p.giro);
@@ -1148,18 +1206,57 @@ export class AtlasRig {
     return this.pisoRaio !== null && this.pisoRaio > 0 ? this.pisoRaio : this.raio;
   }
 
-  /** guarda a régua do solo de um foco novo — o par `pisoRaio`/`kDoPiso` */
-  private guardarSolo(opcoes: { pisoRaio?: number | null; kDoPiso?: number }) {
+  /**
+   * guarda a régua do solo de um foco novo — o par `pisoRaio`/`kDoPiso` e
+   * a luneta. A lente de destino volta aos 58°: a luneta é de UM alvo, e
+   * quem a leva até lá é a rampa (ver `apply`), nunca um quadro só.
+   */
+  private guardarSolo(opcoes: { pisoRaio?: number | null; kDoPiso?: number; luneta?: boolean }) {
     this.pisoRaio =
       opcoes.pisoRaio !== undefined && opcoes.pisoRaio !== null && opcoes.pisoRaio > 0
         ? opcoes.pisoRaio
         : null;
     this.kDoPiso = opcoes.kDoPiso !== undefined && opcoes.kDoPiso > 0 ? opcoes.kDoPiso : K_MIN_RAIOS;
+    this.aceitaLuneta = opcoes.luneta === true;
+    this.kLente = 1;
   }
 
   /** PISO do zoom: `kDoPiso` réguas do solo. Ver `K_MIN_RAIOS` e `K_PISO_DO_CORPO`. */
   get pisoDeZoom(): number {
     return this.kDoPiso * this.reguaDoSolo;
+  }
+
+  /**
+   * O ZOOM DA RODA, a coordenada contínua dela: a distância REAL vezes o
+   * fator da lente. Acima do piso é a própria distância (`k = 1`); no
+   * piso de um alvo com luneta ela continua descendo pela lente.
+   */
+  get zoomEfetivo(): number {
+    return this.distancia * this.kLente;
+  }
+
+  /** o piso da roda: o do zoom, ou o batente da luneta quando o alvo a aceita */
+  get pisoEfetivo(): number {
+    return this.aceitaLuneta ? this.pisoDeZoom * K_MIN_DA_LUNETA : this.pisoDeZoom;
+  }
+
+  /**
+   * PINA O ZOOM DA RODA (`zoomEfetivo`). Do piso para cima é
+   * `pinarDistancia`, com a lente na casa; abaixo dele, num alvo com
+   * luneta, a câmera fica NO piso e a lente fecha, até o batente. O
+   * batente é escrito pelo próprio número `K_MIN_DA_LUNETA`, para o
+   * `zoomEfetivo` dele ser bit a bit o `pisoEfetivo` — é por igualdade
+   * que o fio `zoom` do Director acha a parede e mata o embalo.
+   */
+  pinarZoom(efetivo: number) {
+    if (!Number.isFinite(efetivo) || efetivo <= 0) return;
+    const piso = this.pisoDeZoom;
+    if (!this.aceitaLuneta || efetivo >= piso) {
+      this.pinarDistancia(efetivo);
+      return;
+    }
+    this.pinarDistancia(piso);
+    this.kLente = efetivo <= this.pisoEfetivo ? K_MIN_DA_LUNETA : efetivo / piso;
   }
 
   /** a inclinação da vista, em radianos (0 = olhando o alvo) — ver `incl` */
@@ -1194,11 +1291,13 @@ export class AtlasRig {
     if (!(regua > 0)) return 1;
     const raios = this.distancia / regua;
     if (!(raios > 0)) return 1;
+    // vezes a lente da tela: com a luneta fechada cada pixel cobre menos
+    // céu, e sem o fator a superfície fugiria do dedo
     return THREE.MathUtils.clamp(
       (raios - 1) / FREIO_DO_SOLO_RAIOS,
       FREIO_MINIMO_DO_SOLO,
       1
-    );
+    ) * this.lenteNaTela;
   }
 
   /**
@@ -1272,11 +1371,14 @@ export class AtlasRig {
    * do visitante ou uma correção de rampa.
    */
   pinarDistancia(pc: number | null) {
+    if (pc !== null && (!Number.isFinite(pc) || pc <= 0)) return;
+    // uma distância pedida por fora (o Esc, o `?d=`) é com a lente da
+    // casa: a luneta só existe no piso, e só a roda a fecha (`pinarZoom`)
+    this.kLente = 1;
     if (pc === null) {
       this.distanciaPinada = null;
       return;
     }
-    if (!Number.isFinite(pc) || pc <= 0) return;
     const piso = this.pisoDeZoom;
     const teto = Math.max(piso, this.tetoDeZoom);
     this.distanciaPinada = THREE.MathUtils.clamp(pc, piso, teto);
@@ -1673,7 +1775,8 @@ export class AtlasRig {
   /**
    * Escreve a câmera do quadro. Chamada do MESMO ponto do tick em que
    * a JourneyRig escreve a dela — inclusive o `fov`, que aqui é o pino
-   * `ATLAS_FOV_GRAUS` e não o resíduo amortecido do shot anterior.
+   * `ATLAS_FOV_GRAUS` e não o resíduo amortecido do shot anterior (só a
+   * luneta do próprio rig o fecha, ver `pinarZoom`).
    *
    * `fatorUi` e `larguraPx` chegam de fora (o Director lê os dois
    * números vivos) para o rig continuar sem saber que existe DOM: texto
@@ -1713,9 +1816,10 @@ export class AtlasRig {
         this.escreverPose(
           camera, fatorUi, larguraPx,
           this.alvo, this.raio, this.eixoDe, this.pai, this.giro, this.polo,
-          this.distanciaPinada, extra, this.incl, this.nucleo
+          this.distanciaPinada, extra, this.incl, this.nucleo, this.kLente
         )
       );
+      this.lenteNaTela = this.kLente;
       return;
     }
 
@@ -1725,22 +1829,24 @@ export class AtlasRig {
       this.rampaT + (Number.isFinite(dt) ? Math.max(dt, 0) : 0) / this.rampaDuracaoS
     );
 
-    this.registrarEnquadramento(
+    const destino = (lente: number) =>
       this.escreverPose(
         camera, fatorUi, larguraPx,
         this.alvo, this.raio, this.eixoDe, this.pai, this.giro, this.polo,
-        this.distanciaPinada, extra, this.incl, this.nucleo
-      )
-    );
+        this.distanciaPinada, extra, this.incl, this.nucleo, lente
+      );
+    const partida = (lente: number) => {
+      const p = this.partida;
+      this.escreverPose(
+        camera, fatorUi, larguraPx,
+        p.alvo, p.raio, p.eixoDe, p.temPai ? p.pai : null, p.giro,
+        p.polo, p.distancia, extra, p.incl, p.nucleo, lente
+      );
+    };
+    this.registrarEnquadramento(destino(this.kLente));
     _posDestino.copy(camera.position);
     _quatDestino.copy(camera.quaternion);
-    this.escreverPose(
-      camera, fatorUi, larguraPx,
-      this.partida.alvo, this.partida.raio, this.partida.eixoDe,
-      this.partida.temPai ? this.partida.pai : null, this.partida.giro,
-      this.partida.polo, this.partida.distancia, extra, this.partida.incl,
-      this.partida.nucleo
-    );
+    partida(this.kLente);
     _posPartida.copy(camera.position);
     _quatPartida.copy(camera.quaternion);
 
@@ -1758,14 +1864,28 @@ export class AtlasRig {
     const dA = Math.max(_dirA.length(), 1e-30);
     const dB = Math.max(_dirB.length(), 1e-30);
     const k = this.progressoDaRampa(dA, dB);
+    // A LENTE ANDA COM A RAMPA, em log como a distância (o zoom da roda é
+    // distância × fator). Os giros do HUD são da lente: com ela andando,
+    // as duas pontas são refeitas na MESMA lente viva — a posição não
+    // depende dela —, e o slerp segue comutando com os giros, que é o
+    // que `poseNaTela` supõe
+    const a = this.partida.lente;
+    const lente = a === this.kLente ? a : Math.exp((1 - k) * Math.log(a) + k * Math.log(this.kLente));
+    if (lente !== this.kLente) {
+      destino(lente);
+      _quatDestino.copy(camera.quaternion);
+      partida(lente);
+      _quatPartida.copy(camera.quaternion);
+    }
     _dirA.multiplyScalar(1 / dA);
     _dirB.multiplyScalar(1 / dB);
     slerpDir(_dirA, _dirB, k, _dir);
     const d = Math.exp((1 - k) * Math.log(dA) + k * Math.log(dB));
     camera.position.copy(this.alvo).addScaledVector(_dir, d);
     camera.quaternion.slerpQuaternions(_quatPartida, _quatDestino, k);
-    camera.fov = ATLAS_FOV_GRAUS;
+    camera.fov = lenteDoFator(lente);
     camera.updateProjectionMatrix();
+    this.lenteNaTela = lente;
   }
 
   /**
@@ -1806,13 +1926,18 @@ export class AtlasRig {
     pinada: number | null = null,
     extra?: ReservaDaFicha,
     incl = 0,
-    nucleo: NucleoDoEnquadramento | null = null
+    nucleo: NucleoDoEnquadramento | null = null,
+    lente = 1
   ): number {
+    // a distância é SEMPRE a da lente da casa (piso e teto não andam com
+    // a luneta); só os giros de recentragem seguem a lente viva, senão o
+    // alvo escorregaria do ponto dele na tela enquanto a lente fecha
     const { distancia, giroY, giroX } = enquadrar({
       rAlvo: raio,
       fovDeg: ATLAS_FOV_GRAUS,
       aspect: camera.aspect,
       retanguloUtil: retanguloUtilDoAtlas(fatorUi, larguraPx, extra),
+      fatorDaLente: lente,
     });
     // o MESMO polo governa a pose de repouso e o alto da tela: se a
     // inclinação subisse rumo a um polo e a tela mostrasse outro, o
@@ -1834,7 +1959,7 @@ export class AtlasRig {
     if (incl !== 0) camera.rotateX(incl);
     if (giroY !== 0) camera.rotateY(giroY);
     if (giroX !== 0) camera.rotateX(giroX);
-    camera.fov = ATLAS_FOV_GRAUS;
+    camera.fov = lenteDoFator(lente);
     camera.updateProjectionMatrix();
     return distancia;
   }

@@ -568,8 +568,12 @@ describe('o piso da câmera é o SOLO REAL de cada corpo (07/10, "câmera mais l
     expect(atlas.pisoDeZoom / RAIO_EQ_TERRA_PC).toBeCloseTo(K_PISO_DO_CORPO, 12);
     escada.focarNoCorpo('jupiter', 'corpo');
     expect(atlas.pisoDeZoom / RAIO_JUPITER).toBeCloseTo(K_PISO_DO_CORPO, 12);
-    // o Sol: regime de brilho conferido, 2 raios como sempre
+    // o Sol: 2 raios como sempre (mais perto o detalhe borra), e só ele
+    // ganha a luneta — um planeta desce pela câmera, não pela lente
     expect(pisoDe('sun') / 2.2546e-8).toBeCloseTo(2, 12);
+    expect(soloDoCorpo('sun', 2.2546e-8).luneta).toBe(true);
+    expect(soloDoCorpo('jupiter', 2.2546e-8).luneta).toBeUndefined();
+    expect(atlas.pisoEfetivo).toBe(atlas.pisoDeZoom);
   });
 
   it('Hipérion: o piso fica ACIMA do pico da forma medida (1,368a)', () => {

@@ -16,6 +16,7 @@ import {
   FREIO_MINIMO_DO_SOLO,
   K_MIN_RAIOS,
   K_PISO_DO_CORPO,
+  LENTE_MINIMA_DA_LUNETA_GRAUS,
   CEU_ALEM_DO_HORIZONTE_RAD,
   AtlasRig,
   LARGURA_DE_MESA_PX,
@@ -3441,5 +3442,163 @@ describe('o pouso dos "Aproximar" estelares', () => {
     rig.focar(terceiro, raio, terceiro, { rampa: true });
     rig.apply(camera, 1, LARGURA_DE_MESA_PX, 0);
     expect(antes.distanceTo(camera.position) / antes.distanceTo(terceiro)).toBeLessThan(1e-9);
+  });
+});
+
+describe('a luneta (02/12) — no piso a roda fecha a lente, a câmera não anda', () => {
+  const K_MIN =
+    Math.tan((LENTE_MINIMA_DA_LUNETA_GRAUS * GRAU) / 2) / Math.tan((ATLAS_FOV_GRAUS * GRAU) / 2);
+  const lente = (k: number) => (2 * Math.atan(k * Math.tan((ATLAS_FOV_GRAUS * GRAU) / 2))) / GRAU;
+  /** o Sol como corpo, a câmera no piso de 2 raios, com ou sem a luneta */
+  const noSol = (luneta: boolean) => {
+    const camera = new THREE.PerspectiveCamera(ATLAS_FOV_GRAUS, 1.6, 1e-12, 1000);
+    const rig = new AtlasRig();
+    rig.focar(new THREE.Vector3(), RAIO_DO_SOL_NA_CENA, orbitaMaisExterna().posicao, { luneta });
+    rig.apply(camera);
+    return { camera, rig };
+  };
+
+  it('abaixo do piso a câmera fica no piso e a lente fecha, até o batente', () => {
+    const { camera, rig } = noSol(true);
+    const piso = rig.pisoDeZoom;
+    rig.pinarZoom(piso * 0.8);
+    rig.apply(camera);
+    expect(rig.distancia).toBe(piso);
+    expect(camera.position.length()).toBeCloseTo(piso, 20);
+    expect(camera.fov).toBeCloseTo(lente(0.8), 9);
+    rig.pinarZoom(piso * 0.01);
+    rig.apply(camera);
+    expect(rig.distancia).toBe(piso);
+    expect(camera.fov).toBeCloseTo(LENTE_MINIMA_DA_LUNETA_GRAUS, 9);
+    // o batente É o piso da roda, bit a bit — a parede do fio `zoom`
+    expect(rig.zoomEfetivo).toBe(rig.pisoEfetivo);
+    expect(rig.pisoEfetivo).toBeCloseTo(piso * K_MIN, 20);
+  });
+
+  it('para fora a lente volta aos 58° ANTES de a distância crescer', () => {
+    const { camera, rig } = noSol(true);
+    const piso = rig.pisoDeZoom;
+    rig.pinarZoom(rig.pisoEfetivo);
+    let fovAntes = 0;
+    for (let i = 0; i < 12; i++) {
+      rig.pinarZoom(distanciaAposEstalos(rig.zoomEfetivo, rig.pisoEfetivo, rig.tetoDeZoom, 1));
+      rig.apply(camera);
+      expect(camera.fov).toBeGreaterThanOrEqual(fovAntes);
+      fovAntes = camera.fov;
+      if (rig.distancia > piso) expect(camera.fov).toBe(ATLAS_FOV_GRAUS);
+      else expect(rig.distancia).toBe(piso);
+    }
+    expect(rig.distancia).toBeGreaterThan(piso);
+  });
+
+  it('alvo SEM a luneta: o piso da roda é o piso, e a lente é sempre a da casa', () => {
+    const { camera, rig } = noSol(false);
+    const piso = rig.pisoDeZoom;
+    expect(rig.pisoEfetivo).toBe(piso);
+    rig.pinarZoom(piso * 0.5);
+    rig.apply(camera);
+    expect(rig.distancia).toBe(piso);
+    expect(rig.zoomEfetivo).toBe(piso);
+    expect(camera.fov).toBe(ATLAS_FOV_GRAUS);
+  });
+
+  it('o alvo fica no MESMO ponto da tela com a lente da casa e no batente', () => {
+    const { camera, rig } = noSol(true);
+    // HUD de celular com texto grande: o retângulo útil é bem torto
+    const ndc = (zoom: number) => {
+      rig.pinarZoom(zoom);
+      rig.apply(camera, 1.4, LARGURA_DO_CELULAR_PX);
+      camera.updateMatrixWorld(true);
+      return new THREE.Vector3().project(camera);
+    };
+    const casa = ndc(rig.pisoDeZoom);
+    expect(camera.fov).toBe(ATLAS_FOV_GRAUS);
+    expect(Math.hypot(casa.x, casa.y)).toBeGreaterThan(0.01);
+    const batente = ndc(rig.pisoDeZoom * K_MIN);
+    expect(camera.fov).toBeCloseTo(LENTE_MINIMA_DA_LUNETA_GRAUS, 9);
+    expect(batente.x).toBeCloseTo(casa.x, 9);
+    expect(batente.y).toBeCloseTo(casa.y, 9);
+  });
+
+  it('trocar de alvo com a lente fechada: ela volta aos 58° pela rampa, sem salto', () => {
+    for (const troca of ['focar', 'selecionar'] as const) {
+      const { camera, rig } = noSol(true);
+      rig.pinarZoom(rig.pisoEfetivo);
+      rig.apply(camera);
+      if (troca === 'focar') {
+        rig.focar(new THREE.Vector3(), orbitaMaisExterna().raio, orbitaMaisExterna().posicao, {
+          rampa: true,
+        });
+      } else {
+        // um alvo OUTRO, escolhido com a câmera parada
+        const outro = new THREE.Vector3(1e-5, 0, 0);
+        rig.selecionar(outro, 1e-7, outro, { rampa: true });
+        expect(rig.animando).toBe(true);
+      }
+      let fovAntes = camera.fov;
+      let maiorPasso = 0;
+      for (let i = 0; i < 400 && rig.animando; i++) {
+        rig.apply(camera, 1, LARGURA_DE_MESA_PX, 1 / 60);
+        maiorPasso = Math.max(maiorPasso, Math.abs(camera.fov - fovAntes));
+        fovAntes = camera.fov;
+      }
+      rig.apply(camera, 1, LARGURA_DE_MESA_PX, 1 / 60);
+      expect(camera.fov).toBe(ATLAS_FOV_GRAUS);
+      expect(maiorPasso).toBeGreaterThan(0);
+      expect(maiorPasso).toBeLessThan(2);
+    }
+  });
+
+  it('re-selecionar o MESMO alvo no batente não mexe um bit: lente, posição e mira', () => {
+    const { camera, rig } = noSol(true);
+    rig.pinarZoom(rig.pisoEfetivo);
+    rig.apply(camera);
+    const fov = camera.fov;
+    const pos = camera.position.clone();
+    const quat = camera.quaternion.clone();
+    rig.selecionar(new THREE.Vector3(), RAIO_DO_SOL_NA_CENA, orbitaMaisExterna().posicao, {
+      rampa: true,
+      luneta: true,
+    });
+    expect(rig.animando).toBe(false);
+    rig.apply(camera);
+    expect(camera.fov).toBe(fov);
+    expect(camera.position.distanceTo(pos)).toBeLessThanOrEqual(pos.length() * 1e-12);
+    expect(camera.quaternion.angleTo(quat)).toBeLessThan(1e-9);
+  });
+
+  it('re-mirar com a lente EM VOO parte da lente e da pose da tela, sem salto', () => {
+    const { camera, rig } = noSol(true);
+    const quadro = () => rig.apply(camera, 1.4, LARGURA_DO_CELULAR_PX, 1 / 60);
+    rig.pinarZoom(rig.pisoEfetivo);
+    quadro();
+    const fora = orbitaMaisExterna();
+    rig.focar(new THREE.Vector3(), fora.raio, fora.posicao, { rampa: true });
+    for (let i = 0; i < 10; i++) quadro();
+    const fov = camera.fov;
+    const quat = camera.quaternion.clone();
+    // o clique no meio da rampa: o mesmo Sol de volta, pelo preset
+    rig.focar(new THREE.Vector3(), RAIO_DO_SOL_NA_CENA, fora.posicao, { rampa: true });
+    quadro();
+    expect(fov).toBeGreaterThan(LENTE_MINIMA_DA_LUNETA_GRAUS);
+    expect(fov).toBeLessThan(ATLAS_FOV_GRAUS);
+    expect(Math.abs(camera.fov - fov)).toBeLessThan(1);
+    expect(camera.quaternion.angleTo(quat) / GRAU).toBeLessThan(1);
+  });
+
+  it('o freio do arrasto anda com a lente: no batente o giro é K_MIN do da casa', () => {
+    const giro = (zoom: (piso: number) => number) => {
+      const { camera, rig } = noSol(true);
+      rig.pinarZoom(zoom(rig.pisoDeZoom));
+      rig.apply(camera);
+      const antes = camera.position.clone();
+      rig.addOrbitDelta(10, 0);
+      rig.apply(camera);
+      return camera.position.angleTo(antes);
+    };
+    const casa = giro((piso) => piso);
+    const batente = giro((piso) => piso * K_MIN);
+    expect(casa).toBeGreaterThan(0);
+    expect(batente / casa).toBeCloseTo(K_MIN, 6);
   });
 });
