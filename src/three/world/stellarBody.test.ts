@@ -24,8 +24,10 @@ import { RAIO_ARTISTICO_DO_SOL_PC, RAIO_DO_SOL_NA_CENA, RAIO_SOL_PC } from '../e
 import { EPOCA_JD_TDB } from './planetas/retrato2026';
 import {
   RADIANCIA_DA_FOTOSFERA,
+  blackbodyLinear,
   comprimir,
   radianciaDeTela,
+  radianciaVisivelDeCorpoNegro,
 } from '../luzDaCasa';
 import {
   SOL_ROT_PERIOD_DAYS,
@@ -46,6 +48,7 @@ import {
   coroaOcultavel,
   epsilonDeSegmentoGlsl,
   formaDeRoche,
+  gravidadeDaMalha,
   literalGlsl,
   pesoDoFiltro,
   rocheDe,
@@ -736,6 +739,29 @@ describe('um motor, qualquer estrela — os parâmetros novos são neutros no So
       const n = formaDeRoche(Math.sin(th) * 0.6, Math.cos(th), Math.sin(th) * 0.8, a).normal;
       expect(Math.hypot(...n)).toBeCloseTo(1, 10);
       expect(Math.abs(n[0] * tg[0]! + n[1] * tg[1]! + n[2] * tg[2]!) / Math.hypot(...tg)).toBeLessThan(1e-6);
+    }
+  });
+
+  it('a gravidade por vértice de uma estrela achatada é idêntica à conta vértice a vértice', () => {
+    const unit = (T: number) => {
+      const [r, g, b] = blackbodyLinear(T).map((x) => Math.max(x, 1e-4));
+      const y = r! * 0.2126 + g! * 0.7152 + b! * 0.0722;
+      return [r! / y, g! / y, b! / y];
+    };
+    for (const nome of ['Altair', 'Achernar']) {
+      const a = estrelaVisitavelPorNome(nome)!.achatamento!;
+      const pos = new THREE.SphereGeometry(1, 24, 24).getAttribute('position') as THREE.BufferAttribute;
+      const Tm = 7000;
+      const cm = unit(Tm);
+      const rm = radianciaVisivelDeCorpoNegro(Tm);
+      const esperado = new Float32Array(pos.count * 3);
+      for (let i = 0; i < pos.count; i++) {
+        const f = formaDeRoche(pos.getX(i), pos.getY(i), pos.getZ(i), a);
+        const c = unit(f.teffK);
+        const b = radianciaVisivelDeCorpoNegro(f.teffK) / rm;
+        for (let k = 0; k < 3; k++) esperado[i * 3 + k] = (c[k]! / cm[k]!) * b;
+      }
+      expect(gravidadeDaMalha(pos, a, Tm).fator).toEqual(esperado);
     }
   });
 

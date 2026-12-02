@@ -3403,22 +3403,7 @@ ${glslDoGas(gas, rGas, kAch, true)}
       // usam) — interpolada por fragmento
       const geo = ctx.sunMesh.geometry as THREE.BufferGeometry;
       const pos = geo.getAttribute('position') as THREE.BufferAttribute;
-      const fator = new Float32Array(pos.count * 3);
-      const raio = new Float32Array(pos.count);
-      const normal = new Float32Array(pos.count * 3);
-      const Tm = p.teffK;
-      const cm = corpoNegroUnitario(Tm);
-      const rm = radianciaVisivelDeCorpoNegro(Tm);
-      for (let i = 0; i < pos.count; i++) {
-        const f = formaDeRoche(pos.getX(i), pos.getY(i), pos.getZ(i), a);
-        const c = corpoNegroUnitario(f.teffK);
-        const b = radianciaVisivelDeCorpoNegro(f.teffK) / rm;
-        for (let k2 = 0; k2 < 3; k2++) {
-          fator[i * 3 + k2] = (c[k2] / cm[k2]) * b;
-          normal[i * 3 + k2] = f.normal[k2];
-        }
-        raio[i] = f.raio;
-      }
+      const { fator, raio, normal } = gravidadeDaMalha(pos, a, p.teffK);
       geo.setAttribute('aGravidade', new THREE.BufferAttribute(fator, 3));
       geo.setAttribute('aRaioDeRoche', new THREE.BufferAttribute(raio, 1));
       geo.setAttribute('aNormalDeRoche', new THREE.BufferAttribute(normal, 3));
@@ -4359,4 +4344,35 @@ ${glslDoGas(gas, rGas, kAch, true)}
     free(ctx.coronaPorAngulo?.rt);
     free(ctx.coronaPorAngulo?.material);
   }
+}
+
+/**
+ * A forma e a gravidade por vértice (`formaDeRoche`) de uma malha esférica.
+ * A cor e o brilho dependem só da Teff local, e a Teff se repete entre
+ * longitudes (a mesma latitude, a menos de arredondamento): cada valor exato
+ * é calculado uma vez, o resultado é idêntico ao da conta por vértice.
+ */
+export function gravidadeDaMalha(pos: THREE.BufferAttribute, a: Achatamento, Tm: number) {
+  const fator = new Float32Array(pos.count * 3);
+  const raio = new Float32Array(pos.count);
+  const normal = new Float32Array(pos.count * 3);
+  const cm = corpoNegroUnitario(Tm);
+  const rm = radianciaVisivelDeCorpoNegro(Tm);
+  const porTeff = new Map<number, [number, number, number]>();
+  for (let i = 0; i < pos.count; i++) {
+    const f = formaDeRoche(pos.getX(i), pos.getY(i), pos.getZ(i), a);
+    let cb = porTeff.get(f.teffK);
+    if (!cb) {
+      const c = corpoNegroUnitario(f.teffK);
+      const b = radianciaVisivelDeCorpoNegro(f.teffK) / rm;
+      cb = [(c[0] / cm[0]) * b, (c[1] / cm[1]) * b, (c[2] / cm[2]) * b];
+      porTeff.set(f.teffK, cb);
+    }
+    for (let k2 = 0; k2 < 3; k2++) {
+      fator[i * 3 + k2] = cb[k2]!;
+      normal[i * 3 + k2] = f.normal[k2];
+    }
+    raio[i] = f.raio;
+  }
+  return { fator, raio, normal };
 }
