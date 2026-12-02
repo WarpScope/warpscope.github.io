@@ -21,7 +21,6 @@
 import * as THREE from 'three';
 import type { Phase } from '../fases';
 import type { StarsMeta } from '../config';
-import { NOME_DE_SGR_A } from '../world/labels';
 import type { StarLabel } from '../world/labels';
 import { chegadaDoDestino } from '../../lib/destinosDaBusca';
 import type { Rotulos } from './rotulos';
@@ -187,7 +186,7 @@ export class Escolha {
     const best = this.alvoNoPonto(x, y);
     if (!best) return;
     if (best.key === 'sgr-a') {
-      this.escada.irAte(GAL.GC_POS.clone(), 7, best.name);
+      this.escada.irAte(GAL.GC_POS.clone(), 7, best.name, 'sagittarius-a');
       return;
     }
     const lugar = lugarDaChave(best.key);
@@ -299,11 +298,11 @@ export class Escolha {
       return;
     }
     if (best.key === 'sgr-a') {
-      // o rótulo do centro É o lugar Sagittarius A✱ da busca (o mesmo nome
-      // que `alvoVivo`, na escada, reconhece): o mergulho vai pela porta dele, e a
-      // chegada é a do destino. Sem lei própria, `visitarLugar` cai no
-      // mesmo `irAte` de antes.
-      const lugar = LUGARES_DA_BUSCA.find((l) => l.nome === NOME_DE_SGR_A);
+      // o rótulo do centro É o lugar Sagittarius A✱ da busca, achado pelo
+      // id e entregue à escada junto do nome: o mergulho vai pela porta
+      // dele, e a chegada é a do destino. Sem lei própria, `visitarLugar`
+      // cai no mesmo `irAte` de antes.
+      const lugar = LUGARES_DA_BUSCA.find((l) => l.id === 'sagittarius-a');
       this.escolhaDoClique = { id: null, pos: GAL.GC_POS.clone(), nome: best.name, lugar };
       // o MESMO raio que o mergulho vai usar (`irAte` → D5): duas
       // réguas para o mesmo alvo fariam o `?d=` mudar de unidade entre
@@ -311,7 +310,8 @@ export class Escolha {
       this.escada.selecionarPonto(
         GAL.GC_POS.clone(),
         raioDeEnquadramentoEstelar(GAL.GC_POS.length()),
-        best.name
+        best.name,
+        lugar
       );
       return;
     }

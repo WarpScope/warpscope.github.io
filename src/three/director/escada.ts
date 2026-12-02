@@ -245,8 +245,10 @@ export class Escada {
   private ver: VerDaEscada = 'orbita';
   /** o foco vivo é uma ESTRELA (fora da escada de corpos)? */
   private focoEstrela = false;
-  /** QUAL estrela, quando `focoEstrela` — nome e posição do último foco */
-  private estrelaFocada: { nome: string | null; pos: THREE.Vector3 } | null = null;
+  /** QUAL estrela, quando `focoEstrela` — nome e posição do último foco; e
+   *  o id do LUGAR, quando o ponto é um (Sgr A✱ não tem pose para
+   *  `lugarFocado`): a identidade viaja com o nome, nunca sai dele */
+  private estrelaFocada: { nome: string | null; pos: THREE.Vector3; lugar?: string } | null = null;
   /** o LUGAR DO CÉU da última visita — vale só enquanto o alvo do rig
    *  ainda é o dele (`lugarDePerto`), então nenhum outro foco precisa zerá-lo */
   private lugarFocado: PoseDoLugar | null = null;
@@ -542,7 +544,7 @@ export class Escada {
     this.focoCorpoId = null;
     this.focoEstrela = true;
     this.focoSonda = null;
-    this.estrelaFocada = { nome, pos: pos.clone() };
+    this.estrelaFocada = { nome, pos: pos.clone(), ...(lugar ? { lugar: lugar.id } : {}) };
     // o lugar escolhido leva o degrau de perto DELE; um ponto, nenhum —
     // senão o "Aproximar" de Sgr A✱ cairia no lugar anterior de mesmo
     // centro (S2)
@@ -572,7 +574,7 @@ export class Escada {
    * fazendo o que faziam (o Atlas ENQUADRA de onde está, o voo livre
    * VOA até lá), cada uma com a lei que lhe cabe (ver `irAte`).
    */
-  visitarEstrela(estrela: { n: string; x: number; y: number; z: number }) {
+  visitarEstrela(estrela: { n: string; x: number; y: number; z: number }, lugar?: string) {
     const pos = new THREE.Vector3(estrela.x, estrela.y, estrela.z);
     // a lei de APROXIMAÇÃO do voo livre, que é onde este número é
     // consumido: 8% do caminho a percorrer, entre 0,8 e 9 pc
@@ -583,7 +585,8 @@ export class Escada {
         0.8,
         9
       ),
-      estrela.n
+      estrela.n,
+      lugar
     );
   }
 
@@ -600,7 +603,7 @@ export class Escada {
     const pose = poseDoLugar(lugar);
     const nome = nomeDoLugar(lugar);
     if (!pose) {
-      this.visitarEstrela({ n: nome, x: lugar.x, y: lugar.y, z: lugar.z });
+      this.visitarEstrela({ n: nome, x: lugar.x, y: lugar.y, z: lugar.z }, lugar.id);
       return;
     }
     if (this.phase !== 'atlas') {
@@ -721,8 +724,9 @@ export class Escada {
    *
    * `nome` só serve ao Atlas: é o que o cabeçalho da ficha passa a ler. No
    * voo livre quem anuncia o destino é a linha de rumo, que já existe.
+   * `lugar` é o id do lugar do céu que o ponto é (Sgr A✱), e vai junto.
    */
-  irAte(pos: THREE.Vector3, arriveDist: number, nome: string | null = null) {
+  irAte(pos: THREE.Vector3, arriveDist: number, nome: string | null = null, lugar?: string) {
     if (this.phase === 'atlas') {
       // O CENTRO DA GALÁXIA NÃO É UMA ESTRELA (decisão do dono, 08/09/2026).
       // A lei estelar satura em 9 pc e punha a câmera a ~29 pc de Sgr A✱,
@@ -769,7 +773,7 @@ export class Escada {
       this.focoCorpoId = null;
       this.focoEstrela = true;
       this.focoSonda = null;
-      this.estrelaFocada = { nome, pos: pos.clone() };
+      this.estrelaFocada = { nome, pos: pos.clone(), ...(lugar ? { lugar } : {}) };
       this.lugarFocado = null;
       this.ver = 'orbita';
       this.events.onFoco(nome);
@@ -1118,14 +1122,12 @@ export class Escada {
     // o lugar do céu se acha pelo id: S2, a Via Láctea de cima e Sgr A✱
     // dividem o centro. De perto no centro sem degrau próprio do lugar é o
     // buraco (`aproximarDoBuraco`): o alvo é ele, não o lugar que fica
-    // guardado. Sem lugar guardado, o nome do ponto ainda pode ser o de um
-    // lugar (o clique no rótulo de Sgr A✱) — busca que sai na fatia de lugar
+    // guardado. O ponto sem pose (Sgr A✱) guarda o id junto do nome
     const l = this.lugarFocado;
     const noBuraco = this.ver === 'corpo' && this.focoNoCentro && !l?.raioDePerto && !l?.estrelaDePerto;
+    const id = noBuraco ? 'sagittarius-a' : (l?.id ?? this.estrelaFocada?.lugar);
+    if (id) return { classe: 'lugar', id };
     const nome = this.estrelaFocada ? this.estrelaFocada.nome : null;
-    const id = noBuraco ? 'sagittarius-a' : l?.id;
-    const lugar = LUGARES_DA_BUSCA.find((l) => (id ? l.id === id : nome === l.nome || nome === l.nomeEn));
-    if (lugar) return { classe: 'lugar', id: lugar.id };
     return nome ? { classe: 'estrela', id: nome } : null;
   }
 
@@ -1876,7 +1878,7 @@ export class Escada {
     }
     // do corpo de uma estrela, sobe para o foco da estrela
     if (degrau === 'estrela' && this.ver === 'corpo' && this.estrelaFocada) {
-      this.irAte(this.estrelaFocada.pos.clone(), 0, this.estrelaFocada.nome);
+      this.irAte(this.estrelaFocada.pos.clone(), 0, this.estrelaFocada.nome, this.estrelaFocada.lugar);
       return true;
     }
     // de perto num lugar do céu (ou no buraco a partir dele), sobe para a

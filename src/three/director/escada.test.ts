@@ -402,8 +402,7 @@ describe('o degrau `corpo` de um corpo que não é a Terra', () => {
     controle.escada.focarNoCorpo('jupiter', 'corpo');
     const nomeDeJupiter = controle.focos.at(-1);
     // a mesma porta de `escolherAlvo` para um lugar
-    const visitar = (e: InstanceType<typeof Escada>, l: (typeof LUGARES_DA_BUSCA)[number]) =>
-      l.raioPc ? e.visitarLugar(l) : e.visitarEstrela({ n: l.nome, x: l.x, y: l.y, z: l.z });
+    const visitar = (e: InstanceType<typeof Escada>, l: (typeof LUGARES_DA_BUSCA)[number]) => e.visitarLugar(l);
     const sgrA = LUGARES_DA_BUSCA.find((l) => l.id === 'sagittarius-a')!;
     const origens = [
       ...LUGARES_DA_BUSCA.map((l) => (e: InstanceType<typeof Escada>) => visitar(e, l)),
@@ -962,8 +961,8 @@ describe('o alvo vivo: classe e id do que a escada anuncia (fase 3.1, 01/12/2026
       [() => escada.visitarSonda('proxima-b'), { classe: 'exoplaneta', id: 'proxima-b' }, 'exoplaneta'],
       [() => escada.visitarLugar(lugar('pleiades')), { classe: 'lugar', id: 'pleiades' }, 'estrela'],
       [() => escada.visitarEstrela({ n: 'Achernar', x: 40, y: 0, z: 0 }), { classe: 'estrela', id: 'Achernar' }, 'estrela'],
-      // Sgr A✱ pelo link sem pose guardada: chega como ponto, e o nome o acha
-      [() => escada.visitarEstrela({ n: lugar('sagittarius-a').nome, x: 0, y: 0, z: 0 }), { classe: 'lugar', id: 'sagittarius-a' }],
+      // Sgr A✱ pelo link, sem pose: chega como ponto, e o id vai junto do nome
+      [() => escada.visitarLugar(lugar('sagittarius-a')), { classe: 'lugar', id: 'sagittarius-a' }],
       [() => (escada.visitarLugar(lugar('sagittarius-a')), escada.aproximarDoCorpo()), { classe: 'lugar', id: 'sagittarius-a' }],
       [() => escada.focarNoSistema(), null, 'sistema'],
     ];
@@ -974,6 +973,34 @@ describe('o alvo vivo: classe e id do que a escada anuncia (fase 3.1, 01/12/2026
       if (degrau) expect(escada.escadaViva.degrau, JSON.stringify(alvo)).toBe(degrau);
       mesmoNome(escada, focos);
     }
+  });
+
+  it('o lugar sai do id em toda chegada, nunca do nome (fase 3.1e)', async () => {
+    const { definirIdioma, idiomaAtual } = await import('../../lib/idioma');
+    const antes = idiomaAtual();
+    const sgrA = lugar('sagittarius-a');
+    const SGR_A: AlvoEmFoco = { classe: 'lugar', id: 'sagittarius-a' };
+    const { escada } = bancada();
+    const chegadas: [string, () => void, AlvoEmFoco][] = [
+      // 1. o clique no rótulo do centro entrega o lugar junto do nome
+      ['rótulo', () => escada.selecionarPonto(GAL.GC_POS.clone(), 1, sgrA.nome, sgrA), SGR_A],
+      // 3/4. a busca e o link, sem pose: a porta das estrelas leva o id
+      ['busca', () => escada.visitarLugar(sgrA), SGR_A],
+      // 5. o Esc do buraco volta ao ponto pelo mesmo id
+      ['esc', () => (escada.visitarLugar(sgrA), escada.aproximarDoCorpo(), escada.subirDegrau()), SGR_A],
+      ['vizinha', () => escada.visitarLugar(lugar('andromeda')), { classe: 'lugar', id: 'andromeda' }],
+      // um ponto com o nome de um lugar e sem id é estrela: a busca pelo nome saiu
+      ['nome só', () => escada.visitarEstrela({ n: sgrA.nome, x: 0, y: 0, z: 0 }), { classe: 'estrela', id: sgrA.nome }],
+    ];
+    for (const [caso, fazer, alvo] of chegadas) {
+      definirIdioma('pt-BR');
+      fazer();
+      expect(escada.escadaViva.alvo, caso).toEqual(alvo);
+      definirIdioma('en');
+      escada.reemitirFoco();
+      expect(escada.escadaViva.alvo, caso).toEqual(alvo);
+    }
+    definirIdioma(antes);
   });
 
   it('o cometa se anuncia pelo nome conhecido, o mesmo da ficha (fase 3.1b2)', () => {

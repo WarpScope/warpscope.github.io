@@ -171,6 +171,19 @@ describe('a sonda e o exoplaneta em foco saem do alvo, com o nome da ficha', () 
   });
 });
 
+// O LUGAR (fase 3.1e): `App.tsx` e a barra o acham pelo ALVO, não pelo
+// nome — a ficha e o "Grupo Local" da barra ficam os mesmos nas duas línguas.
+describe('o lugar em foco sai do alvo, na ficha e na barra', () => {
+  const APP = readFileSync(new URL('../App.tsx', import.meta.url), 'utf8');
+  const BARRA = readFileSync(new URL('./BarraOuAlcas.tsx', import.meta.url), 'utf8');
+
+  it('App e barra leem o id do lugar, e nenhum compara o nome anunciado', () => {
+    expect(APP).toContain("escada.alvo?.classe === 'lugar'");
+    expect(APP).not.toMatch(/l\.nome === foco|l\.nomeEn === foco/);
+    expect(BARRA).toContain("escada.alvo?.classe === 'lugar' && foraDaViaLactea(escada.alvo.id)");
+  });
+});
+
 // O BOTÃO "ANÉIS" (15/11; vista do corpo desde 16/11): o anel não é um
 // lugar, é Saturno — o botão leva à vista dos anéis do corpo em foco, pelo
 // mesmo caminho do `?ver=aneis`, e some dentro dela.

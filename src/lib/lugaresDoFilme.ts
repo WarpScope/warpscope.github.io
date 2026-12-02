@@ -137,14 +137,12 @@ export interface LugarDoCeu {
 }
 
 /**
- * FORA DA VIA LÁCTEA? — um nome anunciado (pt ou en) que é de uma galáxia
- * vizinha. A linha de contexto o põe sob o Grupo Local, nunca sob a Via
- * Láctea: nem as Nuvens de Magalhães, satélites dela, moram dentro dela.
+ * FORA DA VIA LÁCTEA? — o id de um lugar que é uma galáxia vizinha. A
+ * linha de contexto o põe sob o Grupo Local, nunca sob a Via Láctea: nem
+ * as Nuvens de Magalhães, satélites dela, moram dentro dela.
  */
-export function foraDaViaLactea(nome: string): boolean {
-  return LUGARES_DO_FILME.some(
-    (l) => 'vizinha' in l.alvo && (l.nome === nome || l.nomeEn === nome)
-  );
+export function foraDaViaLactea(id: string): boolean {
+  return LUGARES_DO_FILME.some((l) => 'vizinha' in l.alvo && l.id === id);
 }
 
 const SINTESE = { pt: 'síntese da literatura', en: 'summary of the literature' };

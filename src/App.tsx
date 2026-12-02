@@ -975,19 +975,15 @@ export default function App() {
   );
 
   /**
-   * O LUGAR DO CÉU EM FOCO (céu profundo, 12/11) — a linha da tabela que
-   * o nome anunciado endereça, nas duas grafias (o foco chega na língua
-   * em que foi publicado). Só os lugares com ficha própria; o centro
-   * galáctico segue na ficha só de cabeçalho, como sempre.
+   * O LUGAR DO CÉU EM FOCO (céu profundo, 12/11) — achado pelo ALVO (fase
+   * 3.1e), não pelo nome. Só os lugares com ficha própria (`fatos`).
    */
   const lugarEmFoco = useMemo(
     () =>
-      escada.degrau === 'estrela' && foco
-        ? (LUGARES_DO_FILME.find(
-            (l) => l.fatos !== undefined && (l.nome === foco || l.nomeEn === foco)
-          ) ?? null)
+      escada.alvo?.classe === 'lugar'
+        ? (LUGARES_DO_FILME.find((l) => l.fatos !== undefined && l.id === escada.alvo?.id) ?? null)
         : null,
-    [escada.degrau, foco]
+    [escada.alvo]
   );
 
   /** A SONDA EM FOCO (pilar 4, 12/11) — achada pelo ALVO (fase 3.1c), não pelo nome */

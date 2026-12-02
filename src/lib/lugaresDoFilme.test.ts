@@ -90,9 +90,9 @@ describe('os lugares do céu', () => {
   });
 
   it('as vizinhas, e só elas, ficam fora da Via Láctea (a linha de contexto)', () => {
-    expect(foraDaViaLactea('Galáxia de Andrômeda')).toBe(true);
-    expect(foraDaViaLactea('Large Magellanic Cloud')).toBe(true);
-    expect(foraDaViaLactea('Galáxia anã de Sagitário')).toBe(false);
+    expect(foraDaViaLactea('andromeda')).toBe(true);
+    expect(foraDaViaLactea('grande-nuvem-de-magalhaes')).toBe(true);
+    expect(foraDaViaLactea('ana-de-sagitario')).toBe(false);
     expect(foraDaViaLactea('Sirius')).toBe(false);
   });
 

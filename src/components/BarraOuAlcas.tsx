@@ -155,7 +155,7 @@ function trechosDoContexto(
   if (escada.degrau === 'estrela') {
     // UMA GALÁXIA VIZINHA mora no Grupo Local, não na Via Láctea (as
     // Nuvens de Magalhães também: satélites, mas fora dela)
-    if (foco && foraDaViaLactea(foco)) {
+    if (foco && escada.alvo?.classe === 'lugar' && foraDaViaLactea(escada.alvo.id)) {
       const grupoLocal: TrechoDoContexto[] = comViaLactea
         ? [{ chave: 'grupo-local', texto: t('contexto.grupoLocal') }]
         : [];

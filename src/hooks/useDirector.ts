@@ -53,25 +53,16 @@ export function escolherAlvo(
     }
     return;
   }
-  // UM LUGAR não é estrela, mas o verbo é o mesmo: um ponto do céu com
-  // nome. `visitarEstrela` é a porta que já leva um {n,x,y,z} e já se
-  // dobra às duas fases — no voo livre VOA até lá, no Atlas ENQUADRA
-  // (ver `escada.irAte`), que é o destino do clique no rótulo dele.
-  // UM LUGAR COM LEI PRÓPRIA (céu profundo, 12/11) — raio e vista dele
-  // (`poseDoLugar`); sem raio, a porta antiga, bit a bit.
+  // UM LUGAR vai pela porta dele, que leva o id junto do nome: com lei
+  // própria (céu profundo, 12/11), raio e vista dele (`poseDoLugar`); sem
+  // raio (Sgr A✱), a porta das estrelas, bit a bit — no voo livre VOA até
+  // lá, no Atlas ENQUADRA (ver `escada.irAte`).
   if (entrada.tipo === 'lugar') {
-    if (entrada.lugar.raioPc) {
-      alvo.visitarLugar(entrada.lugar);
-      // `?ver=corpo` é o degrau de perto do lugar (o "Aproximar" da ficha),
-      // onde ele existe — o link reproduz a vista de quem o copiou
-      if (ver === 'corpo') alvo.aproximarDoCorpo();
-      return;
-    }
-    const { nome, x, y, z } = entrada.lugar;
-    alvo.visitarEstrela({ n: nome, x, y, z });
-    // `?foco=sagittarius-a&ver=corpo` desce ao buraco negro em escala
-    // real — o mesmo degrau do botão "Aproximar" da ficha
-    if (ver === 'corpo' && entrada.lugar.id === 'sagittarius-a') alvo.aproximarDoCorpo();
+    alvo.visitarLugar(entrada.lugar);
+    // `?ver=corpo` é o degrau de perto do lugar (o "Aproximar" da ficha),
+    // onde ele existe — o link reproduz a vista de quem o copiou; e
+    // `?foco=sagittarius-a&ver=corpo` desce ao buraco negro em escala real
+    if (ver === 'corpo' && (entrada.lugar.raioPc || entrada.lugar.id === 'sagittarius-a')) alvo.aproximarDoCorpo();
     return;
   }
   // UM CORPO É DO ATLAS (item 129: a busca é uma só, e "focar é coisa
