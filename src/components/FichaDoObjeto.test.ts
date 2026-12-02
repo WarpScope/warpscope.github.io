@@ -171,6 +171,16 @@ describe('a sonda e o exoplaneta em foco saem do alvo, com o nome da ficha', () 
   });
 });
 
+// A ESTRELA (fase 3.1g): `App.tsx` a acha pelo ALVO, o id é o `n` do catálogo.
+describe('a estrela em foco sai do alvo, não do texto do foco', () => {
+  it('App.tsx acha a estrela pelo alvo e não compara mais com o foco', () => {
+    const APP = readFileSync(new URL('../App.tsx', import.meta.url), 'utf8');
+    expect(APP).toContain("escada.alvo?.classe === 'estrela'");
+    expect(APP).toContain('nomeadas.find((s) => s.n === escada.alvo?.id)');
+    expect(APP).not.toContain('s.n === foco');
+  });
+});
+
 // O LUGAR (fase 3.1e): `App.tsx` e a barra o acham pelo ALVO, não pelo
 // nome — a ficha e o "Grupo Local" da barra ficam os mesmos nas duas línguas.
 describe('o lugar em foco sai do alvo, na ficha e na barra', () => {

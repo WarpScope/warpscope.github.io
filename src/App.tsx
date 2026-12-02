@@ -954,13 +954,8 @@ export default function App() {
   );
 
   /**
-   * A ESTRELA EM FOCO, inteira — a LINHA do catálogo que o nome endereça
-   * (item 74, parte B).
-   *
-   * Ela NÃO viaja em `EstadoDaEscada`, e a fronteira é a razão: a escada é a
-   * única escritora do FOCO, e o foco é o NOME. O `NamedStar` é a linha de
-   * uma tabela que este componente já tem na mão desde o `init` — mandá-la
-   * pelo mesmo cano seria a mesma tabela indo ao React duas vezes.
+   * A ESTRELA EM FOCO, inteira — a LINHA do catálogo (item 74, parte B),
+   * achada pelo ALVO (fase 3.1g), não pelo nome; o id é o `n` do catálogo.
    *
    * `null` para o centro galáctico (Sagittarius A✱), que é foco e não é
    * estrela do catálogo: a ficha dele fica com o cabeçalho e o "⌂ Sistema",
@@ -968,10 +963,10 @@ export default function App() {
    */
   const estrelaEmFoco = useMemo(
     () =>
-      escada.degrau === 'estrela' && foco
-        ? (nomeadas.find((s) => s.n === foco) ?? null)
+      escada.alvo?.classe === 'estrela'
+        ? (nomeadas.find((s) => s.n === escada.alvo?.id) ?? null)
         : null,
-    [escada.degrau, foco, nomeadas]
+    [escada.alvo, nomeadas]
   );
 
   /**
