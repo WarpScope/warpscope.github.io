@@ -62,7 +62,7 @@ import { poseDoExoplaneta, poseDoSistema } from '../world/exoplanetas';
 import { SISTEMAS_PLANETARIOS, exoplanetaPorId, sistemaDaEstrela } from '../../lib/exoplanetas';
 import { UA_POR_PC } from '../../lib/unidades';
 import { SONDAS, estadoDaSonda, sondaPorId } from '../../lib/sondas';
-import { COMETAS, cometaPorId, estadoDoCometa } from '../../lib/cometas';
+import { COMETAS, cometaPorId, estadoDoCometa, nomeConhecido } from '../../lib/cometas';
 import type { MaquinaDoTempo } from './maquinaDoTempo';
 import type { Rotulos } from './rotulos';
 import type { AtlasRig } from '../cinematic/atlasRig';
@@ -654,6 +654,8 @@ export class Escada {
    * UMA SONDA OU UM COMETA — os dois são "um objeto pequeno numa
    * trajetória real" e chegam pelo mesmo quadro (o segmento Sol→objeto
    * de `poseDoSegmento`); o cometa abre mais o quadro para as caudas.
+   * O cometa se anuncia pelo nome CONHECIDO ("1P/Halley", o da ficha);
+   * o rótulo da cena fica com o curto, por espaço (fase 3.1b2).
    */
   private objetoPequeno(id: string) {
     const sonda = sondaPorId(id);
@@ -661,7 +663,7 @@ export class Escada {
     const cometa = cometaPorId(id);
     if (cometa) {
       const raio = cometa.nucleo.km ? cometa.nucleo.km / 2 : null;
-      return { tipo: 'cometa' as const, nome: cometa.nome, pose: (jd: number) => poseDoCometa(id, jd, raio) };
+      return { tipo: 'cometa' as const, nome: nomeConhecido(cometa), pose: (jd: number) => poseDoCometa(id, jd, raio) };
     }
     // UM EXOPLANETA (12/11): a mesma porta — anda com o relógio, em volta
     // da anfitriã, e chega-se pelo globo (`poseDoExoplaneta`)

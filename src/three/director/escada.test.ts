@@ -976,6 +976,22 @@ describe('o alvo vivo: classe e id do que a escada anuncia (fase 3.1, 01/12/2026
     }
   });
 
+  it('o cometa se anuncia pelo nome conhecido, o mesmo da ficha (fase 3.1b2)', () => {
+    const { escada, focos, maquinaDoTempo } = bancada();
+    maquinaDoTempo.jdVivo = 2446471.0;
+    const casos: [string, string][] = [
+      ['halley', '1P/Halley'],
+      ['churyumov-gerasimenko', '67P/Churyumov–Gerasimenko'],
+      ['hale-bopp', 'Hale–Bopp'],
+    ];
+    for (const [id, nome] of casos) {
+      escada.visitarSonda(id);
+      expect(escada.escadaViva.alvo).toEqual({ classe: 'cometa', id });
+      expect(focos.at(-1), id).toBe(nome);
+      mesmoNome(escada, focos);
+    }
+  });
+
   it('trocar de língua com as Plêiades em foco muda o nome e NÃO muda o alvo (gaveta e convite)', async () => {
     const { definirIdioma, idiomaAtual } = await import('../../lib/idioma');
     const antes = idiomaAtual();

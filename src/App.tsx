@@ -52,7 +52,7 @@ import { Ajustes } from './components/Ajustes';
 import { gravarPreferencia, lerPreferencias } from './lib/preferencias';
 import { LUGARES_DO_FILME } from './lib/lugaresDoFilme';
 import { SONDAS } from './lib/sondas';
-import { COMETAS, nomeConhecido } from './lib/cometas';
+import { cometaPorId } from './lib/cometas';
 import { exoplanetaPorNome } from './lib/exoplanetas';
 import { useDirector, escolherAlvo, LUGARES_DA_BUSCA } from './hooks/useDirector';
 import { useAtalhos } from './hooks/useAtalhos';
@@ -996,10 +996,10 @@ export default function App() {
     [escada.degrau, foco]
   );
 
-  /** O COMETA EM FOCO (pilar 4, 12/11) — o nome é o mesmo nas duas línguas */
+  /** O COMETA EM FOCO (pilar 4, 12/11) — achado pelo ALVO (fase 3.1b2), não pelo nome */
   const cometaEmFoco = useMemo(
-    () => (escada.degrau === 'cometa' && foco ? (COMETAS.find((c) => c.nome === foco) ?? null) : null),
-    [escada.degrau, foco]
+    () => (escada.alvo?.classe === 'cometa' ? (cometaPorId(escada.alvo.id) ?? null) : null),
+    [escada.alvo]
   );
 
   /** O EXOPLANETA EM FOCO (12/11) — o nome é o mesmo nas duas línguas */
@@ -1508,10 +1508,7 @@ export default function App() {
         temFilmeGuardado={
           phase === 'atlas' && (directorRef.current?.momentoGuardado ?? null) !== null
         }
-        // a barra só MOSTRA o foco: o cometa sai com o nome da ficha
-        // ("67P/Churyumov–Gerasimenko", `nomeConhecido`), e a CHAVE
-        // (`foco`, o `c.nome`) segue igual para busca, URL e ficha
-        foco={cometaEmFoco ? nomeConhecido(cometaEmFoco) : foco}
+        foco={foco}
         escada={escada}
         tempo={tempo}
         inJourney={inJourney}

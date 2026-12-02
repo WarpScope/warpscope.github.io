@@ -757,6 +757,19 @@ describe('o link pelo alvo em foco — o texto de `?foco=` não muda', () => {
     }
   });
 
+  it('o cometa se acha pelos mesmos termos de sempre: nome curto, número e designação', () => {
+    const termos: [string, string][] = [
+      ['halley', 'halley'],
+      ['1P/Halley', 'halley'],
+      ['67p', 'churyumov-gerasimenko'],
+      ['67P/Churyumov–Gerasimenko', 'churyumov-gerasimenko'],
+      ['churyumov', 'churyumov-gerasimenko'],
+    ];
+    for (const [termo, id] of termos) {
+      expect(alvoDe(buscar(termo, doApp, 1)[0].entrada), termo).toEqual({ classe: 'cometa', id });
+    }
+  });
+
   it('a estrela Atlas sai pela chave dela e reabre a estrela, não a lua (o conserto declarado)', () => {
     const estrela = chaveDeLinkDoAlvo({ classe: 'estrela', id: 'Atlas' }, doApp)!;
     expect(estrela).toBe('hd23850');

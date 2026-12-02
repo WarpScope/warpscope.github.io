@@ -17,11 +17,9 @@ import { lerPortaVer } from '../three/selo';
 import { PT } from '../lib/idioma/pt';
 import { EN } from '../lib/idioma/en';
 import { sondaPorId } from '../lib/sondas';
-import { COMETAS, cometaPorId, nomeConhecido } from '../lib/cometas';
+import { cometaPorId, nomeConhecido } from '../lib/cometas';
 import { SISTEMAS_PLANETARIOS } from '../lib/exoplanetas';
 import { montarFichaDeCometa, montarFichaDeExoplaneta, montarFichaDeSonda } from '../lib/atlas/ficha';
-import { chaveDeLinkDoAlvo, construirIndice } from '../lib/buscaEstrelas';
-import type { CorpoBuscavel } from '../lib/buscaEstrelas';
 import { passoDoRealce } from '../hooks/useRealce';
 import { chaveDoAlvo } from '../lib/alvoEmFoco';
 
@@ -131,30 +129,20 @@ describe('a ficha guarda o alvo pelo id estável', () => {
   });
 });
 
-// O NOME DO 67P (item 1.1, 01/12): a barra dizia "Churyumov–Gerasimenko" e a
-// ficha "67P/Churyumov–Gerasimenko". O nome curto continua sendo a CHAVE
-// (busca, `?foco=`, `App.tsx` acha o cometa por ele); só o que se mostra muda.
-describe('o 67P mostra o mesmo nome na barra e na ficha, pela chave de hoje', () => {
+// O NOME DO 67P (item 1.1, 01/12; fase 3.1b2): a barra dizia
+// "Churyumov–Gerasimenko" e a ficha "67P/Churyumov–Gerasimenko". Desde a
+// 3.1b2 o `App.tsx` acha o cometa pelo ALVO, e a escada já anuncia o nome
+// da ficha: a barra recebe o mesmo texto que o resto, sem troca só dela.
+describe('o 67P mostra o mesmo nome na barra e na ficha, e é achado pelo alvo', () => {
   const APP = readFileSync(new URL('../App.tsx', import.meta.url), 'utf8');
 
-  it('a chave de hoje abre a ficha, o link antigo segue valendo e a barra mostra o nome da ficha', () => {
-    const chave = 'Churyumov–Gerasimenko';
-    // o índice da busca com o cometa como `escada.ts` o monta
-    const cometas: CorpoBuscavel[] = COMETAS.map((c) => ({
-      id: c.id,
-      nome: c.nome,
-      classe: c.classe,
-      rUA: Number.NaN,
-      apelidos: [c.designacao, ...c.apelidos],
-    }));
-    const alvo = { classe: 'cometa', id: 'churyumov-gerasimenko' } as const;
-    expect(chaveDeLinkDoAlvo(alvo, construirIndice([], cometas))).toBe('churyumov–gerasimenko');
-    // `App.tsx` acha o cometa em foco pelo nome: a ficha dele abre
-    const emFoco = COMETAS.find((c) => c.nome === chave)!;
+  it('o cometa em foco sai do id, e a barra não recebe outro texto', () => {
+    const emFoco = cometaPorId('churyumov-gerasimenko')!;
     expect(montarFichaDeCometa(emFoco, null, null).nome).toBe('67P/Churyumov–Gerasimenko');
     expect(nomeConhecido(emFoco)).toBe(montarFichaDeCometa(emFoco, null, null).nome);
-    expect(APP).toContain('foco={cometaEmFoco ? nomeConhecido(cometaEmFoco) : foco}');
-    expect(APP).toContain('COMETAS.find((c) => c.nome === foco)');
+    expect(APP).toContain("escada.alvo?.classe === 'cometa' ? (cometaPorId(escada.alvo.id) ?? null) : null");
+    expect(APP).not.toContain('COMETAS.find(');
+    expect(APP).not.toContain('nomeConhecido');
   });
 });
 
