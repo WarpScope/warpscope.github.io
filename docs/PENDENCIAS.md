@@ -52,7 +52,8 @@ Para ele decidir: tirar do `AGENTS.md` a armadilha do Chrome, que deixou de exis
 controles, as fatias). Ordem: os dois pilotos primeiro, uma sessão por vez — 3.1a (inventário do foco, só leitura),
 3.1b (cometa de ponta a ponta), 3.2a ("Partículas" na tabela); o resto se decide com os números deles.
 Feitas em 01/12, locais: 3.1a (inventário, que corrigiu o desenho) e 3.1b1 (`991ca1d8`, o encanamento: a escada publica o alvo).
-**Em seguida:** 3.1b2 (cometa), depois 3.2a. O estado de cada item
+**Em seguida:** 3.1b2 (cometa), depois 3.2a. PARADO em 01/12 à espera da palavra dele: o aplicativo só deixa abrir dez sessões
+seguidas sem uma mensagem dele; a 3.1b2 ficou proposta num cartão, com o pedido pronto. O estado de cada item
 está no topo do `PLAN.md`. Medido em 01/12: o resumo automático em 300 mil está valendo nesta conversa.
 
 **Ambiente de trabalho (23/11):** a medição mostrou que o gasto de cada passo é o tamanho da conversa, e que duas
