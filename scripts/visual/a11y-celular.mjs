@@ -450,8 +450,10 @@ export async function julgarCelular(s, { conferir, medirCobertura, PIN, trocarUi
   // SEM O PINO, e é a armadilha declarada deste juiz: `PIN` traz
   // `?shot=1`, e a fatia 7 zera TODA transição e TODA animação
   // (`.shot-mode * { animation: none !important }`). Medir a subida com o
-  // pino seria medir a folha já parada e chamar isso de movimento. Roda
-  // com o relógio solto, como `julgarChromeDoFilme`.
+  // pino seria medir a folha já parada e chamar isso de movimento. O que
+  // fica solto é a ANIMAÇÃO; o relógio do céu vai pinado (`&jd=EPOCA`,
+  // como no `atlas-smoke`), porque com ele andando o app nunca dá o
+  // `pronto` e a abertura estoura o prazo de 180 s sem medir nada.
   //
   // TRÊS ESTADOS, 0 / 130 / 260 ms: fora da tela, no meio do caminho, e
   // em repouso. A amostragem é DE DENTRO da página (um `rAF` e dois
@@ -459,7 +461,7 @@ export async function julgarCelular(s, { conferir, medirCobertura, PIN, trocarUi
   // e volta de CDP por amostra — 10 a 20 ms de incerteza sobre uma
   // animação de 260.
   await vestirAparelho(s, ...APARELHOS[0]);
-  await s.ir('atlas=1');
+  await s.ir('atlas=1&jd=EPOCA');
   await dorme(300);
   await s.js(`(() => {
     window.__folha = [];
@@ -545,7 +547,7 @@ export async function julgarCelular(s, { conferir, medirCobertura, PIN, trocarUi
   // porque a saída também é animada, e é ela que obriga o hook a existir:
   // o nó desmonta, e CSS nenhum anima um nó que já não está lá.
   await vestirAparelho(s, ...APARELHOS[0]);
-  await s.ir('atlas=1');
+  await s.ir('atlas=1&jd=EPOCA');
   await dorme(300);
 
   // a) A ALÇA — e a folha DESCE antes de sumir, com o nó segurado por
