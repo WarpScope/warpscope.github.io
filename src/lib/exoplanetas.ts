@@ -473,8 +473,9 @@ export function exoplanetaPorId(id: string): { planeta: Exoplaneta; sistema: Sis
  * S_eff = S☉ + a·T + b·T² + c·T³ + d·T⁴, T = Teff − 5780 K, e a distância
  * d = √(L/S_eff) UA. A borda de dentro é o efeito estufa descontrolado;
  * a de fora, o efeito estufa máximo — a zona "conservadora". Coeficientes
- * transcritos de memória (o PDF não abriu como texto); a validade é
- * 2.600–7.200 K, e fora dela a temperatura é presa na borda (declarado).
+ * conferidos dígito a dígito contra o texto da tabela 1 em 02/12/2026
+ * (arXiv:1404.5292, lido pelo ar5iv); a validade é 2.600–7.200 K, e fora
+ * dela a temperatura é presa na borda (declarado).
  */
 const HZ_DENTRO = [1.107, 1.332e-4, 1.58e-8, -8.308e-12, -1.931e-15] as const;
 const HZ_FORA = [0.356, 6.171e-5, 1.698e-9, -3.198e-12, -5.575e-16] as const;
