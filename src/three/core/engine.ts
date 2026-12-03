@@ -330,6 +330,11 @@ export function lerPortaNuvens(bruto: string | null | undefined): boolean {
   return bruto === 'volume';
 }
 
+/** A porta de bancada `?ladrilhos=1` habilita os ladrilhos da Terra funda. */
+export function lerPortaLadrilhos(bruto: string | null | undefined): boolean {
+  return bruto === '1';
+}
+
 /**
  * O RELEVO DA TERRA (item 232, decisão do dono 08/10) — `real` desenha as
  * alturas medidas; `realcado` as multiplica por {@link FATOR_DO_RELEVO_REALCADO}

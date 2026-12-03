@@ -24,7 +24,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
-import { lerPortaNuvens } from '../../core/engine';
+import { lerPortaLadrilhos, lerPortaNuvens } from '../../core/engine';
 import type { MetaEfemerides } from '../../../lib/atlas/efemerides';
 import { decodeEfemerides, MotorEfemerides } from '../../../lib/atlas/efemerides';
 import { subSolarPoint } from '../../../lib/atlas/orientacao';
@@ -85,6 +85,7 @@ import {
 } from '../../../lib/atlas/arMedido';
 import { cessaoPorDisco } from '../lodStellar';
 import { FATOR_DO_RELEVO_REALCADO } from '../../core/engine';
+import { LADRILHO_VERT } from '../../shaders/terra/ladrilhoShaders';
 
 const DATA_DIR = fileURLToPath(new URL('../../../../public/data/atlas/', import.meta.url));
 const meta = JSON.parse(
@@ -1384,6 +1385,28 @@ async function terraNaTela(variante: 'classica' | 'profundidade', jd = JD) {
   const [sup, nuv] = terra.group.children as THREE.Mesh[];
   return { terra, chamadas, sup: sup!, nuv: nuv!, q };
 }
+
+it('cria as malhas de ladrilho somente com ladrilhos=1 e a Terra funda', async () => {
+  const { terra, sup } = await terraNaTela('profundidade');
+  const malhasDosLadrilhos = () => terra.group.children.filter(
+    (m): m is THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial> =>
+      m instanceof THREE.Mesh && m.material.vertexShader === LADRILHO_VERT
+  );
+  const params = new URLSearchParams('ladrilhos=1');
+  const porta = lerPortaLadrilhos(params.get('ladrilhos'))
+    ? { telefone: false, quemSobe: { initTexture: vi.fn() } }
+    : null;
+  expect(malhasDosLadrilhos()).toHaveLength(0);
+  terra.definirVariante('classica', false, porta);
+  expect(malhasDosLadrilhos()).toHaveLength(0);
+  terra.definirVariante('profundidade', false, porta);
+  expect(malhasDosLadrilhos()).toHaveLength(160);
+  const [ladrilho] = malhasDosLadrilhos();
+  const u = (sup.material as THREE.ShaderMaterial).uniforms;
+  expect(ladrilho!.material.uniforms.uCamLocal).toBe(u.uCamLocal);
+  expect(ladrilho!.material.uniforms.uMapaDia).not.toBe(u.uMapaDia);
+  terra.dispose();
+});
 
 describe('nuvens com volume', () => {
   it('a porta só troca o material da casca na profundidade', async () => {

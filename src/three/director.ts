@@ -20,6 +20,7 @@ import {
   lerPortaRelevo,
   lerPortaTerra,
   lerPortaNuvens,
+  lerPortaLadrilhos,
   modoDoToneMapping,
   porCurva,
 } from './core/engine';
@@ -715,6 +716,7 @@ export class Director {
   /** A TERRA pelo nome — o outro: a variante dela (`aplicarTerra`) é
    *  trocada daqui, ao vivo, sem passar pelo laço. */
   private terra: PostoNoPalco<TerraResolvida> | null = null;
+  private telefone = false;
   /** as duas fatias que a ESCADA percorre por tipo — os MESMOS objetos
    *  de `noPalco`: uma lista, duas leituras. */
   private rochosos: readonly PostoNoPalco<RochosoResolvido>[] = [];
@@ -1196,6 +1198,7 @@ export class Director {
    */
   private terraForcada: VarianteDaTerra | null = lerPortaTerra(this.debug.get('terra'));
   private readonly nuvensComVolume = lerPortaNuvens(this.debug.get('nuvens'));
+  private readonly ladrilhosAtivos = lerPortaLadrilhos(this.debug.get('ladrilhos'));
   /**
    * O RELEVO DA TERRA (item 232) — `real` ou o realçado declarado. Sem
    * preset: lido no CAMPO, como `terraForcada`, para a Terra que o init
@@ -2396,13 +2399,12 @@ export class Director {
     // viva (Ajustes C) alcançar os corpos sem os reconstruir —
     // reconstruir tirava o globo da tela por ~2 s, o véu que a letra C
     // proíbe.
+    const tetoSondado = sondarGl().maxTextureSize;
+    this.telefone = ehTelefone(LARGURA_DO_CELULAR_PX);
     const corpos = montarCorposDoPalco({
       tier: () => this.engine.quality,
       // o teto do APARELHO: a sonda do GPU e, no telefone, a dose de memória
-      maxTextureSize: tetoDoAparelho(
-        sondarGl().maxTextureSize,
-        ehTelefone(LARGURA_DO_CELULAR_PX)
-      ),
+      maxTextureSize: tetoDoAparelho(tetoSondado, this.telefone),
       base: import.meta.env.BASE_URL,
       // o sinal da SESSÃO: a desistência e o dispose cortam o manifest e o
       // perfil do anel, partilhados por todos os corpos (auditoria R3, B8)
@@ -3495,7 +3497,13 @@ export class Director {
    * Terra nascer não há o que vestir; o parto dela chama de novo.
    */
   private aplicarTerra() {
-    this.terra?.corpo.definirVariante(this.terraForcada ?? this.engine.preset.terra, this.nuvensComVolume);
+    this.terra?.corpo.definirVariante(
+      this.terraForcada ?? this.engine.preset.terra,
+      this.nuvensComVolume,
+      this.ladrilhosAtivos
+        ? { telefone: this.telefone, quemSobe: this.engine.renderer }
+        : null
+    );
   }
 
   /**
@@ -4118,6 +4126,7 @@ export class Director {
       // o relevo que a TELA desenha: o realçado só existe na `profundidade`
       realceDoRelevo: this.realceDoRelevo('earth'),
       nuvensComVolume: this.terra?.corpo.nuvensVolumetricas,
+      ladrilhos: this.ladrilhosAtivos,
       particulas: this.particulasForcadas,
       // e se a fração pesa na imagem DESTE quadro (de fora, com a camada
       // WebGPU, não pesa); sem galáxia não há partícula na tela

@@ -415,6 +415,8 @@ export interface EstadoDaVista {
   terra: VarianteDaTerra | null;
   /** Porta de bancada ativa na variante profundidade. */
   nuvensComVolume?: boolean;
+  /** Porta de bancada `?ladrilhos=1`: o chão da Terra em ladrilhos baixados. */
+  ladrilhos?: boolean;
   /**
    * O FATOR DAS ALTURAS que a tela desenha na Terra (item 232) — 1 é o
    * relevo medido; o realçado declarado (`?relevo=realcado`, Ajustes) o
@@ -864,6 +866,13 @@ export const REGISTRO: readonly CaminhoDoSelo[] = [
     get rotulo() { return t('selo.desvio.terraNuvensVolume'); },
     volta: 'recarregar',
     desvia: (e) => e.nuvensComVolume === true,
+  },
+  {
+    chave: 'ladrilhos',
+    eixo: 'brilho',
+    get rotulo() { return t('selo.desvio.terraLadrilhos'); },
+    volta: 'recarregar',
+    desvia: (e) => e.ladrilhos === true,
   },
   /**
    * O RELEVO DA TERRA REALÇADO (item 232, decisão do dono 08/10): modo
@@ -1321,6 +1330,7 @@ export function aoClicarEmBrilho(e: EstadoDaVista): EstadoDaVista {
     lente: chaves.has('lente') ? 'nenhuma' : e.lente,
     realceDoRelevo: chaves.has('relevo') ? 1 : e.realceDoRelevo,
     nuvensComVolume: e.nuvensComVolume && !chaves.has('nuvens'),
+    ladrilhos: e.ladrilhos && !chaves.has('ladrilhos'),
     camadasEscondidas: e.camadasEscondidas.filter((f) => !chaves.has(f)),
     luz: chaves.has('luz') ? 'real' : e.luz,
   };

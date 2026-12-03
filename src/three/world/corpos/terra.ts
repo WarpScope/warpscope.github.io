@@ -67,6 +67,7 @@ import {
   resolveSombraNaCena,
 } from '../../../lib/atlas/eclipse';
 import { CALIBRACAO_ATLAS } from '../../config';
+import { GRADE_GIBS_4326, chaveDoLadrilho } from '../../../lib/atlas/gradeDeLadrilhos';
 import { RAMP_DURATION_MS, stepRampToward } from '../lodStellar';
 import { RETRATO_2026 } from '../planetas/retrato2026';
 import type { FonteDeEfemerides } from '../planetas/planetas';
@@ -86,6 +87,8 @@ import {
   TERRA_VERT,
   tabelaDoEspalhamentoMultiplo,
 } from '../../shaders/terraShaders';
+import { LADRILHO_FRAG, LADRILHO_VERT } from '../../shaders/terra/ladrilhoShaders';
+import { LadrilhosDoCorpo } from './ladrilhosDoCorpo';
 import { orientacaoDoCorpoNaCena } from './orientacaoNaCena';
 import type { OrientacaoNaCena } from './orientacaoNaCena';
 import {
@@ -94,8 +97,9 @@ import {
   type Seguradores,
   TexturasDoCorpo,
   diametroPedidoPelaTela,
+  vezDoCarregador,
 } from './texturas';
-import type { CanalPedido, MiraDaTela, OpcoesDeTextura } from './texturas';
+import type { CanalPedido, MiraDaTela, OpcoesDeTextura, QuemSobe } from './texturas';
 import {
   escreverSombraDeEclipse,
   uniformsDeEclipseNeutros,
@@ -306,6 +310,11 @@ export interface EstadoDaTerra {
  *  nada além dele. O tier como FUNÇÃO e o porquê moram lá. */
 export type OpcoesDaTerra = OpcoesDeTextura;
 
+interface PortaDosLadrilhos {
+  telefone: boolean;
+  quemSobe: QuemSobe;
+}
+
 export class TerraResolvida {
   /** o nó do palco — o Director pendura em `palco.group`. */
   readonly group = new THREE.Group();
@@ -333,6 +342,7 @@ export class TerraResolvida {
 
   /** o estado das texturas — a casa dele é o pipeline (`texturas.ts`) */
   private readonly texturas: TexturasDoCorpo;
+  private readonly opcoes: OpcoesDaTerra;
   /** o registro dos três seguradores, REUSADO por tick */
   private readonly seguram: Seguradores = { tela: false, foco: false, filme: false };
   private disposto = false;
@@ -355,6 +365,9 @@ export class TerraResolvida {
   private readonly uEspalhamentoMultiplo: THREE.IUniform<THREE.DataTexture | null> = { value: null };
   private variante: VarianteDaTerra = 'classica';
   private nuvensComVolume = false;
+  private portaDosLadrilhos: PortaDosLadrilhos | null = null;
+  private ladrilhos: LadrilhosDoCorpo | null = null;
+  private quadroDosLadrilhos = 0;
   /** o fator das alturas desenhadas: 1 no `real`; só a
    *  superfície funda o lê — a clássica não tem o uniform */
   private readonly uRealceDoRelevo: THREE.IUniform<number> = { value: 1 };
@@ -408,9 +421,16 @@ export class TerraResolvida {
    * a `classica` nunca paga a memória deles. Uma troca ao vivo para a
    * `profundidade` sem eles desenha sem a sombra (`uHorizonte` 0) até lá.
    */
-  definirVariante(v: VarianteDaTerra, nuvensComVolume = this.nuvensComVolume) {
-    if (v === this.variante && nuvensComVolume === this.nuvensComVolume) return;
+  definirVariante(
+    v: VarianteDaTerra,
+    nuvensComVolume = this.nuvensComVolume,
+    portaDosLadrilhos = this.portaDosLadrilhos
+  ) {
+    if (v === this.variante && nuvensComVolume === this.nuvensComVolume &&
+        portaDosLadrilhos?.quemSobe === this.portaDosLadrilhos?.quemSobe &&
+        portaDosLadrilhos?.telefone === this.portaDosLadrilhos?.telefone) return;
     this.nuvensComVolume = nuvensComVolume;
+    this.portaDosLadrilhos = portaDosLadrilhos;
     if (v !== this.variante) {
       this.variante = v;
       this.pedidoDasNuvens.assunto = v === 'profundidade';
@@ -460,9 +480,35 @@ export class TerraResolvida {
     // dela. No O'Neil, o limbo desenha depois (9).
     this.atmosfera.renderOrder = funda ? 7.5 : 9;
     if (funda) this.uEspalhamentoMultiplo.value ??= texturaDoEspalhamentoMultiplo();
+    if (funda && this.portaDosLadrilhos) {
+      this.ladrilhos ??= new LadrilhosDoCorpo({
+        grade: GRADE_GIBS_4326,
+        faixa: this.faixaDosLadrilhos(),
+        urlDaCor: (l) => `https://gibs.earthdata.nasa.gov/wmts/epsg4326/best/BlueMarble_NextGeneration/default/default/500m/${chaveDoLadrilho(l)}.jpg`,
+        superficie: this.superficie,
+        material: this.matSuperficieFunda!,
+        vertexShader: LADRILHO_VERT,
+        fragmentShader: LADRILHO_FRAG,
+        vez: vezDoCarregador(this.opcoes.carregarTextura),
+        quemSobe: this.portaDosLadrilhos.quemSobe,
+        buscar: (url, opcoes) => fetch(url, opcoes),
+        decodificar: (blob, opcoes) => createImageBitmap(blob, opcoes),
+      });
+    } else if (!this.portaDosLadrilhos) {
+      this.ladrilhos?.descartar();
+      this.ladrilhos = null;
+    } else {
+      this.ladrilhos?.atualizar(null, this.quadroDosLadrilhos);
+    }
+  }
+
+  private faixaDosLadrilhos() {
+    if (this.portaDosLadrilhos?.telefone) return 'telefone';
+    return this.opcoes.tier() === 'cinema' ? 'cinema' : 'padrao';
   }
 
   constructor(opcoes: OpcoesDaTerra) {
+    this.opcoes = opcoes;
     // O fluxo metalness da casa entra como o caso ESPECIALIZADO
     // metalness = 0 (F0 = 0,04 dielétrico): este material não tem ramo
     // de condutor. Se a calibração central um dia mudar, isto vira erro
@@ -637,6 +683,7 @@ export class TerraResolvida {
     e.emRampa = this.presenca !== alvoPresenca;
 
     if (emQuadro) this.posicionar(q);
+    else if (this.ladrilhos) this.ladrilhos.atualizar(null, ++this.quadroDosLadrilhos);
     return e;
   }
 
@@ -695,6 +742,28 @@ export class TerraResolvida {
     const cLx = delta.dot(this.vX) / RAIO_EQ_TERRA_PC;
     const cLy = delta.dot(this.vY) / RAIO_EQ_TERRA_PC;
     const cLz = delta.dot(this.vZ) / RAIO_EQ_TERRA_PC;
+
+    if (this.ladrilhos) {
+      const eixo = q.direcaoDaCamera;
+      const meioAngulo = q.meioConeDaTelaRad;
+      const quadro = ++this.quadroDosLadrilhos;
+      if (this.variante === 'profundidade' && eixo && meioAngulo !== undefined) {
+        // O frame de uCamLocal esticado em y, como ESTICA no shader do ar.
+        const estica = RAIO_EQ_TERRA_PC / RAIO_POLAR_TERRA_PC;
+        const eixoLocal = this.vTmp.set(
+          eixo.dot(this.vX), eixo.dot(this.vY) * estica, eixo.dot(this.vZ)
+        ).normalize();
+        this.ladrilhos.definirFaixa(this.faixaDosLadrilhos());
+        this.ladrilhos.atualizar({
+          posicao: [cLx, cLy * estica, cLz],
+          eixo: [eixoLocal.x, eixoLocal.y, eixoLocal.z],
+          meioAngulo,
+          pxPorRadiano: q.screenHPx / (2 * Math.tan(THREE.MathUtils.degToRad(q.fovDeg) / 2)),
+        }, quadro);
+      } else {
+        this.ladrilhos.atualizar(null, quadro);
+      }
+    }
 
     const uS = this.matSuperficie!.uniforms;
     (uS.uDirSolLocal.value as THREE.Vector3).set(sLx, sLy, sLz);
@@ -881,6 +950,7 @@ export class TerraResolvida {
 
   dispose() {
     this.disposto = true;
+    this.ladrilhos?.descartar();
     this.group.clear();
     this.geometria?.dispose();
     this.matSuperficie?.dispose();

@@ -928,6 +928,10 @@ export class VezDaImagem {
     return this.quemSobe !== null;
   }
 
+  get temAVez(): boolean {
+    return this.ocupada;
+  }
+
   ligar(quemSobe: QuemSobe): void {
     this.quemSobe = quemSobe;
   }
