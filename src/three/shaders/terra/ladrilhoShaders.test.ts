@@ -2,15 +2,29 @@ import { expect, it } from 'vitest';
 import { TERRA_PROFUNDIDADE_FRAG, TERRA_VERT } from './superficieShaders';
 import { LADRILHO_FRAG, LADRILHO_VERT } from './ladrilhoShaders';
 
-it('altera apenas o UV da leitura de cor da superfície funda', () => {
-  expect(TERRA_PROFUNDIDADE_FRAG.split('varying vec2 vUv;')).toHaveLength(2);
-  expect(TERRA_PROFUNDIDADE_FRAG.split('texture2D(uMapaDia, vUv).rgb')).toHaveLength(2);
-  expect(LADRILHO_FRAG).toContain('varying vec2 vUvDaCor;');
-  expect(LADRILHO_FRAG).toContain('texture2D(uMapaDia, vUvDaCor).rgb');
-  expect(LADRILHO_FRAG
-    .replace('\nvarying vec2 vUvDaCor;', '')
-    .replace('texture2D(uMapaDia, vUvDaCor).rgb', 'texture2D(uMapaDia, vUv).rgb')
-  ).toBe(TERRA_PROFUNDIDADE_FRAG);
+it('acrescenta só o detalhe à leitura global da superfície funda', () => {
+  const varying = 'varying vec2 vUv;';
+  const albedo = 'vec3 albedo = texture2D(uMapaDia, vUv).rgb;';
+  const declaracoes = `
+varying vec2 vUvDaCor;
+uniform sampler2D uMapaLadrilho;
+uniform float uPassoDoGloboNoLadrilho;`;
+  const detalhe = `
+  if (uPassoDoGloboNoLadrilho > 0.0) {
+    vec2 gxDaCor = dFdx(vUvDaCor);
+    vec2 gyDaCor = dFdy(vUvDaCor);
+    vec2 pegadaX = vec2(max(uPassoDoGloboNoLadrilho, abs(gxDaCor.x) + abs(gyDaCor.x)), 0.0);
+    vec2 pegadaY = vec2(0.0, max(uPassoDoGloboNoLadrilho, abs(gxDaCor.y) + abs(gyDaCor.y)));
+    vec3 fino = texture2D(uMapaLadrilho, vUvDaCor).rgb;
+    vec3 grosso = textureGrad(uMapaLadrilho, vUvDaCor, pegadaX, pegadaY).rgb;
+    vec3 detalhe = clamp((fino + vec3(0.02)) / (grosso + vec3(0.02)), 0.4, 2.2);
+    albedo = clamp(albedo * detalhe, 0.0, 1.0);
+  }`;
+  expect(TERRA_PROFUNDIDADE_FRAG.split(varying)).toHaveLength(2);
+  expect(TERRA_PROFUNDIDADE_FRAG.split(albedo)).toHaveLength(2);
+  expect(LADRILHO_FRAG).toContain(`${varying}${declaracoes}`);
+  expect(LADRILHO_FRAG).toContain(`${albedo}${detalhe}`);
+  expect(LADRILHO_FRAG.replace(declaracoes, '').replace(detalhe, '')).toBe(TERRA_PROFUNDIDADE_FRAG);
 });
 
 it('o vértice mantém os varyings da superfície e acrescenta o UV da cor', () => {

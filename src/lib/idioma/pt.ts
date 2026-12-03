@@ -954,7 +954,7 @@ export const PT = {
   'selo.desvio.gasCom': 'gás volumétrico escolhido à mão: {variante}',
   'selo.desvio.terra': 'Terra escolhida à mão',
   'selo.desvio.terraCom': 'Terra escolhida à mão: {variante}',
-  'selo.desvio.terraLadrilhos': 'Terra: chão em ladrilhos do Blue Marble (NASA), baixados da rede',
+  'selo.desvio.terraLadrilhos': 'Terra: detalhe fino do chão tirado de ladrilhos do Blue Marble (NASA), baixados da rede; a cor continua a do mapa de sempre',
   'selo.desvio.terraNuvensVolume': 'Nuvens da Terra em volume. O detalhe fino é inventado só onde o contraste do mapa passa do limiar escolhido. A escultura preserva a cobertura média do mapa e respeita o céu limpo. A altura é deduzida do brilho e a base é escolhida.',
   'selo.desvio.relevo': 'relevo da Terra realçado',
   'selo.desvio.relevoCom': 'relevo da Terra realçado {fator}×',

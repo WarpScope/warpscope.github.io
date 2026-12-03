@@ -25,7 +25,7 @@ class BitmapFalso {
 
 interface Bancada {
   sut: LadrilhosDoCorpo;
-  superficie: THREE.Mesh;
+  superficie: THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>;
   texturaDoGlobo: THREE.Texture;
   chamadas: { url: string; signal: AbortSignal }[];
   falhar: boolean;
@@ -43,13 +43,11 @@ function bancada(
   decodificarOverride?: (blob: Blob, opcoes: ImageBitmapOptions) => Promise<ImageBitmap>
 ): Bancada {
   const cena = new THREE.Group();
-  const superficie = new THREE.Mesh(new THREE.SphereGeometry(1), new THREE.ShaderMaterial({ uniforms: {
-    uMapaDia: { value: null },
-  } }));
-  cena.add(superficie);
   const texturaDoGlobo = new THREE.Texture();
   texturaDoGlobo.userData.largura = largura;
   const material = new THREE.ShaderMaterial({ uniforms: { uMapaDia: { value: texturaDoGlobo } } });
+  const superficie = new THREE.Mesh(new THREE.SphereGeometry(1), material);
+  cena.add(superficie);
   const chamadas: Bancada['chamadas'] = [];
   const uploads: THREE.Texture[] = [];
   const agora = { valor: 0 };
@@ -121,6 +119,20 @@ describe('ladrilhos sob demanda do corpo', () => {
     expect(alta.chamadas[0]!.url.startsWith('5/')).toBe(true);
   });
 
+  it('partilha o uniform do globo com todas as malhas e limpa o sampler de detalhe quando invisíveis', () => {
+    const b = bancada(8192);
+    const malhas = b.superficie.parent!.children.slice(1) as THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>[];
+    atualizar(b, VISTA_PERTO, 1);
+    for (const malha of malhas) {
+      expect(malha.material.uniforms.uMapaDia).toBe(b.superficie.material.uniforms.uMapaDia);
+    }
+    atualizar(b, null, 2);
+    for (const malha of malhas) {
+      expect(malha.material.uniforms.uMapaLadrilho!.value).toBeNull();
+    }
+    expect(b.superficie.material.uniforms.uMapaDia!.value).toBe(b.texturaDoGlobo);
+  });
+
   it('reserva até seis buscas e sobe no máximo quatro texturas por quadro, cedendo à vez ocupada', async () => {
     const b = bancada(8192);
     atualizar(b, VISTA_PERTO, 1);
@@ -140,7 +152,7 @@ describe('ladrilhos sob demanda do corpo', () => {
     expect(b.uploads.length).toBeLessThanOrEqual(12);
   });
 
-  it('usa fallback do globo, o ancestral pronto com a janela certa e depois a folha', async () => {
+  it('usa a janela e o passo da textura de detalhe disponível', async () => {
     const folhas = selecionarLadrilhos(GRADE_GIBS_4326, VISTA_PERTO, { maxLadrilhos: 160, relevoMaximo: 0.0014 }).ladrilhos;
     const folha = folhas.find((l) => l.nivel === 7)!;
     expect(folha).toBeDefined();
@@ -164,14 +176,15 @@ describe('ladrilhos sob demanda do corpo', () => {
     const malha = b.superficie.parent!.children[1 + folhas.indexOf(folha)] as THREE.Mesh<
       THREE.BufferGeometry, THREE.ShaderMaterial
     >;
-    const janelaDaCor = () => (malha.material.uniforms.uJanelaDaCor!.value as THREE.Vector4).toArray();
-    expect(malha.material.uniforms.uMapaDia!.value).toBe(b.texturaDoGlobo);
+    const { uJanelaDaCor, uMapaLadrilho, uPassoDoGloboNoLadrilho } = malha.material.uniforms;
+    const janelaDaCor = () => (uJanelaDaCor!.value as THREE.Vector4).toArray();
+    expect(uMapaLadrilho!.value).toBe(b.texturaDoGlobo);
+    expect(uPassoDoGloboNoLadrilho!.value).toBe(0);
     const janelaGlobo = janelaNoGlobo(GRADE_GIBS_4326, folha);
-    expect(janelaDaCor()).toEqual([
-      janelaGlobo.desvioU, janelaGlobo.desvioV, janelaGlobo.escalaU, janelaGlobo.escalaV,
-    ]);
+    const janelaNoMapaInteiro = [janelaGlobo.desvioU, janelaGlobo.desvioV, janelaGlobo.escalaU, janelaGlobo.escalaV];
+    expect(janelaDaCor()).toEqual(janelaNoMapaInteiro);
     let quadro = 1;
-    const texturaDaVista = () => malha.material.uniforms.uMapaDia!.value as THREE.Texture;
+    const texturaDaVista = () => uMapaLadrilho!.value as THREE.Texture;
     const esperarTextura = async (url: string) => {
       for (let i = 0; i < 40 && (texturaDaVista().image as BitmapFalso | undefined)?.url !== url; i++) {
         atualizar(b, VISTA_PERTO, ++quadro);
@@ -184,15 +197,32 @@ describe('ladrilhos sob demanda do corpo', () => {
     expect(janelaDaCor()).toEqual([
       janelaRaiz.desvioU, janelaRaiz.desvioV, janelaRaiz.escalaU, janelaRaiz.escalaV,
     ]);
+    expect(uPassoDoGloboNoLadrilho!.value).toBe(2.5 / 512);
     liberacoes.get(chaveMeio)?.(new BitmapFalso(chaveMeio) as unknown as ImageBitmap);
     await esperarTextura(chaveMeio);
     const janelaMeio = janelaNoAncestral(folha, meio);
     expect(janelaDaCor()).toEqual([
       janelaMeio.desvioU, janelaMeio.desvioV, janelaMeio.escalaU, janelaMeio.escalaV,
     ]);
+    expect(uPassoDoGloboNoLadrilho!.value).toBe(5 / 512);
     liberacoes.get(chaveFolha)?.(new BitmapFalso(chaveFolha) as unknown as ImageBitmap);
     await esperarTextura(chaveFolha);
     expect(janelaDaCor()).toEqual([0, 0, 1, 1]);
+    expect(uPassoDoGloboNoLadrilho!.value).toBe(10 / 512);
+
+    const globoMenor = new THREE.Texture();
+    globoMenor.userData.largura = 4096;
+    b.superficie.material.uniforms.uMapaDia!.value = globoMenor;
+    atualizar(b, VISTA_PERTO, ++quadro);
+    expect(uPassoDoGloboNoLadrilho!.value).toBe(20 / 512);
+
+    for (const largura of [0, undefined]) {
+      globoMenor.userData.largura = largura;
+      atualizar(b, VISTA_PERTO, ++quadro);
+      expect(uMapaLadrilho!.value).toBe(globoMenor);
+      expect(uPassoDoGloboNoLadrilho!.value).toBe(0);
+      expect(janelaDaCor()).toEqual(janelaNoMapaInteiro);
+    }
   });
 
   it('tenta a mesma resposta depois de cinco segundos e silencia a chave na segunda falha', async () => {

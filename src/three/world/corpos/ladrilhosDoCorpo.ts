@@ -4,6 +4,7 @@ import {
   chaveDoLadrilho,
   janelaNoAncestral,
   janelaNoGlobo,
+  ladoEmGraus,
   limitesDoLadrilho,
   OrcamentoLRU,
   selecionarLadrilhos,
@@ -121,9 +122,10 @@ export class LadrilhosDoCorpo {
         fragmentShader,
         uniforms: {
           ...base.uniforms,
-          uMapaDia: { value: null },
           uJanelaGeografica: { value: new THREE.Vector4() },
           uJanelaDaCor: { value: new THREE.Vector4() },
+          uMapaLadrilho: { value: null },
+          uPassoDoGloboNoLadrilho: { value: 0 },
         },
         depthTest: base.depthTest,
         depthWrite: base.depthWrite,
@@ -152,7 +154,8 @@ export class LadrilhosDoCorpo {
   atualizar(vista: VistaDosLadrilhos | null, quadro: number): void {
     if (this.descartado) return;
     const globo = this.opcoes.material.uniforms.uMapaDia.value as THREE.Texture | null;
-    const nivelMinimo = globo?.userData.largura >= 8192 ? 5 : 4;
+    const larguraDoGlobo = globo?.userData.largura ?? 0;
+    const nivelMinimo = larguraDoGlobo >= 8192 ? 5 : 4;
     const grade = this.opcoes.grade;
     const teto = TETOS[this.faixa!];
     const folhas = vista && globo ? selecionarLadrilhos(
@@ -187,17 +190,18 @@ export class LadrilhosDoCorpo {
       const l = ativas[i];
       malha.visible = l !== undefined;
       if (!l) {
-        malha.material.uniforms.uMapaDia.value = null;
+        malha.material.uniforms.uMapaLadrilho.value = null;
         continue;
       }
       const { oeste, leste, norte, sul } = limitesDoLadrilho(grade, l);
       const rad = Math.PI / 180;
       const u = malha.material.uniforms;
       u.uJanelaGeografica.value.set(oeste * rad, sul * rad, (leste - oeste) * rad, (norte - sul) * rad);
-      const reserva = this.reserva(l, quadro);
+      const reserva = larguraDoGlobo > 0 ? this.reserva(l, quadro) : undefined;
       const { desvioU, desvioV, escalaU, escalaV } = reserva?.janela ?? janelaNoGlobo(grade, l);
       u.uJanelaDaCor.value.set(desvioU, desvioV, escalaU, escalaV);
-      u.uMapaDia.value = reserva?.textura ?? globo;
+      u.uMapaLadrilho.value = reserva?.textura ?? globo;
+      u.uPassoDoGloboNoLadrilho.value = reserva ? (360 / larguraDoGlobo) / ladoEmGraus(grade, reserva.nivel) : 0;
     }
     this.opcoes.superficie.visible = ativas.length === 0;
   }

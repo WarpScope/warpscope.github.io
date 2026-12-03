@@ -1404,7 +1404,8 @@ it('cria as malhas de ladrilho somente com ladrilhos=1 e a Terra funda', async (
   const [ladrilho] = malhasDosLadrilhos();
   const u = (sup.material as THREE.ShaderMaterial).uniforms;
   expect(ladrilho!.material.uniforms.uCamLocal).toBe(u.uCamLocal);
-  expect(ladrilho!.material.uniforms.uMapaDia).not.toBe(u.uMapaDia);
+  expect(ladrilho!.material.uniforms.uMapaDia).toBe(u.uMapaDia);
+  expect(ladrilho!.material.uniforms.uMapaLadrilho).toBeDefined();
   terra.dispose();
 });
 

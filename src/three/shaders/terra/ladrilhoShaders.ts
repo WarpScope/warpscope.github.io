@@ -22,5 +22,18 @@ void main() {
 `;
 
 export const LADRILHO_FRAG = TERRA_PROFUNDIDADE_FRAG
-  .replace('varying vec2 vUv;', 'varying vec2 vUv;\nvarying vec2 vUvDaCor;')
-  .replace('texture2D(uMapaDia, vUv).rgb', 'texture2D(uMapaDia, vUvDaCor).rgb');
+  .replace('varying vec2 vUv;', /* glsl */ `varying vec2 vUv;
+varying vec2 vUvDaCor;
+uniform sampler2D uMapaLadrilho;
+uniform float uPassoDoGloboNoLadrilho;`)
+  .replace('vec3 albedo = texture2D(uMapaDia, vUv).rgb;', /* glsl */ `vec3 albedo = texture2D(uMapaDia, vUv).rgb;
+  if (uPassoDoGloboNoLadrilho > 0.0) {
+    vec2 gxDaCor = dFdx(vUvDaCor);
+    vec2 gyDaCor = dFdy(vUvDaCor);
+    vec2 pegadaX = vec2(max(uPassoDoGloboNoLadrilho, abs(gxDaCor.x) + abs(gyDaCor.x)), 0.0);
+    vec2 pegadaY = vec2(0.0, max(uPassoDoGloboNoLadrilho, abs(gxDaCor.y) + abs(gyDaCor.y)));
+    vec3 fino = texture2D(uMapaLadrilho, vUvDaCor).rgb;
+    vec3 grosso = textureGrad(uMapaLadrilho, vUvDaCor, pegadaX, pegadaY).rgb;
+    vec3 detalhe = clamp((fino + vec3(0.02)) / (grosso + vec3(0.02)), 0.4, 2.2);
+    albedo = clamp(albedo * detalhe, 0.0, 1.0);
+  }`);
