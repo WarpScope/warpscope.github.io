@@ -40,6 +40,7 @@
 // não sabe que horas são (o jd é do Director) e não conhece efeméride.
 // ============================================================
 import * as THREE from 'three';
+import { cessaoPorDisco } from '../lodStellar';
 import { ANISOTROPIA_DOS_MAPAS } from './texturas';
 
 /**
@@ -241,6 +242,31 @@ export function gateBinario(armado: boolean, diametroPx: number): boolean {
   if (!Number.isFinite(diametroPx)) return armado;
   if (armado) return !(diametroPx < LIMIAR_DO_GATE_PX / CUSHION_DO_GATE);
   return diametroPx >= LIMIAR_DO_GATE_PX;
+}
+
+/**
+ * O ALVO DA CESSÃO do ponto fotométrico a um globo resolvido, pura — a
+ * função ÚNICA dos quatro corpos (Terra, Lua, gigantes, rochosos
+ * planetas). Mesh fora de quadro ⇒ 0 EXATO (o ponto fica inteiro — é o
+ * que mantém as vistas profundas bit-idênticas); em quadro, a régua do
+ * disco (`cessaoPorDisco`) sobre o diâmetro em px FÍSICOS com o DPR `pr`.
+ */
+export function cessaoAlvo(emQuadro: boolean, diametroPx: number, pr: number): number {
+  return emQuadro ? cessaoPorDisco(diametroPx, pr) : 0;
+}
+
+/**
+ * O SALTO GUARDADO (R1 da rodada do ponto de luz, revisão externa de
+ * 06/10) — puro, o mesmo nos quatro corpos. O Director consome `q.salto`
+ * num tick só; num salto para uma cena cujo globo ainda não pode
+ * aparecer (textura carregando), sem guarda a presença estalaria para 0
+ * e, ticks depois, a textura chegaria pela RAMPA: um globo grande inteiro
+ * com o ponto branco em cima por ~9 quadros. O corpo guarda o salto
+ * enquanto `!emQuadro` e o gasta no primeiro tick em quadro (a presença
+ * estala). Devolve o `saltoPendente` do tick seguinte.
+ */
+export function saltoGuardado(pendente: boolean, salto: boolean, emQuadro: boolean): boolean {
+  return !emQuadro && (pendente || salto);
 }
 
 // ------------------------------------------------------------

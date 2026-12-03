@@ -33,7 +33,7 @@ import { subSolarPoint } from '../../../lib/atlas/orientacao';
 import { ANOES_DO_SISTEMA, ASTEROIDES_DO_SISTEMA, LUAS_DO_SISTEMA } from '../../atlasConfig';
 import { EPOCA_JD_TDB, RETRATO_2026 } from '../planetas/retrato2026';
 import { LS_NORMALIZACAO_GLSL } from './lua';
-import { LIMIAR_DO_GATE_PX, eixosDoMesh } from './terra';
+import { eixosDoMesh } from './terra';
 import type { ManifestDeTexturas } from './terra';
 import { ANEIS_CITADOS } from './gigante';
 import { FAMILIAS_DE_REGOLITO, FORMAS_ESCULPIDAS } from './esculpido';
@@ -47,6 +47,7 @@ import {
   GLSL_AMOSTRA_EQUIRETANGULAR,
   GLSL_NORMAL_DO_MAPA,
   GLSL_SOMBRA_DO_HORIZONTE,
+  LIMIAR_DO_GATE_PX,
   escalaDoBumpDoAlbedo,
 } from './corpos';
 import { direcaoLocalDeLonLat, orientacaoDoCorpoNaCena } from './orientacaoNaCena';

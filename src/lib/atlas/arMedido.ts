@@ -3,7 +3,7 @@
 // luz do pôr do sol (o chão e as nuvens do modo "com profundidade"), o
 // limbo desse modo e o Sol visto através do ar usam. A derivação e as
 // citações moram no comentário de `GLSL_TRANSMITANCIA_DO_SOL`
-// (terraShaders.ts); aqui ficam os números e o gêmeo em CPU.
+// (shaders/terra/arShaders.ts); aqui ficam os números e o gêmeo em CPU.
 // ============================================================
 import { BODY_AXES } from './iauOrientation';
 
@@ -139,4 +139,209 @@ export function transmitanciaDoSolVisto(
   }
   if (!(peso > 0)) return [0, 0, 0];
   return [soma[0] / peso, soma[1] / peso, soma[2] / peso];
+}
+
+/** O topo do ar medido: 100 km = 12,5 alturas de escala, onde a
+ *  densidade já é e^(−12,5) ≈ 4e-6 da do chão — abaixo da casca (1,025,
+ *  ~160 km), então todo raio que cruza este ar tem fragmento nela. */
+export const ALTURA_DO_TOPO_DO_AR_KM = 100;
+
+/**
+ * O ESPALHAMENTO MÚLTIPLO (08/10) — a luz que já espalhou uma vez (no ar
+ * ou no chão) e espalha de novo. Sem ele o limbo e o véu ficam só com a
+ * primeira ordem, e no azul perto do chão a segunda em diante é da mesma
+ * ordem de grandeza.
+ *
+ * O MÉTODO é o de Hillaire (2020), "A Scalable and Production Ready Sky
+ * and Atmosphere Rendering Technique", Computer Graphics Forum 39(4)
+ * (EGSR), §5.5: num ponto a h km com o Sol a cos χ do zênite,
+ *
+ *     L₂ = média, sobre a esfera de direções ω, de L'(ω), com
+ *     L'(ω) = ∫ β·T_vista·T_sol·P(ω·s)/(4π) ds  +  T_chão·(A/π)·max(n·s, 0)·T_sol,chão
+ *     f  = média de ∫ β·T_vista ds      (a fração que o ar devolve de uma
+ *                                          luz isótropa de valor 1)
+ *     Ψ  = L₂·(1 + f + f² + …) = L₂ / (1 − f)
+ *
+ * — a fase isótropa nas ordens ≥ 3, e a hipótese de que a luz em volta do
+ * ponto é a mesma dos vizinhos (a série geométrica). No ar conservativo
+ * (β de espalhamento = β de extinção, sem absorção) f é a média de
+ * 1 − T(ω), sempre < 1: a série converge. A fonte de cada amostra do
+ * raio da câmera vira β·(T_sol·P(θ)/4π + Ψ).
+ *
+ * UMA DIFERENÇA DO ARTIGO, medida: na primeira volta (o L') entra a fase
+ * de Rayleigh de verdade, P = ¾(1 + (ω·s)²), e não a isótropa que
+ * Hillaire usa ali por simplicidade — com o Sol fixo na célula da tabela
+ * ela sai de graça. Com a isótropa, a série passava do limite do ar
+ * conservativo: no ponto subsolar sobre chão preto, F↑(topo) + F↓(chão)
+ * dava 0,5% (vermelho) a 2,4% (azul) a MAIS do que o ar tira do feixe do
+ * Sol, igual com a tabela fina (o erro é do método, não da grade); com a
+ * de Rayleigh fica 0,7% abaixo, o vazamento de lado da esfera (o juiz
+ * mora em terra.test.ts).
+ *
+ * O AR é o MESMO da luz do pôr do sol (τ_R, H, R; aerossol zero) e o MESMO
+ * caminho do Sol (`caminhoDoSolNoAr`, gêmeo de `caminhoDoSol`), numa
+ * esfera — o frame esticado dos shaders. Guarda-se π·Ψ, nas unidades do
+ * chão (π·L/E), três canais.
+ *
+ * O CHÃO devolve A = 0,29: o albedo de Bond da Terra medido pelo CERES
+ * (Stephens et al. 2015, Rev. Geophys. 53, 141) — o chão e as nuvens
+ * juntos, na média do planeta, porque uma tabela única não sabe se embaixo
+ * há mar (0,06) ou nuvem (0,6). Ele carrega dentro os ~0,06 do próprio ar,
+ * contados de novo no salto do chão: uma estimativa por cima, declarada.
+ *
+ * A GRADE: 32 colunas em cos χ de −1 a 1 (a noite entra: o crepúsculo
+ * vem daqui) e 16 linhas em altura com h = 100 km·(j/15)², mais finas
+ * perto do chão. As direções: cos θ em faixas que se apertam no horizonte
+ * do ponto, dos dois lados (8 no céu, 4 no chão — é ali, entre o raio
+ * rasante que atravessa o ar e o que bate no chão, que a média muda de
+ * repente), vezes 2 em φ de 0 a π (a simetria do plano do Sol dobra a
+ * conta); 16 passos por raio, na forma que conserva energia. Contra 160 +
+ * 80 direções e 100 passos ela erra no máximo 4% onde π·Ψ passa de 0,02
+ * (e 0,0013 em valor absoluto), a ~10⁵ passos — dezenas de ms, UMA vez
+ * na CPU (o ar não muda); o limbo e o véu a leem.
+ */
+export const ESPALHAMENTO_MULTIPLO = {
+  colunas: 32,
+  linhas: 16,
+  topoKm: ALTURA_DO_TOPO_DO_AR_KM,
+  albedoDoChao: 0.29,
+  direcoesCeu: 8,
+  direcoesChao: 4,
+  direcoesPhi: 2,
+  passos: 16,
+} as const;
+
+/** O raio do Sol até um ponto a `alturaKm`, cosseno do zênite
+ *  `cosZenite`, passa por cima do globo? (gêmeo de `solAlcancaOAr`) */
+function solAlcancaOArCpu(alturaKm: number, cosZenite: number): boolean {
+  const r = RAIO_DO_AR_KM + alturaKm;
+  return cosZenite >= 0 || r * r * (1 - cosZenite * cosZenite) >= RAIO_DO_AR_KM * RAIO_DO_AR_KM;
+}
+
+/** O caminho do Sol até o ponto, em massas de ar verticais do nível do
+ *  mar — o gêmeo em CPU de `caminhoDoSol` (a derivação mora lá). Só vale
+ *  com o Sol alcançando o ponto (`solAlcancaOArCpu`). */
+export function caminhoDoSolNoAr(alturaKm: number, cosZenite: number): number {
+  const H = ALTURA_DE_ESCALA_KM;
+  const r = RAIO_DO_AR_KM + alturaKm;
+  const densidade = Math.exp(-alturaKm / H);
+  if (cosZenite >= 0) return densidade * massaDeArDeChapman(r / H, Math.min(cosZenite, 1));
+  const rRasante = r * Math.sqrt(Math.max(1 - cosZenite * cosZenite, 0));
+  const hRasante = Math.max(rRasante - RAIO_DO_AR_KM, 0);
+  return Math.max(
+    2 * Math.exp(-hRasante / H) * massaDeArDeChapman(rRasante / H, 0) -
+      densidade * massaDeArDeChapman(r / H, Math.min(-cosZenite, 1)),
+    0
+  );
+}
+
+/**
+ * A TABELA π·Ψ (RGBA, `colunas` × `linhas`, a linha j na altura
+ * topo·(j/(linhas − 1))², a coluna i em cos χ = −1 + 2i/(colunas − 1)).
+ * O alfa leva a fração f do azul, para quem quiser conferir a série.
+ * O chamador guarda o resultado.
+ */
+export function tabelaDoEspalhamentoMultiplo(
+  albedo: number = ESPALHAMENTO_MULTIPLO.albedoDoChao
+): Float32Array {
+  const { colunas, linhas, topoKm, direcoesCeu, direcoesChao, direcoesPhi, passos } = ESPALHAMENTO_MULTIPLO;
+  const R = RAIO_DO_AR_KM;
+  const H = ALTURA_DE_ESCALA_KM;
+  const rTopo = R + topoKm;
+  const [t0, t1, t2] = COMPRIMENTOS_DE_ONDA_UM.map(tauRayleighAoNivelDoMar) as [number, number, number];
+  const umSobre4Pi = 1 / (4 * Math.PI);
+  const chaoSobrePi = albedo / Math.PI;
+  const saida = new Float32Array(colunas * linhas * 4);
+  for (let j = 0; j < linhas; j++) {
+    const r0 = R + topoKm * (j / (linhas - 1)) ** 2;
+    // as direções da linha: cos θ em faixas que se apertam no horizonte
+    // do ponto (μ_h), dos dois lados — o céu e o chão
+    const muH = -Math.sqrt(Math.max(1 - (R / r0) ** 2, 0));
+    const direcoes: [number, number, number, number][] = [];
+    for (const [n, largura, sinal] of [
+      [direcoesCeu, 1 - muH, 1],
+      [direcoesChao, 1 + muH, -1],
+    ] as const) {
+      for (let a = 0; a < n; a++) {
+        const u = (a + 0.5) / n;
+        const mu = muH + sinal * largura * u * u;
+        const peso = (2 * largura * u) / n / direcoesPhi;
+        const seno = Math.sqrt(Math.max(1 - mu * mu, 0));
+        for (let b = 0; b < direcoesPhi; b++) {
+          const phi = (Math.PI * (b + 0.5)) / direcoesPhi;
+          direcoes.push([seno * Math.cos(phi), mu, seno * Math.sin(phi), peso]);
+        }
+      }
+    }
+    for (let i = 0; i < colunas; i++) {
+      const muS = -1 + (2 * i) / (colunas - 1);
+      const sx = Math.sqrt(Math.max(1 - muS * muS, 0));
+      let l0 = 0, l1 = 0, l2 = 0, f0 = 0, f1 = 0, f2 = 0, somaDosPesos = 0;
+      for (const [dx, dy, dz, peso] of direcoes) {
+        // o raio p(t) = (0, r0, 0) + t·d: o chão, se o cruza, senão o topo
+        const b = r0 * dy;
+        const discChao = b * b - (r0 * r0 - R * R);
+        const chao = b < 0 && discChao >= 0;
+        const tMax = chao ? -b - Math.sqrt(discChao) : -b + Math.sqrt(Math.max(b * b - (r0 * r0 - rTopo * rTopo), 0));
+        const dt = Math.max(tMax, 0) / passos;
+        // a primeira volta com a fase de Rayleigh do Sol para este raio
+        const cosFase = dx * sx + dy * muS;
+        const fase = 0.75 * (1 + cosFase * cosFase);
+        let v0 = 1, v1 = 1, v2 = 1;
+        let rl0 = 0, rl1 = 0, rl2 = 0, rf0 = 0, rf1 = 0, rf2 = 0;
+        for (let k = 0; k < passos; k++) {
+          const t = (k + 0.5) * dt;
+          const px = t * dx;
+          const py = r0 + t * dy;
+          const pz = t * dz;
+          const r = Math.sqrt(px * px + py * py + pz * pz);
+          const hKm = Math.max(r - R, 0);
+          const camada = (Math.exp(-hKm / H) * dt) / H;
+          const a0 = Math.exp(-t0 * camada);
+          const a1 = Math.exp(-t1 * camada);
+          const a2 = Math.exp(-t2 * camada);
+          const e0 = v0 * (1 - a0);
+          const e1 = v1 * (1 - a1);
+          const e2 = v2 * (1 - a2);
+          rf0 += e0;
+          rf1 += e1;
+          rf2 += e2;
+          const cosZ = (px * sx + py * muS) / Math.max(r, 1e-6);
+          if (solAlcancaOArCpu(hKm, cosZ)) {
+            const c = caminhoDoSolNoAr(hKm, cosZ);
+            rl0 += e0 * Math.exp(-t0 * c) * umSobre4Pi * fase;
+            rl1 += e1 * Math.exp(-t1 * c) * umSobre4Pi * fase;
+            rl2 += e2 * Math.exp(-t2 * c) * umSobre4Pi * fase;
+          }
+          v0 *= a0;
+          v1 *= a1;
+          v2 *= a2;
+        }
+        if (chao) {
+          // o chão no fim do raio, Lambert, iluminado pelo Sol que o ar deixa chegar
+          const muChao = (tMax * dx * sx + (r0 + tMax * dy) * muS) / R;
+          if (muChao > 0) {
+            const c = caminhoDoSolNoAr(0, muChao);
+            rl0 += v0 * chaoSobrePi * muChao * Math.exp(-t0 * c);
+            rl1 += v1 * chaoSobrePi * muChao * Math.exp(-t1 * c);
+            rl2 += v2 * chaoSobrePi * muChao * Math.exp(-t2 * c);
+          }
+        }
+        l0 += peso * rl0;
+        l1 += peso * rl1;
+        l2 += peso * rl2;
+        f0 += peso * rf0;
+        f1 += peso * rf1;
+        f2 += peso * rf2;
+        somaDosPesos += peso;
+      }
+      const o = 4 * (j * colunas + i);
+      const n = somaDosPesos;
+      saida[o] = (Math.PI * (l0 / n)) / (1 - f0 / n);
+      saida[o + 1] = (Math.PI * (l1 / n)) / (1 - f1 / n);
+      saida[o + 2] = (Math.PI * (l2 / n)) / (1 - f2 / n);
+      saida[o + 3] = f2 / n;
+    }
+  }
+  return saida;
 }

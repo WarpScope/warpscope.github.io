@@ -1,40 +1,33 @@
 // ============================================================
-// A TERRA RESOLVIDA (Onda 6, F2a) — o primeiro corpo 3D da casa: o
-// globo que nasce sob o ponto fotométrico quando a câmera chega perto.
+// A TERRA RESOLVIDA — o globo que nasce sob o ponto fotométrico quando
+// a câmera chega perto.
 //
-// PROVENIÊNCIA: implementação NOVA. O doador atlas-orbital entra como
-// ESPEC apenas — as constantes Nishita do `atmosphereShader.ts`, o
-// `linstep(-0,1, 0,1, -NdotL)` das luzes noturnas (a versão smoothstep
-// vazava 16% de luz no lado diurno) e o terminador de nuvens do
-// `cloudTerminatorMath.ts` atravessaram como NÚMEROS declarados; nenhuma
+// PROVENIÊNCIA: o atlas-orbital é a fonte do espec das constantes
+// Nishita (`atmosphereShader.ts`), do `linstep(-0,1, 0,1, -NdotL)` das
+// luzes noturnas (smoothstep vaza 16% no lado diurno) e do terminador
+// das nuvens (`cloudTerminatorMath.ts`). São NÚMEROS declarados: nenhuma
 // linha de código dele atravessou (doutrina de travessia, docs/NORTE.md).
 //
 // AS QUATRO LEIS QUE ESTE ARQUIVO OBEDECE:
-//  1. A LUZ É UM ESCALAR SÓ (D2): `uLuzGanho = ganhoDoGlobo(dUA, política)`
-//     multiplica a componente DIRETA (difusa + especular) e nada mais.
-//     Nunca dois multiplicadores empilhados (anti-padrão 1); SEM piso de
-//     ambiente (anti-padrões 3 e 9) — o lado escuro em `real` é escuro, e
-//     a didática honesta são as luzes de cidade, que são EMISSÃO
-//     (independem da irradiância solar e ficam FORA do ganho).
-//  2. UM RELÓGIO SÓ (D2/D-E6): o `jd` vem do Director; este arquivo não
-//     conhece Date nem relógio de parede — o teste de texto-fonte da
-//     camada de planetas vale aqui palavra por palavra.
+//  1. A LUZ É UM ESCALAR SÓ: `uLuzGanho = ganhoDoGlobo(dUA, política)`
+//     multiplica a componente DIRETA (difusa + especular). Nunca dois
+//     multiplicadores empilhados. SEM piso de ambiente: o lado escuro
+//     em `real` é escuro, e as luzes de cidade são EMISSÃO, fora do ganho.
+//  2. UM RELÓGIO SÓ: o `jd` vem do Director. Este arquivo não conhece
+//     Date nem relógio de parede (ver o teste de texto-fonte).
 //  3. ORIENTAÇÃO MEDIDA, NUNCA CALIBRADA: polo + W(t) IAU desenrolado via
 //     `baseCorpoEquatorial` (orientacao.ts), raios de BODY_AXES
 //     (achatamento real). O oráculo de sub-ponto solar em `terra.test.ts`
-//     (emenda D-E4) confere o transform COMPLETO do mesh contra
-//     `subSolarPoint` — textura girada passa em md5, não passa lá.
-//     A lápide de `EARTH_ROTATION_OFFSET_DEG` (config.ts) segue valendo:
-//     nenhum ângulo de alinhamento à mão neste arquivo.
-//  4. CARGA PREGUIÇOSA (F2a): textura só desce quando o GATE arma ou na
-//     fase atlas — nunca no boot do filme. As 18 vistas oficiais não fazem
-//     um fetch (o teste pina o gatilho; as capturas provam de graça).
+//     confere o transform COMPLETO do mesh contra `subSolarPoint`.
+//     Nenhum ângulo de alinhamento à mão neste arquivo.
+//  4. CARGA PREGUIÇOSA: textura só desce quando o GATE arma ou na fase
+//     atlas. As 18 vistas oficiais não fazem um fetch (o teste pina
+//     o gatilho).
 //
-// O GATE + A CESSÃO DO PONTO (F2b; régua do disco desde 06/10/2026): o
-// mesh entra quando o diâmetro aparente cruza `LIMIAR_DO_GATE_PX`, sai
-// abaixo de LIMIAR/2 (cushion 2×, desigualdades assimétricas, NaN
-// preserva estado — os contratos de histerese da Onda 3). O PONTO da
-// camada `planetas` cede pelo TAMANHO do disco na tela
+// O GATE + A CESSÃO DO PONTO: o mesh entra quando o diâmetro aparente
+// cruza `LIMIAR_DO_GATE_PX`, sai abaixo de LIMIAR/2 (cushion 2×,
+// desigualdades assimétricas, NaN preserva estado). O PONTO da camada
+// `planetas` cede pelo TAMANHO do disco na tela
 // (`cessaoPorDisco`, lodStellar.ts: 0 até 4 px CSS, 1 de 12 px CSS em
 // diante, × DPR), sem rampa no tempo — tamanho já é contínuo. A rampa
 // de 300 ms (`stepRampToward`, clamp de dt lá dentro) é só da PRESENÇA
@@ -42,16 +35,15 @@
 // (nunca lerp através de um teletransporte): cede = presença × régua.
 // O salto que cai antes de o globo poder aparecer fica GUARDADO até ele
 // aparecer (`saltoGuardado`): a textura atrasada não reabre a rampa.
-// Banda morta PROIBIDA (soma > 0 em toda a faixa — teste C1a) e
-// reafirmação por quadro (a escrita idempotente de `escreverCessao`).
+// Banda morta PROIBIDA (soma > 0 em toda a faixa, ver `terra.test.ts`).
+// A escrita por quadro de `escreverCessao` é idempotente.
 //
 // PRECISÃO: a cena mede em pc e a Terra tem raio 2,07e-10 pc. Nenhuma
 // posição de mundo é reconstruída na GPU: os shaders trabalham no FRAME
 // LOCAL do corpo, em unidades de raio equatorial, com câmera e Sol
 // convertidos na CPU (float64) a cada tick — o quantum de float32 na
 // posição da cena (~6e-13 pc) nunca toca a matemática de iluminação.
-// Clamps e guardas de NaN em todo pow/divisão do GLSL (pauta (a) da
-// revisão; precedente c098470/9aff400).
+// Clamps e guardas de NaN em todo pow/divisão do GLSL.
 // ============================================================
 import * as THREE from 'three';
 import { fatorDoRelevo } from '../../core/engine';
@@ -75,10 +67,10 @@ import {
   resolveSombraNaCena,
 } from '../../../lib/atlas/eclipse';
 import { CALIBRACAO_ATLAS } from '../../config';
-import { RAMP_DURATION_MS, cessaoPorDisco, stepRampToward } from '../lodStellar';
+import { RAMP_DURATION_MS, stepRampToward } from '../lodStellar';
 import { RETRATO_2026 } from '../planetas/retrato2026';
 import type { FonteDeEfemerides } from '../planetas/planetas';
-import { CUSHION_DO_GATE, LIMIAR_DO_GATE_PX, diametroAparentePx, gateBinario } from './corpos';
+import { CUSHION_DO_GATE, LIMIAR_DO_GATE_PX, cessaoAlvo, diametroAparentePx, gateBinario, saltoGuardado } from './corpos';
 import {
   ATMOSFERA_FRAG,
   ATMOSFERA_PROFUNDIDADE_FRAG,
@@ -108,11 +100,9 @@ import {
   uniformsDeEclipseNeutros,
 } from './eclipseNoMaterial';
 
-// A FACHADA (mesmo desenho do gate acima): o que mudou de casa nesta
-// onda — orientação genérica, pipeline de texturas, eclipse no material
-// e os shaders — é REEXPORTADO daqui, e não copiado: os endereços
-// antigos continuam achando o MESMO símbolo, e quem só precisa do
-// referencial novo importa direto dele.
+// A FACHADA reexporta orientação, pipeline de texturas, eclipse no
+// material e shaders. Os endereços antigos acham os MESMOS símbolos.
+// Quem só precisa do referencial importa direto dele.
 export * from './orientacaoNaCena';
 export * from './texturas';
 export * from './eclipseNoMaterial';
@@ -120,20 +110,16 @@ export * from '../../shaders/terraShaders';
 
 
 /**
- * OS UNIFORMES DO MATERIAL DA ATMOSFERA — extraídos do construtor para
- * que exista uma peça que o juiz possa EXECUTAR. O defeito do item 95
- * era exatamente uma discordância entre os dois lados desta fronteira: o
- * shader não declarava o eclipse e o material não o oferecia, e nada no
- * projeto sabia perguntar. Agora `terra.test.ts` compara este conjunto
- * com os `uniform` que o `ATMOSFERA_FRAG` MONTADO declara, e a
- * divergência reprova por valor.
+ * OS UNIFORMES DO MATERIAL DA ATMOSFERA. `terra.test.ts` chama esta
+ * função e compara o conjunto com os `uniform` que o `ATMOSFERA_FRAG`
+ * montado declara. Uma divergência reprova por valor.
  */
 export function uniformsDaAtmosfera(): Record<string, THREE.IUniform> {
   return {
     uCamLocal: { value: new THREE.Vector3(0, 0, 4) },
     uDirSolLocal: { value: new THREE.Vector3(1, 0, 0) },
     uLuzGanho: { value: 1 },
-    // ITEM 95: a casca de ar passou a receber a MESMA sombra do chão.
+    // a casca de ar recebe a MESMA sombra do chão.
     ...uniformsDeEclipseNeutros(),
   };
 }
@@ -146,29 +132,24 @@ export const RAIO_EQ_TERRA_PC = (BODY_AXES.earth[0] / AU_KM) * AU_PARA_PC;
 export const RAIO_POLAR_TERRA_PC = (BODY_AXES.earth[2] / AU_KM) * AU_PARA_PC;
 
 /**
- * A LEI DO GATE (limiar de 4 px, cushion 2× e a máquina com histerese)
- * MUDOU DE CASA na F2 da onda do Sol real: mora em `corpos.ts`, ao lado
- * de `diametroAparentePx`, que é a outra metade da mesma conta. A razão
- * longa está lá — em resumo, ela deixou de ser "a régua da Terra" no dia
- * em que o SOL passou a ser julgado por ela.
- *
- * REEXPORTADA daqui, e não copiada: os endereços antigos (`terra.ts`)
- * continuam achando o MESMO símbolo, então `terra.test.ts` e quem mais
- * importava não mudam de linha e não existe segunda fonte de verdade.
+ * A LEI DO GATE (limiar de 4 px, cushion 2× e histerese) mora em
+ * `corpos.ts`, ao lado de `diametroAparentePx`. A fachada reexporta
+ * os MESMOS símbolos para quem já importa de `terra.ts`, inclusive
+ * `terra.test.ts`.
  */
-export { CUSHION_DO_GATE, LIMIAR_DO_GATE_PX, gateBinario };
+export { CUSHION_DO_GATE, LIMIAR_DO_GATE_PX, cessaoAlvo, gateBinario, saltoGuardado };
 
 
 /**
  * As nuvens giram a spin × 1,03 (espec do doador). O multiplicador é
- * EXATAMENTE o motivo de o W da casa ser desenrolado (cicatriz 2 de
- * orientacao.ts): num ângulo enrolado, multiplicar injetaria um snap de
+ * EXATAMENTE o motivo de o W da casa ser desenrolado (ver
+ * `orientacao.ts`): num ângulo enrolado, multiplicar injeta um snap de
  * (1,03−1)·360° ≈ 10,7° a cada volta.
  */
 export const DERIVA_DAS_NUVENS = 1.03;
 
 
-/** Os cinco canais da Terra no manifest — a escada real de F2a-1. */
+/** Os cinco canais da Terra no manifest. */
 export const CANAIS_DA_TERRA = ['map', 'night', 'clouds', 'normal', 'roughness'] as const;
 export type CanalDaTerra = (typeof CANAIS_DA_TERRA)[number];
 
@@ -187,8 +168,8 @@ const PEDIDO_DA_TERRA: readonly CanalPedido[] = CANAIS_DA_TERRA.map((canal) => (
 }));
 
 /**
- * A TABELA DO ESPALHAMENTO MÚLTIPLO (08/10), feita UMA vez por página e
- * só quando a `profundidade` entra em cena: o ar não muda, e a `classica`
+ * A TABELA DO ESPALHAMENTO MÚLTIPLO é feita UMA vez por página e só
+ * quando a `profundidade` entra em cena: o ar não muda, e a `classica`
  * nunca paga a conta. Cada Terra embrulha os números numa textura própria
  * (meio-float, filtrável em todo WebGL2, inclusive no Safari do iPhone),
  * que morre com ela.
@@ -241,42 +222,8 @@ export function orientacaoDaTerraNaCena(jdTdb: number): OrientacaoNaCena {
 }
 
 
-/**
- * O ALVO DA CESSÃO do ponto fotométrico a um globo resolvido, pura — a
- * função ÚNICA dos quatro corpos (Terra, Lua, gigantes, rochosos
- * planetas). Mesh fora de quadro ⇒ 0 EXATO (o ponto fica inteiro — é o
- * que mantém as vistas profundas bit-idênticas); em quadro, a régua do
- * disco (`cessaoPorDisco`) sobre o diâmetro em px FÍSICOS com o DPR `pr`.
- */
-export function cessaoAlvo(emQuadro: boolean, diametroPx: number, pr: number): number {
-  return emQuadro ? cessaoPorDisco(diametroPx, pr) : 0;
-}
-
-/**
- * O SALTO GUARDADO (R1 da rodada do ponto de luz, revisão externa de
- * 06/10) — puro, o mesmo nos quatro corpos. O Director consome `q.salto`
- * num tick só; num salto para uma cena cujo globo ainda não pode
- * aparecer (textura carregando), sem guarda a presença estalaria para 0
- * e, ticks depois, a textura chegaria pela RAMPA: um globo grande inteiro
- * com o ponto branco em cima por ~9 quadros. O corpo guarda o salto
- * enquanto `!emQuadro` e o gasta no primeiro tick em quadro (a presença
- * estala). Devolve o `saltoPendente` do tick seguinte.
- */
-export function saltoGuardado(pendente: boolean, salto: boolean, emQuadro: boolean): boolean {
-  return !emQuadro && (pendente || salto);
-}
-
-// (`cessaoPeloGate` e `CESSAO_PELO_GATE_MULT` — a cessão do SOL-ponto
-// ancorada no gate do palco, com a porta `?bcede=` — morreram no M1 da
-// LEI-DA-ESTRELA: a cessão do Sol é `wResolvido` da repartição única,
-// sobre a MESMA régua de 4 px que aqui era multiplicador. A medição de
-// 15/08 que os autorizou (borrão 900→6 px a 1 UA com mult 1) está no
-// commit que os criou; a rampa da lei cobre o mesmo trecho com a mesma
-// forma C¹. A `cessaoAlvo` acima é a dos planetas e da Lua.)
-
-
-
-
+// `cessaoAlvo` é a régua dos planetas e da Lua. A cessão do Sol usa
+// `wResolvido` da repartição única, sobre a mesma régua de 4 px.
 
 // ------------------------------------------------------------
 // A classe
@@ -290,8 +237,8 @@ export interface QuadroDaTerra extends MiraDaTela {
   fonte: FonteDeEfemerides | null;
   /** no filme: a Terra das 16:00 (`TERRA_PC`), não o retrato da
    *  meia-noite — senão o pouso mira um globo a 1,7 milhão de km. Manda
-   *  sobre a efeméride quando existe (item 108): quem o zera fora do
-   *  filme é o `palco.ts`. */
+   *  sobre a efeméride quando existe. Quem o zera fora do filme é o
+   *  `palco.ts`. */
   centroPinadoPc?: THREE.Vector3;
   camPosPc: THREE.Vector3;
   screenHPx: number;
@@ -304,7 +251,7 @@ export interface QuadroDaTerra extends MiraDaTela {
   /** o filme segura este corpo: a câmera dele o vê agora ou vai ver em seguida. */
   pedidoDoRoteiro: boolean;
   politica: PoliticaDeLuz;
-  /** a curva `camera.luz` do filme neste quadro (F2b, `kDaLuz`); ausente = 0 */
+  /** a curva `camera.luz` do filme neste quadro (`kDaLuz`), ausente = 0 */
   luzDoRoteiro?: number;
   /** o relógio de PAREDE do app em segundos (o `t` do tick) — só a
    *  carência da descarga o consome (`CARENCIA_DA_DESCARGA_S`). */
@@ -316,8 +263,7 @@ export interface QuadroDaTerra extends MiraDaTela {
    *  cessão (`CESSAO_DO_PONTO_PX_CSS`) são CSS; o diâmetro é físico. */
   pr: number;
   /** a câmera SALTOU neste quadro (portal, enquadramento, ?pos=): a
-   *  presença do globo faz snap em vez de animar através do salto —
-   *  cicatriz "reset no salto de foco" do crossfade da Onda 3. */
+   *  presença do globo faz snap em vez de animar através do salto. */
   salto: boolean;
 }
 
@@ -331,8 +277,7 @@ export interface EstadoDaTerra {
    * O GATE está ARMADO — o corpo DEVIA estar na tela, com ou sem
    * textura. Armado sem `emQuadro` e sem `carregando` é o FALLBACK FRIO
    * (textura que desistiu): o `captura` do Director segura a prontidão
-   * nesse estado em vez de fotografar o ponto fingindo globo (auditoria
-   * item 5b; precedente `sun.assentado`).
+   * nesse estado em vez de fotografar o ponto fingindo globo.
    */
   gateArmado: boolean;
   /**
@@ -381,13 +326,13 @@ export class TerraResolvida {
   /** um salto que caiu com o globo fora de quadro (`saltoGuardado`) */
   private saltoPendente = false;
 
-  /** a sombra do eclipse (F2c), resolvida no cache de jd/fonte —
+  /** a sombra do eclipse, resolvida no cache de jd/fonte —
    *  scratch único, preenchido por `resolveSombraNaCena` (out-parameter) */
   private readonly sombra = criaSombraNaCena();
 
   /** o estado das texturas — a casa dele é o pipeline (`texturas.ts`) */
   private readonly texturas: TexturasDoCorpo;
-  /** o registro dos três seguradores, REUSADO por tick (M4 da casa) */
+  /** o registro dos três seguradores, REUSADO por tick */
   private readonly seguram: Seguradores = { tela: false, foco: false, filme: false };
   private disposto = false;
 
@@ -407,7 +352,7 @@ export class TerraResolvida {
    *  objeto de uniform; a textura nasce na primeira `profundidade` */
   private readonly uEspalhamentoMultiplo: THREE.IUniform<THREE.DataTexture | null> = { value: null };
   private variante: VarianteDaTerra = 'classica';
-  /** o fator das alturas desenhadas (item 232): 1 no `real`; só a
+  /** o fator das alturas desenhadas: 1 no `real`; só a
    *  superfície funda o lê — a clássica não tem o uniform */
   private readonly uRealceDoRelevo: THREE.IUniform<number> = { value: 1 };
   /** os pedidos das nuvens e da normal DESTA Terra — o `assunto` dos
@@ -418,7 +363,7 @@ export class TerraResolvida {
    *  vez — os dois mapas de horizonte entram e saem dele com a variante */
   private readonly canais: CanalPedido[];
 
-  // rascunhos reusados — zero alocação por quadro (M4 da casa)
+  // rascunhos reusados — zero alocação por quadro
   private readonly vX = new THREE.Vector3();
   private readonly vY = new THREE.Vector3();
   private readonly vZ = new THREE.Vector3();
@@ -427,7 +372,7 @@ export class TerraResolvida {
   private readonly mRot = new THREE.Matrix4();
   private readonly estado: EstadoDaTerra;
 
-  /** o estado do último tick, para quem enquadra (a escada, F2b) —
+  /** o estado do último tick, para quem enquadra (a escada) —
    *  somente leitura; o centro é a referência VIVA. */
   get estadoVivo(): Readonly<EstadoDaTerra> {
     return this.estado;
@@ -439,14 +384,14 @@ export class TerraResolvida {
   }
 
   /**
-   * A VARIANTE DA TERRA, TROCADA AO VIVO (rodada das nuvens, 07/10) —
-   * troca só o material da superfície, o das nuvens e (08/10) o do ar
+   * A VARIANTE DA TERRA, TROCADA AO VIVO —
+   * troca só o material da superfície, o das nuvens e o do ar
    * do limbo; os dois trios nascem juntos em `garantirCascas` e
    * compartilham os objetos de uniform, então nenhum setter do tick
    * precisa saber qual está no ar.
    *
    * O 8K DAS NUVENS E DA NORMAL SEGUE NA PRÓXIMA CARGA: a variante marca
-   * os canais `clouds` e (item 232, 08/10) `normal` como assunto
+   * os canais `clouds` e `normal` como assunto
    * (`CanalPedido.assunto`), e quem o lê é a carga seguinte — a primeira
    * (o Director aplica a variante logo depois de construir a Terra, antes
    * de qualquer textura) ou a troca de tier. A normal sobe porque o
@@ -455,7 +400,7 @@ export class TerraResolvida {
    * segue no 4k. Trocar de variante com o globo carregado não recarrega
    * nada: a resolução que já está na tela fica até a próxima carga.
    *
-   * OS MAPAS DE HORIZONTE (a sombra das montanhas, 07/10) seguem a mesma
+   * OS MAPAS DE HORIZONTE (a sombra das montanhas) seguem a mesma
    * regra: só a `profundidade` os pede, e quem obedece é a próxima carga —
    * a `classica` nunca paga a memória deles. Uma troca ao vivo para a
    * `profundidade` sem eles desenha sem a sombra (`uHorizonte` 0) até lá.
@@ -471,7 +416,7 @@ export class TerraResolvida {
   }
 
   /**
-   * O RELEVO DA TERRA, TROCADO AO VIVO (item 232) — só o fator do
+   * O RELEVO DA TERRA, TROCADO AO VIVO — só o fator do
    * uniform da superfície funda: sem recompilar, sem recarregar. Vale
    * antes de as cascas nascerem (o material lê o mesmo objeto) e não faz
    * nada na `classica`, que não o lê.
@@ -489,7 +434,7 @@ export class TerraResolvida {
     this.atmosfera.material = funda ? this.matAtmosferaFunda! : this.matAtmosfera!;
     // o limbo do ar medido desenha ANTES das nuvens (8): a nuvem na borda
     // tapa o ar que fica atrás dela, e o ar na frente ela já leva no véu
-    // dela — no O'Neil (9) a ordem de sempre
+    // dela. No O'Neil, o limbo desenha depois (9).
     this.atmosfera.renderOrder = funda ? 7.5 : 9;
     if (funda) this.uEspalhamentoMultiplo.value ??= texturaDoEspalhamentoMultiplo();
   }
@@ -586,16 +531,11 @@ export class TerraResolvida {
       this.jdEscrito = q.jdTdb;
       this.fonteEscrita = q.fonte;
       this.pinoEscrito = q.centroPinadoPc;
-      // O PINO MANDA SEMPRE QUE EXISTE (item 108, 30/08). Até aqui ele
-      // valia só SEM efeméride (`!q.fonte`) — e por isso não salvava o
-      // quadro quando o relógio do filme era sequestrado por um `?jd=`
-      // que o próprio app grava na barra de endereços: a fonte estava
-      // viva, na data errada, e a Terra sumia do enquadramento da coda.
-      // Quem decide se o pino existe é o `palco.ts`, que o zera fora do
-      // filme (`noFilme && posto.pinoNoFilme`); aqui basta obedecer.
-      // Consequência declarada: com o pino não há eclipse resolvido — a
-      // posição é a das 16:00 e a sombra fica neutra, que é o que a data
-      // do filme (2026-01-01) tem de verdade.
+      // O PINO MANDA SEMPRE QUE EXISTE, mesmo com efeméride viva: um
+      // `?jd=` pode pôr o globo fora do enquadramento da coda. Quem decide
+      // se o pino existe é o `palco.ts` (`noFilme && posto.pinoNoFilme`).
+      // Com o pino, a posição é a das 16:00 e a sombra fica neutra,
+      // de acordo com a data do filme (2026-01-01).
       if (q.centroPinadoPc) {
         this.centro.copy(q.centroPinadoPc);
         this.rUA = this.centro.length() / AU_PARA_PC;
@@ -603,11 +543,11 @@ export class TerraResolvida {
       } else {
         const p = posicaoDaTerraUA(q.jdTdb, q.fonte);
         this.rUA = Math.hypot(p.x, p.y, p.z);
-        // a MESMA ponte de frame da camada de planetas (D1): uma rotação e
-        // uma multiplicação — nenhum segundo caminho de comprimento.
+        // a MESMA ponte de frame da camada de planetas: uma rotação e
+        // uma multiplicação.
         const eq = eclipticaParaEquatorial([p.x, p.y, p.z]);
         this.centro.set(eq[0] * AU_PARA_PC, eq[1] * AU_PARA_PC, eq[2] * AU_PARA_PC);
-        // O ECLIPSE (F2c/D3): o par da TABELA (earth ← moon), resolvido no
+        // O ECLIPSE: o par da TABELA (earth ← moon), resolvido no
         // MESMO relógio do quadro e na MESMA base da efeméride. Sem fonte
         // viva não há Lua — e não há eclipse: o fator fica neutro.
         const eclipsadorId = PARES_DE_ECLIPSE.earth;
@@ -636,11 +576,10 @@ export class TerraResolvida {
 
     this.armado = gateBinario(this.armado, diametroPx);
 
-    // OS TRÊS QUE SEGURAM a textura (lei 4 do cabeçalho, item 115): a
-    // TELA (gate armado), o FOCO do Atlas e o ROTEIRO do filme. Basta um
-    // para carregar e para manter; quando o último solta, a carência de
-    // 15 s corre e os texels voltam para a GPU. O registro é reusado —
-    // doze objetos por quadro é a alocação que o M4 da casa não deixa.
+    // OS TRÊS QUE SEGURAM a textura: TELA (gate armado), FOCO do Atlas
+    // e ROTEIRO do filme. Basta um para carregar e para manter. Quando
+    // o último solta, corre a carência de 15 s da descarga. O registro
+    // é reusado para evitar alocação por quadro.
     this.seguram.tela = this.armado;
     this.seguram.foco = q.focoDoAtlas;
     this.seguram.filme = q.pedidoDoRoteiro;
@@ -717,11 +656,8 @@ export class TerraResolvida {
       .setPosition(this.centro);
 
     // ---- frame local (CPU em float64): câmera em raios, Sol unitário
-    // A EXPOSIÇÃO DA VISITA (item 91, reescrita no 93): em `assistida` o
-    // Sol do globo vale 1 literal, como no Eyes; em `real` é E(d) bit a
-    // bit. A Terra deixou de ser bit-idêntica ao pré-91 — a âncora valia
-    // ~1 e agora vale 1 exato, e a lanterna e a logística movem o resto.
-    // É o preço declarado de copiar a receita. Ver `luzDaVisita.ts`.
+    // A EXPOSIÇÃO DA VISITA: em `assistida` o Sol do globo vale 1
+    // literal, como no Eyes. Em `real` é E(d) bit a bit. Ver `luzDaVisita.ts`.
     const ganho = ganhoDoGlobo(this.rUA, q.politica, q.luzDoRoteiro);
 
     // direção Terra→Sol na cena: o Sol é a ORIGEM (−centro normalizado)
@@ -741,11 +677,10 @@ export class TerraResolvida {
     (uS.uDirSolLocal.value as THREE.Vector3).set(sLx, sLy, sLz);
     (uS.uCamLocal.value as THREE.Vector3).set(cLx, cLy, cLz);
     uS.uLuzGanho.value = ganho;
-    // a lanterna de leitura e o `s` do terminador (item 93) — SÓ na
-    // superfície: as cidades, as nuvens e o Nishita ficam como estavam,
-    // que é o que o contrato manda.
+    // a lanterna de leitura e o `s` do terminador valem só na iluminação
+    // da superfície. Cidades, nuvens e atmosfera ficam fora.
     escreverLuzDaVisita(uS, q.politica, 0, q.luzDoRoteiro, ganho);
-    // a sombra do eclipse (F2c) — resolvida no cache de jd; aqui só vira
+    // a sombra do eclipse é resolvida no cache de jd e aqui só vira
     // uniform, no frame local pela mesma base do uDirSolLocal
     escreverSombraDeEclipse(uS, this.sombra, this.vX, this.vY, this.vZ, 0);
 
@@ -776,7 +711,7 @@ export class TerraResolvida {
     (uA.uDirSolLocal.value as THREE.Vector3).set(sLx, sLy, sLz);
     (uA.uCamLocal.value as THREE.Vector3).set(cLx, cLy, cLz);
     uA.uLuzGanho.value = ganho;
-    // ITEM 95: a MESMA sombra do chão, pela MESMA base e sem deriva — a
+    // a MESMA sombra do chão, pela MESMA base e sem deriva — a
     // casca de atmosfera é esférica e não gira com as nuvens.
     escreverSombraDeEclipse(uA, this.sombra, this.vX, this.vY, this.vZ, 0);
   }
@@ -813,8 +748,8 @@ export class TerraResolvida {
       transparent: false,
     });
     this.superficie = new THREE.Mesh(this.geometria, this.matSuperficie);
-    // globo opaco = ocultador do rascunho do campo (item 47): estrela
-    // atrás dele não deposita clarão. Anel/atmosfera/nuvens ficam fora.
+    // globo opaco = ocultador do rascunho do campo: estrela atrás dele
+    // não deposita clarão. Anel, atmosfera e nuvens ficam fora.
     this.superficie.layers.enable(CAMADA_DOS_OCULTADORES);
     this.superficie.matrixAutoUpdate = false;
 
@@ -837,12 +772,11 @@ export class TerraResolvida {
     this.nuvens.matrixAutoUpdate = false;
     this.nuvens.renderOrder = 8;
 
-    // O PAR `profundidade` (rodada das nuvens, 07/10), no molde do
-    // `materialDoRaymarch` da nebulosa: os MESMOS objetos de uniform do
-    // par clássico (o espalhamento copia as referências), mais os poucos
-    // que só ele lê. A superfície funda recebe o uniform das nuvens da
-    // casca — o mesmo objeto, a mesma textura. Composição idêntica à do
-    // par clássico: opaca com depth; nuvens translúcidas sem depth.
+    // O PAR `profundidade` usa os MESMOS objetos de uniform do par
+    // clássico (o espalhamento copia as referências), mais os poucos
+    // que só ele lê. A superfície funda recebe o mesmo uniform e a mesma
+    // textura de nuvens da casca. Nos dois pares, a superfície é opaca
+    // com depth e as nuvens são translúcidas sem escrever depth.
     this.matSuperficieFunda = new THREE.ShaderMaterial({
       vertexShader: TERRA_VERT,
       fragmentShader: TERRA_PROFUNDIDADE_FRAG,
@@ -886,11 +820,10 @@ export class TerraResolvida {
       // fragmentos de trás morrem no depth da superfície (depthTest
       // true): o que sobra é o anel de limbo, azul-dominante e fino —
       // a dose honesta. Nunca escreve depth.
-      // ECLIPSE (F2c, corrigido no item 95): a atmosfera RECEBE o
-      // fator, amostra a amostra dentro do laço de Nishita. A omissão
-      // antiga dizia que o anel de limbo ficava sempre além da
-      // penumbra; ela estava errada — a penumbra tem r ≈ 3.400 km e
-      // cobre meio disco, e num eclipse RASANTE o cilindro de sombra
+      // ECLIPSE: a atmosfera RECEBE o fator, amostra a amostra dentro
+      // do laço de Nishita. O anel de limbo NÃO fica sempre além da
+      // penumbra: ela tem r ≈ 3.400 km e cobre meio disco, e num
+      // eclipse RASANTE o cilindro de sombra
       // se deita justamente sobre o limbo, que é onde a casca é
       // brilhante. O cobre de Danjon do eclipse lunar continua nascendo
       // no shader da LUA (o piso umbral da lib), não aqui: com a Lua
@@ -901,7 +834,7 @@ export class TerraResolvida {
       transparent: true,
       side: THREE.BackSide,
     });
-    // o limbo do ar MEDIDO (08/10): os MESMOS objetos de uniform do
+    // o limbo do ar MEDIDO usa os MESMOS objetos de uniform do
     // O'Neil (o cabeçalho é o mesmo) mais a tabela do espalhamento
     // múltiplo, e a MESMA composição — as duas variantes do ar diferem no
     // shader e na ordem (`vestirVariante`)

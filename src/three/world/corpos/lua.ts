@@ -121,8 +121,7 @@ import {
 } from '../../../lib/atlas/eclipse';
 import type { FonteDeEfemerides } from '../planetas/planetas';
 import { RAMP_DURATION_MS, stepRampToward } from '../lodStellar';
-import { GLSL_NORMAL_DO_MAPA, diametroAparentePx } from './corpos';
-import { cessaoAlvo, gateBinario, saltoGuardado } from './terra';
+import { GLSL_NORMAL_DO_MAPA, cessaoAlvo, diametroAparentePx, gateBinario, saltoGuardado } from './corpos';
 import {
   CANAL_MAP,
   CANAL_NORMAL,

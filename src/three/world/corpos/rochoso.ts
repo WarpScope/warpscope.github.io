@@ -78,12 +78,15 @@ import {
   GLSL_NORMAL_DO_MAPA,
   GLSL_RUIDO_DE_VALOR,
   GLSL_SOMBRA_DO_HORIZONTE,
+  LIMIAR_DO_GATE_PX,
+  cessaoAlvo,
   diametroAparentePx,
   escalaDoBumpDoAlbedo,
+  gateBinario,
+  saltoGuardado,
 } from './corpos';
 import { LS_NORMALIZACAO_GLSL } from './lua';
 import { FRONTEIRAS_DA_CLASSE } from '../../../lib/exoplanetas';
-import { LIMIAR_DO_GATE_PX, cessaoAlvo, gateBinario, saltoGuardado } from './terra';
 import {
   CANAL_ALTURA,
   CANAL_HORIZONTE,

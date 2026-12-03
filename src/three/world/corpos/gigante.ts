@@ -79,14 +79,13 @@ import {
 import type { FonteDeEfemerides } from '../planetas/planetas';
 import { RETRATO_2026 } from '../planetas/retrato2026';
 import { RAMP_DURATION_MS, stepRampToward } from '../lodStellar';
-import { GLSL_FACE_DO_EXOPLANETA, GLSL_RUIDO_DE_VALOR, diametroAparentePx } from './corpos';
+import { GLSL_FACE_DO_EXOPLANETA, GLSL_RUIDO_DE_VALOR, cessaoAlvo, diametroAparentePx, gateBinario, saltoGuardado } from './corpos';
 import { AneisTenuesDeSaturno } from './aneisTenues';
 import type { QuadroDosAneisTenues } from './aneisTenues';
 import type { QuadroDasPedras } from './pedrasDoAnel';
 import { ANEL_VERT_DAS_PEDRAS,GLSL_CESSAO_DAS_PEDRAS, GLSL_PROFUNDIDADE_DO_DISCO, FATIA_DA_CHEGADA_MS, FATIA_DO_ASSADO_MS, PedrasDoAnel, uniformesDaSombraNoDisco } from './pedrasDoAnel';
 import { ANEL_DE_SATURNO, regiaoDoAnelCpu } from './descricaoDoAnel';
 import { posicaoKepler } from '../../../lib/atlas/kepler';
-import { cessaoAlvo, gateBinario, saltoGuardado } from './terra';
 import {
   CANAL_MAP,
   RelogioDaNovaTentativa,
