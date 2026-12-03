@@ -18,6 +18,7 @@
 //     arma ou na fase atlas — e a escada por tier escolhe a variante
 //     certa do manifest REAL do repo.
 // ============================================================
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -1385,6 +1386,40 @@ async function terraNaTela(variante: 'classica' | 'profundidade', jd = JD) {
 }
 
 describe('9. a variante profundidade (rodada das nuvens, 07/10)', () => {
+  it('o shader montado da clássica conserva os bytes anteriores ao reflexo novo', () => {
+    expect(createHash('sha256').update(TERRA_FRAG).digest('hex')).toBe(
+      'c284ad691db182a265b40810282dd1528ab04a5c01834553051e62d86414b102'
+    );
+  });
+
+  it('o reflexo do mar se espalha, apaga em terra e é finito no limbo e no terminador', () => {
+    const glsl = /const float ALFA2_DO_MAR = [^]*?\nfloat especularDoMar\([^]*?\n\}/
+      .exec(TERRA_PROFUNDIDADE_FRAG)![0];
+    const js = glsl.replace(/^float /gm, 'function ')
+      .replace(/^ {2}float /gm, '  const ')
+      .replace(/\bfloat /g, '');
+    const linstep = (a: number, b: number, x: number) => Math.min(Math.max((x - a) / (b - a), 0), 1);
+    const reflexo = new Function(
+      'min', 'max', 'sqrt', 'exp', 'pow', 'linstep', `${js}\nreturn especularDoMar;`
+    )(Math.min, Math.max, Math.sqrt, Math.exp, Math.pow, linstep) as (
+      rug: number, ndotl: number, ndotv: number, ndoth: number, vdoth: number
+    ) => number;
+    const pico = reflexo(0, 1, 1, 1, 1);
+    expect(pico).toBeCloseTo(0.129, 3);
+    const cos10 = Math.cos(Math.PI / 18);
+    const cos20 = Math.cos(Math.PI / 9);
+    expect(reflexo(0, cos20, 1, cos10, cos10) / pico).toBeCloseTo(0.478, 2);
+    expect(reflexo(0, Math.cos(2 * Math.PI / 9), 1, cos20, cos20) / pico).toBeLessThan(0.05);
+    expect(reflexo(0.275, 1, 1, 1, 1)).toBeCloseTo(pico / 2, 8);
+    expect(reflexo(1, 1, 1, 1, 1)).toBe(0);
+    expect(reflexo(0, 0, 1, cos20, cos20)).toBe(0);
+    expect(reflexo(0, 1, 0, cos20, cos20)).toBe(0);
+    const rasante = reflexo(0, 1.0e-6, 1.0e-6, 1, 1.0e-6);
+    expect(rasante).toBeGreaterThan(0);
+    expect(rasante).toBeLessThan(pico);
+    expect(TERRA_PROFUNDIDADE_FRAG).toContain('float espec = especularDoMar(');
+  });
+
   /**
    * O SINAL DA DERIVA, no estilo do oráculo do bloco 1: o ponto do chão
    * que está SOB um texel de nuvem tem de amostrar ESSE texel. O juiz

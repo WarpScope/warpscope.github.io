@@ -83,9 +83,8 @@ void main() {
  * A SUPERFÍCIE. Dia (albedo × N·L), noite (linstep no terminador
  * GEOMÉTRICO — o espec do doador: smoothstep vazava 16% no lado diurno),
  * relevo (normal map em TBN analítica da esfera lat-long, com guarda de
- * polo) e o especular do oceano: dielétrico F0 = 0,04, o caso
- * metalness = 0 do fluxo PBR (CALIBRACAO_ATLAS — rocha e água não são
- * condutores; não existe ramo de condutor neste shader).
+ * polo). Na clássica, o especular segue o Blinn-Phong com F0 = 0,04
+ * (CALIBRACAO_ATLAS). Na profundidade, a água tem seu próprio BRDF.
  *
  * `uLuzGanho` multiplica SÓ a componente direta; as luzes de cidade são
  * emissão e ficam fora. Não existe termo ambiente. O ECLIPSE (F2c/D3)
@@ -102,16 +101,11 @@ void main() {
  * terminador GEOMÉTRICO (senão as luzes noturnas vazariam para o dia),
  * as nuvens e o Nishita da atmosfera ficam como estavam.
  *
- * O ESPECULAR DO OCEANO segue o mesmo `ndotl` da difusa — é o mesmo
- * cosseno de incidência, e deixá-lo com o cru daria dois terminadores
- * na mesma superfície.
+ * Na clássica, o especular segue o mesmo `ndotl` da difusa. Na
+ * profundidade, o reflexo da água usa a incidência geométrica.
  *
- * EM QUATRO TRECHOS (07/10, rodada das nuvens): cabeçalho, o corpo até
- * o especular, a luz direta e a emissão. A variante `profundidade`
- * (`TERRA_PROFUNDIDADE_FRAG`, abaixo) reusa três deles e troca só a luz
- * direta; o `TERRA_FRAG` montado é o mesmo texto de antes, byte a byte,
- * mais o realce do relevo (item 232) atrás de `#ifdef REALCE_DO_RELEVO`,
- * que só a `profundidade` define — o preprocessador o tira da clássica.
+ * As variantes compartilham o cabeçalho, a leitura da superfície e a
+ * emissão. Só a profundidade define REALCE_DO_RELEVO (item 232).
  */
 const SUPERFICIE_CABECALHO = /* glsl */ `
 uniform sampler2D uMapaDia;
@@ -162,7 +156,9 @@ const SUPERFICIE_ATE_O_ESPECULAR = /* glsl */ `void main() {
   float ndotl = terminadorSuave(dot(nRelevo, uDirSolLocal));
   vec3 albedo = texture2D(uMapaDia, vUv).rgb;
 
-  // especular do oceano: Blinn-Phong normalizado com Fresnel de Schlick,
+`;
+
+const ESPECULAR_CLASSICO = /* glsl */ `  // especular do oceano: Blinn-Phong normalizado com Fresnel de Schlick,
   // brilho derivado do mapa de rugosidade (clampado — pow nunca vê base
   // fora de [0,1] nem expoente <= 0)
   vec3 v = normSeguro(uCamLocal - pElip);
@@ -175,6 +171,39 @@ const SUPERFICIE_ATE_O_ESPECULAR = /* glsl */ `void main() {
   float fresnel = 0.04 + 0.96 * pow(1.0 - vdoth, 5.0);
   float espec = dEspec * fresnel * ndotl;
 
+`;
+
+const GLSL_REFLEXO_DO_MAR = /* glsl */ `
+// Cox & Munk (1954), doi:10.1364/JOSA.44.000838, §6.3, mar sem filme:
+// sigma_c² + sigma_u² = 0,003 + 0,00512 W, com W em m/s a 41 pés.
+// Escolhemos vento fixo de 7 m/s e Beckmann isotrópico. Em Beckmann,
+// cada eixo tem variância alfa²/2, daí alfa² = 0,03884 (alfa ≈ 0,197).
+const float ALFA2_DO_MAR = 0.003 + 0.00512 * 7.0;
+
+// Smith para Beckmann, aproximação de Walter et al. (2007), eq. (27).
+float smithBeckmann(float ndot) {
+  float a = ndot / sqrt(ALFA2_DO_MAR * max(1.0 - ndot * ndot, 1.0e-6));
+  if (a >= 1.6) return 1.0;
+  return (3.535 * a + 2.181 * a * a) / (1.0 + 2.276 * a + 2.577 * a * a);
+}
+
+float especularDoMar(float rug, float ndotl, float ndotv, float ndoth, float vdoth) {
+  // Especular invertido do Solar System Scope, usado como máscara.
+  // Mar e grandes lagos são escuros, terra e rios estreitos tendem a branco.
+  // A faixa 0,05–0,5 suaviza os texels mistos das margens.
+  float seco = linstep(0.05, 0.5, rug);
+  float agua = 1.0 - seco * seco * (3.0 - 2.0 * seco);
+  if (agua <= 0.0 || min(ndotl, ndotv) <= 0.0 || ndoth <= 0.0 || vdoth <= 0.0) return 0.0;
+
+  float cos2 = max(ndoth * ndoth, 1.0e-4);
+  // D de Beckmann (Walter et al., eq. 25) × π, na escala albedo × N·L da casa.
+  float dEspec = exp(-(1.0 - cos2) / (ALFA2_DO_MAR * cos2)) / (ALFA2_DO_MAR * cos2 * cos2);
+  float gEspec = smithBeckmann(ndotl) * smithBeckmann(ndotv);
+  // Schlick com F0 = ((1,333 − 1)/(1,333 + 1))² ≈ 0,02.
+  float fresnel = 0.02 + 0.98 * pow(1.0 - vdoth, 5.0);
+  // N·L da irradiância cancela o N·L no denominador do BRDF.
+  return agua * dEspec * gEspec * fresnel / (4.0 * max(ndotv, 1.0e-4));
+}
 `;
 
 const SUPERFICIE_LUZ_DIRETA = /* glsl */ `  // A LUZ ANTES DO ALBEDO (item 93): o Sol passa pelo ganho e pelo
@@ -198,9 +227,7 @@ const SUPERFICIE_EMISSAO = /* glsl */ `  // luzes noturnas: EMISSÃO — só no 
 
 `;
 
-/** A saída da `classica`: o chão como sai da superfície, sem ar no
- *  caminho. A `profundidade` troca só este trecho; o `TERRA_FRAG` montado
- *  é o mesmo texto de antes, byte a byte. */
+/** A saída da `classica`: o chão como sai da superfície, sem ar no caminho. */
 const SUPERFICIE_SAIDA = /* glsl */ `  gl_FragColor = vec4(direta + luzes, 1.0);
 }
 `;
@@ -208,6 +235,7 @@ const SUPERFICIE_SAIDA = /* glsl */ `  gl_FragColor = vec4(direta + luzes, 1.0);
 export const TERRA_FRAG =
   SUPERFICIE_CABECALHO +
   SUPERFICIE_ATE_O_ESPECULAR +
+  ESPECULAR_CLASSICO +
   SUPERFICIE_LUZ_DIRETA +
   SUPERFICIE_EMISSAO +
   SUPERFICIE_SAIDA;
@@ -834,8 +862,19 @@ vec3 luzDoSolEDoCeu(vec3 escuro, vec3 aceso, vec3 plano, float tDireto, float vi
   return escuro + (1.0 - s) * tDireto * (aceso - escuro) + s * vistaDoCeu * (plano - escuro);
 }
 ` +
+  GLSL_REFLEXO_DO_MAR +
   SUPERFICIE_ATE_O_ESPECULAR +
-  /* glsl */ `  // A LUZ ANTES DO ALBEDO, com as NUVENS e as MONTANHAS NO CAMINHO DO
+  /* glsl */ `  vec3 v = normSeguro(uCamLocal - pElip);
+  vec3 h = normSeguro(uDirSolLocal + v);
+  float espec = especularDoMar(
+    texture2D(uMapaRugosidade, vUv).r,
+    clamp(ndotlGeo, 0.0, 1.0),
+    clamp(dot(n, v), 0.0, 1.0),
+    clamp(dot(n, h), 0.0, 1.0),
+    clamp(dot(v, h), 0.0, 1.0)
+  );
+
+  // A LUZ ANTES DO ALBEDO, com as NUVENS e as MONTANHAS NO CAMINHO DO
   // SOL: o feixe direto D da nuvem vezes a sombra parcial do relevo (os
   // mapas de horizonte, sobre a normal geométrica) mais a difusa F que a
   // nuvem deixa passar, e o céu por fora dos dois; a lanterna fica de fora
