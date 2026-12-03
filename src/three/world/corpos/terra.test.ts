@@ -24,6 +24,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
+import { lerPortaNuvens } from '../../core/engine';
 import type { MetaEfemerides } from '../../../lib/atlas/efemerides';
 import { decodeEfemerides, MotorEfemerides } from '../../../lib/atlas/efemerides';
 import { subSolarPoint } from '../../../lib/atlas/orientacao';
@@ -46,6 +47,7 @@ import {
   LIMIAR_DO_GATE_PX,
   NUVENS_FRAG,
   NUVENS_PROFUNDIDADE_FRAG,
+  NUVENS_VOLUME_FRAG,
   RECARGAS_ATE_DESISTIR,
   RAIO_EQ_TERRA_PC,
   RAIO_POLAR_TERRA_PC,
@@ -1382,6 +1384,77 @@ async function terraNaTela(variante: 'classica' | 'profundidade', jd = JD) {
   const [sup, nuv] = terra.group.children as THREE.Mesh[];
   return { terra, chamadas, sup: sup!, nuv: nuv!, q };
 }
+
+describe('nuvens com volume', () => {
+  it('a porta só troca o material da casca na profundidade', async () => {
+    const { terra, sup, nuv, q } = await terraNaTela('profundidade');
+    const [solo, casca, ar] = terra.group.children as THREE.Mesh[];
+    const antiga = nuv.material as THREE.ShaderMaterial;
+    const geometria = nuv.geometry;
+    const matriz = nuv.matrix.clone();
+    const ordem = nuv.renderOrder;
+    const materialDoChao = sup.material;
+    const materialDoAr = ar!.material;
+    const porta = new URLSearchParams('nuvens=volume');
+
+    terra.definirVariante('profundidade', lerPortaNuvens(porta.get('nuvens')));
+    terra.atualizar(q);
+    const volume = nuv.material as THREE.ShaderMaterial;
+    expect(volume).not.toBe(antiga);
+    expect(antiga.fragmentShader).toBe(NUVENS_PROFUNDIDADE_FRAG);
+    expect(volume.fragmentShader).toBe(NUVENS_VOLUME_FRAG);
+    expect(volume.vertexShader).toBe(antiga.vertexShader);
+    expect(volume.uniforms).toBe(antiga.uniforms);
+    expect([volume.side, volume.depthTest, volume.depthWrite, volume.transparent]).toEqual([
+      antiga.side, antiga.depthTest, antiga.depthWrite, antiga.transparent,
+    ]);
+    expect(terra.group.children[1]).toBe(casca);
+    expect(nuv.geometry).toBe(geometria);
+    expect(nuv.matrix.equals(matriz)).toBe(true);
+    expect(nuv.renderOrder).toBe(ordem);
+    expect(solo!.material).toBe(materialDoChao);
+    expect(ar!.material).toBe(materialDoAr);
+
+    terra.definirVariante('classica');
+    expect(terra.nuvensVolumetricas).toBe(false);
+    expect((nuv.material as THREE.ShaderMaterial).fragmentShader).toBe(NUVENS_FRAG);
+    terra.definirVariante('profundidade', lerPortaNuvens('outro'));
+    expect(nuv.material).toBe(antiga);
+    terra.dispose();
+  });
+
+  it('o GLSL limita as marchas, evita infinitos e conserva a espessura óptica da coluna recortada', () => {
+    const shader = NUVENS_VOLUME_FRAG;
+    for (const [limite, maximo] of [['PASSOS_DA_VISTA', 16], ['PASSOS_DA_LUZ', 4]] as const) {
+      const passos = Number(new RegExp(`const int ${limite} = (\\d+);`).exec(shader)?.[1]);
+      expect(passos).toBeGreaterThan(0);
+      expect(passos).toBeLessThanOrEqual(maximo);
+      expect(shader).toContain(`for (int i = 0; i < ${limite}; i++)`);
+    }
+    const constantes = shader.match(/^const float (?:RAIO_DO_AR_KM|TETO_DO_VOLUME|TAU_TETO|BASE_KM|ESPESSURA_MAX_KM|EXPOENTE_DA_ALTURA|MU0_MINIMO) = .*;$/gm)!;
+    const funcoes = shader.match(/^float (?:meiaCorda|espessuraDaColuna|extincaoDaColuna|mediaDaLaje|normalizacaoDaLaje)\([^]*?^\}/gm)!;
+    const js = [...constantes, ...funcoes].join('\n').replace(/^float /gm, 'function ').replace(/\bfloat /g, '');
+    const clamp = (x: number, a: number, b: number) => Math.min(Math.max(x, a), b);
+    const f = new Function('max', 'sqrt', 'clamp', 'pow', 'exp', `${js}
+        return { meiaCorda, espessuraDaColuna, extincaoDaColuna, normalizacaoDaLaje,
+          TAU_TETO, ESPESSURA_MAX_KM, MU0_MINIMO };`
+    )(Math.max, Math.sqrt, clamp, Math.pow, Math.exp);
+
+    expect(f.meiaCorda(1, 1 + Number.EPSILON)).toBe(0);
+    expect(f.meiaCorda(1, 1)).toBe(0);
+    for (const tau of [0, 1e-7, -Math.log(1 - 0.5), f.TAU_TETO, 1.2 * f.TAU_TETO]) {
+      const espessura = f.espessuraDaColuna(tau);
+      expect(espessura).toBeGreaterThanOrEqual(0);
+      expect(espessura).toBeLessThanOrEqual(f.ESPESSURA_MAX_KM);
+      expect(f.extincaoDaColuna(tau) * espessura).toBeCloseTo(tau, 7);
+      for (const mu0 of [f.MU0_MINIMO, 1]) {
+        const n = f.normalizacaoDaLaje(tau, 0.05, mu0);
+        expect(n).toBeGreaterThanOrEqual(1);
+        expect(n).toBeLessThanOrEqual(1 + 0.05 / mu0 + 1e-9);
+      }
+    }
+  });
+});
 
 describe('9. a variante profundidade (rodada das nuvens, 07/10)', () => {
   it('o shader montado da clássica conserva os bytes anteriores ao reflexo novo', () => {

@@ -78,6 +78,7 @@ import {
   ESPALHAMENTO_MULTIPLO,
   NUVENS_FRAG,
   NUVENS_PROFUNDIDADE_FRAG,
+  NUVENS_VOLUME_FRAG,
   RAZAO_CASCA_ATMOSFERA,
   RAZAO_CASCA_NUVENS,
   TERRA_FRAG,
@@ -347,11 +348,13 @@ export class TerraResolvida {
    *  `garantirCascas`; trocar de variante só troca o material das malhas */
   private matSuperficieFunda: THREE.ShaderMaterial | null = null;
   private matNuvensFunda: THREE.ShaderMaterial | null = null;
+  private matNuvensVolume: THREE.ShaderMaterial | null = null;
   private matAtmosferaFunda: THREE.ShaderMaterial | null = null;
   /** o espalhamento múltiplo que os três materiais fundos leem — o MESMO
    *  objeto de uniform; a textura nasce na primeira `profundidade` */
   private readonly uEspalhamentoMultiplo: THREE.IUniform<THREE.DataTexture | null> = { value: null };
   private variante: VarianteDaTerra = 'classica';
+  private nuvensComVolume = false;
   /** o fator das alturas desenhadas: 1 no `real`; só a
    *  superfície funda o lê — a clássica não tem o uniform */
   private readonly uRealceDoRelevo: THREE.IUniform<number> = { value: 1 };
@@ -405,14 +408,21 @@ export class TerraResolvida {
    * a `classica` nunca paga a memória deles. Uma troca ao vivo para a
    * `profundidade` sem eles desenha sem a sombra (`uHorizonte` 0) até lá.
    */
-  definirVariante(v: VarianteDaTerra) {
-    if (v === this.variante) return;
-    this.variante = v;
-    this.pedidoDasNuvens.assunto = v === 'profundidade';
-    this.pedidoDaNormal.assunto = v === 'profundidade';
-    this.canais.length = CANAIS_DA_TERRA.length;
-    if (v === 'profundidade') this.canais.push(CANAL_HORIZONTE, CANAL_HORIZONTE2);
+  definirVariante(v: VarianteDaTerra, nuvensComVolume = this.nuvensComVolume) {
+    if (v === this.variante && nuvensComVolume === this.nuvensComVolume) return;
+    this.nuvensComVolume = nuvensComVolume;
+    if (v !== this.variante) {
+      this.variante = v;
+      this.pedidoDasNuvens.assunto = v === 'profundidade';
+      this.pedidoDaNormal.assunto = v === 'profundidade';
+      this.canais.length = CANAIS_DA_TERRA.length;
+      if (v === 'profundidade') this.canais.push(CANAL_HORIZONTE, CANAL_HORIZONTE2);
+    }
     this.vestirVariante();
+  }
+
+  get nuvensVolumetricas() {
+    return this.nuvensComVolume && this.variante === 'profundidade';
   }
 
   /**
@@ -431,6 +441,19 @@ export class TerraResolvida {
     const funda = this.variante === 'profundidade';
     this.superficie.material = funda ? this.matSuperficieFunda! : this.matSuperficie!;
     this.nuvens.material = funda ? this.matNuvensFunda! : this.matNuvens!;
+    if (this.nuvensVolumetricas) {
+      const casca = this.matNuvensFunda!;
+      this.matNuvensVolume ??= new THREE.ShaderMaterial({
+        vertexShader: casca.vertexShader,
+        fragmentShader: NUVENS_VOLUME_FRAG,
+        uniforms: casca.uniforms,
+        depthWrite: casca.depthWrite,
+        depthTest: casca.depthTest,
+        transparent: casca.transparent,
+        side: casca.side,
+      });
+      this.nuvens.material = this.matNuvensVolume;
+    }
     this.atmosfera.material = funda ? this.matAtmosferaFunda! : this.matAtmosfera!;
     // o limbo do ar medido desenha ANTES das nuvens (8): a nuvem na borda
     // tapa o ar que fica atrás dela, e o ar na frente ela já leva no véu
@@ -865,6 +888,7 @@ export class TerraResolvida {
     this.matAtmosfera?.dispose();
     this.matSuperficieFunda?.dispose();
     this.matNuvensFunda?.dispose();
+    this.matNuvensVolume?.dispose();
     this.matAtmosferaFunda?.dispose();
     this.uEspalhamentoMultiplo.value?.dispose();
     this.texturas.dispose();

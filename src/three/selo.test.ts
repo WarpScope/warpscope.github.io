@@ -658,6 +658,19 @@ describe('3. clicar volta ao real', () => {
     expect(estadoDoSelo(limpo).brilho).toBe('real');
   });
 
+  it('declara o volume das nuvens quando ativo e o remove na volta ao brilho real', () => {
+    const inativo = com({ portas: ['nuvens'], nuvensComVolume: false });
+    const ativo = { ...inativo, nuvensComVolume: true };
+    expect(estadoDoSelo(inativo).desvios.map((d) => d.chave)).not.toContain('nuvens');
+    expect(estadoDoSelo(ativo).desvios).toContainEqual(expect.objectContaining({
+      chave: 'nuvens',
+      volta: 'recarregar',
+    }));
+    const limpo = aoClicarEmBrilho(ativo);
+    expect(limpo.portas).not.toContain('nuvens');
+    expect(estadoDoSelo(limpo).desvios.map((d) => d.chave)).not.toContain('nuvens');
+  });
+
   it('a lista única dos soltos cobre cada linha viva que lê um controle à mão', () => {
     // cada chave da lista que o clique e o oráculo usam é uma linha `vivo`
     // do registro, e o campo dela é o que a linha lê

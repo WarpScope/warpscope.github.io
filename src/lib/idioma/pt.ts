@@ -954,6 +954,7 @@ export const PT = {
   'selo.desvio.gasCom': 'gás volumétrico escolhido à mão: {variante}',
   'selo.desvio.terra': 'Terra escolhida à mão',
   'selo.desvio.terraCom': 'Terra escolhida à mão: {variante}',
+  'selo.desvio.terraNuvensVolume': 'Nuvens da Terra em volume. O detalhe fino é inventado só onde o contraste do mapa passa do limiar escolhido. A escultura preserva a cobertura média do mapa e respeita o céu limpo. A altura é deduzida do brilho e a base é escolhida.',
   'selo.desvio.relevo': 'relevo da Terra realçado',
   'selo.desvio.relevoCom': 'relevo da Terra realçado {fator}×',
   'selo.desvio.particulas': 'partículas da galáxia escolhidas à mão',

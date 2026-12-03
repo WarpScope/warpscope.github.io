@@ -109,6 +109,12 @@ describe('o endereço do recomeço leva o lugar (M11)', () => {
     return (monta(momento, directorRef, phase, chegada) as () => URL)().searchParams;
   };
 
+  it('o espelho preserva a porta experimental das nuvens no link copiado', () => {
+    const janela = { location: { href: 'https://x.test/?terra=profundidade&nuvens=volume' } };
+    const momento = urlComMomento(janela, { current: diretor({}) }, 'atlas', null, null, null, 'galactico') as () => URL;
+    expect(momento().searchParams.get('nuvens')).toBe('volume');
+  });
+
   it('voo livre: pos/look só no recomeço, não no link copiado; começo do filme tocando: play=1; sem fov', () => {
     expect(inicioDoMomento).toBeGreaterThan(0);
     expect(fimDoMomento).toBeGreaterThan(inicioDoMomento);

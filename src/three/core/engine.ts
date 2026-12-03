@@ -325,6 +325,11 @@ export function lerPortaTerra(bruto: string | null | undefined): VarianteDaTerra
   return VARIANTES_DA_TERRA.find((v) => v === bruto) ?? null;
 }
 
+/** A porta de bancada `?nuvens=volume` só veste a casca da Terra funda. */
+export function lerPortaNuvens(bruto: string | null | undefined): boolean {
+  return bruto === 'volume';
+}
+
 /**
  * O RELEVO DA TERRA (item 232, decisão do dono 08/10) — `real` desenha as
  * alturas medidas; `realcado` as multiplica por {@link FATOR_DO_RELEVO_REALCADO}

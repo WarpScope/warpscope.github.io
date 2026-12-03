@@ -13,5 +13,5 @@ export {
   GLSL_GUARDAS,
   RAZAO_CASCA_ATMOSFERA,
 } from './terra/arShaders';
-export { NUVEM_TERMINADOR, NUVENS_FRAG, NUVENS_PROFUNDIDADE_FRAG, RAZAO_CASCA_NUVENS } from './terra/nuvensShaders';
+export { NUVEM_TERMINADOR, NUVENS_FRAG, NUVENS_PROFUNDIDADE_FRAG, NUVENS_VOLUME_FRAG, RAZAO_CASCA_NUVENS } from './terra/nuvensShaders';
 export { TERRA_FRAG, TERRA_PROFUNDIDADE_FRAG, TERRA_VERT } from './terra/superficieShaders';

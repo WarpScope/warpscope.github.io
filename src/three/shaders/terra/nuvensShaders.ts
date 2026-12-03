@@ -1,5 +1,6 @@
 import { GLSL_SOMBRA_ECLIPSE } from '../../../lib/atlas/eclipse';
 import { BODY_AXES } from '../../../lib/atlas/iauOrientation';
+import { GLSL_RUIDO_DE_VALOR } from '../../world/corpos/corpos';
 import { GLSL_AR_NO_CAMINHO, GLSL_GUARDAS, GLSL_TRANSMITANCIA_DO_SOL } from './arShaders';
 
 /** Casca das nuvens: +0,15% do raio — alto o bastante para o depth
@@ -149,6 +150,10 @@ float alfaDaNuvem(vec2 uv, vec2 ddx, vec2 ddy) {
  * ANTES dela (`TerraResolvida.vestirVariante`), então a nuvem na borda
  * tapa o ar que fica atrás dela.
  */
+const ESPESSURA_OPTICA_KM = '10.0';
+const FRACAO_MULTIPLA_OPACA = '0.5';
+const DISCO_DO_SOL = Math.sin((0.53 * Math.PI) / 180).toFixed(5);
+
 export const NUVENS_PROFUNDIDADE_FRAG =
   NUVENS_CABECALHO +
   /* glsl */ `uniform vec3 uCamNuvens; // câmera no frame DA CASCA, em raios equatoriais
@@ -156,17 +161,17 @@ ${GLSL_ALFA_DA_NUVEM}
 ${GLSL_TRANSMITANCIA_DO_SOL}
 ${GLSL_AR_NO_CAMINHO}
 const float RAIO_KM = ${BODY_AXES.earth[0].toFixed(1)};
-const float ESPESSURA_KM = 10.0;
+const float ESPESSURA_KM = ${ESPESSURA_OPTICA_KM};
 const float ALFA_TETO = 0.98;
 const float TAU_TETO = ${(-Math.log(1 - 0.98)).toFixed(4)};
 const float ENVOLTA = ${(-NUVEM_TERMINADOR.lo).toFixed(2)};
 const float ESCALA_DO_RELEVO_KM = ${((2 * 2 * Math.PI * BODY_AXES.earth[0]) / 8192).toFixed(2)}; // 2 texels do 8192
 const float RAZAO_TETO = 2.0;
-const float FRACAO_MULTIPLA_OPACA = 0.5;
+const float FRACAO_MULTIPLA_OPACA = ${FRACAO_MULTIPLA_OPACA};
 const int PASSOS_DA_SOMBRA = 6;
 const float PASSO_KM = 8.0;
 const float SUAVIDADE_KM = 1.0;
-const float DISCO_DO_SOL = ${Math.sin((0.53 * Math.PI) / 180).toFixed(5)}; // 0,53°, em cosseno no horizonte
+const float DISCO_DO_SOL = ${DISCO_DO_SOL}; // 0,53°, em cosseno no horizonte
 
 float alturaDeAlfa(float alfa) {
   return ESPESSURA_KM * (-log(1.0 - min(alfa, ALFA_TETO)) / TAU_TETO);
@@ -260,5 +265,304 @@ void main() {
     uCamNuvens * ESTICA, vLocal * ${RAZAO_CASCA_NUVENS}, 1.0 + topoKm / RAIO_DO_AR_KM, uDirSolLocal, vista
   );
   gl_FragColor = vec4(dia * uLuzGanho * sombra * vista + veu * uLuzGanho, alfaVista);
+}
+`;
+
+// Só no volume: o compilador HLSL também especializa este ramo para y = 0.
+const GLSL_TRANSMITANCIA_DO_SOL_NO_VOLUME = GLSL_TRANSMITANCIA_DO_SOL.replace(
+  '  float q = 1.0 / (y * y);\n  return 0.5641895835 / y',
+  '  float z = max(y, 3.0);\n  float q = 1.0 / (z * z);\n  return 0.5641895835 / z',
+);
+
+/**
+ * Volume sob a casca existente. Beer–Lambert (PBRT 4e §11.2) converte
+ * a opacidade do mapa em espessura óptica e resolve a extinção nas duas
+ * marchas (pbr-book.org/4ed/Volume_Scattering/Transmittance). A coluna
+ * sobe com (τ/τ_teto)^0,6 e o detalhe abaixo do texel é inventado e
+ * confessado (`tauEsculpido`). A marcha solar parte do PRÓPRIO ponto:
+ * o flanco voltado ao Sol sai da nuvem logo, o oposto atravessa a massa.
+ * A parcela simples conserva a reflexão calibrada da laje plana
+ * (`normalizacaoDaLaje`); a múltipla perde luz rumo ao Sol mais devagar.
+ */
+export const NUVENS_VOLUME_FRAG =
+  NUVENS_CABECALHO +
+  /* glsl */ `uniform vec3 uCamNuvens;
+${GLSL_ALFA_DA_NUVEM}
+${GLSL_TRANSMITANCIA_DO_SOL_NO_VOLUME}
+${GLSL_AR_NO_CAMINHO}
+${GLSL_RUIDO_DE_VALOR}
+const float TETO_DO_VOLUME = ${RAZAO_CASCA_NUVENS};
+const float ALFA_TETO = ${NUVEM_QUEBRADA.alfaTeto};
+const float TAU_TETO = ${(-Math.log(1 - NUVEM_QUEBRADA.alfaTeto)).toFixed(7)};
+const float PI = ${Math.PI};
+const float ESPESSURA_OPTICA_KM = ${ESPESSURA_OPTICA_KM};
+const float FRACAO_MULTIPLA_OPACA = ${FRACAO_MULTIPLA_OPACA};
+const float DISCO_DO_SOL = ${DISCO_DO_SOL};
+// Escolha: 1 km é o meio da faixa das bases baixas (0–2 km, NOAA/NASA
+// Sky Watcher Chart, p. 2). O mapa não mede a altitude da base.
+const float BASE_KM = 1.0;
+const float RAIO_DA_BASE = 1.0 + BASE_KM / RAIO_DO_AR_KM;
+const float ESPESSURA_MAX_KM = (TETO_DO_VOLUME - 1.0) * RAIO_DO_AR_KM - BASE_KM;
+// Escolha, não medida: espessura ∝ (τ/τ_teto)^0,6, inspirada na relação
+// adiabática τ ∝ H^(5/3) (citada de memória). Alfa 0,5 dá ~3 km; 0,9, ~6 km.
+const float EXPOENTE_DA_ALTURA = 0.6;
+// ESCOLHA: contraste de alfa em vizinhos a 11 km, com pegada fixa também
+// de 11 km (pouco mais de um texel do 4k). Limiares medidos nas fotos de
+// 03/12 (capturas/terra-hero-0212/nuvens6-contraste.png): a névoa de V4 tem
+// contraste 0,06 (P90 0,11), a borda do banco de V5 0,12 (P75 0,20) e os
+// cúmulos pequenos de V6/V7 só 0,04: o contraste não os separa da névoa.
+// Os limiares gastam a folga do desvio local da V4 (a névoa fica macia).
+const float RAIO_DO_CONTRASTE_KM = 11.0;
+const float CONTRASTE_LISO = 0.05;
+const float CONTRASTE_SALPICADO = 0.12;
+// Escolhas da escultura inventada: células de ~10, 4,5, 2 e 0,9 km;
+// força 0,6 na borda fina e 0,25 no topo denso, onde a opacidade satura
+// (com 0,9 a névoa fina do nadir virava cúmulos furados: foto do ciclo 2).
+const float CELULA_DA_BORDA_KM = 10.0;
+const float RAZAO_DAS_CELULAS = 0.45;
+const int OITAVAS_DA_BORDA = 4;
+const float FORCA_NA_BORDA = 0.6;
+const float FORCA_NO_TOPO = 0.25;
+// E[(2n − 1)²] medido com GLSL_RUIDO_DE_VALOR no teste de área.
+// Escolha: k = 1,8 arredonda o topo e mantém o vale acima de zero.
+const float MEDIA_DO_QUADRADO_DO_RUIDO = 0.1365878;
+const float CONTRASTE_DO_LOBULO = 1.8;
+// Escolha do dono: queda reduzida a um quarto, sem compensação de laje,
+// para escurecer a base e o flanco quando o Sol atravessa mais nuvem.
+const float EXTINCAO_DA_MULTIPLA = 0.25;
+// Escolhas de orçamento: 16 passos de vista; 4 de luz, em fatias 1:2:4:8
+// até o teto (curtas perto do ponto, onde mora o flanco).
+// Abaixo de 1/255 de transmissão, resta menos de um nível de opacidade de 8 bits.
+const int PASSOS_DA_VISTA = 16;
+const int PASSOS_DA_LUZ = 4;
+const float FATIAS_DA_LUZ = 15.0;
+const float MU0_MINIMO = 0.1;
+const float TRANSMISSAO_MINIMA = 1.0 / 255.0;
+
+float meiaCorda(float raio, float impacto2) {
+  return sqrt(max(raio * raio - impacto2, 0.0));
+}
+
+vec2 uvDaColuna(vec3 n) {
+  // A convenção da SphereGeometry, no frame que gira junto com o mapa.
+  float longitude = 0.0;
+  if (n.x != 0.0) longitude = atan(n.z, -n.x);
+  else longitude = sign(n.z) * PI * 0.5;
+  return vec2(fract(longitude / (2.0 * PI)), asin(clamp(n.y, -1.0, 1.0)) / PI + 0.5);
+}
+
+// Uma pegada em km no mapa, independente da câmera e da resolução do mapa.
+// Como no relevo da casca funda, a escultura vai a zero junto aos polos.
+float contrasteLocalDoMapa(vec2 uv, float cosLat) {
+  vec2 leste = vec2(RAIO_DO_CONTRASTE_KM / (2.0 * PI * RAIO_DO_AR_KM * max(cosLat, 0.05)), 0.0);
+  vec2 norte = vec2(0.0, RAIO_DO_CONTRASTE_KM / (PI * RAIO_DO_AR_KM));
+  float centro = alfaDaNuvem(uv, leste, norte);
+  float aL = alfaDaNuvem(vec2(fract(uv.x + leste.x), uv.y), leste, norte);
+  float aO = alfaDaNuvem(vec2(fract(uv.x - leste.x), uv.y), leste, norte);
+  float aN = alfaDaNuvem(uv + norte, leste, norte);
+  float aS = alfaDaNuvem(uv - norte, leste, norte);
+  return max(max(abs(aL - centro), abs(aO - centro)), max(abs(aN - centro), abs(aS - centro)));
+}
+
+// Desvio de média zero do lóbulo cujo perfil é 1 + k·(E[d²] − d²).
+float desvioDoLobulo(float n) {
+  float d = 2.0 * n - 1.0;
+  return CONTRASTE_DO_LOBULO * (MEDIA_DO_QUADRADO_DO_RUIDO - d * d);
+}
+
+// O filtro do pixel só reduz amplitude. A soma dos pesos sem filtro
+// (1 + 1/2 + 1/4 + 1/8) é a mesma nas duas marchas.
+float ruidoDaBorda(vec3 n, float pixelKm) {
+  float acumulado = 0.0;
+  float amplitude = 1.0;
+  float celula = CELULA_DA_BORDA_KM;
+  for (int o = 0; o < OITAVAS_DA_BORDA; o++) {
+    float peso = linstep(1.0, 2.0, celula / max(pixelKm, 1.0e-3));
+    if (peso <= 0.0) break;
+    acumulado += amplitude * peso * desvioDoLobulo(ruido(n * (RAIO_DO_AR_KM / celula) + float(o) * 17.0));
+    // Giro fixo entre oitavas, com seno e cosseno 0,6 e 0,8, e troca de eixos.
+    n = vec3(0.8 * n.x - 0.6 * n.z, 0.6 * n.x + 0.8 * n.z, -n.y);
+    amplitude *= 0.5;
+    celula *= RAZAO_DAS_CELULAS;
+  }
+  return acumulado / 1.875;
+}
+
+float fatorDaBorda(float forca, float desvio) {
+  return 1.0 + forca * desvio;
+}
+
+// A escultura multiplica τ por um fator de média 1. Céu limpo e mapa
+// liso pulam o ruído; a força vem do contraste, modulada pela coluna.
+float tauEsculpido(float alfa, vec3 n, float pixelKm, float forcaDoContraste) {
+  float tau = -log(1.0 - clamp(alfa, 0.0, ALFA_TETO));
+  if (tau <= 0.0 || forcaDoContraste <= 0.0) return tau;
+  float forca = forcaDoContraste * mix(FORCA_NA_BORDA, FORCA_NO_TOPO, min(tau / TAU_TETO, 1.0));
+  return tau * fatorDaBorda(forca, ruidoDaBorda(n, pixelKm));
+}
+
+float espessuraDaColuna(float tau) {
+  return ESPESSURA_MAX_KM * pow(clamp(tau / TAU_TETO, 0.0, 1.0), EXPOENTE_DA_ALTURA);
+}
+
+float extincaoDaColuna(float tau) {
+  // τ/espessura em forma fechada, sem 0/0: vai a zero no céu limpo e,
+  // acima do teto, a coluna presa no teto leva o τ inteiro.
+  float r = tau / TAU_TETO;
+  return (TAU_TETO / ESPESSURA_MAX_KM) * pow(clamp(r, 0.0, 1.0), 1.0 - EXPOENTE_DA_ALTURA) * max(r, 1.0);
+}
+
+float raioDoTopo(float tau) {
+  return min(RAIO_DA_BASE + espessuraDaColuna(tau) / RAIO_DO_AR_KM, TETO_DO_VOLUME);
+}
+
+// f(x) = (1 − e^(−x))/x, a transmissão média de uma laje de τ = x; série
+// perto de zero.
+float mediaDaLaje(float x) {
+  return x < 1.0e-3 ? 1.0 - 0.5 * x : (1.0 - exp(-x)) / x;
+}
+
+// Lei de reflexão da laje, não estado do mundo: numa laje plana e
+// uniforme, a média de exp(−τ até o Sol) pesada pela vista vale
+// f(τ(1/μ + 1/μ0))/f(τ/μ); dividir por ela devolve exatamente a reflexão
+// calibrada (Lambert, a da casca funda) em qualquer ângulo. Fica entre 1
+// e 1 + μ/μ0 <= 11.
+float normalizacaoDaLaje(float tau, float mu, float mu0) {
+  return mediaDaLaje(tau / mu) / mediaDaLaje(tau * (1.0 / mu + 1.0 / mu0));
+}
+
+// Uma leitura do mapa no ponto sorteado de cada trecho. Recortar pelas
+// esferas da coluna resolve nuvens mais finas que um passo. A densidade
+// é uniforme na vertical de cada coluna.
+float tauNoTrecho(
+  vec3 m, vec3 rumo, float impacto2, vec2 trecho, float sorteio, vec2 gx, vec2 gy, float pixelKm, float forcaDoContraste,
+  out float centro, out float tauVertical
+) {
+  centro = mix(trecho.x, trecho.y, sorteio);
+  vec3 n = normSeguro(m + centro * rumo);
+  tauVertical = tauEsculpido(alfaDaNuvem(uvDaColuna(n), gx, gy), n, pixelKm, forcaDoContraste);
+  if (tauVertical <= 0.0) return 0.0;
+  float topo = raioDoTopo(tauVertical);
+  float corda = meiaCorda(topo, impacto2);
+  vec2 dentro = vec2(max(trecho.x, -corda), min(trecho.y, corda));
+  if (dentro.y <= dentro.x) return 0.0;
+  float base = meiaCorda(RAIO_DA_BASE, impacto2);
+  vec2 frente = vec2(dentro.x, min(dentro.y, -base));
+  vec2 fundo = vec2(max(dentro.x, base), dentro.y);
+  float dFrente = max(frente.y - frente.x, 0.0);
+  float dFundo = max(fundo.y - fundo.x, 0.0);
+  // Se um passo pega as duas pontas no limbo, ilumina a maior delas.
+  vec2 iluminado = dFrente >= dFundo ? frente : fundo;
+  centro = (iluminado.x + iluminado.y) * 0.5;
+  // Converte a marcha em km e a normaliza pela escala radial da coluna.
+  float km = (dFrente + dFundo) * RAIO_DO_AR_KM * length(rumo / ESTICA);
+  return extincaoDaColuna(tauVertical) * km / max(length(n / ESTICA), 1.0e-6);
+}
+
+// Do próprio ponto até o teto, no plano tangente: o raio sobe mu0 km por
+// km andado (o mesmo mu0 da normalização, então a laje plana fecha a
+// conta). Em ~86 km, o maior caminho, a curvatura baixa o chão 0,6 km.
+float tauAteOSol(vec3 ponto, vec3 nPonto, vec3 sol, float mu0, vec2 gx, vec2 gy, float pixelKm, float forcaDoContraste) {
+  float alturaKm = (length(ponto) - 1.0) * RAIO_DO_AR_KM;
+  float caminhoKm = max((TETO_DO_VOLUME - 1.0) * RAIO_DO_AR_KM - alturaKm, 0.0) / mu0;
+  vec3 horizontal = normSeguro(sol - dot(sol, nPonto) * nPonto);
+  float avancoKm = sqrt(max(1.0 - mu0 * mu0, 0.0));
+  float tau = 0.0;
+  float inicio = 0.0;
+  float largura = caminhoKm / FATIAS_DA_LUZ;
+  for (int i = 0; i < PASSOS_DA_LUZ; i++) {
+    float fim = inicio + largura;
+    vec3 n = normSeguro(nPonto + horizontal * (0.5 * (inicio + fim) * avancoKm / RAIO_DO_AR_KM));
+    float tauVertical = tauEsculpido(
+      alfaDaNuvem(uvDaColuna(n), gx, gy), n, pixelKm, forcaDoContraste
+    );
+    if (tauVertical > 0.0) {
+      float topoKm = BASE_KM + espessuraDaColuna(tauVertical);
+      float dentroKm = max(min(alturaKm + fim * mu0, topoKm) - max(alturaKm + inicio * mu0, BASE_KM), 0.0);
+      tau += extincaoDaColuna(tauVertical) * dentroKm / mu0;
+    }
+    inicio = fim;
+    largura *= 2.0;
+  }
+  return tau;
+}
+
+void main() {
+  vec2 gx = dFdx(vUv);
+  vec2 gy = dFdy(vUv);
+  vec3 camera = uCamNuvens * ESTICA;
+  vec3 casca = vLocal * TETO_DO_VOLUME;
+  vec3 rumo = normSeguro(casca - camera);
+  float tCasca = dot(casca, rumo);
+  vec3 m = casca - tCasca * rumo;
+  float impacto2 = dot(m, m);
+  float corda = meiaCorda(TETO_DO_VOLUME, impacto2);
+  float entrada = max(-corda, dot(camera, rumo));
+  // O chão opaco corta a corda. Fora do disco, o raio pode ver a outra
+  // ponta da camada por cima do limbo.
+  float saida = impacto2 < 1.0 ? -meiaCorda(RAIO_DA_BASE, impacto2) : corda;
+  if (saida <= entrada) discard;
+
+  vec3 sol = normSeguro(uDirSolLocal * ESTICA);
+  float passo = (saida - entrada) / float(PASSOS_DA_VISTA);
+  // O pixel em km na casca, descontando a costura de u.
+  vec3 nCasca = normSeguro(casca);
+  float cosLat = sqrt(max(1.0 - nCasca.y * nCasca.y, 0.0));
+  vec2 du = vec2(gx.x - floor(gx.x + 0.5), gy.x - floor(gy.x + 0.5));
+  float pixelKm = PI * RAIO_DO_AR_KM * max(
+    length(vec2(2.0 * cosLat * du.x, gx.y)), length(vec2(2.0 * cosLat * du.y, gy.y))
+  );
+  float contraste = contrasteLocalDoMapa(vUv, cosLat);
+  float forcaDoContraste = linstep(CONTRASTE_LISO, CONTRASTE_SALPICADO, contraste) * linstep(0.0, 0.05, cosLat);
+  float vista = 1.0;
+  float centroOptico = 0.0;
+  vec3 corPiso = vec3(0.0);
+  vec3 corSimples = vec3(0.0);
+  vec3 corMultipla = vec3(0.0);
+  // Escolha de amostragem: ruído de gradiente intercalado (Jimenez 2014),
+  // avançando pela razão áurea a cada passo. O sorteio não usa tempo.
+  float sorteio = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+  for (int i = 0; i < PASSOS_DA_VISTA; i++) {
+    float inicio = entrada + float(i) * passo;
+    float centro, tauVertical;
+    float tau = tauNoTrecho(
+      m, rumo, impacto2, vec2(inicio, inicio + passo), fract(sorteio + float(i) * 0.618034), gx, gy, pixelKm,
+      forcaDoContraste, centro, tauVertical
+    );
+    if (tau <= 0.0) continue;
+    float atravessa = exp(-tau);
+    float peso = vista * (1.0 - atravessa);
+    vec3 ponto = m + centro * rumo;
+    vec3 n = normSeguro(ponto * ESTICA);
+    float ndotl = dot(n, uDirSolLocal);
+    // O topo óptico da calibração é o do modo fundo. A geometria abaixo
+    // do teto usa a espessura reescalada, só para as marchas.
+    float topoOpticoKm = ESPESSURA_OPTICA_KM * tauVertical / TAU_TETO;
+    float cosDoPorDoSol = -sqrt(max(2.0 * topoOpticoKm / RAIO_DO_AR_KM, 0.0));
+    float solAcima = linstep(cosDoPorDoSol - DISCO_DO_SOL, cosDoPorDoSol, ndotl);
+    vec3 pesado = peso * fatorDeEclipse(ponto / ESTICA, n, ndotl);
+    corPiso += pesado * ${NUVEM_TERMINADOR.pisoNoturno.toFixed(2)};
+    if (solAcima > 0.0) {
+      vec3 nPonto = normSeguro(ponto);
+      float mu0 = max(dot(sol, nPonto), MU0_MINIMO);
+      float mu = max(abs(dot(rumo, nPonto)), 0.05);
+      float tauSolar = tauAteOSol(ponto, nPonto, sol, mu0, gx, gy, pixelKm, forcaDoContraste);
+      float multipla = FRACAO_MULTIPLA_OPACA * (1.0 - exp(-tauVertical));
+      vec3 luz = linstep(${NUVEM_TERMINADOR.lo.toFixed(2)}, ${NUVEM_TERMINADOR.hi.toFixed(2)}, ndotl)
+        * solAcima * transmitanciaDoSol(topoOpticoKm, ndotl) * pesado;
+      corSimples += luz * (1.0 - multipla) * normalizacaoDaLaje(tauVertical, mu, mu0) * exp(-tauSolar);
+      corMultipla += luz * multipla * exp(-EXTINCAO_DA_MULTIPLA * tauSolar);
+    }
+    centroOptico += peso * centro;
+    vista *= atravessa;
+    if (vista <= TRANSMISSAO_MINIMA) break;
+  }
+  float alfa = 1.0 - vista;
+  if (alfa <= 0.0) discard;
+  vec3 visivel = m + (centroOptico / alfa) * rumo;
+  vec3 cor = max(corPiso, corSimples + corMultipla);
+  vec3 arAtravessado;
+  vec3 veu = arAtePonto(camera, visivel, length(visivel), uDirSolLocal, arAtravessado);
+  gl_FragColor = vec4((cor / alfa * arAtravessado + veu) * uLuzGanho, alfa);
 }
 `;

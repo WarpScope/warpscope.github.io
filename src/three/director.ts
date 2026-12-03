@@ -19,6 +19,7 @@ import {
   lerPortaPoeira,
   lerPortaRelevo,
   lerPortaTerra,
+  lerPortaNuvens,
   modoDoToneMapping,
   porCurva,
 } from './core/engine';
@@ -1194,6 +1195,7 @@ export class Director {
    * textura (é ela que decide o 8k das nuvens).
    */
   private terraForcada: VarianteDaTerra | null = lerPortaTerra(this.debug.get('terra'));
+  private readonly nuvensComVolume = lerPortaNuvens(this.debug.get('nuvens'));
   /**
    * O RELEVO DA TERRA (item 232) — `real` ou o realçado declarado. Sem
    * preset: lido no CAMPO, como `terraForcada`, para a Terra que o init
@@ -3493,7 +3495,7 @@ export class Director {
    * Terra nascer não há o que vestir; o parto dela chama de novo.
    */
   private aplicarTerra() {
-    this.terra?.corpo.definirVariante(this.terraForcada ?? this.engine.preset.terra);
+    this.terra?.corpo.definirVariante(this.terraForcada ?? this.engine.preset.terra, this.nuvensComVolume);
   }
 
   /**
@@ -4115,6 +4117,7 @@ export class Director {
       terra: this.terraForcada,
       // o relevo que a TELA desenha: o realçado só existe na `profundidade`
       realceDoRelevo: this.realceDoRelevo('earth'),
+      nuvensComVolume: this.terra?.corpo.nuvensVolumetricas,
       particulas: this.particulasForcadas,
       // e se a fração pesa na imagem DESTE quadro (de fora, com a camada
       // WebGPU, não pesa); sem galáxia não há partícula na tela
