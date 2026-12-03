@@ -34,6 +34,8 @@ uniform float uPassoDoGloboNoLadrilho;`)
     vec2 pegadaY = vec2(0.0, max(uPassoDoGloboNoLadrilho, abs(gxDaCor.y) + abs(gyDaCor.y)));
     vec3 fino = texture2D(uMapaLadrilho, vUvDaCor).rgb;
     vec3 grosso = textureGrad(uMapaLadrilho, vUvDaCor, pegadaX, pegadaY).rgb;
-    vec3 detalhe = clamp((fino + vec3(0.02)) / (grosso + vec3(0.02)), 0.4, 2.2);
+    // Só a luminância (pesos do sRGB linear): a razão por canal ampliava o ruído de cor do JPEG.
+    const vec3 PESOS_LUMA = vec3(0.2126, 0.7152, 0.0722);
+    float detalhe = clamp((dot(fino, PESOS_LUMA) + 0.02) / (dot(grosso, PESOS_LUMA) + 0.02), 0.4, 2.2);
     albedo = clamp(albedo * detalhe, 0.0, 1.0);
   }`);
