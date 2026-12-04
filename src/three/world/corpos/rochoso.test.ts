@@ -281,7 +281,6 @@ function rochosoDeTeste(
     tier: () => 'cinema',
     maxTextureSize: 16384,
     base: '',
-    webp: true,
     buscarManifest: async (url) => {
       chamadas.push(`manifest:${url}`);
       return MANIFEST;
@@ -505,7 +504,6 @@ describe('4. a classe — gate, carga, retrato × sem-retrato, cessão', () => {
       tier: () => 'cinema',
       maxTextureSize: 16384,
       base: '',
-      webp: true,
       buscarManifest: async () => MANIFEST,
       carregarTextura: async (url) => {
         chamadas.push(url);
@@ -1011,7 +1009,6 @@ describe('9. Hipérion — o relevo medido substitui a esculpida (23/09)', () =>
       tier: () => 'cinema',
       maxTextureSize: 16384,
       base: '',
-      webp: true,
       buscarManifest: async () => manifestFalso,
       carregarTextura: async () => new THREE.Texture(),
     });
@@ -1119,7 +1116,6 @@ describe('10. o horizonte assado — só quem declara `horizonte`', () => {
       tier: () => 'cinema',
       maxTextureSize: 16384,
       base: '',
-      webp: true,
       buscarManifest: async () => manifestFalso,
       carregarTextura: async (url) => {
         chamadas.push(url);

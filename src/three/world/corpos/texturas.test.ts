@@ -13,7 +13,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as THREE from 'three';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import {
   CANAL_HORIZONTE,
   CANAL_HORIZONTE2,
@@ -87,7 +87,6 @@ describe('furo (a): a carga é TRANSAÇÃO — cai um canal, não sobra nenhum',
       tier: () => 'cinema',
       maxTextureSize: 16384,
       base: '',
-      webp: true,
       buscarManifest: async () => MANIFEST,
       carregarTextura: async (url) => {
         if (url.includes('/night')) throw new Error('HTTP 500');
@@ -128,7 +127,6 @@ describe('furo (a): a carga é TRANSAÇÃO — cai um canal, não sobra nenhum',
         tier: () => 'cinema',
         maxTextureSize: 16384,
         base: '',
-        webp: true,
         buscarManifest: async () => MANIFEST,
         carregarTextura: async (url) => texturaContada(descartadas, url),
       }, 'cinema', nunca)
@@ -145,7 +143,6 @@ describe('furo (a): a carga é TRANSAÇÃO — cai um canal, não sobra nenhum',
         tier: () => 'cinema',
         maxTextureSize: 16384,
         base: '',
-        webp: true,
         buscarManifest: async () => MANIFEST,
         carregarTextura: async (url) => texturaContada(descartadas, url),
       },
@@ -168,7 +165,6 @@ describe('furo (c): o manifest desce UMA vez', () => {
       tier: () => 'cinema',
       maxTextureSize: 16384,
       base: '',
-      webp: true,
       buscarManifest: async (url) => {
         pedidos.push(url);
         await flush();
@@ -201,7 +197,6 @@ describe('furo (c): o manifest desce UMA vez', () => {
       tier: () => 'cinema',
       maxTextureSize: 16384,
       base: '',
-      webp: true,
       sinal: sessao.signal,
       buscarManifest: async (_url, sinal) => {
         sinais.push(sinal);
@@ -268,7 +263,6 @@ function bancadaDaTroca(tierInicial: QualityLevel = 'alta', sinalDaSessao?: Abor
     tier: () => tier,
     maxTextureSize: 16384,
     base: '',
-    webp: true,
     sinal: sinalDaSessao,
     buscarManifest: async () => MANIFEST,
     carregarTextura: (url, sinal) =>
@@ -329,13 +323,7 @@ function bancadaDaTroca(tierInicial: QualityLevel = 'alta', sinalDaSessao?: Abor
 
 /** a variante que o manifest REAL dá para o `map` da Terra num tier. */
 const mapaDaTerraEm = (tier: QualityLevel) =>
-  escolherVariante(
-    MANIFEST.entradas,
-    'earth',
-    'map',
-    alvoDePixels(tier, 'map', 16384),
-    true
-  )!.arquivo;
+  escolherVariante(MANIFEST.entradas, 'earth', 'map', alvoDePixels(tier, 'map', 16384))!.arquivo;
 
 describe('o double-buffer por corpo: trocar de tier não tira o globo da tela', () => {
   it('carregado em alta, o pedido de cinema nasce em SEGUNDO PLANO', async () => {
@@ -524,7 +512,6 @@ describe('o double-buffer por corpo: trocar de tier não tira o globo da tela', 
       rede: {
         tier: () => tier,
         base: '',
-        webp: true,
         buscarManifest: async (url) => {
           pedidos.push(url);
           return MANIFEST;
@@ -902,7 +889,7 @@ describe('a carga sai da thread principal: fetch + createImageBitmap (peça 2)',
       const lote = await carregarCanaisDoCorpo(
         'earth',
         [CANAL_MAP],
-        { tier: () => 'alta', maxTextureSize: 16384, base: '', webp: true,
+        { tier: () => 'alta', maxTextureSize: 16384, base: '',
           buscarManifest: async () => MANIFEST },
         'alta',
         () => false
@@ -937,7 +924,7 @@ describe('a carga sai da thread principal: fetch + createImageBitmap (peça 2)',
       const lote = await carregarCanaisDoCorpo(
         'earth',
         [CANAL_MAP],
-        { tier: () => 'alta', maxTextureSize: 16384, base: '', webp: true,
+        { tier: () => 'alta', maxTextureSize: 16384, base: '',
           buscarManifest: async () => MANIFEST },
         'alta',
         () => false
@@ -964,7 +951,7 @@ describe('a carga sai da thread principal: fetch + createImageBitmap (peça 2)',
         carregarCanaisDoCorpo(
           'earth',
           [CANAL_MAP, { canal: 'nao-existe', cor: true, repetirEmU: false }],
-          { tier: () => 'alta', maxTextureSize: 16384, base: '', webp: true,
+          { tier: () => 'alta', maxTextureSize: 16384, base: '',
             buscarManifest: async () => MANIFEST },
           'alta',
           () => false
@@ -999,7 +986,7 @@ describe('a carga sai da thread principal: fetch + createImageBitmap (peça 2)',
       void carregarCanaisDoCorpo(
         'earth',
         [CANAL_MAP, CANAL_NORMAL, { canal: 'night', cor: true, repetirEmU: true }],
-        { tier: () => 'alta', maxTextureSize: 16384, base: '', webp: true,
+        { tier: () => 'alta', maxTextureSize: 16384, base: '',
           buscarManifest: async () => MANIFEST },
         'alta',
         nunca,
@@ -1150,7 +1137,6 @@ describe('a vez da imagem: o lote só é entregue depois de TODAS subirem, uma p
         tier: () => 'alta',
         maxTextureSize: 16384,
         base: '',
-        webp: true,
         buscarManifest: async () => MANIFEST,
         carregarTextura,
       },
@@ -1303,7 +1289,6 @@ function bancadaDaFila(mudos: string[] = []) {
     tier: () => 'cinema',
     maxTextureSize: 16384,
     base: '',
-    webp: true,
     buscarManifest: async () => MANIFEST,
     carregarTextura: (url, sinal) =>
       new Promise((resolver, rejeitar) => {
@@ -1439,56 +1424,5 @@ describe('a fila das cargas: o destino primeiro, a tela pelo tamanho, a vizinhan
     await f.respirar();
     expect(f.pedidos).toEqual([mapa('moon', '_1024')]);
     expect(lua.carregando).toBe(false);
-  });
-});
-
-// ------------------------------------------------------------
-// O WEBP DO SAFARI (auditoria de 01/12, item 1.2): quem decide é LER
-// ------------------------------------------------------------
-
-describe('webp: a escolha segue a LEITURA, não a escrita', () => {
-  /** um navegador cujo canvas não escreve webp (o Safari), e cujo
-   *  `createImageBitmap` lê ou não lê webp. "Lê" decodifica DE VERDADE,
-   *  pelo sharp, os bytes de prova embutidos: um webp de prova estragado
-   *  reprova aqui, e não em silêncio no navegador de todo mundo. */
-  async function pedidoNumNavegador(leWebp: boolean): Promise<string[]> {
-    vi.resetModules();
-    vi.stubGlobal('document', {
-      createElement: () => ({ toDataURL: () => 'data:image/png;base64,' }),
-    });
-    vi.stubGlobal('createImageBitmap', async (blob: Blob) => {
-      if (!leWebp) throw new Error('formato não suportado');
-      const { default: sharp } = await import('sharp');
-      // decodifica os pixels, não só o cabeçalho
-      const { info } = await sharp(Buffer.from(await blob.arrayBuffer()))
-        .raw()
-        .toBuffer({ resolveWithObject: true });
-      return { width: info.width, height: info.height, close: () => undefined };
-    });
-    try {
-      const modulo = await import('./texturas');
-      const pedidos: string[] = [];
-      await modulo.carregarCanaisDoCorpo('earth', [modulo.CANAL_MAP], {
-        tier: () => 'cinema',
-        maxTextureSize: 16384,
-        base: '',
-        buscarManifest: async () => MANIFEST,
-        carregarTextura: async (url) => {
-          pedidos.push(url);
-          return new THREE.Texture();
-        },
-      }, 'cinema', nunca);
-      return pedidos;
-    } finally {
-      vi.unstubAllGlobals();
-    }
-  }
-
-  it('lê e não escreve webp (Safari) → pede o .webp', async () => {
-    expect(await pedidoNumNavegador(true)).toEqual(['textures/atlas/earth/map.webp']);
-  });
-
-  it('não lê webp → pede o par pesado, na mesma largura', async () => {
-    expect(await pedidoNumNavegador(false)).toEqual(['textures/atlas/earth/map.jpg']);
   });
 });

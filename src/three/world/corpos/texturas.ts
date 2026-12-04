@@ -2,7 +2,7 @@
 // O PIPELINE DE TEXTURAS de todos os corpos resolvidos.
 //
 // O manifest, o alvo de pixels por tier e canal (a dose de VRAM), a
-// escolha de variante, a detecção de webp, a política de recarga — e,
+// escolha de variante, a política de recarga — e,
 // desde 22/08, A CARGA EM SI. Morava em terra.ts; serve a Terra, Lua,
 // rochosos e gigantes.
 //
@@ -324,85 +324,33 @@ export function alvoDePixels(
 
 /**
  * A variante de um canal de um CORPO para um alvo: a MAIOR largura ≤
- * alvo, webp quando o navegador decodifica (a guarda de pessimização já
- * morou no pipeline — só existe webp vencedor no manifest). Sem
- * candidata (canal ausente, alvo abaixo do menor degrau) devolve null e
- * o chamador decide. `corpo` entrou na F2b (a Lua é o segundo
- * consumidor); a escada é a mesma para todos.
+ * alvo e, na mesma largura, o `.webp`. O `.png`/`.jpg` gêmeo de um webp
+ * fica no manifest e no repositório, mas não é publicado
+ * (`vite.config.ts`; decisão de 04/12: o app exige WebGL2, e todo
+ * navegador com WebGL2 lê webp) — só sai daqui o `.jpg` que não tem
+ * webp. Sem candidata (canal ausente, alvo abaixo do menor degrau)
+ * devolve null e o chamador decide. `corpo` entrou na F2b (a Lua é o
+ * segundo consumidor); a escada é a mesma para todos.
  */
 export function escolherVariante(
   entradas: readonly EntradaDeTextura[],
   corpo: string,
   canal: string,
-  alvoPx: number,
-  webpOk: boolean
+  alvoPx: number
 ): EntradaDeTextura | null {
   let melhor: EntradaDeTextura | null = null;
   for (const e of entradas) {
     if (e.corpo !== corpo || e.canal !== canal) continue;
-    const ehWebp = e.arquivo.endsWith('.webp');
-    if (ehWebp && !webpOk) continue;
     if (!(e.larguraPx <= alvoPx)) continue;
     if (
       !melhor ||
       e.larguraPx > melhor.larguraPx ||
-      (e.larguraPx === melhor.larguraPx && webpOk && ehWebp)
+      (e.larguraPx === melhor.larguraPx && e.arquivo.endsWith('.webp'))
     ) {
       melhor = e;
     }
   }
   return melhor;
-}
-
-/**
- * Dois webp de 1×1, um de cada sabor que o atlas publica (com perda, VP8;
- * sem perda, VP8L — 116 e 140 arquivos em 01/12/2026), gerados pelo sharp.
- */
-const WEBP_DE_PROVA = [
-  'UklGRiQAAABXRUJQVlA4IBgAAABQAQCdASoBAAEAAsBMJaQABHQAAORAAAA=',
-  'UklGRh4AAABXRUJQVlA4TBEAAAAvAAAAAAdQwAIWsP+BiOh/AAA=',
-];
-
-let webpLido: Promise<boolean> | null = null;
-
-/**
- * O QUE CHEGOU DE FATO, para o contador de `?fps=1` (`contadorDeFps.ts`)
- * mostrar no telefone sem DevTools: a resposta da prova (`null` antes
- * dela) e quantas imagens a rede entregou decodificadas, leves (`.webp`)
- * e pesadas (`.png`/`.jpg`).
- */
-export const IMAGENS_QUE_CHEGARAM = { webp: null as boolean | null, leves: 0, pesadas: 0 };
-
-/**
- * O navegador LÊ webp? Decodifica os dois webp de prova pelo MESMO
- * `createImageBitmap` da carga (`carregarPelaRede`), uma vez por página.
- * O teste antigo perguntava se o canvas ESCREVIA webp, e o Safari lê sem
- * escrever: iPhone e Mac baixavam os `.png`/`.jpg` pesados (auditoria de
- * 01/12, item 1.2). Qualquer falha é "não": custa bytes, nunca imagem
- * quebrada.
- */
-export function detectarWebp(): Promise<boolean> {
-  webpLido ??= Promise.all(WEBP_DE_PROVA.map(decodificaUmPixel)).then((r) => {
-    IMAGENS_QUE_CHEGARAM.webp = r.every(Boolean);
-    return IMAGENS_QUE_CHEGARAM.webp;
-  });
-  return webpLido;
-}
-
-async function decodificaUmPixel(base64: string): Promise<boolean> {
-  try {
-    const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
-    const bitmap = await createImageBitmap(new Blob([bytes], { type: 'image/webp' }), {
-      imageOrientation: 'flipY',
-      premultiplyAlpha: 'none',
-      colorSpaceConversion: 'none',
-    });
-    const leu = bitmap.width === 1 && bitmap.height === 1;
-    bitmap.close();
-    return leu;
-  } catch {
-    return false;
-  }
 }
 
 // ------------------------------------------------------------
@@ -627,8 +575,6 @@ export interface OpcoesDeTextura {
    * promessa partilhada não pode cair porque um corpo só desistiu.
    */
   sinal?: AbortSignal;
-  /** injeção de teste; default = `detectarWebp()`, esperado junto do manifest. */
-  webp?: boolean;
   /** injeção de teste do fetch do manifest. */
   buscarManifest?: BuscadorDeManifest;
   /** injeção de teste do loader de imagem. */
@@ -792,8 +738,6 @@ const carregarPelaRede: CarregadorDeTextura = async (url, sinal, aoChegar, aVez)
     bitmap.close();
     throw new Error(`${url}: carga cancelada`);
   }
-  if (url.endsWith('.webp')) IMAGENS_QUE_CHEGARAM.leves++;
-  else IMAGENS_QUE_CHEGARAM.pesadas++;
   const tex = new THREE.Texture(bitmap);
   tex.flipY = false;
   tex.needsUpdate = true;
@@ -1088,18 +1032,12 @@ export async function carregarCanaisDoCorpo(
   const carregar = opcoes.carregarTextura ?? carregarPelaRede;
   const umaPorVez = vez?.ligada ? vez : null;
 
-  // o sinal da SESSÃO, não o `sinal` do lote: o manifest é partilhado. A
-  // prova do webp corre junto dele: nenhuma imagem é pedida antes das duas
-  // respostas, e a abertura não espera nada a mais
-  const provaDoWebp = opcoes.webp ?? detectarWebp();
+  // o sinal da SESSÃO, não o `sinal` do lote: o manifest é partilhado
   const manifest = await buscarManifestUmaVez(
     buscar,
     `${base}data/atlas/texturas.json`,
     opcoes.sinal
   );
-  // sem `await` quando a resposta já é sabida: um passo de espera a mais
-  // muda a ordem que os testes vizinhos contam (rochoso, "volta a fria")
-  const webpOk = typeof provaDoWebp === 'boolean' ? provaDoWebp : await provaDoWebp;
 
   const lote = await Promise.allSettled(
     canais.map(async (pedido) => {
@@ -1123,7 +1061,7 @@ export async function carregarCanaisDoCorpo(
           alvoDePixels(tier, pedido.canal, maxTextureSize, pedido.assunto),
           degrau
         );
-        const variante = escolherVariante(manifest.entradas, corpo, pedido.canal, alvo, webpOk);
+        const variante = escolherVariante(manifest.entradas, corpo, pedido.canal, alvo);
         if (!variante) {
           throw new Error(`${corpo} sem variante para '${pedido.canal}' ≤ ${alvo}px`);
         }

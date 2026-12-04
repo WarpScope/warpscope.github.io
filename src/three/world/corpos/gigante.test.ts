@@ -544,7 +544,6 @@ function giganteDeTeste(id: string) {
     tier: () => 'cinema',
     maxTextureSize: 16384,
     base: '',
-    webp: true,
     buscarManifest: async (url) => {
       chamadas.push(`manifest:${url}`);
       return MANIFEST;
@@ -1202,7 +1201,6 @@ describe('o perfil do anel que falha não fica guardado', () => {
       tier: () => 'cinema',
       maxTextureSize: 16384,
       base: '',
-      webp: true,
       sinal: sessao.signal,
       buscarManifest: async () => MANIFEST,
       carregarTextura: async () => new THREE.Texture(),

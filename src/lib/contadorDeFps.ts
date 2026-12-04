@@ -9,10 +9,7 @@
 // esquecimento da janela recente, que `quadroMaxMs` sozinho não
 // cobria) e `bakeCpuMs` (a SUBMISSÃO na CPU do bake mais recente da
 // poeira/nebulosa, escrito por `Nebula.bake`). Existe para medir custo
-// no Mac e no iPhone sem abrir o DevTools. Uma segunda linha, assim que
-// a prova do webp responde, diz se o aparelho recebe as imagens leves e
-// quantas leves e pesadas já chegaram (`IMAGENS_QUE_CHEGARAM`,
-// auditoria de 01/12, item 1.2: a olhada no iPhone).
+// no Mac e no iPhone sem abrir o DevTools.
 //
 // Módulo pequeno de propósito, ao lado de `glProbe.ts`: quem monta
 // devolve `{ atualizar, descartar }` — `atualizar` é o que o laço de
@@ -23,16 +20,7 @@
 // um mostrador órfão.
 // ============================================================
 
-import { IMAGENS_QUE_CHEGARAM } from '../three/world/corpos/texturas';
-
 const INTERVALO_MS = 500;
-
-/** A segunda linha: vazia até a prova do webp responder. */
-function linhaDasImagens(): string {
-  const { webp, leves, pesadas } = IMAGENS_QUE_CHEGARAM;
-  if (webp === null) return '';
-  return `\nimagens leves: ${webp ? 'sim' : 'não'} · ${leves} webp · ${pesadas} png/jpg`;
-}
 
 /** A leitura mais recente de `window.__poeira` — objeto vazio antes do
  *  primeiro quadro/bake medidos, ou sem `window` nenhum. `typeof window`
@@ -73,7 +61,6 @@ export function montarContadorDeFps(): {
   el.style.background = 'rgba(0, 0, 0, 0.6)';
   el.style.padding = '2px 6px';
   el.style.pointerEvents = 'none';
-  el.style.whiteSpace = 'pre-line';
   document.body.appendChild(el);
 
   let quadros = 0;
@@ -90,8 +77,7 @@ export function montarContadorDeFps(): {
       el.textContent =
         `fps ${fps} · p95 ${Math.round(quadroP95Ms ?? 0)} ms` +
         ` · máx ${Math.round(quadroMaxDesdeMarcaMs ?? 0)} ms` +
-        ` · bake(CPU) ${Math.round(bakeCpuMs ?? 0)} ms` +
-        linhaDasImagens();
+        ` · bake(CPU) ${Math.round(bakeCpuMs ?? 0)} ms`;
       quadros = 0;
       inicioDoIntervalo = agora;
     },

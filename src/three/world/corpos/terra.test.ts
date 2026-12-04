@@ -240,7 +240,7 @@ describe('3. o gate binário (F2a)', () => {
 
 describe('4. a escada de texturas por tier (contra o manifest REAL)', () => {
   it('cinema pega o 8k no MAP quando o aparelho aguenta (política do dono)', () => {
-    const v = escolherVariante(MANIFEST.entradas, 'earth', 'map', alvoDePixels('cinema', 'map', 16384), true);
+    const v = escolherVariante(MANIFEST.entradas, 'earth', 'map', alvoDePixels('cinema', 'map', 16384));
     expect(v?.larguraPx).toBe(8192);
     expect(v?.arquivo.endsWith('.webp')).toBe(true);
   });
@@ -255,55 +255,63 @@ describe('4. a escada de texturas por tier (contra o manifest REAL)', () => {
       expect(alvoDePixels('cinema', canal, 16384), canal).toBe(ALVO_DE_APOIO_CINEMA);
       // e a variante da dose EXISTE no manifest real, canal a canal
       expect(
-        escolherVariante(MANIFEST.entradas, 'earth', canal, ALVO_DE_APOIO_CINEMA, true)
+        escolherVariante(MANIFEST.entradas, 'earth', canal, ALVO_DE_APOIO_CINEMA)
           ?.larguraPx,
         canal
       ).toBe(4096);
     }
     // a regra é POR CANAL, não por corpo: a Lua (só map) mantém o 8k
     expect(
-      escolherVariante(MANIFEST.entradas, 'moon', 'map', alvoDePixels('cinema', 'map', 16384), true)
+      escolherVariante(MANIFEST.entradas, 'moon', 'map', alvoDePixels('cinema', 'map', 16384))
         ?.larguraPx
     ).toBe(8192);
   });
 
   it('o teto da sonda governa: cinema em maxTextureSize 4096 desce a 4k', () => {
-    const v = escolherVariante(MANIFEST.entradas, 'earth', 'map', alvoDePixels('cinema', 'map', 4096), true);
+    const v = escolherVariante(MANIFEST.entradas, 'earth', 'map', alvoDePixels('cinema', 'map', 4096));
     expect(v?.larguraPx).toBe(4096);
   });
 
   it('alta = 2k, performance = 1k — em TODOS os canais', () => {
     expect(
-      escolherVariante(MANIFEST.entradas, 'earth', 'map', alvoDePixels('alta', 'map', 16384), true)?.larguraPx
+      escolherVariante(MANIFEST.entradas, 'earth', 'map', alvoDePixels('alta', 'map', 16384))?.larguraPx
     ).toBe(2048);
     expect(
-      escolherVariante(MANIFEST.entradas, 'earth', 'map', alvoDePixels('performance', 'map', 16384), true)
+      escolherVariante(MANIFEST.entradas, 'earth', 'map', alvoDePixels('performance', 'map', 16384))
         ?.larguraPx
     ).toBe(1024);
     expect(alvoDePixels('alta', 'clouds', 16384)).toBe(2048);
     expect(alvoDePixels('performance', 'clouds', 16384)).toBe(1024);
   });
 
-  it('sem webp cai no jpg da MESMA largura, nunca num degrau menor', () => {
-    const v = escolherVariante(MANIFEST.entradas, 'earth', 'map', 8192, false);
-    expect(v?.larguraPx).toBe(8192);
-    expect(v?.arquivo.endsWith('.jpg')).toBe(true);
+  it('nunca escolhe o png/jpg que tem webp gêmeo — ele não é publicado (vite.config.ts)', () => {
+    const arquivos = new Set(MANIFEST.entradas.map((e) => e.arquivo));
+    const escadas = new Set(MANIFEST.entradas.map((e) => `${e.corpo}|${e.canal}`));
+    for (const escada of escadas) {
+      const [corpo, canal] = escada.split('|');
+      for (const alvo of [1024, 2048, 4096, 8192]) {
+        const v = escolherVariante(MANIFEST.entradas, corpo, canal, alvo);
+        if (!v) continue;
+        const gemeo = v.arquivo.replace(/\.(png|jpg)$/, '.webp');
+        expect(gemeo === v.arquivo || !arquivos.has(gemeo), `${escada} ≤ ${alvo}`).toBe(true);
+      }
+    }
   });
 
-  it('canal sem webp no degrau (clouds 2k) devolve o jpg mesmo com webp ok', () => {
-    const v = escolherVariante(MANIFEST.entradas, 'earth', 'clouds', 2048, true);
+  it('canal sem webp no degrau (clouds 2k) devolve o jpg', () => {
+    const v = escolherVariante(MANIFEST.entradas, 'earth', 'clouds', 2048);
     expect(v?.arquivo.endsWith('clouds_2048.jpg')).toBe(true);
   });
 
   it('o corpo é chave da escada: a mesma consulta em outro corpo NÃO vaza', () => {
     // F2b: a Lua entrou no manifest — pedir 'map' da Terra nunca pode
     // devolver o mapa da Lua, e vice-versa (a chave é corpo+canal)
-    const daLua = escolherVariante(MANIFEST.entradas, 'moon', 'map', 8192, true);
+    const daLua = escolherVariante(MANIFEST.entradas, 'moon', 'map', 8192);
     expect(daLua?.arquivo).toContain('/moon/');
-    const daTerra = escolherVariante(MANIFEST.entradas, 'earth', 'map', 8192, true);
+    const daTerra = escolherVariante(MANIFEST.entradas, 'earth', 'map', 8192);
     expect(daTerra?.arquivo).toContain('/earth/');
     // canal que a Lua não tem devolve null — o chamador decide
-    expect(escolherVariante(MANIFEST.entradas, 'moon', 'clouds', 8192, true)).toBeNull();
+    expect(escolherVariante(MANIFEST.entradas, 'moon', 'clouds', 8192)).toBeNull();
   });
 
   it('sem sonda legível o teto é 2k — errar para baixo, nunca estourar driver', () => {
@@ -315,7 +323,7 @@ describe('4. a escada de texturas por tier (contra o manifest REAL)', () => {
     for (const canal of CANAIS_DA_TERRA) {
       for (const alvo of [1024, 2048, 4096, 8192]) {
         expect(
-          escolherVariante(MANIFEST.entradas, 'earth', canal, alvo, true),
+          escolherVariante(MANIFEST.entradas, 'earth', canal, alvo),
           `${canal} ≤ ${alvo}`
         ).not.toBeNull();
       }
@@ -337,7 +345,6 @@ function terraDeTeste() {
     tier: () => 'cinema',
     maxTextureSize: 16384,
     base: '',
-    webp: true,
     buscarManifest: async (url) => {
       chamadas.push(`manifest:${url}`);
       return MANIFEST;
@@ -833,7 +840,6 @@ describe('6c. a falha de carga não é sentença (auditoria item 6)', () => {
       tier: () => 'cinema',
       maxTextureSize: 16384,
       base: '',
-      webp: true,
       buscarManifest: async (url) => {
         chamadas.push(`manifest:${url}`);
         if (restantes-- > 0) throw new Error('HTTP 500');
@@ -899,7 +905,6 @@ describe('6c2. trocar de qualidade não tira o globo da tela (item 59)', () => {
       tier: () => tier,
       maxTextureSize: 16384,
       base: '',
-      webp: true,
       buscarManifest: async () => MANIFEST,
       carregarTextura: async (url) => {
         urls.push(url);
@@ -927,7 +932,7 @@ describe('6c2. trocar de qualidade não tira o globo da tela (item 59)', () => {
 
   /** a variante que o manifest REAL dá para o `map` da Terra num tier. */
   const mapaEm = (tier: 'cinema' | 'alta' | 'performance') =>
-    escolherVariante(MANIFEST.entradas, 'earth', 'map', alvoDePixels(tier, 'map', 16384), true)!
+    escolherVariante(MANIFEST.entradas, 'earth', 'map', alvoDePixels(tier, 'map', 16384))!
       .arquivo;
 
   it('alta → cinema em close-up: o globo fica, e a textura nova entra por trás', async () => {

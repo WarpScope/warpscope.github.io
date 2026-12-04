@@ -245,7 +245,6 @@ function luaDeTeste() {
     tier: () => 'cinema',
     maxTextureSize: 16384,
     base: '',
-    webp: true,
     buscarManifest: async (url) => {
       chamadas.push(`manifest:${url}`);
       return MANIFEST;
@@ -590,7 +589,6 @@ describe('4. gate, carga preguiçosa e o contrato "sem efeméride não há Lua"'
       tier: () => 'cinema',
       maxTextureSize: 16384,
       base: '',
-      webp: true,
       buscarManifest: async (url) => {
         chamadas.push(`manifest:${url}`);
         if (falhas-- > 0) throw new Error('HTTP 500');
