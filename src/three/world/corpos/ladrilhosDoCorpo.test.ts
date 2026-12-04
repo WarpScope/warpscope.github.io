@@ -41,6 +41,8 @@ interface Bancada {
   vez: VezDaImagem;
   buscar: (url: string, init: RequestInit) => Promise<Response>;
   bitmaps: BitmapFalso[];
+  /** o índice da altura: as chaves dos ladrilhos com terra (vazio, nenhuma altura se pede) */
+  comTerra: Set<string>;
 }
 
 function bancada(
@@ -73,6 +75,7 @@ function bancada(
     uploads,
     vez: new VezDaImagem(),
     bitmaps: [],
+    comTerra: new Set(),
     buscar: buscarOverride ?? (async (url, init) => {
       chamadas.push({ url, signal: init.signal as AbortSignal });
       if (b.falhar) throw new Error('rede indisponível');
@@ -91,6 +94,11 @@ function bancada(
         nome: 'noite', url: (l) => `noite/${chaveDoLadrilho(l)}`, mapaDoGlobo: 'uMapaNoite',
         sampler: 'uMapaNoiteDoLadrilho', janela: 'uJanelaDaNoite', peso: 'uPesoDaNoite',
         querPedir: (cosseno, raio) => cosseno < 0.105 + Math.sin(raio),
+      },
+      {
+        nome: 'altura', url: (l) => `altura/${chaveDoLadrilho(l)}`, nivelMaximo: 6,
+        existe: (l) => b.comTerra.has(chaveDoLadrilho(l)), dado: true,
+        sampler: 'uMapaAlturaDoLadrilho', janela: 'uJanelaDaAltura', peso: 'uPesoDaAltura',
       },
     ],
     superficie,
@@ -337,6 +345,40 @@ describe('ladrilhos sob demanda do corpo', () => {
     atualizar(b, VISTA_NIVEL_6, 7);
     expect(url()).toBe(chaveDoLadrilho(ancestral(folha, 6)));
     expect(uPesoDaCor!.value).toBe(1);
+  });
+
+  it('pede a altura só do índice, no nível seis para a folha de sete, sobe como dado e o chão sobe em 0,2 s', async () => {
+    const folhas = selecionarLadrilhos(GRADE_GIBS_4326, VISTA_PERTO, { maxLadrilhos: 160, relevoMaximo: 0.0014 }).ladrilhos;
+    const comTerra = ancestral(folhas[0]!, 6);
+    const b = bancada(8192);
+    b.comTerra.add(chaveDoLadrilho(comTerra));
+    for (let quadro = 1; quadro <= 10; quadro++) {
+      atualizar(b, VISTA_PERTO, quadro);
+      await assentar();
+    }
+    expect(b.chamadas.map(({ url }) => url).filter((url) => url.startsWith('altura/')))
+      .toEqual([`altura/${chaveDoLadrilho(comTerra)}`]);
+    const dado = b.uploads.find((t) => (t.image as BitmapFalso).url.startsWith('altura/'))!;
+    expect([dado.colorSpace, dado.generateMipmaps, dado.minFilter, dado.magFilter])
+      .toEqual([THREE.NoColorSpace, false, THREE.LinearFilter, THREE.LinearFilter]);
+
+    const malhas = b.superficie.parent!.children.slice(1, 1 + folhas.length) as THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>[];
+    const pesos = [];
+    for (const [quadro, ms] of [[11, 0], [12, 100], [13, 200]] as const) {
+      b.agora.valor = ms;
+      atualizar(b, VISTA_PERTO, quadro);
+      pesos.push(malhas[0]!.material.uniforms.uPesoDaAltura!.value);
+    }
+    expect(pesos).toEqual([0, 0.5, 1]);
+    const janela = janelaNoAncestral(folhas[0]!, comTerra);
+    expect((malhas[0]!.material.uniforms.uJanelaDaAltura!.value as THREE.Vector4).toArray())
+      .toEqual([janela.desvioU, janela.desvioV, janela.escalaU, janela.escalaV]);
+    expect(malhas[0]!.material.uniforms.uMapaAlturaDoLadrilho!.value).toBe(dado);
+    // Fora do índice é mar a 0 m: sem textura e peso 0, o chão no raio 1.
+    for (const malha of malhas.slice(1)) {
+      expect(malha.material.uniforms.uMapaAlturaDoLadrilho!.value).toBeNull();
+      expect(malha.material.uniforms.uPesoDaAltura!.value).toBe(0);
+    }
   });
 
   describe('pré-busca do anel fora da tela', () => {

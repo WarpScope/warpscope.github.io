@@ -336,6 +336,16 @@ export function lerPortaLadrilhos(bruto: string | null | undefined): boolean {
 }
 
 /**
+ * A porta de bancada `?alturas=/caminho`: a pasta dos ladrilhos de altura da
+ * Terra (com o `indice.json`), enquanto a casa da pirâmide não é decidida.
+ * Só caminho do próprio site (começa com uma barra só); o resto é `null`.
+ * Não é `?relevo=`, que já é o real × realçado.
+ */
+export function lerPortaAlturas(bruto: string | null | undefined): string | null {
+  return bruto && /^\/(?!\/)[\w\-./]*$/.test(bruto) ? bruto.replace(/\/+$/, '') : null;
+}
+
+/**
  * O RELEVO DA TERRA (item 232, decisão do dono 08/10) — `real` desenha as
  * alturas medidas; `realcado` as multiplica por {@link FATOR_DO_RELEVO_REALCADO}
  * na luz das encostas e na sombra das montanhas, só na Terra e só na

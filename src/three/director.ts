@@ -21,6 +21,7 @@ import {
   lerPortaTerra,
   lerPortaNuvens,
   lerPortaLadrilhos,
+  lerPortaAlturas,
   modoDoToneMapping,
   porCurva,
 } from './core/engine';
@@ -1199,6 +1200,7 @@ export class Director {
   private terraForcada: VarianteDaTerra | null = lerPortaTerra(this.debug.get('terra'));
   private readonly nuvensComVolume = lerPortaNuvens(this.debug.get('nuvens'));
   private readonly ladrilhosAtivos = lerPortaLadrilhos(this.debug.get('ladrilhos'));
+  private readonly alturasDosLadrilhos = lerPortaAlturas(this.debug.get('alturas'));
   /**
    * O RELEVO DA TERRA (item 232) — `real` ou o realçado declarado. Sem
    * preset: lido no CAMPO, como `terraForcada`, para a Terra que o init
@@ -3501,7 +3503,7 @@ export class Director {
       this.terraForcada ?? this.engine.preset.terra,
       this.nuvensComVolume,
       this.ladrilhosAtivos
-        ? { telefone: this.telefone, quemSobe: this.engine.renderer }
+        ? { telefone: this.telefone, quemSobe: this.engine.renderer, alturas: this.alturasDosLadrilhos }
         : null
     );
   }
@@ -4127,6 +4129,7 @@ export class Director {
       realceDoRelevo: this.realceDoRelevo('earth'),
       nuvensComVolume: this.terra?.corpo.nuvensVolumetricas,
       ladrilhos: this.ladrilhosAtivos,
+      relevoDosLadrilhos: this.ladrilhosAtivos && this.alturasDosLadrilhos !== null,
       particulas: this.particulasForcadas,
       // e se a fração pesa na imagem DESTE quadro (de fora, com a camada
       // WebGPU, não pesa); sem galáxia não há partícula na tela

@@ -31,9 +31,16 @@ const TETOS = {
 export type FaixaDosLadrilhos = keyof typeof TETOS;
 
 interface CanalDosLadrilhos {
-  nome: 'cor' | 'noite';
+  nome: 'cor' | 'noite' | 'altura';
   url: (ladrilho: Ladrilho) => string;
-  mapaDoGlobo: string;
+  /** a imagem inteira, ancestral de todos; sem ela, sem reserva o sampler fica vazio e o peso 0 */
+  mapaDoGlobo?: string;
+  /** o nível mais fino que a fonte tem; a folha mais funda usa o ancestral dele */
+  nivelMaximo?: number;
+  /** o índice da fonte: o que não existe não se pede, não é falha e não tem reserva */
+  existe?: (ladrilho: Ladrilho) => boolean;
+  /** DADO, não imagem: sem espaço de cor, sem mipmaps, filtro linear */
+  dado?: boolean;
   sampler: string;
   janela: string;
   /** uniform 0..1 da fusão entre a imagem inteira e o ladrilho */
@@ -73,8 +80,17 @@ function chaveDoCanal(canal: CanalDosLadrilhos, ladrilho: Ladrilho): string {
   return `${canal.nome}/${chaveDoLadrilho(ladrilho)}`;
 }
 
+/** o ladrilho que o canal pede para a folha: ela mesma, ou o ancestral no nível máximo da fonte */
+function alvoDoCanal(canal: CanalDosLadrilhos, l: Ladrilho): Ladrilho {
+  return canal.nivelMaximo !== undefined && l.nivel > canal.nivelMaximo ? ancestral(l, canal.nivelMaximo) : l;
+}
+
+/**
+ * 128×128 quadrados por ladrilho, para a altura levantar o chão (um vértice a
+ * ~2 km na folha de nível 7): 33.792 triângulos com a saia, contra 2.304 na de 32.
+ */
 function geometriaComSaia(): THREE.BufferGeometry {
-  const lado = 32;
+  const lado = 128;
   const passo = lado + 1;
   const uv: number[] = [];
   const posicoes: number[] = [];
@@ -212,6 +228,7 @@ export class LadrilhosDoCorpo {
     const grade = this.opcoes.grade;
     const teto = TETOS[this.faixa!];
     const canais = this.opcoes.canais.map((canal) => {
+      if (!canal.mapaDoGlobo) return { canal, globo: null, largura: 0, nivelMinimo: grade.nivelRaiz };
       const globo = this.opcoes.material.uniforms[canal.mapaDoGlobo].value as THREE.Texture | null;
       const largura = globo?.userData.largura ?? 0;
       return { canal, globo, largura, nivelMinimo: largura >= 8192 ? 5 : 4 };
@@ -233,12 +250,14 @@ export class LadrilhosDoCorpo {
         const raioAngular = THREE.MathUtils.degToRad(ladoEmGraus(grade, l.nivel) * Math.SQRT1_2);
         const principal = cossenoDoSol < 0 ? 'noite' : 'cor';
         for (const { canal, nivelMinimo } of canais) {
+          const alvo = alvoDoCanal(canal, l);
+          if (canal.existe?.(alvo) === false) continue;
           // Protege as reservas atuais na placa antes de subir texturas novas.
           const reserva = protegerReservas ? this.reserva(canal, l, quadro) : undefined;
-          if (l.nivel < nivelMinimo || reserva?.nivel === l.nivel ||
+          if (l.nivel < nivelMinimo || reserva?.nivel === alvo.nivel ||
             canal.querPedir?.(cossenoDoSol, raioAngular) === false) continue;
           const passagem = canal.nome === principal ? principais : secundarios;
-          passagem.set(chaveDoCanal(canal, l), { canal, ladrilho: l });
+          passagem.set(chaveDoCanal(canal, alvo), { canal, ladrilho: alvo });
         }
       }
       return new Map([...principais, ...secundarios]);
@@ -281,7 +300,8 @@ export class LadrilhosDoCorpo {
       const rad = Math.PI / 180;
       u.uJanelaGeografica.value.set(oeste * rad, sul * rad, (leste - oeste) * rad, (norte - sul) * rad);
       for (const { canal, globo, largura } of canais) {
-        const reserva = !canal.passo || largura > 0 ? this.reserva(canal, l, quadro) : undefined;
+        const existe = canal.existe?.(alvoDoCanal(canal, l)) !== false;
+        const reserva = existe && (!canal.passo || largura > 0) ? this.reserva(canal, l, quadro) : undefined;
         if (reserva) emUso.add(reserva.chave);
         const { desvioU, desvioV, escalaU, escalaV } = reserva?.janela ?? janelaNoGlobo(grade, l);
         u[canal.janela].value.set(desvioU, desvioV, escalaU, escalaV);
@@ -320,7 +340,7 @@ export class LadrilhosDoCorpo {
   }
 
   private reserva(canal: CanalDosLadrilhos, l: Ladrilho, quadro: number) {
-    for (let nivel = l.nivel; nivel >= this.opcoes.grade.nivelRaiz; nivel--) {
+    for (let nivel = alvoDoCanal(canal, l).nivel; nivel >= this.opcoes.grade.nivelRaiz; nivel--) {
       const a = ancestral(l, nivel);
       const chave = chaveDoCanal(canal, a);
       const textura = this.prontas.get(chave);
@@ -387,7 +407,9 @@ export class LadrilhosDoCorpo {
     for (const [chave, { canal, ladrilho }] of desejados) {
       const bitmap = this.pedidos.get(chave)?.bitmap;
       if (!bitmap) continue;
-      const despejadas = this.orcamento.guardar(chave, BYTES_POR_LADRILHO, quadro);
+      // o dado sobe sem mipmaps: 514² × 4 bytes, com a borda do vizinho
+      const bytes = canal.dado ? (this.opcoes.grade.pxDoLadrilho + 2) ** 2 * 4 : BYTES_POR_LADRILHO;
+      const despejadas = this.orcamento.guardar(chave, bytes, quadro);
       this.pedidos.delete(chave);
       this.preBusca.delete(chave);
       if (!despejadas) {
@@ -401,10 +423,16 @@ export class LadrilhosDoCorpo {
         this.prontas.delete(id);
       }
       const textura = new THREE.Texture(bitmap);
-      textura.colorSpace = THREE.SRGBColorSpace;
       textura.flipY = false;
       textura.wrapS = textura.wrapT = THREE.ClampToEdgeWrapping;
-      textura.anisotropy = ANISOTROPIA_DOS_MAPAS;
+      if (canal.dado) {
+        textura.colorSpace = THREE.NoColorSpace;
+        textura.generateMipmaps = false;
+        textura.minFilter = textura.magFilter = THREE.LinearFilter;
+      } else {
+        textura.colorSpace = THREE.SRGBColorSpace;
+        textura.anisotropy = ANISOTROPIA_DOS_MAPAS;
+      }
       textura.needsUpdate = true;
       // Vindo de um ladrilho mais grosso, a troca segue a fusão dele (já
       // assentada, ela é direta); vindo da imagem inteira, a fusão começa agora.

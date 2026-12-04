@@ -24,7 +24,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
-import { lerPortaLadrilhos, lerPortaNuvens } from '../../core/engine';
+import { lerPortaAlturas, lerPortaLadrilhos, lerPortaNuvens } from '../../core/engine';
 import type { MetaEfemerides } from '../../../lib/atlas/efemerides';
 import { decodeEfemerides, MotorEfemerides } from '../../../lib/atlas/efemerides';
 import { subSolarPoint } from '../../../lib/atlas/orientacao';
@@ -1394,7 +1394,7 @@ it('cria as malhas de ladrilho somente com ladrilhos=1 e a Terra funda', async (
   );
   const params = new URLSearchParams('ladrilhos=1');
   const porta = lerPortaLadrilhos(params.get('ladrilhos'))
-    ? { telefone: false, quemSobe: { initTexture: vi.fn() } }
+    ? { telefone: false, quemSobe: { initTexture: vi.fn() }, alturas: null }
     : null;
   expect(malhasDosLadrilhos()).toHaveLength(0);
   terra.definirVariante('classica', false, porta);
@@ -1406,7 +1406,29 @@ it('cria as malhas de ladrilho somente com ladrilhos=1 e a Terra funda', async (
   expect(ladrilho!.material.uniforms.uCamLocal).toBe(u.uCamLocal);
   expect(ladrilho!.material.uniforms.uMapaDia).toBe(u.uMapaDia);
   expect(ladrilho!.material.uniforms.uMapaLadrilho).toBeDefined();
+  expect(ladrilho!.material.uniforms.uMapaAlturaDoLadrilho).toBeUndefined();
   terra.dispose();
+});
+
+it('com alturas=, os ladrilhos ganham o canal da altura e pedem o índice da pasta', async () => {
+  const buscar = vi.fn(async () => ({ json: async () => ({ niveis: {} }) }) as Response);
+  vi.stubGlobal('fetch', buscar);
+  try {
+    const { terra } = await terraNaTela('profundidade');
+    const alturas = lerPortaAlturas(new URLSearchParams('alturas=/capturas/relevo/').get('alturas'));
+    expect(lerPortaAlturas('//outro.site/relevo')).toBeNull();
+    terra.definirVariante('profundidade', false, { telefone: false, quemSobe: { initTexture: vi.fn() }, alturas });
+    expect(buscar).toHaveBeenCalledWith('/capturas/relevo/indice.json', { credentials: 'omit' });
+    const ladrilho = terra.group.children.find(
+      (m): m is THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial> =>
+        m instanceof THREE.Mesh && m.material.vertexShader === LADRILHO_VERT
+    )!;
+    expect(ladrilho.material.uniforms.uMapaAlturaDoLadrilho!.value).toBeNull();
+    expect(ladrilho.material.uniforms.uPesoDaAltura!.value).toBe(0);
+    terra.dispose();
+  } finally {
+    vi.unstubAllGlobals();
+  }
 });
 
 describe('nuvens com volume', () => {

@@ -67,7 +67,7 @@ import {
   resolveSombraNaCena,
 } from '../../../lib/atlas/eclipse';
 import { CALIBRACAO_ATLAS } from '../../config';
-import { GRADE_GIBS_4326, chaveDoLadrilho } from '../../../lib/atlas/gradeDeLadrilhos';
+import { GRADE_GIBS_4326, chaveDoLadrilho, type Ladrilho } from '../../../lib/atlas/gradeDeLadrilhos';
 import { RAMP_DURATION_MS, stepRampToward } from '../lodStellar';
 import { RETRATO_2026 } from '../planetas/retrato2026';
 import type { FonteDeEfemerides } from '../planetas/planetas';
@@ -313,6 +313,33 @@ export type OpcoesDaTerra = OpcoesDeTextura;
 interface PortaDosLadrilhos {
   telefone: boolean;
   quemSobe: QuemSobe;
+  /** a pasta dos ladrilhos de altura (`?alturas=`); `null`, o chão fica no raio 1 */
+  alturas: string | null;
+}
+
+/**
+ * O canal da ALTURA medida (ETOPO 2022, níveis 3–6; o 7 usa o 6). O
+ * `indice.json` da pasta diz quais ladrilhos têm terra: até ele chegar nada
+ * se pede, e o que não está nele é mar a 0 m — não se pede e não é falha.
+ */
+function canalDaAltura(pasta: string) {
+  const comTerra = new Set<string>();
+  fetch(`${pasta}/indice.json`, { credentials: 'omit' })
+    .then((resposta) => resposta.json() as Promise<{ niveis: Record<string, string[]> }>)
+    .then(({ niveis }) => {
+      for (const chaves of Object.values(niveis)) for (const chave of chaves) comTerra.add(chave);
+    })
+    .catch((erro: unknown) => console.warn('?alturas= sem índice:', pasta, erro));
+  return {
+    nome: 'altura' as const,
+    url: (l: Ladrilho) => `${pasta}/${chaveDoLadrilho(l)}.webp`,
+    nivelMaximo: 6,
+    existe: (l: Ladrilho) => comTerra.has(chaveDoLadrilho(l)),
+    dado: true,
+    sampler: 'uMapaAlturaDoLadrilho',
+    janela: 'uJanelaDaAltura',
+    peso: 'uPesoDaAltura',
+  };
 }
 
 export class TerraResolvida {
@@ -428,7 +455,8 @@ export class TerraResolvida {
   ) {
     if (v === this.variante && nuvensComVolume === this.nuvensComVolume &&
         portaDosLadrilhos?.quemSobe === this.portaDosLadrilhos?.quemSobe &&
-        portaDosLadrilhos?.telefone === this.portaDosLadrilhos?.telefone) return;
+        portaDosLadrilhos?.telefone === this.portaDosLadrilhos?.telefone &&
+        portaDosLadrilhos?.alturas === this.portaDosLadrilhos?.alturas) return;
     this.nuvensComVolume = nuvensComVolume;
     this.portaDosLadrilhos = portaDosLadrilhos;
     if (v !== this.variante) {
@@ -503,6 +531,7 @@ export class TerraResolvida {
             peso: 'uPesoDaNoite',
             querPedir: (cosseno, raio) => cosseno < 0.105 + Math.sin(raio),
           },
+          ...(this.portaDosLadrilhos.alturas ? [canalDaAltura(this.portaDosLadrilhos.alturas)] : []),
         ],
         superficie: this.superficie,
         material: this.matSuperficieFunda!,
