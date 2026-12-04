@@ -30,9 +30,11 @@ varying vec2 vUvDaCor;
 varying vec2 vUvDaNoite;
 uniform sampler2D uMapaLadrilho;
 uniform sampler2D uMapaNoiteDoLadrilho;
-uniform float uPassoDoGloboNoLadrilho;`)
+uniform float uPassoDoGloboNoLadrilho;
+uniform float uPesoDaCor;   // 0..1: fusão de 0,2 s quando o trecho sai da imagem inteira
+uniform float uPesoDaNoite;`)
   .replace('vec3 albedo = texture2D(uMapaDia, vUv).rgb;', /* glsl */ `vec3 albedo = texture2D(uMapaDia, vUv).rgb;
-  if (uPassoDoGloboNoLadrilho > 0.0) {
+  if (uPassoDoGloboNoLadrilho > 0.0 && uPesoDaCor > 0.0) {
     vec2 gxDaCor = dFdx(vUvDaCor);
     vec2 gyDaCor = dFdy(vUvDaCor);
     vec2 pegadaX = vec2(max(uPassoDoGloboNoLadrilho, abs(gxDaCor.x) + abs(gyDaCor.x)), 0.0);
@@ -42,6 +44,11 @@ uniform float uPassoDoGloboNoLadrilho;`)
     // Só a luminância (pesos do sRGB linear): a razão por canal ampliava o ruído de cor do JPEG.
     const vec3 PESOS_LUMA = vec3(0.2126, 0.7152, 0.0722);
     float detalhe = clamp((dot(fino, PESOS_LUMA) + 0.02) / (dot(grosso, PESOS_LUMA) + 0.02), 0.4, 2.2);
-    albedo = clamp(albedo * detalhe, 0.0, 1.0);
+    albedo = clamp(albedo * mix(1.0, detalhe, uPesoDaCor), 0.0, 1.0);
   }`)
-  .replace('texture2D(uMapaNoite, vUv).rgb', 'texture2D(uMapaNoiteDoLadrilho, vUvDaNoite).rgb');
+  // Só a fusão lê as duas noites; fora dela o custo é o de uma leitura.
+  .replace('vec3 luzes = texture2D(uMapaNoite, vUv).rgb', /* glsl */ `vec3 noite;
+  if (uPesoDaNoite <= 0.0) noite = texture2D(uMapaNoite, vUv).rgb;
+  else if (uPesoDaNoite >= 1.0) noite = texture2D(uMapaNoiteDoLadrilho, vUvDaNoite).rgb;
+  else noite = mix(texture2D(uMapaNoite, vUv).rgb, texture2D(uMapaNoiteDoLadrilho, vUvDaNoite).rgb, uPesoDaNoite);
+  vec3 luzes = noite`);

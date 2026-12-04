@@ -84,11 +84,11 @@ function bancada(
     canais: [
       {
         nome: 'cor', url: chaveDoLadrilho, mapaDoGlobo: 'uMapaDia', sampler: 'uMapaLadrilho',
-        janela: 'uJanelaDaCor', passo: 'uPassoDoGloboNoLadrilho',
+        janela: 'uJanelaDaCor', peso: 'uPesoDaCor', passo: 'uPassoDoGloboNoLadrilho',
       },
       {
         nome: 'noite', url: (l) => `noite/${chaveDoLadrilho(l)}`, mapaDoGlobo: 'uMapaNoite',
-        sampler: 'uMapaNoiteDoLadrilho', janela: 'uJanelaDaNoite',
+        sampler: 'uMapaNoiteDoLadrilho', janela: 'uJanelaDaNoite', peso: 'uPesoDaNoite',
         querPedir: (cosseno, raio) => cosseno < 0.105 + Math.sin(raio),
       },
     ],
@@ -309,6 +309,33 @@ describe('ladrilhos sob demanda do corpo', () => {
       expect(uPassoDoGloboNoLadrilho!.value).toBe(0);
       expect(janelaDaCor()).toEqual([desvioU, desvioV, escalaU, escalaV]);
     }
+  });
+
+  it('funde em 0,2 s o trecho que sai da imagem inteira e troca direto do ladrilho grosso para o fino', async () => {
+    const folha = selecionarLadrilhos(GRADE_GIBS_4326, VISTA_PERTO, { maxLadrilhos: 160, relevoMaximo: 0.0014 }).ladrilhos[0]!;
+    const b = bancada(8192);
+    const malha = b.superficie.parent!.children[1] as THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>;
+    const { uMapaLadrilho, uPesoDaCor } = malha.material.uniforms;
+    const url = () => (uMapaLadrilho!.value.image as BitmapFalso | undefined)?.url;
+    b.agora.valor = 1000;
+    atualizar(b, VISTA_NIVEL_5, 1);
+    expect(uPesoDaCor!.value).toBe(0);
+    await assentar();
+    atualizar(b, VISTA_NIVEL_5, 2);
+    expect(url()?.startsWith('5/')).toBe(true);
+    const rampa = [];
+    for (const [quadro, ms] of [[2, 0], [3, 100], [4, 200], [5, 5000]] as const) {
+      b.agora.valor = 1000 + ms;
+      atualizar(b, VISTA_NIVEL_5, quadro);
+      rampa.push(uPesoDaCor!.value);
+    }
+    expect(rampa).toEqual([0, 0.5, 1, 1]);
+
+    atualizar(b, VISTA_NIVEL_6, 6);
+    await assentar();
+    atualizar(b, VISTA_NIVEL_6, 7);
+    expect(url()).toBe(chaveDoLadrilho(ancestral(folha, 6)));
+    expect(uPesoDaCor!.value).toBe(1);
   });
 
   it('desenha a noite com a janela do globo, do ancestral pronto e do próprio ladrilho', async () => {

@@ -491,6 +491,7 @@ export class TerraResolvida {
             mapaDoGlobo: 'uMapaDia',
             sampler: 'uMapaLadrilho',
             janela: 'uJanelaDaCor',
+            peso: 'uPesoDaCor',
             passo: 'uPassoDoGloboNoLadrilho',
           },
           {
@@ -499,6 +500,7 @@ export class TerraResolvida {
             mapaDoGlobo: 'uMapaNoite',
             sampler: 'uMapaNoiteDoLadrilho',
             janela: 'uJanelaDaNoite',
+            peso: 'uPesoDaNoite',
             querPedir: (cosseno, raio) => cosseno < 0.105 + Math.sin(raio),
           },
         ],

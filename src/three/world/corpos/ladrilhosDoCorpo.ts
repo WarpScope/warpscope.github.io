@@ -17,6 +17,8 @@ import { ANISOTROPIA_DOS_MAPAS, type QuemSobe, type VezDaImagem } from './textur
 
 const MIB = 1024 ** 2;
 const BYTES_POR_LADRILHO = 1_398_101;
+/** fusão de quando um trecho sai da imagem inteira para o primeiro ladrilho */
+const FUSAO_MS = 200;
 const TETOS = {
   cinema: { bytes: 384 * MIB, malhas: 160, nivel: 7 },
   padrao: { bytes: 192 * MIB, malhas: 96, nivel: 7 },
@@ -30,6 +32,8 @@ interface CanalDosLadrilhos {
   mapaDoGlobo: string;
   sampler: string;
   janela: string;
+  /** uniform 0..1 da fusão entre a imagem inteira e o ladrilho */
+  peso: string;
   passo?: string;
   querPedir?: (cossenoDoSol: number, raioAngular: number) => boolean;
 }
@@ -144,6 +148,7 @@ export class LadrilhosDoCorpo {
       for (const canal of canais) {
         uniforms[canal.janela] = { value: new THREE.Vector4() };
         uniforms[canal.sampler] = { value: null };
+        uniforms[canal.peso] = { value: 0 };
         if (canal.passo) uniforms[canal.passo] = { value: 0 };
       }
       const material = new THREE.ShaderMaterial({
@@ -241,6 +246,7 @@ export class LadrilhosDoCorpo {
       }
     }
     this.subir(desejados, quadro);
+    const agora = this.agora();
     const emUso = new Set<string>();
     for (const [i, malha] of this.malhas.entries()) {
       const l = ativas[i];
@@ -259,6 +265,9 @@ export class LadrilhosDoCorpo {
         const { desvioU, desvioV, escalaU, escalaV } = reserva?.janela ?? janelaNoGlobo(grade, l);
         u[canal.janela].value.set(desvioU, desvioV, escalaU, escalaV);
         u[canal.sampler].value = reserva?.textura ?? globo;
+        u[canal.peso].value = reserva
+          ? THREE.MathUtils.clamp((agora - reserva.textura.userData.prontaEm) / FUSAO_MS, 0, 1)
+          : 0;
         if (canal.passo) u[canal.passo].value = reserva ? (360 / largura) / ladoEmGraus(grade, reserva.nivel) : 0;
       }
     }
@@ -276,6 +285,13 @@ export class LadrilhosDoCorpo {
         this.orcamento.usar(chave, quadro);
         return { chave, nivel, textura, janela: janelaNoAncestral(l, a) };
       }
+    }
+  }
+
+  private ancestralPronto(canal: CanalDosLadrilhos, l: Ladrilho): THREE.Texture | undefined {
+    for (let nivel = l.nivel - 1; nivel >= this.opcoes.grade.nivelRaiz; nivel--) {
+      const textura = this.prontas.get(chaveDoCanal(canal, ancestral(l, nivel)));
+      if (textura) return textura;
     }
   }
 
@@ -321,7 +337,7 @@ export class LadrilhosDoCorpo {
     if (this.opcoes.vez.temAVez || this.quadroDaSubida === quadro) return;
     this.quadroDaSubida = quadro;
     let subidas = 0;
-    for (const chave of desejados.keys()) {
+    for (const [chave, { canal, ladrilho }] of desejados) {
       const bitmap = this.pedidos.get(chave)?.bitmap;
       if (!bitmap) continue;
       const despejadas = this.orcamento.guardar(chave, BYTES_POR_LADRILHO, quadro);
@@ -342,6 +358,9 @@ export class LadrilhosDoCorpo {
       textura.wrapS = textura.wrapT = THREE.ClampToEdgeWrapping;
       textura.anisotropy = ANISOTROPIA_DOS_MAPAS;
       textura.needsUpdate = true;
+      // Vindo de um ladrilho mais grosso, a troca segue a fusão dele (já
+      // assentada, ela é direta); vindo da imagem inteira, a fusão começa agora.
+      textura.userData.prontaEm = this.ancestralPronto(canal, ladrilho)?.userData.prontaEm ?? this.agora();
       try {
         this.opcoes.quemSobe.initTexture(textura);
         this.prontas.set(chave, textura);
