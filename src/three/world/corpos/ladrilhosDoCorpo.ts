@@ -350,7 +350,7 @@ export class LadrilhosDoCorpo {
   }
 
   private reserva(canal: CanalDosLadrilhos, l: Ladrilho, quadro: number) {
-    for (let nivel = alvoDoCanal(canal, l).nivel; nivel >= this.opcoes.grade.nivelRaiz; nivel--) {
+    for (let nivel = alvoDoCanal(canal, l, this.opcoes.grade.nivelRaiz).nivel; nivel >= this.opcoes.grade.nivelRaiz; nivel--) {
       const a = ancestral(l, nivel);
       const chave = chaveDoCanal(canal, a);
       const textura = this.prontas.get(chave);
