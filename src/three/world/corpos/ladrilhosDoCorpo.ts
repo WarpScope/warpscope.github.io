@@ -43,7 +43,8 @@ interface OpcoesDosLadrilhos {
   vertexShader: string;
   fragmentShader: string;
   vez: VezDaImagem;
-  quemSobe: QuemSobe;
+  /** o renderer; sem `compile`, as malhas compilam no primeiro quadro em que aparecem */
+  quemSobe: QuemSobe & Partial<Pick<THREE.WebGLRenderer, 'compile' | 'getRenderTarget' | 'setRenderTarget'>>;
   buscar: (url: string, opcoes: RequestInit) => Promise<Response>;
   decodificar: (blob: Blob, opcoes: ImageBitmapOptions) => Promise<ImageBitmap>;
   agora?: () => number;
@@ -171,6 +172,28 @@ export class LadrilhosDoCorpo {
       this.malhas.push(malha);
       superficie.parent!.add(malha);
     }
+    this.aquecer();
+  }
+
+  /**
+   * Compila o par de shaders ao criar as malhas, não no primeiro quadro em
+   * que elas aparecem: na descida ao vivo esse link custava ~0,7 s de quadro
+   * parado (D3D11, cache frio). Uma malha basta, todas partilham o programa.
+   * O alvo amarrado repete o do composer, como o `montarProgramas` do
+   * stellarBody; síncrono, sem espera pendurada para o `descartar` cortar.
+   */
+  private aquecer(): void {
+    const r = this.opcoes.quemSobe;
+    if (!r.compile || !r.getRenderTarget || !r.setRenderTarget) return;
+    const alvo = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType });
+    const antes = r.getRenderTarget();
+    r.setRenderTarget(alvo);
+    try {
+      r.compile(this.malhas[0]!, new THREE.PerspectiveCamera());
+    } finally {
+      r.setRenderTarget(antes);
+      alvo.dispose();
+    }
   }
 
   atualizar(vista: VistaDosLadrilhos | null, quadro: number, sol: THREE.Vector3): void {
@@ -192,23 +215,18 @@ export class LadrilhosDoCorpo {
     const principais = new Map<string, Desejo>();
     const secundarios = new Map<string, Desejo>();
     for (const l of ativas) {
-      const porCanal = canais.map(({ canal, nivelMinimo }) => {
+      const { oeste, leste, norte, sul } = limitesDoLadrilho(grade, l);
+      const [x, y, z] = direcaoDe((oeste + leste) / 2, (norte + sul) / 2);
+      const cossenoDoSol = x * sol.x + y * sol.y + z * sol.z;
+      const raioAngular = THREE.MathUtils.degToRad(ladoEmGraus(grade, l.nivel) * Math.SQRT1_2);
+      const principal = cossenoDoSol < 0 ? 'noite' : 'cor';
+      for (const { canal, nivelMinimo } of canais) {
         // Protege as reservas atuais na placa antes de subir texturas novas.
         const reserva = this.reserva(canal, l, quadro);
-        return { canal, primeiro: Math.max(nivelMinimo, (reserva?.nivel ?? 0) + 1) };
-      });
-      for (let nivel = Math.min(...porCanal.map(({ primeiro }) => primeiro)); nivel <= l.nivel; nivel++) {
-        const ladrilho = ancestral(l, nivel);
-        const { oeste, leste, norte, sul } = limitesDoLadrilho(grade, ladrilho);
-        const [x, y, z] = direcaoDe((oeste + leste) / 2, (norte + sul) / 2);
-        const cossenoDoSol = x * sol.x + y * sol.y + z * sol.z;
-        const raioAngular = THREE.MathUtils.degToRad(ladoEmGraus(grade, nivel) * Math.SQRT1_2);
-        const principal = cossenoDoSol < 0 ? 'noite' : 'cor';
-        for (const { canal, primeiro } of porCanal) {
-          if (nivel < primeiro || canal.querPedir?.(cossenoDoSol, raioAngular) === false) continue;
-          const passagem = canal.nome === principal ? principais : secundarios;
-          passagem.set(chaveDoCanal(canal, ladrilho), { canal, ladrilho });
-        }
+        if (l.nivel < nivelMinimo || reserva?.nivel === l.nivel ||
+          canal.querPedir?.(cossenoDoSol, raioAngular) === false) continue;
+        const passagem = canal.nome === principal ? principais : secundarios;
+        passagem.set(chaveDoCanal(canal, l), { canal, ladrilho: l });
       }
     }
     const desejados = new Map([...principais, ...secundarios]);
@@ -245,7 +263,7 @@ export class LadrilhosDoCorpo {
       }
     }
     this.opcoes.superficie.visible = ativas.length === 0;
-    const limiteDePedidos = Math.min(6, Math.floor(teto.bytes / BYTES_POR_LADRILHO) - emUso.size);
+    const limiteDePedidos = Math.min(12, Math.floor(teto.bytes / BYTES_POR_LADRILHO) - emUso.size);
     this.pedir(desejados, quadro, limiteDePedidos);
   }
 

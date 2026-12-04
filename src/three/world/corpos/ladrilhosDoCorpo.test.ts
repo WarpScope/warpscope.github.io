@@ -10,8 +10,11 @@ import { VezDaImagem } from './texturas';
 const VISTA_PERTO: VistaDosLadrilhos = {
   posicao: [1.01, 0, 0], eixo: [-1, 0, 0], meioAngulo: 0.5, pxPorRadiano: 1800,
 };
+const VISTA_AMPLA: VistaDosLadrilhos = { ...VISTA_PERTO, posicao: [1.09, 0, 0] };
+const VISTA_NIVEL_6: VistaDosLadrilhos = { ...VISTA_PERTO, posicao: [1.39, 0, 0], meioAngulo: 0.06 };
+const VISTA_NIVEL_5: VistaDosLadrilhos = { ...VISTA_NIVEL_6, posicao: [1.6, 0, 0] };
 const VISTA_DISTANTE: VistaDosLadrilhos = {
-  posicao: [3, 0, 0], eixo: [-1, 0, 0], meioAngulo: 0.5, pxPorRadiano: 1800,
+  posicao: [3, 0, 0], eixo: [-1, 0, 0], meioAngulo: 0.06, pxPorRadiano: 1800,
 };
 const SOL_DIA = new THREE.Vector3(1, 0, 0);
 const SOL_NOITE = new THREE.Vector3(-1, 0, 0);
@@ -127,17 +130,31 @@ describe('ladrilhos sob demanda do corpo', () => {
     expect(distante.chamadas).toHaveLength(0);
     expect(distante.superficie.visible).toBe(true);
     const antiga = bancada(4096);
-    atualizar(antiga, VISTA_PERTO, 1);
+    atualizar(antiga, VISTA_DISTANTE, 1);
     expect(antiga.chamadas.length).toBeGreaterThan(0);
     expect(antiga.chamadas[0]!.url.startsWith('4/')).toBe(true);
 
     const alta = bancada(8192);
     atualizar(alta, null, 1);
     expect(alta.chamadas).toHaveLength(0);
-    atualizar(alta, VISTA_PERTO, 2);
+    atualizar(alta, VISTA_NIVEL_5, 2);
     expect(alta.superficie.visible).toBe(false);
     expect(alta.chamadas.length).toBeGreaterThan(0);
     expect(alta.chamadas[0]!.url.startsWith('5/')).toBe(true);
+  });
+
+  it('pede só as folhas de nível sete dos dois canais quando nenhuma textura está pronta', () => {
+    const b = bancada(4096);
+    const { ladrilhos } = selecionarLadrilhos(GRADE_GIBS_4326, VISTA_PERTO, {
+      maxLadrilhos: 160, relevoMaximo: 0.0014,
+    });
+    expect(ladrilhos).toHaveLength(4);
+    expect(ladrilhos.every((l) => l.nivel === 7)).toBe(true);
+    const chaves = ladrilhos.map(chaveDoLadrilho);
+    atualizar(b, VISTA_PERTO, 1, SOL_NOITE);
+    expect(b.chamadas.map(({ url }) => url)).toEqual([
+      ...chaves.map((chave) => `noite/${chave}`), ...chaves,
+    ]);
   });
 
   it('partilha os uniforms do globo com todas as malhas e limpa os samplers quando invisíveis', () => {
@@ -156,6 +173,37 @@ describe('ladrilhos sob demanda do corpo', () => {
     expect(b.superficie.material.uniforms.uMapaDia!.value).toBe(b.texturaDoGlobo);
   });
 
+  it('compila o programa das malhas ao criá-las, num alvo amarrado, e devolve o alvo anterior', () => {
+    const anterior = new THREE.WebGLRenderTarget(1, 1);
+    let amarrado: THREE.WebGLRenderTarget | null = anterior;
+    const compilados: [THREE.Object3D, THREE.WebGLRenderTarget | null][] = [];
+    const superficie = new THREE.Mesh(new THREE.SphereGeometry(1), new THREE.ShaderMaterial());
+    new THREE.Group().add(superficie);
+    const sut = new LadrilhosDoCorpo({
+      grade: GRADE_GIBS_4326, faixa: 'cinema', canais: [], superficie, material: superficie.material,
+      vertexShader: GLSL, fragmentShader: GLSL, vez: new VezDaImagem(),
+      quemSobe: {
+        initTexture: () => {},
+        getRenderTarget: () => amarrado,
+        setRenderTarget: (alvo) => { amarrado = alvo as THREE.WebGLRenderTarget | null; },
+        compile: (objeto) => { compilados.push([objeto, amarrado]); return new Set(); },
+      },
+      buscar: () => Promise.reject(new Error('sem rede')),
+      decodificar: () => Promise.reject(new Error('sem bitmap')),
+    });
+    const malhas = superficie.parent!.children.slice(1);
+    expect(compilados).toHaveLength(1);
+    expect(compilados[0]![0]).toBe(malhas[0]);
+    expect(compilados[0]![1]).not.toBe(anterior);
+    expect(compilados[0]![1]).not.toBeNull();
+    expect(amarrado).toBe(anterior);
+    sut.definirFaixa('telefone');
+    expect(compilados).toHaveLength(2);
+    sut.descartar();
+    sut.definirFaixa('padrao');
+    expect(compilados).toHaveLength(2);
+  });
+
   it('só pede cor com o Sol alto sobre a vista', async () => {
     const b = bancada(8192);
     for (let quadro = 1; quadro <= 10; quadro++) {
@@ -168,31 +216,34 @@ describe('ladrilhos sob demanda do corpo', () => {
 
   it('pede a noite em toda a seleção antes de pedir a cor quando o Sol está do outro lado', async () => {
     const b = bancada(8192);
+    const { ladrilhos } = selecionarLadrilhos(GRADE_GIBS_4326, VISTA_AMPLA, {
+      maxLadrilhos: 160, relevoMaximo: 0.0014,
+    });
     for (let quadro = 1; quadro <= 10; quadro++) {
-      atualizar(b, VISTA_PERTO, quadro, SOL_NOITE);
+      atualizar(b, VISTA_AMPLA, quadro, SOL_NOITE);
       await assentar();
     }
-    const urls = b.chamadas.map(({ url }) => url);
-    const primeiraCor = urls.findIndex((url) => !url.startsWith('noite/'));
-    expect(primeiraCor).toBeGreaterThanOrEqual(6);
-    expect(urls.slice(primeiraCor).every((url) => !url.startsWith('noite/'))).toBe(true);
+    const chaves = ladrilhos.map(chaveDoLadrilho);
+    expect(b.chamadas.map(({ url }) => url)).toEqual([
+      ...chaves.map((chave) => `noite/${chave}`), ...chaves,
+    ]);
   });
 
-  it('reserva até seis buscas e sobe no máximo quatro texturas por quadro, cedendo à vez ocupada', async () => {
+  it('reserva até doze buscas e sobe no máximo quatro texturas por quadro, cedendo à vez ocupada', async () => {
     const b = bancada(8192);
-    atualizar(b, VISTA_PERTO, 1, SOL_NOITE);
-    expect(b.chamadas).toHaveLength(6);
+    atualizar(b, VISTA_AMPLA, 1, SOL_NOITE);
+    expect(b.chamadas).toHaveLength(12);
     await assentar();
     await b.vez.vez();
-    atualizar(b, VISTA_PERTO, 2, SOL_NOITE);
+    atualizar(b, VISTA_AMPLA, 2, SOL_NOITE);
     expect(b.uploads).toHaveLength(0);
-    expect(b.chamadas).toHaveLength(6);
+    expect(b.chamadas).toHaveLength(12);
     b.vez.liberar();
     for (let quadro = 3; quadro <= 10; quadro++) {
       const antes = b.uploads.length;
-      atualizar(b, VISTA_PERTO, quadro, SOL_NOITE);
+      atualizar(b, VISTA_AMPLA, quadro, SOL_NOITE);
       expect(b.uploads.length - antes).toBeLessThanOrEqual(4);
-      expect(b.chamadas.length - b.uploads.length).toBeLessThanOrEqual(6);
+      expect(b.chamadas.length - b.uploads.length).toBeLessThanOrEqual(12);
       await assentar();
     }
     const urls = b.uploads.map((t) => (t.image as BitmapFalso).url);
@@ -200,76 +251,63 @@ describe('ladrilhos sob demanda do corpo', () => {
     expect(urls.some((url) => !url.startsWith('noite/'))).toBe(true);
   });
 
-  it('usa a janela e o passo da textura de detalhe disponível', async () => {
+  it('usa a janela e o passo da folha mais grossa durante a descida até a fina chegar', async () => {
     const folhas = selecionarLadrilhos(GRADE_GIBS_4326, VISTA_PERTO, { maxLadrilhos: 160, relevoMaximo: 0.0014 }).ladrilhos;
-    const folha = folhas.find((l) => l.nivel === 7)!;
-    expect(folha).toBeDefined();
+    const folha = folhas[0]!;
+    expect(folha.nivel).toBe(7);
     const raiz = ancestral(folha, 5);
     const meio = ancestral(folha, 6);
     const chaveRaiz = chaveDoLadrilho(raiz);
     const chaveMeio = chaveDoLadrilho(meio);
     const chaveFolha = chaveDoLadrilho(folha);
-    const liberacoes = new Map<string, (bitmap: ImageBitmap) => void>();
-    const buscar = async (url: string) =>
-      ({ ok: true, blob: async () => ({ url } as unknown as Blob) }) as Response;
-    const decodificar = async (blob: Blob) => {
-      const { url } = blob as unknown as { url: string };
-      if (url === chaveMeio || url === chaveFolha) {
-        return new Promise<ImageBitmap>((resolve) => liberacoes.set(url, resolve));
-      }
-      return new BitmapFalso(url) as unknown as ImageBitmap;
-    };
-    const b = bancada(8192, 'cinema', buscar, decodificar);
-    atualizar(b, VISTA_PERTO, 1);
-    const malha = b.superficie.parent!.children[1 + folhas.indexOf(folha)] as THREE.Mesh<
-      THREE.BufferGeometry, THREE.ShaderMaterial
-    >;
+    const b = bancada(8192);
+    const malha = b.superficie.parent!.children[1] as THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>;
     const { uJanelaDaCor, uMapaLadrilho, uPassoDoGloboNoLadrilho } = malha.material.uniforms;
     const janelaDaCor = () => (uJanelaDaCor!.value as THREE.Vector4).toArray();
+    const urlDaTextura = () => (uMapaLadrilho!.value.image as BitmapFalso).url;
+    atualizar(b, VISTA_NIVEL_5, 1);
     expect(uMapaLadrilho!.value).toBe(b.texturaDoGlobo);
     expect(uPassoDoGloboNoLadrilho!.value).toBe(0);
-    const janelaGlobo = janelaNoGlobo(GRADE_GIBS_4326, folha);
-    const janelaNoMapaInteiro = [janelaGlobo.desvioU, janelaGlobo.desvioV, janelaGlobo.escalaU, janelaGlobo.escalaV];
-    expect(janelaDaCor()).toEqual(janelaNoMapaInteiro);
-    let quadro = 1;
-    const texturaDaVista = () => uMapaLadrilho!.value as THREE.Texture;
-    const esperarTextura = async (url: string) => {
-      for (let i = 0; i < 40 && (texturaDaVista().image as BitmapFalso | undefined)?.url !== url; i++) {
-        atualizar(b, VISTA_PERTO, ++quadro);
-        await assentar();
-      }
-      expect((texturaDaVista().image as BitmapFalso).url).toBe(url);
-    };
-    await esperarTextura(chaveRaiz);
-    const janelaRaiz = janelaNoAncestral(folha, raiz);
+    await assentar();
+    atualizar(b, VISTA_NIVEL_5, 2);
+
+    atualizar(b, VISTA_NIVEL_6, 3);
+    expect(urlDaTextura()).toBe(chaveRaiz);
+    const janelaRaiz = janelaNoAncestral(meio, raiz);
     expect(janelaDaCor()).toEqual([
       janelaRaiz.desvioU, janelaRaiz.desvioV, janelaRaiz.escalaU, janelaRaiz.escalaV,
     ]);
     expect(uPassoDoGloboNoLadrilho!.value).toBe(2.5 / 512);
-    liberacoes.get(chaveMeio)?.(new BitmapFalso(chaveMeio) as unknown as ImageBitmap);
-    await esperarTextura(chaveMeio);
+    await assentar();
+    atualizar(b, VISTA_NIVEL_6, 4);
+
+    atualizar(b, VISTA_PERTO, 5);
+    expect(urlDaTextura()).toBe(chaveMeio);
     const janelaMeio = janelaNoAncestral(folha, meio);
     expect(janelaDaCor()).toEqual([
       janelaMeio.desvioU, janelaMeio.desvioV, janelaMeio.escalaU, janelaMeio.escalaV,
     ]);
     expect(uPassoDoGloboNoLadrilho!.value).toBe(5 / 512);
-    liberacoes.get(chaveFolha)?.(new BitmapFalso(chaveFolha) as unknown as ImageBitmap);
-    await esperarTextura(chaveFolha);
+    await assentar();
+    atualizar(b, VISTA_PERTO, 6);
+    expect(urlDaTextura()).toBe(chaveFolha);
     expect(janelaDaCor()).toEqual([0, 0, 1, 1]);
     expect(uPassoDoGloboNoLadrilho!.value).toBe(10 / 512);
 
+    let quadro = 6;
     const globoMenor = new THREE.Texture();
     globoMenor.userData.largura = 4096;
     b.superficie.material.uniforms.uMapaDia!.value = globoMenor;
     atualizar(b, VISTA_PERTO, ++quadro);
     expect(uPassoDoGloboNoLadrilho!.value).toBe(20 / 512);
 
+    const { desvioU, desvioV, escalaU, escalaV } = janelaNoGlobo(GRADE_GIBS_4326, folha);
     for (const largura of [0, undefined]) {
       globoMenor.userData.largura = largura;
       atualizar(b, VISTA_PERTO, ++quadro);
       expect(uMapaLadrilho!.value).toBe(globoMenor);
       expect(uPassoDoGloboNoLadrilho!.value).toBe(0);
-      expect(janelaDaCor()).toEqual(janelaNoMapaInteiro);
+      expect(janelaDaCor()).toEqual([desvioU, desvioV, escalaU, escalaV]);
     }
   });
 
@@ -280,67 +318,71 @@ describe('ladrilhos sob demanda do corpo', () => {
     const raiz = ancestral(folha!, 4);
     const urlDaRaiz = `noite/${chaveDoLadrilho(raiz)}`;
     const urlDaFolha = `noite/${chaveDoLadrilho(folha!)}`;
-    const aguardar = new Set([5, 6, 7].map((nivel) => `noite/${chaveDoLadrilho(ancestral(folha!, nivel))}`));
-    const liberacoes: (() => void)[] = [];
-    const b = bancada(8192, 'cinema', undefined, async (blob) => {
-      const { url } = blob as unknown as { url: string };
-      if (aguardar.has(url)) await new Promise<void>((resolve) => { liberacoes.push(resolve); });
-      return new BitmapFalso(url) as unknown as ImageBitmap;
-    });
+    const b = bancada(4096);
     const malha = b.superficie.parent!.children[1] as THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>;
     const { uMapaNoiteDoLadrilho, uJanelaDaNoite } = malha.material.uniforms;
     const janela = () => (uJanelaDaNoite!.value as THREE.Vector4).toArray();
-    atualizar(b, VISTA_PERTO, 1, SOL_NOITE);
+    atualizar(b, VISTA_DISTANTE, 1, SOL_NOITE);
     expect(uMapaNoiteDoLadrilho!.value).toBe(b.noiteDoGlobo);
-    const { desvioU, desvioV, escalaU, escalaV } = janelaNoGlobo(GRADE_GIBS_4326, folha!);
+    const { ladrilhos: [grossa] } = selecionarLadrilhos(GRADE_GIBS_4326, VISTA_DISTANTE, {
+      maxLadrilhos: 160, relevoMaximo: 0.0014,
+    });
+    const { desvioU, desvioV, escalaU, escalaV } = janelaNoGlobo(GRADE_GIBS_4326, grossa!);
     expect(janela()).toEqual([desvioU, desvioV, escalaU, escalaV]);
     await assentar();
-    atualizar(b, VISTA_PERTO, 2, SOL_NOITE);
+    atualizar(b, VISTA_DISTANTE, 2, SOL_NOITE);
+    atualizar(b, VISTA_PERTO, 3, SOL_NOITE);
     expect((uMapaNoiteDoLadrilho!.value.image as BitmapFalso).url).toBe(urlDaRaiz);
     const janelaRaiz = janelaNoAncestral(folha!, raiz);
     expect(janela()).toEqual([janelaRaiz.desvioU, janelaRaiz.desvioV, janelaRaiz.escalaU, janelaRaiz.escalaV]);
-    for (const liberar of liberacoes) liberar();
     await assentar();
-    atualizar(b, VISTA_PERTO, 3, SOL_NOITE);
-    atualizar(b, VISTA_PERTO, 4, SOL_DIA);
+    atualizar(b, VISTA_PERTO, 4, SOL_NOITE);
+    atualizar(b, VISTA_PERTO, 5, SOL_DIA);
     expect((uMapaNoiteDoLadrilho!.value.image as BitmapFalso).url).toBe(urlDaFolha);
     expect(janela()).toEqual([0, 0, 1, 1]);
   });
 
-  it('pede um ancestral com o centro a mais de 6° de Sol e a borda já no escuro', async () => {
-    const { ladrilhos: [folha] } = selecionarLadrilhos(GRADE_GIBS_4326, VISTA_PERTO, {
+  it('pede a folha com o centro a mais de 6° de Sol e a borda já no escuro', async () => {
+    const { ladrilhos: [folha] } = selecionarLadrilhos(GRADE_GIBS_4326, VISTA_DISTANTE, {
       maxLadrilhos: 160, relevoMaximo: 0.0014,
     });
-    const raiz = ancestral(folha!, 4);
-    const { oeste, leste, norte, sul } = limitesDoLadrilho(GRADE_GIBS_4326, raiz);
+    expect(folha!.nivel).toBe(4);
+    const { oeste, leste, norte, sul } = limitesDoLadrilho(GRADE_GIBS_4326, folha!);
     const lon = (oeste + leste) / 2;
     const lat = (norte + sul) / 2;
     const sol = new THREE.Vector3(...direcaoDe(lon + 83, 0));
     expect(sol.dot(new THREE.Vector3(...direcaoDe(lon, lat)))).toBeGreaterThan(Math.sin(THREE.MathUtils.degToRad(6)));
     expect(sol.dot(new THREE.Vector3(...direcaoDe(oeste, lat)))).toBeLessThan(0);
-    const b = bancada(8192);
+    const b = bancada(4096);
     for (let quadro = 1; quadro <= 10; quadro++) {
-      atualizar(b, VISTA_PERTO, quadro, sol);
+      atualizar(b, VISTA_DISTANTE, quadro, sol);
       await assentar();
     }
-    expect(b.chamadas.map(({ url }) => url)).toContain(`noite/${chaveDoLadrilho(raiz)}`);
+    expect(b.chamadas.map(({ url }) => url)).toContain(`noite/${chaveDoLadrilho(folha!)}`);
   });
 
   it.each([
-    { larguraCor: 8192, larguraNoite: 4096, inicioCor: '5/', inicioNoite: 'noite/4/' },
-    { larguraCor: 4096, larguraNoite: 8192, inicioCor: '4/', inicioNoite: 'noite/5/' },
+    { larguraCor: 8192, larguraNoite: 4096, niveisCor: [5], niveisNoite: [4, 5] },
+    { larguraCor: 4096, larguraNoite: 8192, niveisCor: [4, 5], niveisNoite: [5] },
   ])(
     'tira o nível mínimo das larguras da cor ($larguraCor) e da noite ($larguraNoite) separadamente',
-    async ({ larguraCor, larguraNoite, inicioCor, inicioNoite }) => {
+    async ({ larguraCor, larguraNoite, niveisCor, niveisNoite }) => {
       const b = bancada(larguraCor);
       b.noiteDoGlobo.userData.largura = larguraNoite;
-      for (let quadro = 1; quadro <= 10; quadro++) {
-        atualizar(b, VISTA_PERTO, quadro, SOL_NOITE);
+      const vista: VistaDosLadrilhos = { ...VISTA_PERTO, posicao: [1.8, 0, 0] };
+      for (let quadro = 1; quadro <= 50; quadro++) {
+        atualizar(b, vista, quadro, SOL_NOITE);
         await assentar();
       }
-      const urls = b.chamadas.map(({ url }) => url);
-      expect(urls.find((url) => !url.startsWith('noite/'))).toMatch(new RegExp(`^${inicioCor}`));
-      expect(urls.find((url) => url.startsWith('noite/'))).toMatch(new RegExp(`^${inicioNoite}`));
+      const cor = new Set<number>();
+      const noite = new Set<number>();
+      for (const { url } of b.chamadas) {
+        const partes = url.split('/');
+        if (partes[0] === 'noite') noite.add(Number(partes[1]));
+        else cor.add(Number(partes[0]));
+      }
+      expect(cor).toEqual(new Set(niveisCor));
+      expect(noite).toEqual(new Set(niveisNoite));
     },
   );
 
@@ -374,17 +416,17 @@ describe('ladrilhos sob demanda do corpo', () => {
   it('pausa sessenta segundos depois de oito falhas consecutivas', async () => {
     const b = bancada(8192);
     b.falhar = true;
-    atualizar(b, VISTA_PERTO, 1);
+    atualizar(b, VISTA_AMPLA, 1);
     await assentar();
-    atualizar(b, VISTA_PERTO, 2);
+    atualizar(b, VISTA_AMPLA, 2);
     await assentar();
     expect(b.chamadas.length).toBeGreaterThanOrEqual(8);
     const total = b.chamadas.length;
     b.agora.valor = 59_999;
-    atualizar(b, VISTA_PERTO, 3);
+    atualizar(b, VISTA_AMPLA, 3);
     expect(b.chamadas).toHaveLength(total);
     b.agora.valor = 60_000;
-    atualizar(b, VISTA_PERTO, 4);
+    atualizar(b, VISTA_AMPLA, 4);
     expect(b.chamadas.length).toBeGreaterThan(total);
   });
 
@@ -397,9 +439,9 @@ describe('ladrilhos sob demanda do corpo', () => {
     let liberar!: (bitmap: ImageBitmap) => void;
     const decodificar = () => new Promise<ImageBitmap>((resolve) => { liberar = resolve; });
     const pendente = bancada(8192, 'cinema', buscar, decodificar);
-    atualizar(pendente, VISTA_PERTO, 1);
+    atualizar(pendente, VISTA_AMPLA, 1);
     await assentar();
-    expect(chamadas).toHaveLength(6);
+    expect(chamadas).toHaveLength(12);
     for (let quadro = 2; quadro <= 30; quadro++) atualizar(pendente, null, quadro);
     expect(chamadas.every((c) => !c.signal.aborted)).toBe(true);
     atualizar(pendente, null, 31);
@@ -414,7 +456,7 @@ describe('ladrilhos sob demanda do corpo', () => {
     const b = bancada(8192);
     const eNoite = (t: THREE.Texture) => (t.image as BitmapFalso).url.startsWith('noite/');
     for (let quadro = 1; quadro <= 10 && !b.uploads.some((t) => !eNoite(t)); quadro++) {
-      atualizar(b, VISTA_PERTO, quadro, SOL_NOITE);
+      atualizar(b, VISTA_AMPLA, quadro, SOL_NOITE);
       await assentar();
     }
     const noite = b.uploads.find(eNoite)!;
@@ -468,24 +510,24 @@ describe('ladrilhos sob demanda do corpo', () => {
 
   it('fecha o bitmap recusado, libera a vaga e tenta de novo após cinco segundos', async () => {
     const b = bancada(8192);
-    atualizar(b, VISTA_PERTO, 1, SOL_NOITE);
+    atualizar(b, VISTA_AMPLA, 1, SOL_NOITE);
     await assentar();
     const { url } = b.chamadas.find(({ url }) => url.startsWith('noite/7/'))!;
     const guardar = OrcamentoLRU.prototype.guardar;
     vi.spyOn(OrcamentoLRU.prototype, 'guardar').mockImplementation(function (this: OrcamentoLRU, chave, bytes, quadro) {
       return chave === url && quadro === 2 ? null : guardar.call(this, chave, bytes, quadro);
     });
-    atualizar(b, VISTA_PERTO, 2, SOL_NOITE);
+    atualizar(b, VISTA_AMPLA, 2, SOL_NOITE);
     expect(b.bitmaps.find((bitmap) => bitmap.url === url)?.fechado).toBe(true);
     expect(b.uploads).toHaveLength(4);
-    expect(b.chamadas).toHaveLength(11);
+    expect(b.chamadas).toHaveLength(17);
     await assentar();
     b.agora.valor = 4999;
-    atualizar(b, VISTA_PERTO, 3, SOL_NOITE);
+    atualizar(b, VISTA_AMPLA, 3, SOL_NOITE);
     expect(b.chamadas.filter((c) => c.url === url)).toHaveLength(1);
     await assentar();
     b.agora.valor = 5000;
-    atualizar(b, VISTA_PERTO, 4, SOL_NOITE);
+    atualizar(b, VISTA_AMPLA, 4, SOL_NOITE);
     expect(b.chamadas.filter((c) => c.url === url)).toHaveLength(2);
   });
 
