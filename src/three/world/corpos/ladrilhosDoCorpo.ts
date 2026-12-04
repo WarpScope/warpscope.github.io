@@ -19,6 +19,10 @@ const MIB = 1024 ** 2;
 const BYTES_POR_LADRILHO = 1_398_101;
 /** fusão de quando um trecho sai da imagem inteira para o primeiro ladrilho */
 const FUSAO_MS = 200;
+/** pré-busca: o cone da tela alargado em ~11,5°, as folhas mais perto da borda, e vagas que ficam livres */
+const MARGEM_DO_ANEL_RAD = 0.2;
+const LADRILHOS_DO_ANEL = 32;
+const FOLGA_DA_PRE_BUSCA = 16;
 const TETOS = {
   cinema: { bytes: 384 * MIB, malhas: 160, nivel: 7 },
   padrao: { bytes: 192 * MIB, malhas: 96, nivel: 7 },
@@ -120,6 +124,8 @@ export class LadrilhosDoCorpo {
   private readonly malhas: THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>[] = [];
   private readonly pedidos = new Map<string, Pedido>();
   private readonly prontas = new Map<string, THREE.Texture>();
+  /** pedidos em voo que são só do anel fora da tela */
+  private readonly preBusca = new Set<string>();
   private readonly tentarDepoisDe = new Map<string, { ate: number; falhou: boolean }>();
   private orcamento = new OrcamentoLRU(0);
   private faixa: FaixaDosLadrilhos | null = null;
@@ -211,32 +217,47 @@ export class LadrilhosDoCorpo {
       return { canal, globo, largura, nivelMinimo: largura >= 8192 ? 5 : 4 };
     });
     const cor = canais.find(({ canal }) => canal.nome === 'cor')!;
-    const folhas = vista && cor.globo ? selecionarLadrilhos(
-      { ...grade, nivelMaximo: Math.min(grade.nivelMaximo, teto.nivel) },
-      vista,
-      { maxLadrilhos: teto.malhas, relevoMaximo: 0.0014 }
-    ).ladrilhos : [];
+    const gradeDoTeto = { ...grade, nivelMaximo: Math.min(grade.nivelMaximo, teto.nivel) };
+    const selecao = vista && cor.globo
+      ? selecionarLadrilhos(gradeDoTeto, vista, { maxLadrilhos: teto.malhas, relevoMaximo: 0.0014 })
+      : null;
+    const folhas = selecao?.ladrilhos ?? [];
     const ativas = folhas.some((l) => l.nivel >= cor.nivelMinimo) ? folhas : [];
-    const principais = new Map<string, Desejo>();
-    const secundarios = new Map<string, Desejo>();
-    for (const l of ativas) {
-      const { oeste, leste, norte, sul } = limitesDoLadrilho(grade, l);
-      const [x, y, z] = direcaoDe((oeste + leste) / 2, (norte + sul) / 2);
-      const cossenoDoSol = x * sol.x + y * sol.y + z * sol.z;
-      const raioAngular = THREE.MathUtils.degToRad(ladoEmGraus(grade, l.nivel) * Math.SQRT1_2);
-      const principal = cossenoDoSol < 0 ? 'noite' : 'cor';
-      for (const { canal, nivelMinimo } of canais) {
-        // Protege as reservas atuais na placa antes de subir texturas novas.
-        const reserva = this.reserva(canal, l, quadro);
-        if (l.nivel < nivelMinimo || reserva?.nivel === l.nivel ||
-          canal.querPedir?.(cossenoDoSol, raioAngular) === false) continue;
-        const passagem = canal.nome === principal ? principais : secundarios;
-        passagem.set(chaveDoCanal(canal, l), { canal, ladrilho: l });
+    const desejosDe = (ladrilhos: readonly Ladrilho[], protegerReservas: boolean) => {
+      const principais = new Map<string, Desejo>();
+      const secundarios = new Map<string, Desejo>();
+      for (const l of ladrilhos) {
+        const { oeste, leste, norte, sul } = limitesDoLadrilho(grade, l);
+        const [x, y, z] = direcaoDe((oeste + leste) / 2, (norte + sul) / 2);
+        const cossenoDoSol = x * sol.x + y * sol.y + z * sol.z;
+        const raioAngular = THREE.MathUtils.degToRad(ladoEmGraus(grade, l.nivel) * Math.SQRT1_2);
+        const principal = cossenoDoSol < 0 ? 'noite' : 'cor';
+        for (const { canal, nivelMinimo } of canais) {
+          // Protege as reservas atuais na placa antes de subir texturas novas.
+          const reserva = protegerReservas ? this.reserva(canal, l, quadro) : undefined;
+          if (l.nivel < nivelMinimo || reserva?.nivel === l.nivel ||
+            canal.querPedir?.(cossenoDoSol, raioAngular) === false) continue;
+          const passagem = canal.nome === principal ? principais : secundarios;
+          passagem.set(chaveDoCanal(canal, l), { canal, ladrilho: l });
+        }
       }
-    }
-    const desejados = new Map([...principais, ...secundarios]);
+      return new Map([...principais, ...secundarios]);
+    };
+    // O anel logo fora do cone, no mesmo limiar da tela: só textura, nenhuma malha.
+    const naTela = new Set(ativas.map(chaveDoLadrilho));
+    const anel = desejosDe(ativas.length === 0 ? [] : selecionarLadrilhos(
+      gradeDoTeto,
+      { ...vista!, meioAngulo: vista!.meioAngulo + MARGEM_DO_ANEL_RAD },
+      { maxLadrilhos: 4 * teto.malhas, relevoMaximo: 0.0014, limiarPx: selecao!.limiarUsado },
+    ).ladrilhos.filter((l) => !naTela.has(chaveDoLadrilho(l))).slice(0, LADRILHOS_DO_ANEL), false);
+    // O anel pronto fica à frente das sobras no LRU (um quadro atrás da tela, que é
+    // intocável); antes de a tela marcar as reservas dela, que valem mais.
+    let anelPronto = 0;
+    for (const chave of anel.keys()) if (this.orcamento.usar(chave, quadro - 1)) anelPronto++;
+    const desejados = desejosDe(ativas, true);
+    const todos = new Map([...desejados, ...anel]);
     for (const [chave, pedido] of this.pedidos) {
-      if (desejados.has(chave)) pedido.ultimoQuadro = quadro;
+      if (todos.has(chave)) pedido.ultimoQuadro = quadro;
       else if (quadro - pedido.ultimoQuadro >= 30) {
         pedido.aborto.abort();
         if (pedido.bitmap) {
@@ -245,7 +266,7 @@ export class LadrilhosDoCorpo {
         }
       }
     }
-    this.subir(desejados, quadro);
+    this.subir(todos, quadro);
     const agora = this.agora();
     const emUso = new Set<string>();
     for (const [i, malha] of this.malhas.entries()) {
@@ -272,8 +293,30 @@ export class LadrilhosDoCorpo {
       }
     }
     this.opcoes.superficie.visible = ativas.length === 0;
-    const limiteDePedidos = Math.min(12, Math.floor(teto.bytes / BYTES_POR_LADRILHO) - emUso.size);
+    const capacidade = Math.floor(teto.bytes / BYTES_POR_LADRILHO);
+    const limiteDePedidos = Math.min(12, capacidade - emUso.size);
+    // A tela nunca espera pelo anel: se falta pedir algo dela, a pré-busca em voo cede a vaga.
+    if ([...desejados.keys()].some((chave) => this.podePedir(chave, agora))) this.cederPreBusca(desejados);
     this.pedir(desejados, quadro, limiteDePedidos);
+    // O anel só pede com a tela inteira já baixada (nada por pedir nem em voo) e só
+    // até a folga: não disputa rede com a tela, e tela + anel cabem juntos no teto
+    // (o que ele despeja são sobras de vistas passadas, nunca a tela nem o próprio anel).
+    if ([...desejados.keys()].some((chave) => this.pedidos.has(chave) || this.podePedir(chave, agora))) return;
+    const vagas = capacidade - FOLGA_DA_PRE_BUSCA - emUso.size - anelPronto - this.pedidos.size;
+    if (vagas <= 0) return;
+    this.pedir(anel, quadro, Math.min(limiteDePedidos, this.pedidos.size + vagas));
+    for (const chave of anel.keys()) if (this.pedidos.has(chave)) this.preBusca.add(chave);
+  }
+
+  private cederPreBusca(desejados: ReadonlyMap<string, Desejo>): void {
+    for (const chave of this.preBusca) {
+      this.preBusca.delete(chave);
+      const pedido = this.pedidos.get(chave);
+      if (!pedido || desejados.has(chave)) continue;
+      pedido.aborto.abort();
+      pedido.bitmap?.close();
+      this.pedidos.delete(chave);
+    }
   }
 
   private reserva(canal: CanalDosLadrilhos, l: Ladrilho, quadro: number) {
@@ -288,6 +331,10 @@ export class LadrilhosDoCorpo {
     }
   }
 
+  private podePedir(chave: string, agora: number): boolean {
+    return !this.prontas.has(chave) && !this.pedidos.has(chave) && agora >= (this.tentarDepoisDe.get(chave)?.ate ?? 0);
+  }
+
   private ancestralPronto(canal: CanalDosLadrilhos, l: Ladrilho): THREE.Texture | undefined {
     for (let nivel = l.nivel - 1; nivel >= this.opcoes.grade.nivelRaiz; nivel--) {
       const textura = this.prontas.get(chaveDoCanal(canal, ancestral(l, nivel)));
@@ -300,7 +347,7 @@ export class LadrilhosDoCorpo {
     if (agora < this.pausaAte) return;
     for (const [chave, desejo] of desejados) {
       if (this.pedidos.size >= limite) break;
-      if (this.prontas.has(chave) || this.pedidos.has(chave) || agora < (this.tentarDepoisDe.get(chave)?.ate ?? 0)) continue;
+      if (!this.podePedir(chave, agora)) continue;
       const pedido = { aborto: new AbortController(), ultimoQuadro: quadro };
       this.pedidos.set(chave, pedido);
       void this.baixar(chave, desejo, pedido);
@@ -329,7 +376,7 @@ export class LadrilhosDoCorpo {
     } catch {
       if (!signal.aborted) this.registrarFalha(chave);
     } finally {
-      if (!pedido.bitmap) this.pedidos.delete(chave);
+      if (!pedido.bitmap && this.pedidos.get(chave) === pedido) this.pedidos.delete(chave);
     }
   }
 
@@ -342,6 +389,7 @@ export class LadrilhosDoCorpo {
       if (!bitmap) continue;
       const despejadas = this.orcamento.guardar(chave, BYTES_POR_LADRILHO, quadro);
       this.pedidos.delete(chave);
+      this.preBusca.delete(chave);
       if (!despejadas) {
         bitmap.close();
         const falhou = this.tentarDepoisDe.get(chave)?.falhou ?? false;
@@ -409,6 +457,7 @@ export class LadrilhosDoCorpo {
       pedido.bitmap?.close();
     }
     this.pedidos.clear();
+    this.preBusca.clear();
     this.tentarDepoisDe.clear();
     this.limparMalhasETexturas();
     this.geometria.dispose();

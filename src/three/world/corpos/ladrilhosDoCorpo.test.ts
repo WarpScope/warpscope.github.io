@@ -11,6 +11,7 @@ const VISTA_PERTO: VistaDosLadrilhos = {
   posicao: [1.01, 0, 0], eixo: [-1, 0, 0], meioAngulo: 0.5, pxPorRadiano: 1800,
 };
 const VISTA_AMPLA: VistaDosLadrilhos = { ...VISTA_PERTO, posicao: [1.09, 0, 0] };
+const VISTA_ESTREITA: VistaDosLadrilhos = { ...VISTA_PERTO, posicao: [1.1, 0, 0], meioAngulo: 0.1 };
 const VISTA_NIVEL_6: VistaDosLadrilhos = { ...VISTA_PERTO, posicao: [1.39, 0, 0], meioAngulo: 0.06 };
 const VISTA_NIVEL_5: VistaDosLadrilhos = { ...VISTA_NIVEL_6, posicao: [1.6, 0, 0] };
 const VISTA_DISTANTE: VistaDosLadrilhos = {
@@ -224,7 +225,7 @@ describe('ladrilhos sob demanda do corpo', () => {
       await assentar();
     }
     const chaves = ladrilhos.map(chaveDoLadrilho);
-    expect(b.chamadas.map(({ url }) => url)).toEqual([
+    expect(b.chamadas.map(({ url }) => url).slice(0, 2 * chaves.length)).toEqual([
       ...chaves.map((chave) => `noite/${chave}`), ...chaves,
     ]);
   });
@@ -336,6 +337,51 @@ describe('ladrilhos sob demanda do corpo', () => {
     atualizar(b, VISTA_NIVEL_6, 7);
     expect(url()).toBe(chaveDoLadrilho(ancestral(folha, 6)));
     expect(uPesoDaCor!.value).toBe(1);
+  });
+
+  describe('pré-busca do anel fora da tela', () => {
+    const naTela = (vista: VistaDosLadrilhos) => new Set(selecionarLadrilhos(GRADE_GIBS_4326, vista, {
+      maxLadrilhos: 160, relevoMaximo: 0.0014,
+    }).ladrilhos.map(chaveDoLadrilho));
+
+    it('só pede o anel com a tela baixada, e a tela nova toma a vaga do anel em voo', async () => {
+      const b = bancada(8192);
+      const tela = naTela(VISTA_ESTREITA);
+      atualizar(b, VISTA_ESTREITA, 1);
+      expect(b.chamadas.map(({ url }) => url).every((url) => tela.has(url))).toBe(true);
+      await assentar();
+      atualizar(b, VISTA_ESTREITA, 2);
+      const anel = b.chamadas.slice(tela.size);
+      expect(anel.length).toBeGreaterThan(0);
+      expect(anel.every(({ url }) => !tela.has(url))).toBe(true);
+
+      const outra: VistaDosLadrilhos = { ...VISTA_ESTREITA, posicao: [-1.01, 0, 0], eixo: [1, 0, 0] };
+      const telaNova = naTela(outra);
+      const antes = b.chamadas.length;
+      atualizar(b, outra, 3);
+      expect(anel.every(({ signal }) => signal.aborted)).toBe(true);
+      expect(new Set(b.chamadas.slice(antes).map(({ url }) => url.replace('noite/', '')))).toEqual(telaNova);
+    });
+
+    it('usa só vagas ociosas, sem despejar nada, e não acende malha fora da tela', async () => {
+      const b = bancada(8192, 'telefone');
+      const vista: VistaDosLadrilhos = { ...VISTA_PERTO, posicao: [1.5, 0, 0], meioAngulo: 0.15 };
+      const tela = naTela(vista);
+      const malhas = b.superficie.parent!.children.slice(1) as THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>[];
+      const sut = b.sut as unknown as { prontas: Map<string, THREE.Texture>; pedidos: Map<string, unknown> };
+      for (let quadro = 1; quadro <= 40; quadro++) {
+        atualizar(b, vista, quadro);
+        expect(sut.prontas.size + sut.pedidos.size).toBeLessThanOrEqual(72 - 16);
+        await assentar();
+      }
+      expect(sut.prontas.size).toBeGreaterThan(tela.size);
+      expect(b.uploads.every((t) => sut.prontas.get(`cor/${(t.image as BitmapFalso).url}`) === t)).toBe(true);
+      const visiveis = malhas.filter((m) => m.visible);
+      expect(visiveis).toHaveLength(tela.size);
+      for (const malha of visiveis) {
+        expect(tela.has((malha.material.uniforms.uMapaLadrilho!.value.image as BitmapFalso).url)).toBe(true);
+      }
+    });
   });
 
   it('desenha a noite com a janela do globo, do ancestral pronto e do próprio ladrilho', async () => {
