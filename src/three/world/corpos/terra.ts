@@ -484,7 +484,24 @@ export class TerraResolvida {
       this.ladrilhos ??= new LadrilhosDoCorpo({
         grade: GRADE_GIBS_4326,
         faixa: this.faixaDosLadrilhos(),
-        urlDaCor: (l) => `https://gibs.earthdata.nasa.gov/wmts/epsg4326/best/BlueMarble_NextGeneration/default/default/500m/${chaveDoLadrilho(l)}.jpg`,
+        canais: [
+          {
+            nome: 'cor',
+            url: (l) => `https://gibs.earthdata.nasa.gov/wmts/epsg4326/best/BlueMarble_NextGeneration/default/default/500m/${chaveDoLadrilho(l)}.jpg`,
+            mapaDoGlobo: 'uMapaDia',
+            sampler: 'uMapaLadrilho',
+            janela: 'uJanelaDaCor',
+            passo: 'uPassoDoGloboNoLadrilho',
+          },
+          {
+            nome: 'noite',
+            url: (l) => `https://gibs.earthdata.nasa.gov/wmts/epsg4326/best/VIIRS_Black_Marble/default/2016-01-01/500m/${chaveDoLadrilho(l)}.png`,
+            mapaDoGlobo: 'uMapaNoite',
+            sampler: 'uMapaNoiteDoLadrilho',
+            janela: 'uJanelaDaNoite',
+            querPedir: (cosseno, raio) => cosseno < 0.105 + Math.sin(raio),
+          },
+        ],
         superficie: this.superficie,
         material: this.matSuperficieFunda!,
         vertexShader: LADRILHO_VERT,
@@ -497,8 +514,8 @@ export class TerraResolvida {
     } else if (!this.portaDosLadrilhos) {
       this.ladrilhos?.descartar();
       this.ladrilhos = null;
-    } else {
-      this.ladrilhos?.atualizar(null, this.quadroDosLadrilhos);
+    } else if (this.ladrilhos) {
+      this.ladrilhos.atualizar(null, this.quadroDosLadrilhos, this.matSuperficieFunda!.uniforms.uDirSolLocal.value);
     }
   }
 
@@ -683,7 +700,9 @@ export class TerraResolvida {
     e.emRampa = this.presenca !== alvoPresenca;
 
     if (emQuadro) this.posicionar(q);
-    else if (this.ladrilhos) this.ladrilhos.atualizar(null, ++this.quadroDosLadrilhos);
+    else if (this.ladrilhos) {
+      this.ladrilhos.atualizar(null, ++this.quadroDosLadrilhos, this.matSuperficieFunda!.uniforms.uDirSolLocal.value);
+    }
     return e;
   }
 
@@ -743,6 +762,8 @@ export class TerraResolvida {
     const cLy = delta.dot(this.vY) / RAIO_EQ_TERRA_PC;
     const cLz = delta.dot(this.vZ) / RAIO_EQ_TERRA_PC;
 
+    const uS = this.matSuperficie!.uniforms;
+    const solLocal = (uS.uDirSolLocal.value as THREE.Vector3).set(sLx, sLy, sLz);
     if (this.ladrilhos) {
       const eixo = q.direcaoDaCamera;
       const meioAngulo = q.meioConeDaTelaRad;
@@ -759,14 +780,12 @@ export class TerraResolvida {
           eixo: [eixoLocal.x, eixoLocal.y, eixoLocal.z],
           meioAngulo,
           pxPorRadiano: q.screenHPx / (2 * Math.tan(THREE.MathUtils.degToRad(q.fovDeg) / 2)),
-        }, quadro);
+        }, quadro, solLocal);
       } else {
-        this.ladrilhos.atualizar(null, quadro);
+        this.ladrilhos.atualizar(null, quadro, solLocal);
       }
     }
 
-    const uS = this.matSuperficie!.uniforms;
-    (uS.uDirSolLocal.value as THREE.Vector3).set(sLx, sLy, sLz);
     (uS.uCamLocal.value as THREE.Vector3).set(cLx, cLy, cLz);
     uS.uLuzGanho.value = ganho;
     // a lanterna de leitura e o `s` do terminador valem só na iluminação

@@ -916,7 +916,7 @@ export const EN: Record<keyof typeof PT, string> = {
   'selo.desvio.gasCom': 'volumetric gas set by hand: {variante}',
   'selo.desvio.terra': 'Earth set by hand',
   'selo.desvio.terraCom': 'Earth set by hand: {variante}',
-  'selo.desvio.terraLadrilhos': 'Earth: fine ground detail taken from Blue Marble tiles (NASA), fetched from the network; the colour stays that of the usual map',
+  'selo.desvio.terraLadrilhos': 'Earth: fine ground detail and night lights taken from NASA tiles (Blue Marble and Black Marble), fetched from the network; the daytime colour stays that of the usual map',
   'selo.desvio.terraNuvensVolume': 'Volumetric Earth clouds. Fine detail is invented only where the map contrast exceeds a chosen threshold. The sculpting preserves the map’s average cloud cover and keeps clear sky clear. Height is inferred from brightness and the cloud base is chosen.',
   'selo.desvio.relevo': 'Earth relief enhanced',
   'selo.desvio.relevoCom': 'Earth relief enhanced {fator}×',

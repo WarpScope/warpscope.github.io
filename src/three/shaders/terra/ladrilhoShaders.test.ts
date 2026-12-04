@@ -2,12 +2,16 @@ import { expect, it } from 'vitest';
 import { TERRA_PROFUNDIDADE_FRAG, TERRA_VERT } from './superficieShaders';
 import { LADRILHO_FRAG, LADRILHO_VERT } from './ladrilhoShaders';
 
-it('acrescenta só o detalhe à leitura global da superfície funda', () => {
+it('acrescenta o detalhe e troca a leitura da noite na superfície funda', () => {
   const varying = 'varying vec2 vUv;';
   const albedo = 'vec3 albedo = texture2D(uMapaDia, vUv).rgb;';
+  const noite = 'texture2D(uMapaNoite, vUv).rgb';
+  const noiteDoLadrilho = 'texture2D(uMapaNoiteDoLadrilho, vUvDaNoite).rgb';
   const declaracoes = `
 varying vec2 vUvDaCor;
+varying vec2 vUvDaNoite;
 uniform sampler2D uMapaLadrilho;
+uniform sampler2D uMapaNoiteDoLadrilho;
 uniform float uPassoDoGloboNoLadrilho;`;
   const detalhe = `
   if (uPassoDoGloboNoLadrilho > 0.0) {
@@ -24,15 +28,25 @@ uniform float uPassoDoGloboNoLadrilho;`;
   }`;
   expect(TERRA_PROFUNDIDADE_FRAG.split(varying)).toHaveLength(2);
   expect(TERRA_PROFUNDIDADE_FRAG.split(albedo)).toHaveLength(2);
+  expect(TERRA_PROFUNDIDADE_FRAG.split(noite)).toHaveLength(2);
   expect(LADRILHO_FRAG).toContain(`${varying}${declaracoes}`);
   expect(LADRILHO_FRAG).toContain(`${albedo}${detalhe}`);
-  expect(LADRILHO_FRAG.replace(declaracoes, '').replace(detalhe, '')).toBe(TERRA_PROFUNDIDADE_FRAG);
+  expect(LADRILHO_FRAG).toContain(noiteDoLadrilho);
+  expect(
+    LADRILHO_FRAG
+      .replace(declaracoes, '')
+      .replace(detalhe, '')
+      .replace(noiteDoLadrilho, noite),
+  ).toBe(TERRA_PROFUNDIDADE_FRAG);
 });
 
-it('o vértice mantém os varyings da superfície e acrescenta o UV da cor', () => {
+it('o vértice mantém os varyings da superfície e acrescenta os UVs da cor e da noite', () => {
   const varyings = /varying \w+ \w+;/g;
   expect(LADRILHO_VERT.match(varyings)).toEqual([
     ...TERRA_VERT.match(varyings)!,
     'varying vec2 vUvDaCor;',
+    'varying vec2 vUvDaNoite;',
   ]);
+  expect(LADRILHO_VERT).toContain('uniform vec4 uJanelaDaNoite;');
+  expect(LADRILHO_VERT).toContain('vUvDaNoite = uv * uJanelaDaNoite.zw + uJanelaDaNoite.xy;');
 });
