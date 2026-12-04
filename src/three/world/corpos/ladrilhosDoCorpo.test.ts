@@ -381,6 +381,22 @@ describe('ladrilhos sob demanda do corpo', () => {
     }
   });
 
+  it('com a fonte só até o nível cinco, a folha de sete pede e desenha o ancestral de cinco', async () => {
+    const folhas = selecionarLadrilhos(GRADE_GIBS_4326, VISTA_PERTO, { maxLadrilhos: 160, relevoMaximo: 0.0014 }).ladrilhos;
+    const cinco = ancestral(folhas[0]!, 5);
+    const b = bancada(8192);
+    b.comTerra.add(chaveDoLadrilho(cinco));
+    for (let quadro = 1; quadro <= 10; quadro++) {
+      atualizar(b, VISTA_PERTO, quadro);
+      await assentar();
+    }
+    expect(b.chamadas.map(({ url }) => url).filter((url) => url.startsWith('altura/')))
+      .toEqual([`altura/${chaveDoLadrilho(cinco)}`]);
+    const malha = b.superficie.parent!.children[1] as THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>;
+    expect((malha.material.uniforms.uMapaAlturaDoLadrilho!.value.image as BitmapFalso).url)
+      .toBe(`altura/${chaveDoLadrilho(cinco)}`);
+  });
+
   describe('pré-busca do anel fora da tela', () => {
     const naTela = (vista: VistaDosLadrilhos) => new Set(selecionarLadrilhos(GRADE_GIBS_4326, vista, {
       maxLadrilhos: 160, relevoMaximo: 0.0014,

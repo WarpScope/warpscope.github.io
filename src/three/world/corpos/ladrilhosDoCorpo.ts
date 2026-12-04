@@ -80,9 +80,19 @@ function chaveDoCanal(canal: CanalDosLadrilhos, ladrilho: Ladrilho): string {
   return `${canal.nome}/${chaveDoLadrilho(ladrilho)}`;
 }
 
-/** o ladrilho que o canal pede para a folha: ela mesma, ou o ancestral no nível máximo da fonte */
-function alvoDoCanal(canal: CanalDosLadrilhos, l: Ladrilho): Ladrilho {
-  return canal.nivelMaximo !== undefined && l.nivel > canal.nivelMaximo ? ancestral(l, canal.nivelMaximo) : l;
+/**
+ * O ladrilho que o canal pede para a folha: ela mesma (ou o ancestral no nível
+ * máximo da fonte) e, com índice, o ancestral mais fino que a fonte tem — quantos
+ * níveis gerar é escolha dos dados, não do código.
+ */
+function alvoDoCanal(canal: CanalDosLadrilhos, l: Ladrilho, nivelRaiz: number): Ladrilho {
+  const topo = canal.nivelMaximo !== undefined && l.nivel > canal.nivelMaximo ? ancestral(l, canal.nivelMaximo) : l;
+  if (!canal.existe) return topo;
+  for (let nivel = topo.nivel; nivel >= nivelRaiz; nivel--) {
+    const a = ancestral(topo, nivel);
+    if (canal.existe(a)) return a;
+  }
+  return topo;
 }
 
 /**
@@ -250,7 +260,7 @@ export class LadrilhosDoCorpo {
         const raioAngular = THREE.MathUtils.degToRad(ladoEmGraus(grade, l.nivel) * Math.SQRT1_2);
         const principal = cossenoDoSol < 0 ? 'noite' : 'cor';
         for (const { canal, nivelMinimo } of canais) {
-          const alvo = alvoDoCanal(canal, l);
+          const alvo = alvoDoCanal(canal, l, grade.nivelRaiz);
           if (canal.existe?.(alvo) === false) continue;
           // Protege as reservas atuais na placa antes de subir texturas novas.
           const reserva = protegerReservas ? this.reserva(canal, l, quadro) : undefined;
@@ -300,7 +310,7 @@ export class LadrilhosDoCorpo {
       const rad = Math.PI / 180;
       u.uJanelaGeografica.value.set(oeste * rad, sul * rad, (leste - oeste) * rad, (norte - sul) * rad);
       for (const { canal, globo, largura } of canais) {
-        const existe = canal.existe?.(alvoDoCanal(canal, l)) !== false;
+        const existe = canal.existe?.(alvoDoCanal(canal, l, grade.nivelRaiz)) !== false;
         const reserva = existe && (!canal.passo || largura > 0) ? this.reserva(canal, l, quadro) : undefined;
         if (reserva) emUso.add(reserva.chave);
         const { desvioU, desvioV, escalaU, escalaV } = reserva?.janela ?? janelaNoGlobo(grade, l);
