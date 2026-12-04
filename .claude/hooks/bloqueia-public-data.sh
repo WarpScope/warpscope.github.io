@@ -99,8 +99,22 @@ def tokens_de(segmento):
         return segmento.split()
 
 
+def saida_fora_de_public(comando):
+    """O gerador sem destino padrão (`--saida` obrigatório) passa quando o
+    destino não é public/ e o comando não cita public em lugar nenhum."""
+    norm = comando.replace("\\", "/")
+    m = re.search(r"--saida[ =]+['\"]?([^\s'\"]+)", norm)
+    return bool(m) and "public" not in norm.lower()
+
+
 def julgar_regeneracao(comando):
-    # regeneração: independe de citar a pasta, porque o script sabe o caminho
+    # regeneração: independe de citar a pasta, porque o script sabe o caminho.
+    # Exceção (pedido do dono, 04/12/2026): os ladrilhos de altura da Terra
+    # (`data:terra-ladrilhos`, `relevo-terra-ladrilhos.mjs`) não têm destino
+    # padrão e recusam rodar sem `--saida`; fora de public/ passam.
+    # O resto do comando continua julgado: outro script de dados encadeado barra.
+    if saida_fora_de_public(comando):
+        comando = re.sub(r"data:terra-ladrilhos\b|scripts/data/atlas/relevo-terra-ladrilhos\.mjs", "", comando.replace("\\", "/"))
     m = REGENERA_NPM.search(comando)
     if m and re.search(r"\bnpm\s+(run\s+)?" + re.escape(m.group(0)), comando):
         bloquear(f"`npm run {m.group(0)}` regenera public/data")
