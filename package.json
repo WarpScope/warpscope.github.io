@@ -29,6 +29,7 @@
     "data:planetas": "node scripts/data/atlas/gera-retrato-planetas.mjs",
     "data:corpos": "node scripts/data/atlas/gera-corpos.mjs",
     "data:texturas-fontes": "node scripts/data/atlas/baixa-texturas.mjs",
+    "data:terra-ladrilhos": "node scripts/data/atlas/relevo-terra-ladrilhos.mjs",
     "data:texturas": "node scripts/data/atlas/otimiza-texturas.mjs && node scripts/data/atlas/gera-manifest-texturas.mjs",
     "data:all": "npm run data:stars && npm run data:galaxy && npm run data:fit && npm run data:verify && npm run data:pack"
   },

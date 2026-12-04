@@ -10,7 +10,7 @@ import { describe, expect, it } from 'vitest';
 import { FONTES, numerosDoCandidatoDaTerra, numerosDoRelevoDaTerra, portaoDoRelevo } from './baixa-texturas.mjs';
 import { horizonteFinoNasLinhas } from './gera-horizonte.mjs';
 import { leTiffFloat32 } from './relevo-reia.mjs';
-import { ETOPO, HORIZONTE, RAIO_KM, angulosDoHorizonte, horizonteDaTerra, normalDaTerra, superficieDaTerra } from './relevo-terra.mjs';
+import { ETOPO, HORIZONTE, RAIO_KM, angulosDoHorizonte, ehAgua, horizonteDaTerra, normalDaTerra, superficieDaTerra } from './relevo-terra.mjs';
 
 const RAD = Math.PI / 180;
 
@@ -116,6 +116,35 @@ describe('relevo da Terra', () => {
     const vaza = alto();
     for (let i = -40; i <= 40; i += 1) vaza[baikal + i] = 0;
     expect(() => superficieDaTerra(vaza, W, H)).toThrow(/vazou/);
+  });
+
+  it('a água em qualquer grade: o lago que vaza pela saída é represado nela, sem represa quando não vaza, e a máscara marca lago e mar', () => {
+    const [W, H] = [720, 360];
+    const celula = (lat, lon) => Math.floor(((90 - lat) / 180) * H) * W + Math.floor(((lon + 180) / 360) * W);
+    const lonDe = (k) => ((k % W) + 0.5) / 2 - 180;
+    const latDe = (k) => 90 - (Math.floor(k / W) + 0.5) / 2;
+    // o Superior: uma bacia a −100 m, e (com rio) um canal a 170 m para leste até uma bacia larga a 100 m
+    const monta = (comRio) =>
+      Float32Array.from({ length: W * H }, (_, k) => {
+        const [lat, lon] = [latDe(k), lonDe(k)];
+        if (lat > 47 && lat < 48.5 && lon > -88 && lon < -85.5) return -100;
+        if (comRio && lat > 47 && lat < 47.5 && lon > -85.5 && lon < -80) return 170;
+        if (comRio && lat > 40 && lat < 50 && lon > -80 && lon < -60) return 100;
+        if (lat < -60) return -3000;
+        return 5000;
+      });
+    const v = monta(true);
+    const agua = new Uint8Array(Math.ceil((W * H) / 8));
+    const r = superficieDaTerra(v, W, H, agua);
+    const superior = r.lagos.find((l) => l.nome === 'Superior');
+    expect(superior.represaLonE).toBe(-84.4);
+    expect([v[celula(47.6, -87)], v[celula(47.2, -84.6)], v[celula(47.2, -84.1)], v[celula(45, -70)]]).toEqual([183, 183, 170, 100]);
+    expect([ehAgua(agua, celula(47.6, -87)), ehAgua(agua, celula(47.2, -84.6)), ehAgua(agua, celula(47.2, -84.1))]).toEqual([true, true, false]);
+    expect([ehAgua(agua, celula(-70, 0)), ehAgua(agua, celula(45, -70)), ehAgua(agua, celula(10, 10))]).toEqual([true, false, false]);
+    const semRio = monta(false);
+    const livre = superficieDaTerra(semRio, W, H).lagos.find((l) => l.nome === 'Superior');
+    expect(livre).toEqual({ nome: 'Superior', nivelM: 183, areaKm2: livre.areaKm2, fundoM: -100 });
+    expect(semRio[celula(47.6, -87)]).toBe(183);
   });
 
   it('a normal, lida como o TERRA_FRAG lê, acende a encosta voltada para o Sol baixo e escurece a de trás, nos dois eixos', () => {

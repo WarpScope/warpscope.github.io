@@ -15,7 +15,8 @@
 //     lagos já vêm no nível do espelho) sobem até o nível do espelho; depois
 //     tudo abaixo de 0 m vai a 0 m — o oceano, o Cáspio (−28 m) e, com eles,
 //     as depressões secas (Mar Morto, Qattara, Turpan, Danakil), ASSUMIDO: na
-//     grade de 4,9 km a diferença não se vê.
+//     grade de 4,9 km a diferença não se vê. A mesma regra leva o ETOPO de
+//     30″ (`ETOPO_30`) aos ladrilhos de altura (`relevo-terra-ladrilhos.mjs`).
 //  3. A NORMAL (8192) é `assaNormaisPorMediaDeArea` sobre a grade fina, no
 //     raio equatorial (6378,137 km), ganho físico 1,0: a média de área do
 //     gradiente de cada célula, pelo fluxo da altura nas bordas — não a
@@ -59,15 +60,34 @@ export const ETOPO = Object.freeze({
 });
 
 /**
+ * O MESMO ETOPO 2022 v1, superfície, na grade de 30″ (43200×21600, a mesma
+ * convenção): a fonte dos ladrilhos de altura (`relevo-terra-ladrilhos.mjs`),
+ * cujo nível 6 tem ~31,6″ por texel. Pinado em 04/12/2026.
+ */
+export const ETOPO_30 = Object.freeze({
+  ...ETOPO,
+  arquivo: '.cache/terra/ETOPO_2022_v1_30s_N90W180_surface.tif',
+  sha256: '8630abc401cc6bdd30b507a68d3eb9eda5b65f5636f7199e4b1eefd476b5a9e2',
+  bytes: 1585813987,
+  url: 'https://www.ngdc.noaa.gov/mgg/global/relief/ETOPO2022/data/30s/30s_surface_elev_gtif/ETOPO_2022_v1_30s_N90W180_surface.tif',
+  largura: 43200,
+  altura: 21600,
+});
+
+/**
  * Os lagos que o ETOPO traz com FUNDO (medido em 07/10 contra 40 grandes
  * lagos: só estes ficam dezenas a centenas de metros abaixo do espelho; os
  * outros vêm no nível dele). A semente é um ponto dentro do lago; o nível
  * é o espelho médio publicado; a área (km²) é a guarda: o enchimento que
- * passar de 1,1× ela vazou e recusa.
+ * passar de 1,1× ela vazou e recusa. `represaLonE`: a saída do lago, que a
+ * grade de 30″ resolve (medido em 04/12: o rio St. Marys desce em células
+ * abaixo de 183 m até o Huron e o Superior vazava); só quando o enchimento
+ * livre vaza ele recomeça sem passar a leste desta longitude — a grade de
+ * 60″, que não vaza, fica byte a byte como foi aprovada.
  */
 export const LAGOS_COM_FUNDO = Object.freeze([
   Object.freeze({ nome: 'Baikal', lat: 53.3, lon: 108.0, nivelM: 456, areaKm2: 31722 }),
-  Object.freeze({ nome: 'Superior', lat: 47.6, lon: -87.0, nivelM: 183, areaKm2: 82100 }),
+  Object.freeze({ nome: 'Superior', lat: 47.6, lon: -87.0, nivelM: 183, areaKm2: 82100, represaLonE: -84.4 }),
   Object.freeze({ nome: 'Michigan–Huron', lat: 43.5, lon: -87.0, nivelM: 176, areaKm2: 117600 }),
   Object.freeze({ nome: 'Erie', lat: 42.2, lon: -81.0, nivelM: 174, areaKm2: 25700 }),
   Object.freeze({ nome: 'Ontário', lat: 43.6, lon: -77.8, nivelM: 75, areaKm2: 18960 }),
@@ -87,39 +107,66 @@ export const HORIZONTE = Object.freeze({
   faixas: Object.freeze([Object.freeze([0.5, 1]), Object.freeze([1, 3.1])]),
 });
 
+/** A célula `k` é água na máscara `agua` (um bit por célula, como `superficieDaTerra` a preenche)? */
+export const ehAgua = (agua, k) => (agua[k >> 3] & (1 << (k & 7))) !== 0;
+
 /**
  * A SUPERFÍCIE na grade da fonte, NO LUGAR (`valores` é mudado): os lagos
  * com fundo sobem ao espelho e o resto abaixo de 0 m vai a 0 m. Recusa
- * amostra sem dado. `{ lagos: [{ nome, areaKm2, subiuAteM }], abaixoDoMar }`.
+ * amostra sem dado. `agua` (opcional, Uint8Array de ⌈células/8⌉ zerado):
+ * recebe um bit por célula que a regra levou ao nível da água — a água pelo
+ * sinal do ETOPO (aproximação: as depressões secas entram junto).
+ * `{ lagos: [{ nome, nivelM, areaKm2, fundoM, represaLonE? }], abaixoDoMar }`.
  */
-export function superficieDaTerra(valores, largura, altura) {
+export function superficieDaTerra(valores, largura, altura, agua = null) {
   const kmPorPasso = (Math.PI * RAIO_KM) / altura;
   const area = (k) => kmPorPasso * kmPorPasso * Math.cos(Math.PI / 2 - ((Math.floor(k / largura) + 0.5) / altura) * Math.PI);
-  const lagos = LAGOS_COM_FUNDO.map(({ nome, lat, lon, nivelM, areaKm2 }) => {
-    const semente = Math.floor(((90 - lat) / 180) * altura) * largura + Math.floor(((lon + 180) / 360) * largura);
+  const marca = (k) => {
+    if (agua) agua[k >> 3] |= 1 << (k & 7);
+  };
+  /** O enchimento a partir da semente; vazou: desfaz o que subiu e devolve null. */
+  const enche = (semente, nivelM, areaKm2, cabe) => {
     let soma = 0;
     let fundo = valores[semente];
-    const pilha = valores[semente] < nivelM ? [semente] : [];
-    if (pilha.length) valores[semente] = nivelM;
+    const subiram = [];
+    const pilha = [];
+    const sobe = (k) => {
+      subiram.push(k, valores[k]);
+      valores[k] = nivelM;
+      pilha.push(k);
+    };
+    if (valores[semente] < nivelM) sobe(semente);
     while (pilha.length) {
       const k = pilha.pop();
       soma += area(k);
-      if (soma > 1.1 * areaKm2) throw new Error(`o enchimento de ${nome} passou de 1,1× a área do lago: vazou`);
+      if (soma > 1.1 * areaKm2) {
+        for (let j = 0; j < subiram.length; j += 2) valores[subiram[j]] = subiram[j + 1];
+        return null;
+      }
       const i = k % largura;
       for (const n of [k - i + ((i + 1) % largura), k - i + ((i - 1 + largura) % largura), k - largura, k + largura]) {
-        if (n < 0 || n >= valores.length || !(valores[n] < nivelM)) continue;
+        if (n < 0 || n >= valores.length || !(valores[n] < nivelM) || !cabe(n)) continue;
         fundo = Math.min(fundo, valores[n]);
-        valores[n] = nivelM;
-        pilha.push(n);
+        sobe(n);
       }
     }
-    return { nome, nivelM, areaKm2: Math.round(soma), fundoM: Math.round(fundo) };
+    for (let j = 0; j < subiram.length; j += 2) marca(subiram[j]);
+    return { soma, fundo };
+  };
+  const lagos = LAGOS_COM_FUNDO.map(({ nome, lat, lon, nivelM, areaKm2, represaLonE }) => {
+    const semente = Math.floor(((90 - lat) / 180) * altura) * largura + Math.floor(((lon + 180) / 360) * largura);
+    let r = enche(semente, nivelM, areaKm2, () => true);
+    const represado = !r && represaLonE !== undefined;
+    if (represado) r = enche(semente, nivelM, areaKm2, (k) => (((k % largura) + 0.5) / largura) * 360 - 180 < represaLonE);
+    if (!r) throw new Error(`o enchimento de ${nome} passou de 1,1× a área do lago: vazou`);
+    return { nome, nivelM, areaKm2: Math.round(r.soma), fundoM: Math.round(r.fundo), ...(represado && { represaLonE }) };
   });
   let abaixoDoMar = 0;
   for (let k = 0; k < valores.length; k += 1) {
     if (valores[k] === ETOPO.semDado || !Number.isFinite(valores[k])) throw new Error(`o ETOPO tem amostra sem dado no índice ${k}`);
     if (valores[k] < 0) {
       valores[k] = 0;
+      marca(k);
       abaixoDoMar += 1;
     }
   }
@@ -127,13 +174,15 @@ export function superficieDaTerra(valores, largura, altura) {
 }
 
 /**
- * O ETOPO lido e levado à superfície: `{ largura, altura, metros, superficie }`
- * (`metros`, Float32Array na grade da fonte). `bytes`: o TIFF inteiro.
+ * O ETOPO lido e levado à superfície: `{ largura, altura, metros, agua, superficie }`
+ * (`metros`, Float32Array na grade da fonte; `agua`, a máscara de `superficieDaTerra`).
+ * `bytes`: o TIFF inteiro; `fonte`: `ETOPO` (60″) ou `ETOPO_30`.
  */
-export function leEtopo(bytes) {
+export function leEtopo(bytes, fonte = ETOPO) {
   const { largura, altura, valores } = leTiffFloat32(bytes);
-  if (largura !== ETOPO.largura || altura !== ETOPO.altura) throw new Error(`o ETOPO tem ${largura}×${altura}, esperava ${ETOPO.largura}×${ETOPO.altura}`);
-  return { largura, altura, metros: valores, superficie: superficieDaTerra(valores, largura, altura) };
+  if (largura !== fonte.largura || altura !== fonte.altura) throw new Error(`o ETOPO tem ${largura}×${altura}, esperava ${fonte.largura}×${fonte.altura}`);
+  const agua = new Uint8Array(Math.ceil((largura * altura) / 8));
+  return { largura, altura, metros: valores, agua, superficie: superficieDaTerra(valores, largura, altura, agua) };
 }
 
 /**
