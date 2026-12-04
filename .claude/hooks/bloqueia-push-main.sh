@@ -65,8 +65,44 @@ def bloquear(motivo):
 
 
 def segmentos(comando):
-    # cada comando encadeado vira um segmento: `a && b; c | d`
-    return [s.strip() for s in re.split(r"\n|;|&&|\|\||\|", comando) if s.strip()]
+    # cada comando encadeado vira um segmento: `a && b; c | d`. Separador entre
+    # aspas é texto (a mensagem de um commit), não corta o comando.
+    partes, atual, aspa, i = [], [], None, 0
+    while i < len(comando):
+        c = comando[i]
+        if aspa:
+            if c == aspa:
+                aspa = None
+        elif c in "'\"":
+            aspa = c
+        elif comando.startswith(("&&", "||"), i):
+            partes.append("".join(atual))
+            atual = []
+            i += 2
+            continue
+        elif c in ";|\n":
+            partes.append("".join(atual))
+            atual = []
+            i += 1
+            continue
+        atual.append(c)
+        i += 1
+    partes.append("".join(atual))
+    return [s.strip() for s in partes if s.strip()]
+
+
+def subcomando_git(tokens):
+    """`git -C pasta -c k=v push ...` -> índice de `push`; None se não houver subcomando."""
+    i = 1
+    while i < len(tokens):
+        t = tokens[i]
+        if t in {"-C", "-c"}:
+            i += 2
+            continue
+        if not t.startswith("-"):
+            return i
+        i += 1
+    return None
 
 
 def tokens_de(segmento):
@@ -120,9 +156,10 @@ def main():
         tokens = tokens_de(seg)
         if not tokens:
             continue
-        # `git [opções globais] push ...` — o segmento tem de COMEÇAR por git
-        if nome_de(tokens[0]) == "git" and "push" in tokens:
-            i = tokens.index("push")
+        # `git [opções globais] push ...` — o segmento tem de COMEÇAR por git e o
+        # subcomando tem de ser push (um `git commit -m "... push ..."` não é)
+        i = subcomando_git(tokens) if nome_de(tokens[0]) == "git" else None
+        if i is not None and tokens[i] == "push":
             args = sem_redirecoes(tokens[i + 1:])
             # APAGAR RAMO NO REMOTO (pedido do dono, 22/11/2026, para a faxina de
             # ramos já consumidos): `git push <remoto> --delete <ramo>…` passa

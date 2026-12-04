@@ -57,6 +57,7 @@ function rodarTrava(script, entrada, pasta) {
     // os scripts de .claude/hooks são Python que se passa por shell (ver o cabeçalho deles)
     const filho = spawn(NO_WINDOWS ? 'python' : 'python3', [script], {
       cwd: pasta,
+      windowsHide: true,
       env: { ...process.env, PYTHONUTF8: '1', CLAUDE_PROJECT_DIR: pasta },
     })
     let erro = ''
