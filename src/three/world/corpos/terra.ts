@@ -322,12 +322,13 @@ interface PortaDosLadrilhos {
  * `indice.json` da pasta diz quais ladrilhos têm terra: até ele chegar nada
  * se pede, e o que não está nele é mar a 0 m — não se pede e não é falha.
  */
-function canalDaAltura(pasta: string) {
+function canalDaAltura(pasta: string, aoCarregar: () => void) {
   const comTerra = new Set<string>();
   fetch(`${pasta}/indice.json`, { credentials: 'omit' })
     .then((resposta) => resposta.json() as Promise<{ niveis: Record<string, string[]> }>)
     .then(({ niveis }) => {
       for (const chaves of Object.values(niveis)) for (const chave of chaves) comTerra.add(chave);
+      aoCarregar();
     })
     .catch((erro: unknown) => console.warn('?alturas= sem índice:', pasta, erro));
   return {
@@ -394,6 +395,8 @@ export class TerraResolvida {
   private nuvensComVolume = false;
   private portaDosLadrilhos: PortaDosLadrilhos | null = null;
   private ladrilhos: LadrilhosDoCorpo | null = null;
+  /** o índice das alturas chegou: só então o Selo diz que o chão sobe */
+  alturasDisponiveis = false;
   private quadroDosLadrilhos = 0;
   /** o fator das alturas desenhadas: 1 no `real`; só a
    *  superfície funda o lê — a clássica não tem o uniform */
@@ -531,7 +534,9 @@ export class TerraResolvida {
             peso: 'uPesoDaNoite',
             querPedir: (cosseno, raio) => cosseno < 0.105 + Math.sin(raio),
           },
-          ...(this.portaDosLadrilhos.alturas ? [canalDaAltura(this.portaDosLadrilhos.alturas)] : []),
+          ...(this.portaDosLadrilhos.alturas
+            ? [canalDaAltura(this.portaDosLadrilhos.alturas, () => { this.alturasDisponiveis = true; })]
+            : []),
         ],
         superficie: this.superficie,
         material: this.matSuperficieFunda!,

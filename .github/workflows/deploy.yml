@@ -31,7 +31,7 @@ jobs:
     runs-on: ubuntu-latest
     # o build inteiro leva ~2 min; em 22/09/2026 um teste parado segurou a
     # fila de publicação por 6 h (o limite do GitHub) sem dizer nada
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       # majors atuais (v7/v5): as v4 declaravam Node 20, que o runner já força
       # para 24 com aviso de depreciação — funciona hoje, quebra quando
@@ -103,6 +103,31 @@ jobs:
       # `npm run build` é `tsc -b && vite build`: o typecheck é o terceiro
       # portão, e o último. Se o TypeScript não passar, nada é publicado.
       - run: npm run build
+
+      # O RELEVO 3D DA TERRA (2e, decisão do dono em 04/12): os ladrilhos de
+      # altura NÃO entram no git — moram só no site publicado. A cada
+      # publicação o gerador da casa os refaz do ETOPO 2022 da NOAA (30″,
+      # pinado por sha256 em `relevo-terra.mjs`; o gerador recusa outro
+      # arquivo) e grava direto no `dist/`, sem passar por `public/`. O
+      # arquivo de 1,6 GB fica no cache do Actions pela chave do sha256,
+      # para não sair da NOAA a cada publicação; com o cache vazio e a NOAA
+      # fora do ar, o `curl` falha e nada é publicado. Medido nesta bancada:
+      # níveis 3–5, 794 arquivos, 60,5 MiB, 2,4 min.
+      - uses: actions/cache@v6
+        with:
+          path: .cache/terra/ETOPO_2022_v1_30s_N90W180_surface.tif
+          key: etopo-2022-30s-8630abc401cc6bdd30b507a68d3eb9eda5b65f5636f7199e4b1eefd476b5a9e2
+
+      - name: ETOPO 2022 da NOAA, se o cache não tiver
+        run: |
+          arquivo=.cache/terra/ETOPO_2022_v1_30s_N90W180_surface.tif
+          if [ ! -f "$arquivo" ]; then
+            mkdir -p .cache/terra
+            curl -fL --retry 5 --retry-delay 15 -o "$arquivo" \
+              https://www.ngdc.noaa.gov/mgg/global/relief/ETOPO2022/data/30s/30s_surface_elev_gtif/ETOPO_2022_v1_30s_N90W180_surface.tif
+          fi
+
+      - run: npm run data:terra-ladrilhos -- --saida dist/data/terra/alturas --niveis 3-5
 
       - uses: actions/upload-pages-artifact@v5
         with:
