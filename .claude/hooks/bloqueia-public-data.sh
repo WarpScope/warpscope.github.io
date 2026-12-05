@@ -65,6 +65,15 @@ ENTRA_EM_PUBLIC = re.compile(
 )
 
 
+# o destino do gerador de alturas e o alvo de cada troca de pasta, e o que é um
+# caminho escrito por extenso (letras, números, `_ . / \ : -` e espaço)
+SAIDA_OU_PASTA = re.compile(
+    r"(?i)(?:--saida[ =]+|(?<![\w-])(?:cd|chdir|sl|set-location|pushd|push-location)\s+)"
+    r"(\"[^\"]*\"|'[^']*'|[^\s;&|)]+)"
+)
+POR_EXTENSO = re.compile(r"^[\w./\\: -]+$")
+
+
 def bloquear(motivo):
     print(f"BLOQUEADO pelo hook bloqueia-public-data: {motivo}", file=sys.stderr)
     print(AVISO, file=sys.stderr)
@@ -101,10 +110,17 @@ def tokens_de(segmento):
 
 def saida_fora_de_public(comando):
     """O gerador sem destino padrão (`--saida` obrigatório) passa quando o
-    destino não é public/ e o comando não cita public em lugar nenhum."""
-    norm = comando.replace("\\", "/")
-    m = re.search(r"--saida[ =]+['\"]?([^\s'\"]+)", norm)
-    return bool(m) and "public" not in norm.lower()
+    destino não é public/ e o comando não cita public em lugar nenhum. O destino
+    e toda troca de pasta têm de estar escritos por extenso: com variável,
+    curinga ou til a trava não sabe onde o gerador grava, e barra."""
+    caminhos = [m.group(1) for m in SAIDA_OU_PASTA.finditer(comando)]
+    if not re.search(r"--saida[ =]", comando) or not all(
+        POR_EXTENSO.match(c.strip("'\"")) for c in caminhos
+    ):
+        return False
+    # aspa no meio e barra invertida escondem o nome (`pu"b"lic`, `pu\blic`)
+    sem_aspas = re.sub(r"['\"]", "", comando).lower()
+    return "public" not in sem_aspas.replace("\\", "/") and "public" not in sem_aspas.replace("\\", "")
 
 
 def julgar_regeneracao(comando):
