@@ -1200,8 +1200,9 @@ export class Director {
   private terraForcada: VarianteDaTerra | null = lerPortaTerra(this.debug.get('terra'));
   private readonly nuvensComVolume = lerPortaNuvens(this.debug.get('nuvens'));
   private readonly ladrilhosAtivos = lerPortaLadrilhos(this.debug.get('ladrilhos'));
-  // Sem `?alturas=`, a pirâmide que a publicação gera no próprio site
-  // (deploy.yml); no servidor de desenvolvimento ela não existe e o chão fica liso.
+  // Sem `?alturas=`, a pirâmide que a publicação extrai no próprio site, do pacote
+  // anexado ao repositório (deploy.yml); no servidor de desenvolvimento ela não
+  // existe e o chão fica liso.
   private readonly alturasDosLadrilhos =
     lerPortaAlturas(this.debug.get('alturas')) ?? `${import.meta.env.BASE_URL}data/terra/alturas`;
   /**

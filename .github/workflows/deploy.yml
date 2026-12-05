@@ -104,30 +104,30 @@ jobs:
       # portão, e o último. Se o TypeScript não passar, nada é publicado.
       - run: npm run build
 
-      # O RELEVO 3D DA TERRA (2e, decisão do dono em 04/12): os ladrilhos de
-      # altura NÃO entram no git — moram só no site publicado. A cada
-      # publicação o gerador da casa os refaz do ETOPO 2022 da NOAA (30″,
-      # pinado por sha256 em `relevo-terra.mjs`; o gerador recusa outro
-      # arquivo) e grava direto no `dist/`, sem passar por `public/`. O
-      # arquivo de 1,6 GB fica no cache do Actions pela chave do sha256,
-      # para não sair da NOAA a cada publicação; com o cache vazio e a NOAA
-      # fora do ar, o `curl` falha e nada é publicado. Medido nesta bancada:
-      # níveis 3–5, 794 arquivos, 60,5 MiB, 2,4 min.
-      - uses: actions/cache@v6
-        with:
-          path: .cache/terra/ETOPO_2022_v1_30s_N90W180_surface.tif
-          key: etopo-2022-30s-8630abc401cc6bdd30b507a68d3eb9eda5b65f5636f7199e4b1eefd476b5a9e2
-
-      - name: ETOPO 2022 da NOAA, se o cache não tiver
+      # O RELEVO 3D DA TERRA (2e, decisão do dono em 04/12, revista em 05/12): os
+      # ladrilhos de altura NÃO entram no git. São gerados na bancada pelo
+      # gerador da casa (`npm run data:terra-ladrilhos`, do ETOPO 2022 da NOAA),
+      # fotografados, e o pacote fica como anexo do repositório (release
+      # `alturas-terra-v1`), fora do histórico. A publicação só baixa o pacote,
+      # confere o sha256 e extrai direto no `dist/`, sem passar por `public/`:
+      # vai ao ar byte a byte o que foi visto. Antes o gerador rodava aqui a
+      # cada publicação e buscava 1,6 GB na NOAA quando o cache esfriava; uma
+      # falha lá segurava qualquer publicação, e o dado ia ao ar sem ninguém
+      # ter olhado. Para trocar o relevo: gerar, olhar, anexar o pacote novo
+      # com outra etiqueta e trocar as linhas do `env` abaixo. Medido na
+      # bancada: níveis 3–6, 2.578 ladrilhos, 216 MiB.
+      - name: Ladrilhos de altura da Terra (pacote anexado ao repositório)
+        env:
+          ETIQUETA: alturas-terra-v1
+          PACOTE: alturas-terra-etopo2022-n3-6.tar
+          SHA256: ce810393e77afbfd62361336f29391079878766093b9b2fd8c2f8b9bd37fbe61
         run: |
-          arquivo=.cache/terra/ETOPO_2022_v1_30s_N90W180_surface.tif
-          if [ ! -f "$arquivo" ]; then
-            mkdir -p .cache/terra
-            curl -fL --retry 5 --retry-delay 15 -o "$arquivo" \
-              https://www.ngdc.noaa.gov/mgg/global/relief/ETOPO2022/data/30s/30s_surface_elev_gtif/ETOPO_2022_v1_30s_N90W180_surface.tif
-          fi
-
-      - run: npm run data:terra-ladrilhos -- --saida dist/data/terra/alturas --niveis 3-5
+          curl -fL --retry 5 --retry-delay 15 -o "$RUNNER_TEMP/$PACOTE" \
+            "https://github.com/${{ github.repository }}/releases/download/$ETIQUETA/$PACOTE"
+          echo "$SHA256  $RUNNER_TEMP/$PACOTE" | sha256sum -c -
+          mkdir -p dist/data/terra/alturas
+          tar -xf "$RUNNER_TEMP/$PACOTE" -C dist/data/terra/alturas
+          test -f dist/data/terra/alturas/indice.json
 
       - uses: actions/upload-pages-artifact@v5
         with:
