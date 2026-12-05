@@ -281,8 +281,8 @@ export class LadrilhosDoCorpo {
     ).ladrilhos.filter((l) => !naTela.has(chaveDoLadrilho(l))).slice(0, LADRILHOS_DO_ANEL), false);
     // O anel pronto fica à frente das sobras no LRU (um quadro atrás da tela, que é
     // intocável); antes de a tela marcar as reservas dela, que valem mais.
-    let anelPronto = 0;
-    for (const chave of anel.keys()) if (this.orcamento.usar(chave, quadro - 1)) anelPronto++;
+    let bytesDoAnelPronto = 0;
+    for (const [chave, { canal }] of anel) if (this.orcamento.usar(chave, quadro - 1)) bytesDoAnelPronto += this.custoDoCanal(canal);
     const desejados = desejosDe(ativas, true);
     const todos = new Map([...desejados, ...anel]);
     for (const [chave, pedido] of this.pedidos) {
@@ -298,6 +298,7 @@ export class LadrilhosDoCorpo {
     this.subir(todos, quadro);
     const agora = this.agora();
     const emUso = new Set<string>();
+    let bytesEmUso = 0;
     for (const [i, malha] of this.malhas.entries()) {
       const l = ativas[i];
       const u = malha.material.uniforms;
@@ -312,7 +313,10 @@ export class LadrilhosDoCorpo {
       for (const { canal, globo, largura } of canais) {
         const existe = canal.existe?.(alvoDoCanal(canal, l, grade.nivelRaiz)) !== false;
         const reserva = existe && (!canal.passo || largura > 0) ? this.reserva(canal, l, quadro) : undefined;
-        if (reserva) emUso.add(reserva.chave);
+        if (reserva && !emUso.has(reserva.chave)) {
+          emUso.add(reserva.chave);
+          bytesEmUso += this.custoDoCanal(canal);
+        }
         const { desvioU, desvioV, escalaU, escalaV } = reserva?.janela ?? janelaNoGlobo(grade, l);
         u[canal.janela].value.set(desvioU, desvioV, escalaU, escalaV);
         u[canal.sampler].value = reserva?.textura ?? globo;
@@ -323,8 +327,12 @@ export class LadrilhosDoCorpo {
       }
     }
     this.opcoes.superficie.visible = ativas.length === 0;
-    const capacidade = Math.floor(teto.bytes / BYTES_POR_LADRILHO);
-    const limiteDePedidos = Math.min(12, capacidade - emUso.size);
+    // Vagas em BYTES, o mesmo livro-caixa do orçamento: uma altura em RG8 custa
+    // menos que uma cor, e contá-la como vaga inteira fechava a trava com o teto
+    // ainda livre (malhas no globo para sempre, de câmera parada). Sem canal de
+    // dado, todo ladrilho custa BYTES_POR_LADRILHO e a conta é a de vagas inteiras.
+    const vagasLivres = (bytes: number) => Math.floor((teto.bytes - bytes) / BYTES_POR_LADRILHO);
+    const limiteDePedidos = Math.min(12, vagasLivres(bytesEmUso));
     // A tela nunca espera pelo anel: se falta pedir algo dela, a pré-busca em voo cede a vaga.
     if ([...desejados.keys()].some((chave) => this.podePedir(chave, agora))) this.cederPreBusca(desejados);
     this.pedir(desejados, quadro, limiteDePedidos);
@@ -332,7 +340,8 @@ export class LadrilhosDoCorpo {
     // até a folga: não disputa rede com a tela, e tela + anel cabem juntos no teto
     // (o que ele despeja são sobras de vistas passadas, nunca a tela nem o próprio anel).
     if ([...desejados.keys()].some((chave) => this.pedidos.has(chave) || this.podePedir(chave, agora))) return;
-    const vagas = capacidade - FOLGA_DA_PRE_BUSCA - emUso.size - anelPronto - this.pedidos.size;
+    // pedido em voo conta como ladrilho inteiro, por prudência
+    const vagas = vagasLivres(bytesEmUso + bytesDoAnelPronto) - FOLGA_DA_PRE_BUSCA - this.pedidos.size;
     if (vagas <= 0) return;
     this.pedir(anel, quadro, Math.min(limiteDePedidos, this.pedidos.size + vagas));
     for (const chave of anel.keys()) if (this.pedidos.has(chave)) this.preBusca.add(chave);
@@ -359,6 +368,13 @@ export class LadrilhosDoCorpo {
         return { chave, nivel, textura, janela: janelaNoAncestral(l, a) };
       }
     }
+  }
+
+  /** bytes de uma textura do canal na placa: o que o orçamento guarda e as vagas descontam */
+  private custoDoCanal(canal: CanalDosLadrilhos): number {
+    // o dado sobe sem mipmaps e em RG8 (o shader só lê R e G, a altura em
+    // 16 bits): 514² × 2 bytes, com a borda do vizinho, metade do RGBA8
+    return canal.dado ? (this.opcoes.grade.pxDoLadrilho + 2) ** 2 * 2 : BYTES_POR_LADRILHO;
   }
 
   private podePedir(chave: string, agora: number): boolean {
@@ -417,9 +433,7 @@ export class LadrilhosDoCorpo {
     for (const [chave, { canal, ladrilho }] of desejados) {
       const bitmap = this.pedidos.get(chave)?.bitmap;
       if (!bitmap) continue;
-      // o dado sobe sem mipmaps: 514² × 4 bytes, com a borda do vizinho
-      const bytes = canal.dado ? (this.opcoes.grade.pxDoLadrilho + 2) ** 2 * 4 : BYTES_POR_LADRILHO;
-      const despejadas = this.orcamento.guardar(chave, bytes, quadro);
+      const despejadas = this.orcamento.guardar(chave, this.custoDoCanal(canal), quadro);
       this.pedidos.delete(chave);
       this.preBusca.delete(chave);
       if (!despejadas) {
@@ -437,6 +451,7 @@ export class LadrilhosDoCorpo {
       textura.wrapS = textura.wrapT = THREE.ClampToEdgeWrapping;
       if (canal.dado) {
         textura.colorSpace = THREE.NoColorSpace;
+        textura.format = THREE.RGFormat;
         textura.generateMipmaps = false;
         textura.minFilter = textura.magFilter = THREE.LinearFilter;
       } else {

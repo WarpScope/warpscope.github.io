@@ -359,8 +359,8 @@ describe('ladrilhos sob demanda do corpo', () => {
     expect(b.chamadas.map(({ url }) => url).filter((url) => url.startsWith('altura/')))
       .toEqual([`altura/${chaveDoLadrilho(comTerra)}`]);
     const dado = b.uploads.find((t) => (t.image as BitmapFalso).url.startsWith('altura/'))!;
-    expect([dado.colorSpace, dado.generateMipmaps, dado.minFilter, dado.magFilter])
-      .toEqual([THREE.NoColorSpace, false, THREE.LinearFilter, THREE.LinearFilter]);
+    expect([dado.format, dado.type, dado.colorSpace, dado.generateMipmaps, dado.minFilter, dado.magFilter])
+      .toEqual([THREE.RGFormat, THREE.UnsignedByteType, THREE.NoColorSpace, false, THREE.LinearFilter, THREE.LinearFilter]);
 
     const malhas = b.superficie.parent!.children.slice(1, 1 + folhas.length) as THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>[];
     const pesos = [];
@@ -637,6 +637,31 @@ describe('ladrilhos sob demanda do corpo', () => {
       await assentar();
     }
     expect(b.chamadas).toHaveLength(total);
+  });
+
+  it('com alturas em uso no telefone, as vagas contam bytes: a altura não toma a vaga inteira de uma cor', async () => {
+    const b = bancada(8192, 'telefone');
+    b.comTerra = { has: () => true } as unknown as Set<string>;
+    const vista: VistaDosLadrilhos = {
+      posicao: [1.05, 0, 0], eixo: [-Math.cos(0.3), 0, Math.sin(0.3)], meioAngulo: 1.25, pxPorRadiano: 1500,
+    };
+    for (let quadro = 1; quadro <= 50; quadro++) {
+      atualizar(b, vista, quadro, SOL_NOITE);
+      await assentar();
+    }
+    const cores = new Set<THREE.Texture>();
+    const alturas = new Set<THREE.Texture>();
+    const malhas = b.superficie.parent!.children.slice(1) as THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>[];
+    for (const malha of malhas.filter((m) => m.visible)) {
+      const { uMapaLadrilho, uMapaNoiteDoLadrilho, uMapaAlturaDoLadrilho } = malha.material.uniforms;
+      for (const uniforme of [uMapaLadrilho, uMapaNoiteDoLadrilho]) {
+        if (b.uploads.includes(uniforme!.value)) cores.add(uniforme!.value);
+      }
+      if (b.uploads.includes(uMapaAlturaDoLadrilho!.value)) alturas.add(uMapaAlturaDoLadrilho!.value);
+    }
+    // 72 vagas de 1,33 MiB: contada como vaga inteira, cada altura tiraria uma cor
+    expect(alturas.size).toBeGreaterThan(1);
+    expect(cores.size).toBeGreaterThan(72 - alturas.size);
   });
 
   it('fecha o bitmap recusado, libera a vaga e tenta de novo após cinco segundos', async () => {
