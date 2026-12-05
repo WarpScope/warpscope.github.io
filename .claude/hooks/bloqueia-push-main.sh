@@ -45,6 +45,8 @@ NOME_DE_REF = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._/-]*$")
 # `2>&1`, `>arq`, `2>/dev/null`, `&>arq` — e o operador solto (`> arq`)
 REDIRECAO_COLADA = re.compile(r"^(\d*>&\d+|\d*>>?\S+|\d*<\S+|&>>?\S+)$")
 REDIRECAO_SOLTA = re.compile(r"^(\d*>>?|\d*<|&>>?)$")
+# palavras do shell que vêm antes de um comando (`then git push …`)
+PALAVRAS_DO_SHELL = {"if", "then", "else", "elif", "do", "while", "until", "!"}
 EXECUTORES = {
     "sh", "bash", "zsh", "dash", "eval", "exec", "env", "command",
     "xargs", "sudo", "nohup", "timeout", "time", "nice", "script",
@@ -65,11 +67,16 @@ def bloquear(motivo):
 
 
 def segmentos(comando):
-    # cada comando encadeado vira um segmento: `a && b; c | d`. Separador entre
-    # aspas é texto (a mensagem de um commit), não corta o comando.
+    # cada comando encadeado vira um segmento: `a && b; c | d & e`. Separador entre
+    # aspas é texto (a mensagem de um commit), não corta o comando. Aspa que não
+    # fecha = não dá para confiar na leitura: corta em todo separador, como antes.
     partes, atual, aspa, i = [], [], None, 0
     while i < len(comando):
         c = comando[i]
+        if c == "\\" and aspa != "'" and i + 1 < len(comando):
+            atual.append(comando[i:i + 2])
+            i += 2
+            continue
         if aspa:
             if c == aspa:
                 aspa = None
@@ -80,7 +87,9 @@ def segmentos(comando):
             atual = []
             i += 2
             continue
-        elif c in ";|\n":
+        elif c in ";|\n" or (
+            c == "&" and comando[i - 1:i] != ">" and comando[i + 1:i + 2] != ">"
+        ):
             partes.append("".join(atual))
             atual = []
             i += 1
@@ -88,21 +97,9 @@ def segmentos(comando):
         atual.append(c)
         i += 1
     partes.append("".join(atual))
+    if aspa:
+        partes = re.split(r"\n|;|&&|\|\||\||&", comando)
     return [s.strip() for s in partes if s.strip()]
-
-
-def subcomando_git(tokens):
-    """`git -C pasta -c k=v push ...` -> índice de `push`; None se não houver subcomando."""
-    i = 1
-    while i < len(tokens):
-        t = tokens[i]
-        if t in {"-C", "-c"}:
-            i += 2
-            continue
-        if not t.startswith("-"):
-            return i
-        i += 1
-    return None
 
 
 def tokens_de(segmento):
@@ -110,6 +107,23 @@ def tokens_de(segmento):
         return shlex.split(segmento)
     except ValueError:
         return segmento.split()
+
+
+def sem_embrulho(tokens):
+    """`(git push …)`, `$(git push …)`, `then git push …`, `VAR=x git push …` ->
+    começa em `git`: o que vem antes do comando não muda o que ele faz."""
+    aberto = False
+    while tokens:
+        t = tokens[0].lstrip("$({`")
+        aberto = aberto or t != tokens[0]
+        if t and t not in PALAVRAS_DO_SHELL and not re.match(r"^[A-Za-z_]\w*=", t):
+            tokens = [t] + tokens[1:]
+            break
+        tokens = tokens[1:]
+    if aberto and tokens:
+        # o grupo que abriu no começo fecha no fim: `main)` é a main
+        tokens = tokens[:-1] + [t for t in [tokens[-1].rstrip(")}`")] if t]
+    return tokens
 
 
 def sem_redirecoes(args):
@@ -153,13 +167,13 @@ def main():
         return 0
 
     for seg in segmentos(comando):
-        tokens = tokens_de(seg)
+        tokens = sem_embrulho(tokens_de(seg))
         if not tokens:
             continue
         # `git [opções globais] push ...` — o segmento tem de COMEÇAR por git e o
         # subcomando tem de ser push (um `git commit -m "... push ..."` não é)
-        i = subcomando_git(tokens) if nome_de(tokens[0]) == "git" else None
-        if i is not None and tokens[i] == "push":
+        i = tokens.index("push") if nome_de(tokens[0]) == "git" and "push" in tokens else None
+        if i is not None:
             args = sem_redirecoes(tokens[i + 1:])
             # APAGAR RAMO NO REMOTO (pedido do dono, 22/11/2026, para a faxina de
             # ramos já consumidos): `git push <remoto> --delete <ramo>…` passa
