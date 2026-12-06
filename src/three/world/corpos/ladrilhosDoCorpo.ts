@@ -250,8 +250,14 @@ export class LadrilhosDoCorpo {
       : null;
     const folhas = selecao?.ladrilhos ?? [];
     const ativas = folhas.some((l) => l.nivel >= cor.nivelMinimo) ? folhas : [];
+    // Ordem dos pedidos: o canal principal de cada malha (cor no dia, noite no
+    // escuro); depois a cor e a altura das malhas com alguma parte ao Sol; por
+    // fim o resto. Com a memória curta o que fica de fora é o fim da fila, e
+    // juntos, na ordem das malhas, a altura do lado claro perdia a vaga para a
+    // cor do lado escuro e para as luzes da noite onde a máscara é quase zero.
     const desejosDe = (ladrilhos: readonly Ladrilho[], protegerReservas: boolean) => {
       const principais = new Map<string, Desejo>();
+      const iluminados = new Map<string, Desejo>();
       const secundarios = new Map<string, Desejo>();
       for (const l of ladrilhos) {
         const { oeste, leste, norte, sul } = limitesDoLadrilho(grade, l);
@@ -259,6 +265,7 @@ export class LadrilhosDoCorpo {
         const cossenoDoSol = x * sol.x + y * sol.y + z * sol.z;
         const raioAngular = THREE.MathUtils.degToRad(ladoEmGraus(grade, l.nivel) * Math.SQRT1_2);
         const principal = cossenoDoSol < 0 ? 'noite' : 'cor';
+        const aoSol = cossenoDoSol > -Math.sin(raioAngular);
         for (const { canal, nivelMinimo } of canais) {
           const alvo = alvoDoCanal(canal, l, grade.nivelRaiz);
           if (canal.existe?.(alvo) === false) continue;
@@ -266,11 +273,12 @@ export class LadrilhosDoCorpo {
           const reserva = protegerReservas ? this.reserva(canal, l, quadro) : undefined;
           if (l.nivel < nivelMinimo || reserva?.nivel === alvo.nivel ||
             canal.querPedir?.(cossenoDoSol, raioAngular) === false) continue;
-          const passagem = canal.nome === principal ? principais : secundarios;
+          const passagem = canal.nome === principal ? principais
+            : aoSol && canal.nome !== 'noite' ? iluminados : secundarios;
           passagem.set(chaveDoCanal(canal, alvo), { canal, ladrilho: alvo });
         }
       }
-      return new Map([...principais, ...secundarios]);
+      return new Map([...principais, ...iluminados, ...secundarios]);
     };
     // O anel logo fora do cone, no mesmo limiar da tela: só textura, nenhuma malha.
     const naTela = new Set(ativas.map(chaveDoLadrilho));

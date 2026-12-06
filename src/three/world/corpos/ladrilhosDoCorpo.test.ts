@@ -664,6 +664,41 @@ describe('ladrilhos sob demanda do corpo', () => {
     expect(cores.size).toBeGreaterThan(72 - alturas.size);
   });
 
+  it('no telefone, a altura das malhas ao Sol é pedida antes da cor das malhas todas no escuro', async () => {
+    const b = bancada(8192, 'telefone');
+    b.comTerra = { has: () => true } as unknown as Set<string>;
+    const vista: VistaDosLadrilhos = {
+      posicao: [1.05, 0, 0], eixo: [-Math.cos(0.3), 0, Math.sin(0.3)], meioAngulo: 1.25, pxPorRadiano: 1500,
+    };
+    const sol = new THREE.Vector3(0, 0, -1);
+    for (let quadro = 1; quadro <= 50; quadro++) {
+      atualizar(b, vista, quadro, sol);
+      await assentar();
+    }
+    const malhas = b.superficie.parent!.children.slice(1) as THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>[];
+    const alturasAoSol = new Set<string>();
+    const coresNoEscuro = new Set<string>();
+    for (const malha of malhas.filter((m) => m.visible)) {
+      const j = malha.material.uniforms.uJanelaGeografica!.value as THREE.Vector4;
+      const lado = THREE.MathUtils.radToDeg(j.z);
+      const l = {
+        nivel: Math.round(Math.log2(288 / lado)),
+        linha: Math.round((90 - THREE.MathUtils.radToDeg(j.y + j.w)) / lado),
+        coluna: Math.round((THREE.MathUtils.radToDeg(j.x) + 180) / lado),
+      };
+      const { oeste, leste, norte, sul } = limitesDoLadrilho(GRADE_GIBS_4326, l);
+      const cosseno = new THREE.Vector3(...direcaoDe((oeste + leste) / 2, (norte + sul) / 2)).dot(sol);
+      if (cosseno > 0.1) alturasAoSol.add(`altura/${chaveDoLadrilho(l.nivel > 6 ? ancestral(l, 6) : l)}`);
+      else if (cosseno < -Math.sin(THREE.MathUtils.degToRad(lado * Math.SQRT1_2))) coresNoEscuro.add(chaveDoLadrilho(l));
+    }
+    const urls = b.chamadas.map(({ url }) => url);
+    expect(alturasAoSol.size).toBeGreaterThan(0);
+    expect(coresNoEscuro.size).toBeGreaterThan(0);
+    expect([...alturasAoSol].filter((url) => !urls.includes(url))).toEqual([]);
+    const ultimaAlturaAoSol = Math.max(...[...alturasAoSol].map((url) => urls.indexOf(url)));
+    expect(urls.slice(0, ultimaAlturaAoSol).filter((url) => coresNoEscuro.has(url))).toEqual([]);
+  });
+
   it('fecha o bitmap recusado, libera a vaga e tenta de novo após cinco segundos', async () => {
     const b = bancada(8192);
     atualizar(b, VISTA_AMPLA, 1, SOL_NOITE);
