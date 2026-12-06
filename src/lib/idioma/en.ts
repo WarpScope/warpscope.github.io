@@ -236,6 +236,13 @@ export const EN: Record<keyof typeof PT, string> = {
     'Real draws the mountains at their measured heights. Enhanced multiplies the heights by {fator} so the relief shows from afar — a declared mode: the seal and the Earth\'s card say it is on. Only applies to the Earth with depth.',
   'ajustes.relevo.real': 'Real',
   'ajustes.relevo.realcado': 'Enhanced {fator}×',
+  // THE EARTH TILES — right below the relief: only the Earth with depth
+  // uses them, and the seal and the card say when they are in use.
+  'ajustes.ladrilhosControle': 'Earth up close',
+  'ajustes.ladrilhosNota':
+    'On, the Earth up close fetches from the network, in pieces, the fine ground detail and the night lights (NASA imagery) and the relief in 3D (heights measured by NOAA); the daytime colour stays that of the usual map. Only applies to the Earth with depth — on classic nothing changes. Without a network, the usual map stays. The seal and the Earth\'s card say when it is in use.',
+  'ajustes.ladrilhos.desligado': 'Off',
+  'ajustes.ladrilhos.ligado': 'On',
   // THE DUST NEAR HOME (owner's request, 09/27) — the sixth control,
   // next to the gas: compare live the current procedural model with
   // the Gaia-measured block, in three brightnesses.
@@ -553,6 +560,19 @@ export const EN: Record<keyof typeof PT, string> = {
   'ficha.campo.fonteDoRelevo': 'relief source',
   'ficha.campo.relevo': 'relief',
   'ficha.campo.relevoRealcado': 'enhanced relief',
+  // THE TILE SOURCES (Settings · Earth up close), read on their own pages:
+  // the layers in the GIBS WMTSCapabilities, the acknowledgement in
+  // nasa-gibs.github.io/gibs-api-docs and the ETOPO 2022 citation at NOAA NCEI
+  'ficha.campo.ladrilhosDetalhe': 'ground detail',
+  'ficha.ladrilhos.detalhe':
+    'NASA Blue Marble Next Generation (GIBS layer “Blue Marble (MODIS)”), 500 m tiles — gives only the fine light and shade; the colour is that of the map above',
+  'ficha.campo.ladrilhosNoite': 'night lights',
+  'ficha.ladrilhos.noite': 'NASA Black Marble (VIIRS, Suomi NPP), 2016, 500 m tiles served by GIBS',
+  'ficha.campo.ladrilhosRelevo': '3D relief',
+  'ficha.ladrilhos.relevo':
+    'NOAA NCEI, ETOPO 2022, 30″ grid — cite as: NOAA National Centers for Environmental Information. 2022: ETOPO 2022 15 Arc-Second Global Relief Model. DOI: 10.25921/fd45-gt74',
+  'ficha.ladrilhos.gibs':
+    "We acknowledge the use of imagery provided by services from NASA's Global Imagery Browse Services (GIBS), part of NASA's Earth Science Data and Information System (ESDIS).",
   'ficha.relevoRealcado':
     'heights are drawn {fator}× taller than measured — on sunlit slopes and in the mountains\' shadows; the sea stays flat. The map described below is still the measured one, with no exaggeration: the enhancement is in the drawing only, and turns off in Settings.',
   'ficha.campo.forma': 'shape',

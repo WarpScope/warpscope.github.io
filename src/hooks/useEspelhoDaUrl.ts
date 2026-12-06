@@ -385,6 +385,15 @@ export function useEspelhoDaUrl(dep: {
   };
 
   /**
+   * OS LADRILHOS DA TERRA, AO VIVO — desligado é a AUSÊNCIA da chave. O
+   * `?alturas=` fica como está: ele só diz de onde vêm as alturas.
+   */
+  const trocarLadrilhos = (ativo: boolean) => {
+    directorRef.current?.definirLadrilhos(ativo);
+    window.history.replaceState(null, '', comParam('ladrilhos', ativo ? '1' : null));
+  };
+
+  /**
    * AS PARTÍCULAS DA GALÁXIA, AO VIVO (item 149) — o quinto controle da
    * gaveta Avançado, no mesmo molde exato dos quatro de cima.
    */
@@ -521,7 +530,9 @@ export function useEspelhoDaUrl(dep: {
       return;
     }
     const url = urlComMomento();
-    for (const c of desvios) url.searchParams.delete(c.chave);
+    // `alturas` é a linha do chão em 3D, mas a chave dela só diz de onde vêm
+    // as alturas: quem a desfaz é tirar `ladrilhos`, abaixo
+    for (const c of desvios) if (c.chave !== 'alturas') url.searchParams.delete(c.chave);
     // A LUZ (Onda 6, D2): o padrão é `assistida`,
     // então apagar a chave da URL a ressuscitaria na recarga. A volta
     // escreve `?luz=real` — a URL vira espelho do estado escolhido.
@@ -551,6 +562,10 @@ export function useEspelhoDaUrl(dep: {
         SOLTAR_DO_DIRECTOR[c.chave as ChaveForcada](d);
       } else if (c.chave === 'relevo') {
         d.definirRelevo('real');
+      } else if (c.chave === 'ladrilhos' || c.chave === 'alturas') {
+        // no menu as duas linhas são uma opção só: qualquer uma a desliga
+        d.definirLadrilhos(false);
+        url.searchParams.delete('ladrilhos');
       } else if (CONTROLES_DO_LABORATORIO.some((l) => l.id === c.chave)) {
         d.forcarLaboratorio(c.chave as IdDoLaboratorio, null);
       } else if (c.chave === 'luz') {
@@ -663,6 +678,7 @@ export function useEspelhoDaUrl(dep: {
     trocarGas,
     trocarTerra,
     trocarRelevo,
+    trocarLadrilhos,
     trocarParticulas,
     trocarGalaxia,
     trocarLaboratorio,

@@ -293,6 +293,7 @@ export default function App() {
     terra: null,
     // o relevo da Terra não é do preset: o medido é o padrão (item 232)
     relevo: 'real',
+    ladrilhos: false,
     particulas: null,
     poeira: null,
     // a cadeia do preset até o Director publicar quem de fato desenha
@@ -1018,6 +1019,7 @@ export default function App() {
     trocarGas,
     trocarTerra,
     trocarRelevo,
+    trocarLadrilhos,
     trocarParticulas,
     trocarGalaxia,
     trocarLaboratorio,
@@ -1587,6 +1589,9 @@ export default function App() {
         // o fator do relevo QUE A TELA DESENHA neste corpo (item 232): a
         // ficha confessa o realçado; relido a cada troca de qualidade
         realceDoRelevo={directorRef.current?.realceDoRelevo(corpoEmFoco) ?? 1}
+        // os ladrilhos que a tela usa na Terra: a ficha dela credita as fontes
+        ladrilhosEmUso={corpoEmFoco === 'earth' && (directorRef.current?.ladrilhosDaTerra.emUso ?? false)}
+        relevoDosLadrilhos={corpoEmFoco === 'earth' && (directorRef.current?.ladrilhosDaTerra.alturas ?? false)}
         onRelevoDaCor={(ligado) => {
           if (!corpoEmFoco) return;
           directorRef.current?.definirRelevoDaCor(corpoEmFoco, ligado);
@@ -1634,6 +1639,7 @@ export default function App() {
         onGas={trocarGas}
         onTerra={trocarTerra}
         onRelevo={trocarRelevo}
+        onLadrilhos={trocarLadrilhos}
         onParticulas={trocarParticulas}
         onGalaxia={trocarGalaxia}
         onLaboratorio={trocarLaboratorio}

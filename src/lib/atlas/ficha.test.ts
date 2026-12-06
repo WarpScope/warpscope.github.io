@@ -690,6 +690,28 @@ describe('a imagem confessa — quatro linhas com selo e o crédito sem selo (R3
     expect(realcado).toHaveLength(imagem().length + 1);
   });
 
+  it('os ladrilhos da Terra em uso creditam as fontes depois do mapa; sem eles, nada', () => {
+    const imagem = (ladrilhosEmUso?: boolean, relevoDosLadrilhos?: boolean) =>
+      montarFicha({
+        id: 'earth', jd: JD, fonte: motor, editorial: porId.get('earth'), texturas, ladrilhosEmUso, relevoDosLadrilhos,
+      })!.secoes.find((s) => s.id === 'imagem')!.linhas;
+    const rotulos = (ls: ReturnType<typeof imagem>) => ls.map((l) => l.rotulo);
+    const fontes = ['detalhe do chão', 'luzes da noite', 'relevo em 3D'];
+    for (const sem of [imagem(), imagem(false, true)]) {
+      expect(rotulos(sem).filter((r) => fontes.includes(r))).toEqual([]);
+    }
+    const comCor = imagem(true);
+    expect(rotulos(comCor).filter((r) => fontes.includes(r))).toEqual(['detalhe do chão', 'luzes da noite']);
+    const comTudo = imagem(true, true);
+    const i = rotulos(comTudo).indexOf('detalhe do chão');
+    expect(rotulos(comTudo).slice(i, i + 4)).toEqual([...fontes, 'atribuição']);
+    expect(comTudo[i - 1]!.rotulo).toBe('atribuição');
+    expect(comTudo[i]!.valor).toContain('Blue Marble');
+    expect(comTudo[i + 1]!.valor).toContain('Black Marble');
+    expect(comTudo[i + 2]!.valor).toContain('10.25921/fd45-gt74');
+    expect(comTudo[i + 3]!.valor).toContain('GIBS');
+  });
+
   it('Hipérion e Pã: a pintura por IA na cor, o relevo fino inventado no relevo', () => {
     for (const id of ['hyperion', 'pan']) {
       expect(linhaDe(id, 'fonte').valor, id).toContain('IA');

@@ -265,6 +265,10 @@ export interface EntradaDaFicha {
   /** o fator das alturas que a TELA desenha (item 232) — 1 (ou ausente)
    *  é o relevo medido; acima disso a seção da imagem confessa o realce */
   realceDoRelevo?: number;
+  /** os ladrilhos baixados que a tela usa na Terra — com eles a seção da
+   *  imagem credita as fontes; `relevoDosLadrilhos`, o chão já em 3D */
+  ladrilhosEmUso?: boolean;
+  relevoDosLadrilhos?: boolean;
 }
 
 // ------------------------------------------------------------ formatação
@@ -914,7 +918,9 @@ function linhaDoBrilho(id: string, regua: MedidaDoCorpo | undefined): LinhaDaFic
 function secaoImagem(
   id: string,
   manifest: ManifestDeTexturas | null | undefined,
-  realceDoRelevo = 1
+  realceDoRelevo = 1,
+  ladrilhosEmUso = false,
+  relevoDosLadrilhos = false
 ): LinhaDaFicha[] {
   if (!manifest || id === 'sun') return [];
   const mapa = fonteDoCanal(manifest.entradas, id, 'map');
@@ -966,6 +972,16 @@ function secaoImagem(
       linha(t('ficha.campo.fonte'), comLargura(noIdioma(mapa.origem.fonte), mapa.larguraPx), null),
       linha(t('ficha.campo.licenca'), noIdioma(mapa.origem.licenca), null),
       linha(t('ficha.campo.atribuicao'), noIdioma(mapa.origem.atribuicao), null)
+    );
+  }
+  // OS LADRILHOS BAIXADOS (Ajustes · Terra) creditam as fontes deles logo
+  // depois do mapa, só enquanto a tela os usa
+  if (ladrilhosEmUso) {
+    linhas.push(
+      linha(t('ficha.campo.ladrilhosDetalhe'), t('ficha.ladrilhos.detalhe'), null),
+      linha(t('ficha.campo.ladrilhosNoite'), t('ficha.ladrilhos.noite'), null),
+      relevoDosLadrilhos ? linha(t('ficha.campo.ladrilhosRelevo'), t('ficha.ladrilhos.relevo'), null) : null,
+      linha(t('ficha.campo.atribuicao'), t('ficha.ladrilhos.gibs'), null)
     );
   }
   if (relevo?.origem) {
@@ -2159,7 +2175,17 @@ export function montarFicha(entrada: EntradaDaFicha): Ficha | null {
     { id: 'ceu', titulo: TITULO('ceu'), linhas: secaoCeu(entrada) },
     { id: 'contexto', titulo: TITULO('contexto'), linhas: secaoContexto(pt) },
     { id: 'curiosidades', titulo: TITULO('curiosidades'), linhas: secaoCuriosidades(pt) },
-    { id: 'imagem', titulo: TITULO('imagem'), linhas: secaoImagem(entrada.id, entrada.texturas, entrada.realceDoRelevo) },
+    {
+      id: 'imagem',
+      titulo: TITULO('imagem'),
+      linhas: secaoImagem(
+        entrada.id,
+        entrada.texturas,
+        entrada.realceDoRelevo,
+        entrada.ladrilhosEmUso,
+        entrada.relevoDosLadrilhos
+      ),
+    },
   ];
 
   return {

@@ -769,6 +769,12 @@ export interface EstadoDaQualidade {
    */
   relevo: RelevoDaTerra;
   /**
+   * OS LADRILHOS DA TERRA escolhidos na gaveta — sem preset: desligado é o
+   * padrão. É a ESCOLHA (`definirLadrilhos`); o que a tela usa de fato, só
+   * na variante com profundidade, o selo lê da Terra.
+   */
+  ladrilhos: boolean;
+  /**
    * A FRAÇÃO DE PARTÍCULAS DA GALÁXIA escolhida à mão (item 149) —
    * `null` = a do preset. Quem a publica é o Director, que é onde o
    * override mora (`forcarParticulas`/`aplicarParticulas`): é ele que

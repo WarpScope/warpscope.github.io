@@ -1415,6 +1415,19 @@ it('cria as malhas de ladrilho somente com ladrilhos=1 e a Terra funda', async (
   terra.dispose();
 });
 
+it('os ladrilhos só estão em uso com a porta ligada E a Terra funda', async () => {
+  const { terra } = await terraNaTela('profundidade');
+  const porta = { telefone: false, quemSobe: { initTexture: vi.fn() }, alturas: null };
+  expect(terra.ladrilhosEmUso).toBe(false);
+  terra.definirVariante('classica', false, porta);
+  expect(terra.ladrilhosEmUso).toBe(false);
+  terra.definirVariante('profundidade', false, porta);
+  expect(terra.ladrilhosEmUso).toBe(true);
+  terra.definirVariante('profundidade', false, null);
+  expect(terra.ladrilhosEmUso).toBe(false);
+  terra.dispose();
+});
+
 it('com alturas=, os ladrilhos ganham o canal da altura e pedem o índice da pasta', async () => {
   const buscar = vi.fn(async () => ({ json: async () => ({ niveis: {} }) }) as Response);
   vi.stubGlobal('fetch', buscar);

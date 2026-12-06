@@ -1199,7 +1199,7 @@ export class Director {
    */
   private terraForcada: VarianteDaTerra | null = lerPortaTerra(this.debug.get('terra'));
   private readonly nuvensComVolume = lerPortaNuvens(this.debug.get('nuvens'));
-  private readonly ladrilhosAtivos = lerPortaLadrilhos(this.debug.get('ladrilhos'));
+  private ladrilhosAtivos = lerPortaLadrilhos(this.debug.get('ladrilhos'));
   // Sem `?alturas=`, a pirâmide que a publicação extrai no próprio site, do pacote
   // anexado ao repositório (deploy.yml); no servidor de desenvolvimento ela não
   // existe e o chão fica liso.
@@ -3384,6 +3384,7 @@ export class Director {
       gas: this.gasForcado,
       terra: this.terraForcada,
       relevo: this.relevoDaTerra,
+      ladrilhos: this.ladrilhosAtivos,
       particulas: this.particulasForcadas,
       poeira: this.poeiraForcada,
       galaxia: this.galaxiaForcada,
@@ -3535,6 +3536,29 @@ export class Director {
     this.terra?.corpo.definirRelevo(relevo);
     this.perturbar();
     this.publicarQualidade();
+  }
+
+  /**
+   * OS LADRILHOS DA TERRA, LIGADOS E DESLIGADOS AO VIVO — a porta vai à
+   * Terra por `aplicarTerra`, que os cria na variante com profundidade e
+   * os descarta quando ela some.
+   */
+  definirLadrilhos(ativo: boolean) {
+    if (ativo === this.ladrilhosAtivos) return;
+    this.ladrilhosAtivos = ativo;
+    this.aplicarTerra();
+    this.perturbar();
+    this.publicarQualidade();
+  }
+
+  /**
+   * OS LADRILHOS QUE A TELA USA na Terra — o que o selo declara e a ficha
+   * credita: nunca a escolha crua (na `classica` ela não desenha nada), e o
+   * chão em 3D só depois de o índice das alturas chegar.
+   */
+  get ladrilhosDaTerra(): { emUso: boolean; alturas: boolean } {
+    const emUso = this.terra?.corpo.ladrilhosEmUso ?? false;
+    return { emUso, alturas: emUso && this.terra!.corpo.alturasDisponiveis };
   }
 
   /**
@@ -4132,8 +4156,9 @@ export class Director {
       // o relevo que a TELA desenha: o realçado só existe na `profundidade`
       realceDoRelevo: this.realceDoRelevo('earth'),
       nuvensComVolume: this.terra?.corpo.nuvensVolumetricas,
-      ladrilhos: this.ladrilhosAtivos,
-      relevoDosLadrilhos: this.ladrilhosAtivos && (this.terra?.corpo.alturasDisponiveis ?? false),
+      // o que a TELA usa: na `classica` a porta ligada não desenha ladrilho
+      ladrilhos: this.ladrilhosDaTerra.emUso,
+      relevoDosLadrilhos: this.ladrilhosDaTerra.alturas,
       particulas: this.particulasForcadas,
       // e se a fração pesa na imagem DESTE quadro (de fora, com a camada
       // WebGPU, não pesa); sem galáxia não há partícula na tela

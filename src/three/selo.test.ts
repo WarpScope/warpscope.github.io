@@ -671,6 +671,18 @@ describe('3. clicar volta ao real', () => {
     expect(estadoDoSelo(limpo).desvios.map((d) => d.chave)).not.toContain('nuvens');
   });
 
+  it('os ladrilhos e o chão em 3D se desfazem ao vivo, e a volta ao brilho real os tira', () => {
+    const ativo = com({ portas: ['ladrilhos', 'alturas'], ladrilhos: true, relevoDosLadrilhos: true });
+    expect(estadoDoSelo(ativo).desvios.filter((d) => ['ladrilhos', 'alturas'].includes(d.chave)))
+      .toEqual([
+        expect.objectContaining({ chave: 'ladrilhos', volta: 'vivo' }),
+        expect.objectContaining({ chave: 'alturas', volta: 'vivo' }),
+      ]);
+    const limpo = aoClicarEmBrilho(ativo);
+    expect([limpo.ladrilhos, limpo.relevoDosLadrilhos, limpo.portas]).toEqual([false, false, []]);
+    expect(estadoDoSelo(limpo).brilho).toBe('real');
+  });
+
   it('a lista única dos soltos cobre cada linha viva que lê um controle à mão', () => {
     // cada chave da lista que o clique e o oráculo usam é uma linha `vivo`
     // do registro, e o campo dela é o que a linha lê

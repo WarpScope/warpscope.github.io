@@ -241,6 +241,13 @@ export const PT = {
     'Real desenha as montanhas com as alturas medidas. Realçado multiplica as alturas por {fator}, para o relevo aparecer de longe — é um modo declarado: o selo e a ficha da Terra dizem que está ligado. Só vale na Terra com profundidade.',
   'ajustes.relevo.real': 'Real',
   'ajustes.relevo.realcado': 'Realçado {fator}×',
+  // OS LADRILHOS DA TERRA — logo abaixo do relevo: só a Terra com
+  // profundidade os usa, e o selo e a ficha dizem quando estão em uso.
+  'ajustes.ladrilhosControle': 'Terra de perto',
+  'ajustes.ladrilhosNota':
+    'Ligado, a Terra de perto baixa da rede, em pedaços, o detalhe fino do chão e as luzes da noite (imagens da NASA) e o relevo em 3D (alturas medidas pela NOAA); a cor de dia continua a do mapa de sempre. Só vale na Terra com profundidade — na clássica não muda nada. Sem rede, fica o mapa de sempre. O selo e a ficha da Terra dizem quando está em uso.',
+  'ajustes.ladrilhos.desligado': 'Desligado',
+  'ajustes.ladrilhos.ligado': 'Ligado',
   // A POEIRA PERTO DE CASA (pedido do dono, 27/09) — o sexto controle,
   // ao lado do gás: comparar ao vivo o modelo procedural de hoje com o
   // bloco medido pelo Gaia, em três brilhos.
@@ -586,6 +593,19 @@ export const PT = {
   'ficha.campo.fonteDoRelevo': 'fonte do relevo',
   'ficha.campo.relevo': 'relevo',
   'ficha.campo.relevoRealcado': 'relevo realçado',
+  // AS FONTES DOS LADRILHOS (Ajustes · Terra de perto), lidas nas páginas
+  // delas: as camadas no WMTSCapabilities do GIBS, a frase de reconhecimento
+  // em nasa-gibs.github.io/gibs-api-docs e a citação do ETOPO 2022 na NOAA NCEI
+  'ficha.campo.ladrilhosDetalhe': 'detalhe do chão',
+  'ficha.ladrilhos.detalhe':
+    'NASA Blue Marble Next Generation (camada «Blue Marble (MODIS)» do GIBS), ladrilhos de 500 m — dá só o claro e escuro fino; a cor é a do mapa acima',
+  'ficha.campo.ladrilhosNoite': 'luzes da noite',
+  'ficha.ladrilhos.noite': 'NASA Black Marble (VIIRS, Suomi NPP), 2016, ladrilhos de 500 m servidos pelo GIBS',
+  'ficha.campo.ladrilhosRelevo': 'relevo em 3D',
+  'ficha.ladrilhos.relevo':
+    'NOAA NCEI, ETOPO 2022, grade de 30″ — citação: NOAA National Centers for Environmental Information. 2022: ETOPO 2022 15 Arc-Second Global Relief Model. DOI: 10.25921/fd45-gt74',
+  'ficha.ladrilhos.gibs':
+    'Usamos imagens fornecidas pelos serviços do Global Imagery Browse Services (GIBS) da NASA, parte do Earth Science Data and Information System (ESDIS) da NASA.',
   'ficha.relevoRealcado':
     'as alturas aparecem {fator}× maiores que as medidas — nas encostas que pegam luz e na sombra das montanhas; o mar fica plano. O mapa descrito abaixo continua o medido, sem exagero: o realce é só do desenho, e desliga em Ajustes.',
   'ficha.campo.forma': 'forma',

@@ -476,6 +476,11 @@ export class TerraResolvida {
     return this.nuvensComVolume && this.variante === 'profundidade';
   }
 
+  /** os ladrilhos EM USO de verdade: a porta ligada só os desenha na `profundidade` */
+  get ladrilhosEmUso() {
+    return this.portaDosLadrilhos !== null && this.variante === 'profundidade';
+  }
+
   /**
    * O RELEVO DA TERRA, TROCADO AO VIVO — só o fator do
    * uniform da superfície funda: sem recompilar, sem recarregar. Vale

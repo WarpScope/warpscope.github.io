@@ -386,6 +386,7 @@ describe('os quatro estados do seletor (Ajustes D)', () => {
       | 'gas'
       | 'terra'
       | 'relevo'
+      | 'ladrilhos'
       | 'particulas'
       | 'poeira'
       | 'galaxia'
@@ -401,6 +402,7 @@ describe('os quatro estados do seletor (Ajustes D)', () => {
         gas: null,
         terra: null,
         relevo: 'real',
+        ladrilhos: false,
         particulas: null,
         poeira: null,
         galaxia: null,

@@ -415,9 +415,9 @@ export interface EstadoDaVista {
   terra: VarianteDaTerra | null;
   /** Porta de bancada ativa na variante profundidade. */
   nuvensComVolume?: boolean;
-  /** Porta de bancada `?ladrilhos=1`: o chão da Terra em ladrilhos baixados. */
+  /** Os ladrilhos baixados EM USO na Terra (Ajustes, espelho `?ladrilhos=1`): nunca na `classica`. */
   ladrilhos?: boolean;
-  /** Porta de bancada `?alturas=` (com `?ladrilhos=1`): o chão dos ladrilhos levantado pela altura medida. */
+  /** Os ladrilhos em uso E o índice das alturas chegou: o chão deles levantado pela altura medida. */
   relevoDosLadrilhos?: boolean;
   /**
    * O FATOR DAS ALTURAS que a tela desenha na Terra (item 232) — 1 é o
@@ -869,18 +869,23 @@ export const REGISTRO: readonly CaminhoDoSelo[] = [
     volta: 'recarregar',
     desvia: (e) => e.nuvensComVolume === true,
   },
+  /**
+   * OS LADRILHOS DA TERRA (Ajustes · Terra de perto): estado VIVO — o que a
+   * tela usa, não a porta —, e desfazer qualquer das duas linhas desliga a
+   * opção, que no menu é uma só (`voltarAoBrilhoReal`).
+   */
   {
     chave: 'ladrilhos',
     eixo: 'brilho',
     get rotulo() { return t('selo.desvio.terraLadrilhos'); },
-    volta: 'recarregar',
+    volta: 'vivo',
     desvia: (e) => e.ladrilhos === true,
   },
   {
     chave: 'alturas',
     eixo: 'brilho',
     get rotulo() { return t('selo.desvio.terraRelevoMedido'); },
-    volta: 'recarregar',
+    volta: 'vivo',
     desvia: (e) => e.relevoDosLadrilhos === true,
   },
   /**

@@ -189,6 +189,12 @@ const RELEVOS: { valor: RelevoDaTerra; nome: () => string }[] = [
   },
 ];
 
+/** OS DOIS ESTADOS DOS LADRILHOS DA TERRA — sem "Preset": desligado é o padrão. */
+const LADRILHOS: { valor: boolean; nome: () => string }[] = [
+  { valor: false, nome: () => t('ajustes.ladrilhos.desligado') },
+  { valor: true, nome: () => t('ajustes.ladrilhos.ligado') },
+];
+
 /**
  * OS QUATRO ESTADOS DAS PARTÍCULAS DA GALÁXIA (item 149) — o quinto
  * controle da gaveta, no mesmo molde do gás: `null` é "do preset", e os
@@ -289,6 +295,7 @@ export function Ajustes({
   onGas,
   onTerra,
   onRelevo,
+  onLadrilhos,
   onParticulas,
   onGalaxia,
   onLaboratorio,
@@ -331,6 +338,8 @@ export function Ajustes({
   onTerra: (variante: VarianteDaTerra | null) => void;
   /** o relevo da Terra (item 232): real ou o realçado declarado */
   onRelevo: (relevo: RelevoDaTerra) => void;
+  /** os ladrilhos da Terra baixados da rede, ligados ou não */
+  onLadrilhos: (ativo: boolean) => void;
   /** a fração de partículas da galáxia escolhida à mão (item 149); `null` = do preset */
   onParticulas: (nivel: ParticulasDaGalaxia | null) => void;
   /** a galáxia de fora escolhida à mão (12/11/2026); `null` = a cadeia do preset */
@@ -792,6 +801,24 @@ export function Ajustes({
                 valor={qualidade.relevo}
                 opcoes={RELEVOS.map((r) => ({ valor: r.valor, nome: r.nome() }))}
                 onEscolher={onRelevo}
+                classeExtra="ajustes-seg--par"
+              />
+            </LinhaDeAjuste>
+
+            {/* OS LADRILHOS DA TERRA — colados no relevo pelo mesmo motivo:
+                só a Terra com profundidade os usa, e a dica diz. */}
+            <LinhaDeAjuste
+              id="ladrilhos"
+              rotulo={t('ajustes.ladrilhosControle')}
+              dica={t('ajustes.ladrilhosNota')}
+              dicaPresa={dicaPresa}
+              onAlternarDica={alternarDica}
+            >
+              <Segmentado
+                aria={t('ajustes.ladrilhosControle')}
+                valor={qualidade.ladrilhos}
+                opcoes={LADRILHOS.map((l) => ({ valor: l.valor, nome: l.nome() }))}
+                onEscolher={onLadrilhos}
                 classeExtra="ajustes-seg--par"
               />
             </LinhaDeAjuste>
