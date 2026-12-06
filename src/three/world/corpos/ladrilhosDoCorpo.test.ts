@@ -402,23 +402,26 @@ describe('ladrilhos sob demanda do corpo', () => {
       maxLadrilhos: 160, relevoMaximo: 0.0014,
     }).ladrilhos.map(chaveDoLadrilho));
 
-    it('só pede o anel com a tela baixada, e a tela nova toma a vaga do anel em voo', async () => {
+    it('o anel usa as vagas que a tela deixa com ela em voo, e a tela nova toma do anel só as que faltam', async () => {
       const b = bancada(8192);
-      const tela = naTela(VISTA_ESTREITA);
-      atualizar(b, VISTA_ESTREITA, 1);
-      expect(b.chamadas.map(({ url }) => url).every((url) => tela.has(url))).toBe(true);
-      await assentar();
-      atualizar(b, VISTA_ESTREITA, 2);
+      const vista: VistaDosLadrilhos = { ...VISTA_ESTREITA, posicao: [1.3, 0, 0] };
+      const tela = naTela(vista);
+      atualizar(b, vista, 1);
+      expect(b.chamadas.slice(0, tela.size).map(({ url }) => url).every((url) => tela.has(url))).toBe(true);
       const anel = b.chamadas.slice(tela.size);
-      expect(anel.length).toBeGreaterThan(0);
+      expect(anel.length).toBe(12 - tela.size);
       expect(anel.every(({ url }) => !tela.has(url))).toBe(true);
 
-      const outra: VistaDosLadrilhos = { ...VISTA_ESTREITA, posicao: [-1.01, 0, 0], eixo: [1, 0, 0] };
+      const giro = 0.6;
+      const outra: VistaDosLadrilhos = {
+        ...vista, posicao: [1.3 * Math.cos(giro), 0, 1.3 * Math.sin(giro)], eixo: [-Math.cos(giro), 0, -Math.sin(giro)],
+      };
       const telaNova = naTela(outra);
-      const antes = b.chamadas.length;
-      atualizar(b, outra, 3);
-      expect(anel.every(({ signal }) => signal.aborted)).toBe(true);
-      expect(new Set(b.chamadas.slice(antes).map(({ url }) => url.replace('noite/', '')))).toEqual(telaNova);
+      atualizar(b, outra, 2);
+      const novas = b.chamadas.slice(12);
+      expect(new Set(novas.map(({ url }) => url))).toEqual(telaNova);
+      expect(anel.filter(({ signal }) => signal.aborted)).toHaveLength(novas.length);
+      expect(anel.some(({ signal }) => !signal.aborted)).toBe(true);
     });
 
     it('usa só vagas ociosas, sem despejar nada, e não acende malha fora da tela', async () => {

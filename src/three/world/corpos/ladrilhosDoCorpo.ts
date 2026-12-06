@@ -341,13 +341,18 @@ export class LadrilhosDoCorpo {
     // dado, todo ladrilho custa BYTES_POR_LADRILHO e a conta é a de vagas inteiras.
     const vagasLivres = (bytes: number) => Math.floor((teto.bytes - bytes) / BYTES_POR_LADRILHO);
     const limiteDePedidos = Math.min(12, vagasLivres(bytesEmUso));
-    // A tela nunca espera pelo anel: se falta pedir algo dela, a pré-busca em voo cede a vaga.
-    if ([...desejados.keys()].some((chave) => this.podePedir(chave, agora))) this.cederPreBusca(desejados);
+    // A tela nunca espera pelo anel: o que falta de vaga para os desejos dela por
+    // pedir sai da pré-busca em voo, só o que falta. Ceder tudo por um desejo só
+    // abortava o anel a cada quadro de um giro, quando sempre entra ladrilho novo.
+    const porPedirNaTela = [...desejados.keys()].filter((chave) => this.podePedir(chave, agora)).length;
+    if (porPedirNaTela > 0) this.cederPreBusca(desejados, porPedirNaTela - (limiteDePedidos - this.pedidos.size));
     this.pedir(desejados, quadro, limiteDePedidos);
-    // O anel só pede com a tela inteira já baixada (nada por pedir nem em voo) e só
-    // até a folga: não disputa rede com a tela, e tela + anel cabem juntos no teto
-    // (o que ele despeja são sobras de vistas passadas, nunca a tela nem o próprio anel).
-    if ([...desejados.keys()].some((chave) => this.pedidos.has(chave) || this.podePedir(chave, agora))) return;
+    // O anel pede quando a tela não tem mais nada por pedir, mesmo com pedidos dela
+    // em voo (esperar a tela inteira baixada travava a pré-busca em movimento
+    // contínuo, que sempre tem algo da tela em voo), e só até a folga: tela + anel
+    // cabem juntos no teto (o que ele despeja são sobras de vistas passadas, nunca a
+    // tela nem o próprio anel).
+    if ([...desejados.keys()].some((chave) => this.podePedir(chave, agora))) return;
     // pedido em voo conta como ladrilho inteiro, por prudência
     const vagas = vagasLivres(bytesEmUso + bytesDoAnelPronto) - FOLGA_DA_PRE_BUSCA - this.pedidos.size;
     if (vagas <= 0) return;
@@ -355,11 +360,18 @@ export class LadrilhosDoCorpo {
     for (const chave of anel.keys()) if (this.pedidos.has(chave)) this.preBusca.add(chave);
   }
 
-  private cederPreBusca(desejados: ReadonlyMap<string, Desejo>): void {
+  /** aborta até `falta` pedidos da pré-busca, primeiro os ainda sem bitmap (na ordem em que saíram) */
+  private cederPreBusca(desejados: ReadonlyMap<string, Desejo>, falta: number): void {
+    const cedentes: string[] = [];
     for (const chave of this.preBusca) {
-      this.preBusca.delete(chave);
       const pedido = this.pedidos.get(chave);
-      if (!pedido || desejados.has(chave)) continue;
+      if (!pedido || desejados.has(chave)) this.preBusca.delete(chave);
+      else cedentes.push(chave);
+    }
+    cedentes.sort((a, b) => Number(!!this.pedidos.get(a)!.bitmap) - Number(!!this.pedidos.get(b)!.bitmap));
+    for (const chave of cedentes.slice(0, Math.max(0, falta))) {
+      const pedido = this.pedidos.get(chave)!;
+      this.preBusca.delete(chave);
       pedido.aborto.abort();
       pedido.bitmap?.close();
       this.pedidos.delete(chave);
