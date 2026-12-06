@@ -22,6 +22,7 @@ import type {
   VarianteDaTerra,
 } from '../three/core/engine';
 import {
+  escolhaDosLadrilhos,
   escreverPortaForcaDaLente,
   lerPortaExposicao,
   lerPortaForcaDaLente,
@@ -70,6 +71,11 @@ const SOLTAR_DO_DIRECTOR: { readonly [K in ChaveForcada]: (d: Director) => void 
  * na URL; com a gaveta do Atlas e o selo mexendo nos mesmos parâmetros,
  * subiu para o dono do estado.
  */
+/** a chave `?ladrilhos=` que espelha a escolha guardada: `null` = do preset, sem chave */
+function portaDosLadrilhos(escolha: boolean | null): string | null {
+  return escolha === null ? null : escolha ? '1' : '0';
+}
+
 function comParam(chave: string, valor: string | null) {
   const q = new URLSearchParams(window.location.search);
   if (valor === null) q.delete(chave);
@@ -385,12 +391,15 @@ export function useEspelhoDaUrl(dep: {
   };
 
   /**
-   * OS LADRILHOS DA TERRA, AO VIVO — desligado é a AUSÊNCIA da chave. O
-   * `?alturas=` fica como está: ele só diz de onde vêm as alturas.
+   * OS LADRILHOS DA TERRA, AO VIVO — no molde da Terra: a chave só aparece
+   * quando a escolha difere do preset vivo (`0` no cinema, `1` nos outros),
+   * e a troca de preset não a toca, como a de `?terra=`. O `?alturas=` fica
+   * como está: ele só diz de onde vêm as alturas.
    */
   const trocarLadrilhos = (ativo: boolean) => {
-    directorRef.current?.definirLadrilhos(ativo);
-    window.history.replaceState(null, '', comParam('ladrilhos', ativo ? '1' : null));
+    const d = directorRef.current;
+    if (!d) return;
+    window.history.replaceState(null, '', comParam('ladrilhos', portaDosLadrilhos(d.definirLadrilhos(ativo))));
   };
 
   /**
@@ -540,6 +549,14 @@ export function useEspelhoDaUrl(dep: {
     // A LENTE: idem — sem `?lente=` quem manda é a lente do tier, e a volta
     // ao real a desliga; sem `?lente=nenhuma` a recarga a ligaria de novo.
     if (desvios.some((c) => c.chave === 'lente')) url.searchParams.set('lente', 'nenhuma');
+    // OS LADRILHOS: idem no cinema, que os liga pelo preset — a volta escreve
+    // `?ladrilhos=0`; nos outros desligado é o preset e a chave sai. A mesma
+    // regra de `trocarLadrilhos(false)`, que o ramo abaixo aplica ao vivo.
+    if (desvios.some((c) => c.chave === 'ladrilhos' || c.chave === 'alturas')) {
+      const porta = portaDosLadrilhos(escolhaDosLadrilhos(false, d.engine.preset.ladrilhos));
+      if (porta === null) url.searchParams.delete('ladrilhos');
+      else url.searchParams.set('ladrilhos', porta);
+    }
     if (desvios.some((c) => c.volta === 'recarregar')) {
       window.location.assign(url.toString());
       return;
@@ -564,8 +581,8 @@ export function useEspelhoDaUrl(dep: {
         d.definirRelevo('real');
       } else if (c.chave === 'ladrilhos' || c.chave === 'alturas') {
         // no menu as duas linhas são uma opção só: qualquer uma a desliga
+        // (a chave da URL já foi escrita acima)
         d.definirLadrilhos(false);
-        url.searchParams.delete('ladrilhos');
       } else if (CONTROLES_DO_LABORATORIO.some((l) => l.id === c.chave)) {
         d.forcarLaboratorio(c.chave as IdDoLaboratorio, null);
       } else if (c.chave === 'luz') {

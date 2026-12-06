@@ -293,7 +293,8 @@ export default function App() {
     terra: null,
     // o relevo da Terra não é do preset: o medido é o padrão (item 232)
     relevo: 'real',
-    ladrilhos: false,
+    // os ladrilhos não têm "do preset" no menu: a semente é o que o preset pede
+    ladrilhos: PRESETS[TIER_DE_PRODUTO].ladrilhos,
     particulas: null,
     poeira: null,
     // a cadeia do preset até o Director publicar quem de fato desenha

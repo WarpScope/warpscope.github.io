@@ -27,7 +27,9 @@ import {
   escreverPortaForcaDaLente,
   exposicaoNoRenderer,
   lerPortaExposicao,
+  escolhaDosLadrilhos,
   lerPortaForcaDaLente,
+  lerPortaLadrilhos,
   lerPortaLente,
   lerPortaPoeira,
   lerPortaProfundidade,
@@ -411,6 +413,32 @@ describe('?lente= — os quatro modos atravessam, ausente ou lixo é null (segue
     expect(PRESETS.cinema.lente).toBe('hollywood');
     expect(PRESETS.alta.lente).toBe('hollywood');
     expect(PRESETS.performance.lente).toBe('nenhuma');
+  });
+});
+
+describe('?ladrilhos= — 1 liga, 0 desliga, ausente segue o preset (só cinema liga)', () => {
+  it('a porta lê 1 e 0; ausente ou lixo é null', () => {
+    expect(lerPortaLadrilhos('1')).toBe(true);
+    expect(lerPortaLadrilhos('0')).toBe(false);
+    for (const ruim of ['', 'true', 'sim', '2', null, undefined]) {
+      expect(lerPortaLadrilhos(ruim), String(ruim)).toBeNull();
+    }
+  });
+
+  it('os ladrilhos do tier: cinema liga, alta e performance não', () => {
+    expect([PRESETS.cinema.ladrilhos, PRESETS.alta.ladrilhos, PRESETS.performance.ladrilhos])
+      .toEqual([true, false, false]);
+  });
+
+  it('a escolha igual ao preset vira null; a diferente sobrevive à troca de preset', () => {
+    expect(escolhaDosLadrilhos(true, PRESETS.cinema.ladrilhos)).toBeNull();
+    expect(escolhaDosLadrilhos(false, PRESETS.alta.ladrilhos)).toBeNull();
+    const desligadaNoCinema = escolhaDosLadrilhos(false, PRESETS.cinema.ladrilhos);
+    expect(desligadaNoCinema).toBe(false);
+    for (const tier of ['alta', 'cinema'] as const) {
+      expect(desligadaNoCinema ?? PRESETS[tier].ladrilhos, tier).toBe(false);
+    }
+    expect(escolhaDosLadrilhos(true, PRESETS.alta.ladrilhos) ?? PRESETS.performance.ladrilhos).toBe(true);
   });
 });
 

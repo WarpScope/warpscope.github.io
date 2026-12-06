@@ -330,9 +330,21 @@ export function lerPortaNuvens(bruto: string | null | undefined): boolean {
   return bruto === 'volume';
 }
 
-/** A porta de bancada `?ladrilhos=1` habilita os ladrilhos da Terra funda. */
-export function lerPortaLadrilhos(bruto: string | null | undefined): boolean {
-  return bruto === '1';
+/**
+ * A porta `?ladrilhos=` dos ladrilhos da Terra funda: `1` liga, `0` desliga,
+ * ausente ou lixo é `null` (vale o preset), no contrato de `lerPortaTerra`.
+ */
+export function lerPortaLadrilhos(bruto: string | null | undefined): boolean | null {
+  return bruto === '1' ? true : bruto === '0' ? false : null;
+}
+
+/**
+ * A ESCOLHA À MÃO dos ladrilhos a partir do valor pedido no menu: igual ao
+ * preset vivo é `null` (volta a seguir o preset, e a chave sai da URL), para
+ * que a recarga reproduza o que a tela mostra.
+ */
+export function escolhaDosLadrilhos(ativo: boolean, doPreset: boolean): boolean | null {
+  return ativo === doPreset ? null : ativo;
 }
 
 /**
@@ -419,6 +431,10 @@ export interface QualityPreset {
   /** a variante da Terra de perto (rodada das nuvens, 07/10) — mesma
    *  regra do gás: todo preset aponta uma, `null` é só da porta. */
   terra: VarianteDaTerra;
+  /** os ladrilhos da Terra baixados da rede (Ajustes · Terra de perto) —
+   *  `null` é só da porta `?ladrilhos=` e do menu. Só desenham na Terra
+   *  `profundidade`. */
+  ladrilhos: boolean;
   /** a lente de cinema do visitante neste tier (Atlas e voo livre; no filme
    *  manda a da cena) — mesma regra do gás: todo preset aponta uma, `null`
    *  é só da porta `?lente=` e da fileira de Ajustes. */
@@ -448,6 +464,8 @@ export interface QualityPreset {
 // TERRA (rodada das nuvens, 07/10): cinema e alta apontam `profundidade`,
 // performance fica na `classica` — distribuição PROVISÓRIA, até a
 // medição de quadro e o olho do dono decidirem.
+// LADRILHOS (06/12): só cinema os liga sozinho — são baixados da rede; alta
+// e performance abrem sem eles, e a escolha à mão sempre vence.
 // LENTE (lente padrão por tier, 13/10): cinema e alta abrem na `hollywood`;
 // performance abre sem lente (`nenhuma`), a imagem de sempre. `?lente=` e
 // a fileira de Ajustes sempre vencem.
@@ -467,6 +485,7 @@ export const PRESETS: Record<QualityLevel, QualityPreset> = {
     particulas: 'todas',
     poeira: 'hoje',
     terra: 'profundidade',
+    ladrilhos: true,
     lente: 'hollywood',
     galaxia: 'webgpu',
   },
@@ -478,6 +497,7 @@ export const PRESETS: Record<QualityLevel, QualityPreset> = {
     particulas: 'metade',
     poeira: 'hoje',
     terra: 'profundidade',
+    ladrilhos: false,
     lente: 'hollywood',
     galaxia: 'webgpu',
   },
@@ -489,6 +509,7 @@ export const PRESETS: Record<QualityLevel, QualityPreset> = {
     particulas: 'todas',
     poeira: 'hoje',
     terra: 'classica',
+    ladrilhos: false,
     lente: 'nenhuma',
     galaxia: 'particulas',
   },
@@ -769,9 +790,10 @@ export interface EstadoDaQualidade {
    */
   relevo: RelevoDaTerra;
   /**
-   * OS LADRILHOS DA TERRA escolhidos na gaveta — sem preset: desligado é o
-   * padrão. É a ESCOLHA (`definirLadrilhos`); o que a tela usa de fato, só
-   * na variante com profundidade, o selo lê da Terra.
+   * OS LADRILHOS DA TERRA pedidos — a escolha à mão (`definirLadrilhos`) ou,
+   * sem ela, a do preset (só cinema liga). O menu de dois estados mostra
+   * este valor; o que a tela usa de fato, só na variante com profundidade,
+   * o selo lê da Terra.
    */
   ladrilhos: boolean;
   /**

@@ -21,6 +21,7 @@ import {
   lerPortaTerra,
   lerPortaNuvens,
   lerPortaLadrilhos,
+  escolhaDosLadrilhos,
   lerPortaAlturas,
   modoDoToneMapping,
   porCurva,
@@ -1199,7 +1200,8 @@ export class Director {
    */
   private terraForcada: VarianteDaTerra | null = lerPortaTerra(this.debug.get('terra'));
   private readonly nuvensComVolume = lerPortaNuvens(this.debug.get('nuvens'));
-  private ladrilhosAtivos = lerPortaLadrilhos(this.debug.get('ladrilhos'));
+  /** os ladrilhos escolhidos à mão — `null` = os do preset, como `terraForcada` */
+  private ladrilhosEscolhidos: boolean | null = lerPortaLadrilhos(this.debug.get('ladrilhos'));
   // Sem `?alturas=`, a pirâmide que a publicação extrai no próprio site, do pacote
   // anexado ao repositório (deploy.yml); no servidor de desenvolvimento ela não
   // existe e o chão fica liso.
@@ -3384,7 +3386,7 @@ export class Director {
       gas: this.gasForcado,
       terra: this.terraForcada,
       relevo: this.relevoDaTerra,
-      ladrilhos: this.ladrilhosAtivos,
+      ladrilhos: this.ladrilhosPedidos,
       particulas: this.particulasForcadas,
       poeira: this.poeiraForcada,
       galaxia: this.galaxiaForcada,
@@ -3507,7 +3509,7 @@ export class Director {
     this.terra?.corpo.definirVariante(
       this.terraForcada ?? this.engine.preset.terra,
       this.nuvensComVolume,
-      this.ladrilhosAtivos
+      this.ladrilhosPedidos
         ? { telefone: this.telefone, quemSobe: this.engine.renderer, alturas: this.alturasDosLadrilhos }
         : null
     );
@@ -3538,17 +3540,27 @@ export class Director {
     this.publicarQualidade();
   }
 
+  /** os ladrilhos pedidos: a escolha à mão ou, sem ela, a do preset vivo */
+  private get ladrilhosPedidos(): boolean {
+    return this.ladrilhosEscolhidos ?? this.engine.preset.ladrilhos;
+  }
+
   /**
-   * OS LADRILHOS DA TERRA, LIGADOS E DESLIGADOS AO VIVO — a porta vai à
+   * OS LADRILHOS DA TERRA, LIGADOS E DESLIGADOS AO VIVO — o pedido vai à
    * Terra por `aplicarTerra`, que os cria na variante com profundidade e
-   * os descarta quando ela some.
+   * os descarta quando ela some; a troca de preset passa pelo mesmo
+   * `aplicarTerra` (`onQuality`). Devolve a escolha guardada, que é o que
+   * a URL espelha: igual ao preset vivo, `null` (`escolhaDosLadrilhos`).
    */
-  definirLadrilhos(ativo: boolean) {
-    if (ativo === this.ladrilhosAtivos) return;
-    this.ladrilhosAtivos = ativo;
-    this.aplicarTerra();
-    this.perturbar();
-    this.publicarQualidade();
+  definirLadrilhos(ativo: boolean): boolean | null {
+    const antes = this.ladrilhosPedidos;
+    this.ladrilhosEscolhidos = escolhaDosLadrilhos(ativo, this.engine.preset.ladrilhos);
+    if (this.ladrilhosPedidos !== antes) {
+      this.aplicarTerra();
+      this.perturbar();
+      this.publicarQualidade();
+    }
+    return this.ladrilhosEscolhidos;
   }
 
   /**

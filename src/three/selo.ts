@@ -415,7 +415,7 @@ export interface EstadoDaVista {
   terra: VarianteDaTerra | null;
   /** Porta de bancada ativa na variante profundidade. */
   nuvensComVolume?: boolean;
-  /** Os ladrilhos baixados EM USO na Terra (Ajustes, espelho `?ladrilhos=1`): nunca na `classica`. */
+  /** Os ladrilhos baixados EM USO na Terra (Ajustes, espelho `?ladrilhos=`; o cinema os liga sozinho): nunca na `classica`. */
   ladrilhos?: boolean;
   /** Os ladrilhos em uso E o índice das alturas chegou: o chão deles levantado pela altura medida. */
   relevoDosLadrilhos?: boolean;

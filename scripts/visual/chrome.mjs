@@ -407,13 +407,19 @@ export function passosDoConvite(nome) {
  * tirada SEM lente — então o mesmo ponto põe `lente=nenhuma` quando a
  * vista não pede lente nenhuma. Quem quer julgar a lente escreve
  * `lente=` na própria vista e o pedido dele vale. O nome do helper é
- * de quando só a língua era pinada; é UM helper para os dois pinos.
+ * de quando só a língua era pinada; é UM helper para os pinos.
+ *
+ * OS LADRILHOS DO JUIZ (06/12). Cinema liga a "Terra de perto" sozinho, e
+ * ela baixa ladrilhos da NASA pela rede — juiz e filme não podem depender
+ * dela, e nenhuma referência pinada os tem. Mesmo pino: `ladrilhos=0` quando
+ * a vista não pede; quem quer julgá-los escreve `ladrilhos=1`.
  */
 export const LINGUA_DO_JUIZ = 'pt-BR';
 export const LENTE_DO_JUIZ = 'nenhuma';
+export const LADRILHOS_DO_JUIZ = '0';
 export function comLinguaDoJuizNaUrl(url) {
   let pinada = url;
-  for (const [chave, valor] of [['lang', LINGUA_DO_JUIZ], ['lente', LENTE_DO_JUIZ]]) {
+  for (const [chave, valor] of [['lang', LINGUA_DO_JUIZ], ['lente', LENTE_DO_JUIZ], ['ladrilhos', LADRILHOS_DO_JUIZ]]) {
     if (!new RegExp(`[?&]${chave}=`).test(pinada)) {
       pinada = `${pinada}${pinada.includes('?') ? '&' : '?'}${chave}=${valor}`;
     }

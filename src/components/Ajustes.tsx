@@ -189,7 +189,8 @@ const RELEVOS: { valor: RelevoDaTerra; nome: () => string }[] = [
   },
 ];
 
-/** OS DOIS ESTADOS DOS LADRILHOS DA TERRA — sem "Preset": desligado é o padrão. */
+/** OS DOIS ESTADOS DOS LADRILHOS DA TERRA — sem segmento "Preset": a fileira
+ *  mostra o pedido (a escolha à mão ou a do preset; só cinema liga). */
 const LADRILHOS: { valor: boolean; nome: () => string }[] = [
   { valor: false, nome: () => t('ajustes.ladrilhos.desligado') },
   { valor: true, nome: () => t('ajustes.ladrilhos.ligado') },
