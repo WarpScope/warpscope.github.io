@@ -16,8 +16,9 @@
 //    errado a segunda de duas leituras de tabela na mesma função, P1d): na
 //    2ª ordem a densidade e a irradiância indireta rodam duas vezes, cada
 //    uma com uma só tabela de ordem 1 e a outra trocada por zeros, a da
-//    névoa lida primeiro, somadas por mistura. Só encanamento; nenhuma
-//    fórmula da fonte muda;
+//    névoa lida primeiro, somadas por mistura; a luz refletida pelo chão
+//    entra só na primeira metade da densidade (a segunda lê irradiância
+//    zero). Só encanamento; nenhuma fórmula da fonte muda;
 //  - os seis espectros de cada trio vão por uniforme (U_*), e ATMOSPHERE é
 //    um #define que monta a struct com eles.
 // ============================================================
@@ -305,7 +306,7 @@ function gerar(
   const tex2 = (w: number, h: number) => tex(gl.TEXTURE_2D, w, h, 1);
   const tex3 = () => tex(gl.TEXTURE_3D, W, H, D);
   const transmitancia = tex2(T.TW, T.TH), irradiancia = tex2(T.IW, T.IH), espalhamento = tex3();
-  const dIrr = tex2(T.IW, T.IH), dRay = tex3(), dMie = tex3(), dDens = tex3(), zero = tex3();
+  const dIrr = tex2(T.IW, T.IH), dRay = tex3(), dMie = tex3(), dDens = tex3(), zero = tex3(), chaoZero = tex2(T.IW, T.IH);
   const dMult = dRay;
   const fbo = gl.createFramebuffer();
   gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
@@ -449,7 +450,8 @@ function gerar(
           ['single_rayleigh_scattering_texture', zero],
           ['single_mie_scattering_texture', dMie],
           ['multiple_scattering_texture', zero],
-          ['irradiance_texture', dIrr],
+          // o chão refletido já entrou na primeira metade: aqui a irradiância é zero, senão conta duas vezes
+          ['irradiance_texture', chaoZero],
         ]);
         inteiro(po, 'scattering_order', ordem);
         for (let camada = 0; camada < D; ++camada) {
