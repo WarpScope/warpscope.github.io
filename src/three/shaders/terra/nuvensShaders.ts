@@ -306,15 +306,25 @@ const float ESPESSURA_MAX_KM = (TETO_DO_VOLUME - 1.0) * RAIO_DO_AR_KM - BASE_KM;
 // Escolha, não medida: espessura ∝ (τ/τ_teto)^0,6, inspirada na relação
 // adiabática τ ∝ H^(5/3) (citada de memória). Alfa 0,5 dá ~3 km; 0,9, ~6 km.
 const float EXPOENTE_DA_ALTURA = 0.6;
-// ESCOLHA: contraste de alfa em vizinhos a 11 km, com pegada fixa também
-// de 11 km (pouco mais de um texel do 4k). Limiares medidos nas fotos de
-// 03/12 (capturas/terra-hero-0212/nuvens6-contraste.png): a névoa de V4 tem
-// contraste 0,06 (P90 0,11), a borda do banco de V5 0,12 (P75 0,20) e os
-// cúmulos pequenos de V6/V7 só 0,04: o contraste não os separa da névoa.
-// Os limiares gastam a folga do desvio local da V4 (a névoa fica macia).
+// ESCOLHA: o mapa lido em cinco pontos a 11 km (centro e quatro vizinhos),
+// com pegada fixa também de 11 km (pouco mais de um texel do 4k), dá o
+// contraste (maior |vizinho − centro|) e o alfa médio dos cinco.
+// MEDIDO em 07/12 no conjunto, mediana por região (capturas/terra-hero-0212/
+// vol9-forma-medidas.txt): o contraste sozinho não separa os cúmulos pequenos
+// de V6/V7 (0,04) da névoa de V4 (0,06); dividido por max(alfa médio; 0,02),
+// sim — névoa 0,32 (P90 0,78), miolo do banco de V5 0,18, borda do banco 0,53,
+// cúmulos 1,32 (P25 1,03). Limiares: ESCOLHA nessas medidas e nas fotos.
 const float RAIO_DO_CONTRASTE_KM = 11.0;
-const float CONTRASTE_LISO = 0.05;
-const float CONTRASTE_SALPICADO = 0.12;
+const float PISO_DO_ALFA = 0.02;
+const float RELATIVO_LISO = 0.3;
+const float RELATIVO_SALPICADO = 0.6;
+// ESCOLHA: relevo no topo dos bancos densos (alfa médio 0,3 → 0,5; o miolo do
+// banco de V5 tem 0,45), que o contraste relativo deixa liso; pede um contraste
+// mínimo (0,02 → 0,05), então o mapa uniforme segue sem ruído.
+const float ALFA_DO_BANCO_LISO = 0.3;
+const float ALFA_DO_BANCO_DENSO = 0.5;
+const float CONTRASTE_DO_TOPO_LISO = 0.02;
+const float CONTRASTE_DO_TOPO_CHEIO = 0.05;
 // Escolhas da escultura inventada: células de ~10, 4,5, 2 e 0,9 km;
 // força 0,6 na borda fina e 0,25 no topo denso, onde a opacidade satura
 // (com 0,9 a névoa fina do nadir virava cúmulos furados: foto do ciclo 2).
@@ -353,7 +363,7 @@ vec2 uvDaColuna(vec3 n) {
 
 // Uma pegada em km no mapa, independente da câmera e da resolução do mapa.
 // Como no relevo da casca funda, a escultura vai a zero junto aos polos.
-float contrasteLocalDoMapa(vec2 uv, float cosLat) {
+float contrasteLocalDoMapa(vec2 uv, float cosLat, out float alfaMedio) {
   vec2 leste = vec2(RAIO_DO_CONTRASTE_KM / (2.0 * PI * RAIO_DO_AR_KM * max(cosLat, 0.05)), 0.0);
   vec2 norte = vec2(0.0, RAIO_DO_CONTRASTE_KM / (PI * RAIO_DO_AR_KM));
   float centro = alfaDaNuvem(uv, leste, norte);
@@ -361,6 +371,7 @@ float contrasteLocalDoMapa(vec2 uv, float cosLat) {
   float aO = alfaDaNuvem(vec2(fract(uv.x - leste.x), uv.y), leste, norte);
   float aN = alfaDaNuvem(uv + norte, leste, norte);
   float aS = alfaDaNuvem(uv - norte, leste, norte);
+  alfaMedio = (centro + aL + aO + aN + aS) * 0.2;
   return max(max(abs(aL - centro), abs(aO - centro)), max(abs(aN - centro), abs(aS - centro)));
 }
 
@@ -403,7 +414,7 @@ float tauEsculpido(float alfa, vec3 n, float pixelKm, float forcaDoContraste) {
 
 // O teto do τ esculpido sem rodar o ruído: o lóbulo chega no máximo a
 // k·E[d²], os pesos das oitavas somam no máximo 1,875/1,875 e a força é a
-// do contraste vezes a maior das duas; 0,1% de folga de arredondamento.
+// do contraste vezes a maior das duas; 0,1% de folga de arredondamento. Testado.
 float tauMaximo(float alfa, float forcaDoContraste) {
   float fator = 1.0 + forcaDoContraste * max(FORCA_NA_BORDA, FORCA_NO_TOPO) * CONTRASTE_DO_LOBULO * MEDIA_DO_QUADRADO_DO_RUIDO;
   return -log(1.0 - clamp(alfa, 0.0, ALFA_TETO)) * fator * 1.001;
@@ -527,8 +538,14 @@ void main() {
   float pixelKm = PI * RAIO_DO_AR_KM * max(
     length(vec2(2.0 * cosLat * du.x, gx.y)), length(vec2(2.0 * cosLat * du.y, gy.y))
   );
-  float contraste = contrasteLocalDoMapa(vUv, cosLat);
-  float forcaDoContraste = linstep(CONTRASTE_LISO, CONTRASTE_SALPICADO, contraste) * linstep(0.0, 0.05, cosLat);
+  // A força da escultura, fixa no mundo: o lóbulo pelo contraste relativo
+  // ou pelo relevo do topo denso, o maior dos dois.
+  float alfaMedio;
+  float contraste = contrasteLocalDoMapa(vUv, cosLat, alfaMedio);
+  float relativo = contraste / max(alfaMedio, PISO_DO_ALFA);
+  float forcaDoContraste = max(linstep(RELATIVO_LISO, RELATIVO_SALPICADO, relativo),
+    linstep(ALFA_DO_BANCO_LISO, ALFA_DO_BANCO_DENSO, alfaMedio) * linstep(CONTRASTE_DO_TOPO_LISO, CONTRASTE_DO_TOPO_CHEIO, contraste))
+    * linstep(0.0, 0.05, cosLat);
   float vista = 1.0;
   float centroOptico = 0.0;
   vec3 corPiso = vec3(0.0);

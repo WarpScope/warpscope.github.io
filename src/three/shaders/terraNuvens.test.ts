@@ -342,3 +342,32 @@ it('o lóbulo conserva a média da escultura com e sem oitavas finas e mantém u
   // A 3 km só restam a maior oitava inteira e metade da segunda.
   expect((1 - pisoFiltrado) / (1 - piso)).toBeCloseTo((1 + 0.5 * 0.5) / 1.875, 12);
 }, 15_000);
+
+it('o teto fechado do τ (tauMaximo) cobre a escultura, sem folga larga', () => {
+  // Um teto baixo corta topos e sombras em silêncio: o pulo do ruído confia nele.
+  const montar = (forca: number, ruido?: string) => {
+    const f = forca.toFixed(2);
+    const shader = NUVENS_VOLUME_FRAG.replace(/void main\(\) \{[^]*$/, `void main() {
+  vec3 n = normSeguro(vLocal);
+  gl_FragColor = vec4(tauEsculpido(0.05, n, 0.1, ${f}), tauMaximo(0.05, ${f}), 0.0, 1.0);
+}`);
+    return fragmento(ruido ? shader.replace(GLSL_RUIDO_DE_VALOR, `float ruido(vec3 p) { return ${ruido}; }`) : shader);
+  };
+  for (const forca of [0.5, 1]) {
+    const amostra = montar(forca);
+    let maior = 0, teto = 0;
+    for (let i = 0; i < 4096; i++) {
+      const y = 2 * ((i * 0.7548776662) % 1) - 1;
+      const lon = 2 * Math.PI * ((i * 0.5698402910) % 1);
+      const rho = Math.sqrt(1 - y * y);
+      const { rgba } = amostra(0, 0, undefined, undefined, [rho * Math.cos(lon), y, rho * Math.sin(lon)]);
+      maior = Math.max(maior, rgba[0]!);
+      teto = rgba[1]!;
+    }
+    expect(maior).toBeLessThanOrEqual(teto);
+    // O sorteio raramente chega ao extremo: o pico do lóbulo é d = 0 (ruído 0,5) em todas as oitavas.
+    const pico = montar(forca, '0.5')(0, 0).rgba[0]!;
+    expect(pico).toBeLessThanOrEqual(teto);
+    expect(pico / teto).toBeGreaterThan(0.995);
+  }
+}, 15_000);
