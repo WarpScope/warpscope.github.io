@@ -269,7 +269,7 @@ void main() {
 `;
 
 // Só no volume: o compilador HLSL também especializa este ramo para y = 0.
-const GLSL_TRANSMITANCIA_DO_SOL_NO_VOLUME = GLSL_TRANSMITANCIA_DO_SOL.replace(
+export const GLSL_TRANSMITANCIA_DO_SOL_NO_VOLUME = GLSL_TRANSMITANCIA_DO_SOL.replace(
   '  float q = 1.0 / (y * y);\n  return 0.5641895835 / y',
   '  float z = max(y, 3.0);\n  float q = 1.0 / (z * z);\n  return 0.5641895835 / z',
 );

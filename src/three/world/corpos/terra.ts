@@ -91,6 +91,7 @@ import { LADRILHO_FRAG, LADRILHO_VERT } from '../../shaders/terra/ladrilhoShader
 import { LadrilhosDoCorpo } from './ladrilhosDoCorpo';
 import { orientacaoDoCorpoNaCena } from './orientacaoNaCena';
 import type { OrientacaoNaCena } from './orientacaoNaCena';
+import type { ArTabeladoDaTerra } from './arTabeladoDaTerra';
 import {
   CANAL_HORIZONTE,
   CANAL_HORIZONTE2,
@@ -392,6 +393,17 @@ export class TerraResolvida {
    *  objeto de uniform; a textura nasce na primeira `profundidade` */
   private readonly uEspalhamentoMultiplo: THREE.IUniform<THREE.DataTexture | null> = { value: null };
   private variante: VarianteDaTerra = 'classica';
+  /** a porta `?ar=tabela` (AR 6, P2b): pedida, e os materiais da Terra funda com o ar tabelado, quando prontos */
+  private querArTabelado = false;
+  private arTabelado: ArTabeladoDaTerra | null = null;
+  private matsDoArTabelado: {
+    superficie: THREE.ShaderMaterial;
+    nuvens: THREE.ShaderMaterial;
+    volume: THREE.ShaderMaterial;
+    atmosfera: THREE.ShaderMaterial;
+  } | null = null;
+  /** o sinal para quem fotografa: só sai de `desligado` com a porta e a variante `profundidade` */
+  estadoDoArTabelado: 'desligado' | 'gerando' | 'pronto' | 'falhou' = 'desligado';
   private nuvensComVolume = false;
   private portaDosLadrilhos: PortaDosLadrilhos | null = null;
   private ladrilhos: LadrilhosDoCorpo | null = null;
@@ -491,13 +503,72 @@ export class TerraResolvida {
     this.uRealceDoRelevo.value = fatorDoRelevo(relevo);
   }
 
+  /**
+   * O AR TABELADO (AR 6, P2b), atrás da porta `?ar=tabela` e só na
+   * `profundidade`: a casca, o ar no caminho e o Sol que chega trocam
+   * JUNTOS em todos os materiais da Terra funda. A geração trava a página
+   * 1,6–3,4 s (medido na P2a); até ela acabar fica o ar de hoje, e a troca
+   * acontece uma vez.
+   */
+  definirArTabelado(ligado: boolean) {
+    if (ligado === this.querArTabelado) return;
+    this.querArTabelado = ligado;
+    this.vestirVariante();
+  }
+
+  /** os materiais com o ar tabelado, ou null enquanto a tabela não existe (e então pede a carga, uma vez) */
+  private materiaisDoArTabelado() {
+    if (this.matsDoArTabelado || this.estadoDoArTabelado !== 'desligado') return this.matsDoArTabelado;
+    this.estadoDoArTabelado = 'gerando';
+    import('./arTabeladoDaTerra')
+      .then((m) => {
+        if (this.disposto) return;
+        const ar = m.montarArTabeladoDaTerra();
+        // os MESMOS objetos de uniform dos materiais fundos, mais os do ar tabelado
+        const comAr = (base: THREE.ShaderMaterial, frag: string) =>
+          new THREE.ShaderMaterial({
+            vertexShader: base.vertexShader,
+            fragmentShader: frag,
+            uniforms: { ...base.uniforms, ...ar.uniformes },
+            blending: base.blending,
+            depthWrite: base.depthWrite,
+            depthTest: base.depthTest,
+            transparent: base.transparent,
+            side: base.side,
+          });
+        this.arTabelado = ar;
+        this.matsDoArTabelado = {
+          superficie: comAr(this.matSuperficieFunda!, ar.frags.superficie),
+          nuvens: comAr(this.matNuvensFunda!, ar.frags.nuvens),
+          volume: comAr(this.matNuvensFunda!, ar.frags.volume),
+          atmosfera: comAr(this.matAtmosferaFunda!, ar.frags.atmosfera),
+        };
+        // os ladrilhos copiam os uniformes da superfície ao nascer: renascem com o ar tabelado
+        this.ladrilhos?.descartar();
+        this.ladrilhos = null;
+        this.estadoDoArTabelado = 'pronto';
+        console.info(
+          `[ar tabelado] pronto em ${ar.ms.toFixed(0)} ms; mínimo do espalhamento por canal ${ar.minimoDoEspalhamento.map((x) => x.toExponential(2)).join(' ')}`
+        );
+        this.vestirVariante();
+      })
+      .catch((e: unknown) => {
+        this.estadoDoArTabelado = 'falhou';
+        console.error('[ar tabelado] falhou; fica o ar de hoje', e);
+      });
+    return null;
+  }
+
   /** os materiais da variante nas malhas — no-op antes de as cascas existirem */
   private vestirVariante() {
     if (!this.superficie || !this.nuvens || !this.atmosfera) return;
     const funda = this.variante === 'profundidade';
-    this.superficie.material = funda ? this.matSuperficieFunda! : this.matSuperficie!;
-    this.nuvens.material = funda ? this.matNuvensFunda! : this.matNuvens!;
-    if (this.nuvensVolumetricas) {
+    const tabelado = funda && this.querArTabelado ? this.materiaisDoArTabelado() : null;
+    const superficieFunda = tabelado?.superficie ?? this.matSuperficieFunda!;
+    this.superficie.material = funda ? superficieFunda : this.matSuperficie!;
+    this.nuvens.material = funda ? (tabelado?.nuvens ?? this.matNuvensFunda!) : this.matNuvens!;
+    if (tabelado && this.nuvensVolumetricas) this.nuvens.material = tabelado.volume;
+    else if (this.nuvensVolumetricas) {
       const casca = this.matNuvensFunda!;
       this.matNuvensVolume ??= new THREE.ShaderMaterial({
         vertexShader: casca.vertexShader,
@@ -510,7 +581,7 @@ export class TerraResolvida {
       });
       this.nuvens.material = this.matNuvensVolume;
     }
-    this.atmosfera.material = funda ? this.matAtmosferaFunda! : this.matAtmosfera!;
+    this.atmosfera.material = funda ? (tabelado?.atmosfera ?? this.matAtmosferaFunda!) : this.matAtmosfera!;
     // o limbo do ar medido desenha ANTES das nuvens (8): a nuvem na borda
     // tapa o ar que fica atrás dela, e o ar na frente ela já leva no véu
     // dela. No O'Neil, o limbo desenha depois (9).
@@ -544,9 +615,9 @@ export class TerraResolvida {
             : []),
         ],
         superficie: this.superficie,
-        material: this.matSuperficieFunda!,
+        material: superficieFunda,
         vertexShader: LADRILHO_VERT,
-        fragmentShader: LADRILHO_FRAG,
+        fragmentShader: this.arTabelado && tabelado ? this.arTabelado.frags.ladrilho : LADRILHO_FRAG,
         vez: vezDoCarregador(this.opcoes.carregarTextura),
         quemSobe: this.portaDosLadrilhos.quemSobe,
         buscar: (url, opcoes) => fetch(url, opcoes),
@@ -1020,6 +1091,8 @@ export class TerraResolvida {
     this.matNuvensFunda?.dispose();
     this.matNuvensVolume?.dispose();
     this.matAtmosferaFunda?.dispose();
+    for (const m of Object.values(this.matsDoArTabelado ?? {})) m.dispose();
+    this.arTabelado?.dispose();
     this.uEspalhamentoMultiplo.value?.dispose();
     this.texturas.dispose();
   }

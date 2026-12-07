@@ -240,7 +240,7 @@ void main() {
  * As duas cascas de ar usam o MESMO cabeçalho e os mesmos objetos de
  * uniform. O texto montado do `ATMOSFERA_FRAG` fica idêntico.
  */
-const ATMOSFERA_CABECALHO = /* glsl */ `
+export const ATMOSFERA_CABECALHO = /* glsl */ `
 uniform vec3 uCamLocal;
 uniform vec3 uDirSolLocal;
 uniform float uLuzGanho;

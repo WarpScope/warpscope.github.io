@@ -330,6 +330,11 @@ export function lerPortaNuvens(bruto: string | null | undefined): boolean {
   return bruto === 'volume';
 }
 
+/** A porta de bancada `?ar=tabela` (AR 6, P2b): o ar de Bruneton tabelado, só na Terra funda. */
+export function lerPortaAr(bruto: string | null | undefined): boolean {
+  return bruto === 'tabela';
+}
+
 /**
  * A porta `?ladrilhos=` dos ladrilhos da Terra funda: `1` liga, `0` desliga,
  * ausente ou lixo é `null` (vale o preset), no contrato de `lerPortaTerra`.

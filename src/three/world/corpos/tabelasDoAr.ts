@@ -74,6 +74,15 @@ export function uniformesDoTrio(e: EspectrosDoTrio): Record<string, Float32Array
  * das duas leituras de ordem 1 (a metade do contorno do D3D11).
  */
 export function fonteDoAr(p: PedidoDoAr, primeiroANevoa = false): string {
+  return (
+    '#version 300 es\n' +
+    'precision highp float;\nprecision highp int;\nprecision highp sampler2D;\nprecision highp sampler3D;\n' +
+    corpoDaFonteDoAr(p, primeiroANevoa)
+  );
+}
+
+/** O mesmo texto de `fonteDoAr` sem `#version` nem `precision`, para um shader do three (que já os põe). */
+export function corpoDaFonteDoAr(p: PedidoDoAr, primeiroANevoa = false): string {
   const T = p.tamanhos;
   const camada = (c: CamadaDeDensidade) =>
     `DensityProfileLayer(${num(c[0] / UNIDADE_M)},${num(c[1])},${num(c[2] * UNIDADE_M)},${num(c[3] * UNIDADE_M)},${num(c[4])})`;
@@ -89,8 +98,6 @@ export function fonteDoAr(p: PedidoDoAr, primeiroANevoa = false): string {
     fun = trocarUma(fun, LEITURA_ORDEM1, [...l.slice(3), ...l.slice(0, 3)].join('\n'), 'leitura de ordem 1');
   }
   return (
-    '#version 300 es\n' +
-    'precision highp float;\nprecision highp int;\nprecision highp sampler2D;\nprecision highp sampler3D;\n' +
     '#define IN(x) const in x\n#define OUT(x) out x\n#define TEMPLATE(x)\n#define TEMPLATE_ARGUMENT(x)\n#define assert(x)\n' +
     `const int TRANSMITTANCE_TEXTURE_WIDTH = ${T.TW};\nconst int TRANSMITTANCE_TEXTURE_HEIGHT = ${T.TH};\n` +
     `const int SCATTERING_TEXTURE_R_SIZE = ${T.R};\nconst int SCATTERING_TEXTURE_MU_SIZE = ${T.MU};\n` +

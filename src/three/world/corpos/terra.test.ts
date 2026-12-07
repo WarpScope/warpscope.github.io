@@ -24,7 +24,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
-import { lerPortaAlturas, lerPortaLadrilhos, lerPortaNuvens } from '../../core/engine';
+import { lerPortaAlturas, lerPortaAr, lerPortaLadrilhos, lerPortaNuvens } from '../../core/engine';
 import type { MetaEfemerides } from '../../../lib/atlas/efemerides';
 import { decodeEfemerides, MotorEfemerides } from '../../../lib/atlas/efemerides';
 import { subSolarPoint } from '../../../lib/atlas/orientacao';
@@ -1447,6 +1447,22 @@ it('com alturas=, os ladrilhos ganham o canal da altura e pedem o índice da pas
   } finally {
     vi.unstubAllGlobals();
   }
+});
+
+it('sem ?ar=tabela, a Terra funda usa exatamente os textos de hoje e não gera tabela', async () => {
+  expect([lerPortaAr('tabela'), lerPortaAr(null), lerPortaAr('outro')]).toEqual([true, false, false]);
+  const { terra, sup, nuv } = await terraNaTela('profundidade');
+  const ar = terra.group.children[2] as THREE.Mesh;
+  expect((sup.material as THREE.ShaderMaterial).fragmentShader).toBe(TERRA_PROFUNDIDADE_FRAG);
+  expect((nuv.material as THREE.ShaderMaterial).fragmentShader).toBe(NUVENS_PROFUNDIDADE_FRAG);
+  expect((ar.material as THREE.ShaderMaterial).fragmentShader).toBe(ATMOSFERA_PROFUNDIDADE_FRAG);
+  expect(terra.estadoDoArTabelado).toBe('desligado');
+  // na clássica a porta não vale: nada é gerado
+  terra.definirVariante('classica');
+  terra.definirArTabelado(true);
+  expect(terra.estadoDoArTabelado).toBe('desligado');
+  expect((sup.material as THREE.ShaderMaterial).fragmentShader).toBe(TERRA_FRAG);
+  terra.dispose();
 });
 
 describe('nuvens com volume', () => {

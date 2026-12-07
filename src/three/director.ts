@@ -20,6 +20,7 @@ import {
   lerPortaRelevo,
   lerPortaTerra,
   lerPortaNuvens,
+  lerPortaAr,
   lerPortaLadrilhos,
   escolhaDosLadrilhos,
   lerPortaAlturas,
@@ -1200,6 +1201,7 @@ export class Director {
    */
   private terraForcada: VarianteDaTerra | null = lerPortaTerra(this.debug.get('terra'));
   private readonly nuvensComVolume = lerPortaNuvens(this.debug.get('nuvens'));
+  private readonly arTabelado = lerPortaAr(this.debug.get('ar'));
   /** os ladrilhos escolhidos à mão — `null` = os do preset, como `terraForcada` */
   private ladrilhosEscolhidos: boolean | null = lerPortaLadrilhos(this.debug.get('ladrilhos'));
   // Sem `?alturas=`, a pirâmide que a publicação extrai no próprio site, do pacote
@@ -3513,6 +3515,7 @@ export class Director {
         ? { telefone: this.telefone, quemSobe: this.engine.renderer, alturas: this.alturasDosLadrilhos }
         : null
     );
+    if (this.arTabelado) this.terra?.corpo.definirArTabelado(true);
   }
 
   /**
@@ -4168,6 +4171,8 @@ export class Director {
       // o relevo que a TELA desenha: o realçado só existe na `profundidade`
       realceDoRelevo: this.realceDoRelevo('earth'),
       nuvensComVolume: this.terra?.corpo.nuvensVolumetricas,
+      // o que a TELA usa: só depois da troca única de material
+      arTabelado: this.terra?.corpo.estadoDoArTabelado === 'pronto' && this.terra.corpo.varianteViva === 'profundidade',
       // o que a TELA usa: na `classica` a porta ligada não desenha ladrilho
       ladrilhos: this.ladrilhosDaTerra.emUso,
       relevoDosLadrilhos: this.ladrilhosDaTerra.alturas,

@@ -415,6 +415,8 @@ export interface EstadoDaVista {
   terra: VarianteDaTerra | null;
   /** Porta de bancada ativa na variante profundidade. */
   nuvensComVolume?: boolean;
+  /** O ar tabelado (`?ar=tabela`) em uso: só na variante profundidade. */
+  arTabelado?: boolean;
   /** Os ladrilhos baixados EM USO na Terra (Ajustes, espelho `?ladrilhos=`; o cinema os liga sozinho): nunca na `classica`. */
   ladrilhos?: boolean;
   /** Os ladrilhos em uso E o índice das alturas chegou: o chão deles levantado pela altura medida. */
@@ -868,6 +870,14 @@ export const REGISTRO: readonly CaminhoDoSelo[] = [
     get rotulo() { return t('selo.desvio.terraNuvensVolume'); },
     volta: 'recarregar',
     desvia: (e) => e.nuvensComVolume === true,
+  },
+  /** O AR TABELADO (Bruneton 2017, `?ar=tabela`): bancada, só na Terra funda, não é padrão. */
+  {
+    chave: 'ar',
+    eixo: 'brilho',
+    get rotulo() { return t('selo.desvio.terraArTabelado'); },
+    volta: 'recarregar',
+    desvia: (e) => e.arTabelado === true,
   },
   /**
    * OS LADRILHOS DA TERRA (Ajustes · Terra de perto): estado VIVO — o que a
@@ -1344,6 +1354,7 @@ export function aoClicarEmBrilho(e: EstadoDaVista): EstadoDaVista {
     lente: chaves.has('lente') ? 'nenhuma' : e.lente,
     realceDoRelevo: chaves.has('relevo') ? 1 : e.realceDoRelevo,
     nuvensComVolume: e.nuvensComVolume && !chaves.has('nuvens'),
+    arTabelado: e.arTabelado && !chaves.has('ar'),
     ladrilhos: e.ladrilhos && !chaves.has('ladrilhos'),
     relevoDosLadrilhos: e.relevoDosLadrilhos && !chaves.has('alturas'),
     camadasEscondidas: e.camadasEscondidas.filter((f) => !chaves.has(f)),
