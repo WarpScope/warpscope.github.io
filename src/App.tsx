@@ -295,6 +295,9 @@ export default function App() {
     relevo: 'real',
     // os ladrilhos não têm "do preset" no menu: a semente é o que o preset pede
     ladrilhos: PRESETS[TIER_DE_PRODUTO].ladrilhos,
+    // a nuvem com volume e o ar tabelado: desligados até o Director publicar
+    nuvensComVolume: false,
+    arTabelado: false,
     particulas: null,
     poeira: null,
     // a cadeia do preset até o Director publicar quem de fato desenha
@@ -1021,6 +1024,8 @@ export default function App() {
     trocarTerra,
     trocarRelevo,
     trocarLadrilhos,
+    trocarNuvensComVolume,
+    trocarArTabelado,
     trocarParticulas,
     trocarGalaxia,
     trocarLaboratorio,
@@ -1641,6 +1646,8 @@ export default function App() {
         onTerra={trocarTerra}
         onRelevo={trocarRelevo}
         onLadrilhos={trocarLadrilhos}
+        onNuvensComVolume={trocarNuvensComVolume}
+        onArTabelado={trocarArTabelado}
         onParticulas={trocarParticulas}
         onGalaxia={trocarGalaxia}
         onLaboratorio={trocarLaboratorio}

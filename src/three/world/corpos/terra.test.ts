@@ -1465,6 +1465,23 @@ it('sem ?ar=tabela, a Terra funda usa exatamente os textos de hoje e não gera t
   terra.dispose();
 });
 
+it('trocar o ar ao vivo refaz os ladrilhos, que copiam o ar ao nascer, e só declara o ar em uso quando pronto', async () => {
+  const { terra } = await terraNaTela('profundidade');
+  const ladrilho = () => terra.group.children.find(
+    (m) => m instanceof THREE.Mesh && (m.material as THREE.ShaderMaterial).vertexShader === LADRILHO_VERT
+  );
+  terra.definirVariante('profundidade', false, { telefone: false, quemSobe: { initTexture: vi.fn() }, alturas: null });
+  const antes = ladrilho();
+  expect(antes).toBeDefined();
+  terra.definirArTabelado(true);
+  expect(terra.estadoDoArTabelado).toBe('gerando');
+  expect(terra.arTabeladoEmUso).toBe(false);
+  expect(terra.group.children).not.toContain(antes);
+  expect(ladrilho()).toBeDefined();
+  // descartada antes de a carga voltar: nada é buscado nem aplicado
+  terra.dispose();
+});
+
 describe('nuvens com volume', () => {
   it('a porta só troca o material da casca na profundidade', async () => {
     const { terra, sup, nuv, q } = await terraNaTela('profundidade');

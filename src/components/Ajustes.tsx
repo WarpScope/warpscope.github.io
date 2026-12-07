@@ -196,6 +196,16 @@ const LADRILHOS: { valor: boolean; nome: () => string }[] = [
   { valor: true, nome: () => t('ajustes.ladrilhos.ligado') },
 ];
 
+/** OS DOIS ESTADOS DO AR E DAS NUVENS DA TERRA — sem preset: desligado é o padrão. */
+const ARES: { valor: boolean; nome: () => string }[] = [
+  { valor: false, nome: () => t('ajustes.ar.padrao') },
+  { valor: true, nome: () => t('ajustes.ar.completa') },
+];
+const NUVENS: { valor: boolean; nome: () => string }[] = [
+  { valor: false, nome: () => t('ajustes.nuvens.planas') },
+  { valor: true, nome: () => t('ajustes.nuvens.volume') },
+];
+
 /**
  * OS QUATRO ESTADOS DAS PARTÍCULAS DA GALÁXIA (item 149) — o quinto
  * controle da gaveta, no mesmo molde do gás: `null` é "do preset", e os
@@ -297,6 +307,8 @@ export function Ajustes({
   onTerra,
   onRelevo,
   onLadrilhos,
+  onNuvensComVolume,
+  onArTabelado,
   onParticulas,
   onGalaxia,
   onLaboratorio,
@@ -341,6 +353,10 @@ export function Ajustes({
   onRelevo: (relevo: RelevoDaTerra) => void;
   /** os ladrilhos da Terra baixados da rede, ligados ou não */
   onLadrilhos: (ativo: boolean) => void;
+  /** a nuvem com volume da Terra, ligada ou não */
+  onNuvensComVolume: (ativo: boolean) => void;
+  /** o ar tabelado da Terra, ligado ou não */
+  onArTabelado: (ativo: boolean) => void;
   /** a fração de partículas da galáxia escolhida à mão (item 149); `null` = do preset */
   onParticulas: (nivel: ParticulasDaGalaxia | null) => void;
   /** a galáxia de fora escolhida à mão (12/11/2026); `null` = a cadeia do preset */
@@ -820,6 +836,40 @@ export function Ajustes({
                 valor={qualidade.ladrilhos}
                 opcoes={LADRILHOS.map((l) => ({ valor: l.valor, nome: l.nome() }))}
                 onEscolher={onLadrilhos}
+                classeExtra="ajustes-seg--par"
+              />
+            </LinhaDeAjuste>
+
+            {/* O AR E AS NUVENS DA TERRA — colados nos ladrilhos pelo mesmo
+                motivo: só a Terra com profundidade os desenha, e a dica diz. */}
+            <LinhaDeAjuste
+              id="arDaTerra"
+              rotulo={t('ajustes.arControle')}
+              dica={t('ajustes.arNota')}
+              dicaPresa={dicaPresa}
+              onAlternarDica={alternarDica}
+            >
+              <Segmentado
+                aria={t('ajustes.arControle')}
+                valor={qualidade.arTabelado}
+                opcoes={ARES.map((a) => ({ valor: a.valor, nome: a.nome() }))}
+                onEscolher={onArTabelado}
+                classeExtra="ajustes-seg--par"
+              />
+            </LinhaDeAjuste>
+
+            <LinhaDeAjuste
+              id="nuvensDaTerra"
+              rotulo={t('ajustes.nuvensControle')}
+              dica={t('ajustes.nuvensNota')}
+              dicaPresa={dicaPresa}
+              onAlternarDica={alternarDica}
+            >
+              <Segmentado
+                aria={t('ajustes.nuvensControle')}
+                valor={qualidade.nuvensComVolume}
+                opcoes={NUVENS.map((n) => ({ valor: n.valor, nome: n.nome() }))}
+                onEscolher={onNuvensComVolume}
                 classeExtra="ajustes-seg--par"
               />
             </LinhaDeAjuste>

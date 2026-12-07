@@ -403,6 +403,21 @@ export function useEspelhoDaUrl(dep: {
   };
 
   /**
+   * A NUVEM COM VOLUME E O AR TABELADO DA TERRA, AO VIVO — no molde do
+   * relevo: desligado é o padrão e a AUSÊNCIA da chave; ligado escreve a
+   * chave que a porta já lia (`?nuvens=volume`, `?ar=tabela`).
+   */
+  const trocarNuvensComVolume = (ativo: boolean) => {
+    directorRef.current?.definirNuvensComVolume(ativo);
+    window.history.replaceState(null, '', comParam('nuvens', ativo ? 'volume' : null));
+  };
+
+  const trocarArTabelado = (ativo: boolean) => {
+    directorRef.current?.definirArTabelado(ativo);
+    window.history.replaceState(null, '', comParam('ar', ativo ? 'tabela' : null));
+  };
+
+  /**
    * AS PARTÍCULAS DA GALÁXIA, AO VIVO (item 149) — o quinto controle da
    * gaveta Avançado, no mesmo molde exato dos quatro de cima.
    */
@@ -583,6 +598,10 @@ export function useEspelhoDaUrl(dep: {
         // no menu as duas linhas são uma opção só: qualquer uma a desliga
         // (a chave da URL já foi escrita acima)
         d.definirLadrilhos(false);
+      } else if (c.chave === 'nuvens') {
+        d.definirNuvensComVolume(false);
+      } else if (c.chave === 'ar') {
+        d.definirArTabelado(false);
       } else if (CONTROLES_DO_LABORATORIO.some((l) => l.id === c.chave)) {
         d.forcarLaboratorio(c.chave as IdDoLaboratorio, null);
       } else if (c.chave === 'luz') {
@@ -696,6 +715,8 @@ export function useEspelhoDaUrl(dep: {
     trocarTerra,
     trocarRelevo,
     trocarLadrilhos,
+    trocarNuvensComVolume,
+    trocarArTabelado,
     trocarParticulas,
     trocarGalaxia,
     trocarLaboratorio,

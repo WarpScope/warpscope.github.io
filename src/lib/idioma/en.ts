@@ -243,6 +243,18 @@ export const EN: Record<keyof typeof PT, string> = {
     'On, the Earth up close fetches from the network, in pieces, the fine ground detail and the night lights (NASA imagery) and the relief in 3D (heights measured by NOAA); the daytime colour stays that of the usual map. Only applies to the Earth with depth — on classic nothing changes. Without a network, the usual map stays. The seal and the Earth\'s card say when it is in use.',
   'ajustes.ladrilhos.desligado': 'Off',
   'ajustes.ladrilhos.ligado': 'On',
+  // THE EARTH'S AIR AND CLOUDS — right below the tiles, for the same
+  // reason; off by default, and the seal says when they are in use.
+  'ajustes.arControle': 'Earth\'s atmosphere',
+  'ajustes.arNota':
+    'Full draws the Earth\'s air from the Bruneton (2017) tables, with the scattering computed ahead of time; it is heavier on the graphics card. Only applies to the Earth with depth — on classic nothing changes. The seal says when it is in use.',
+  'ajustes.ar.padrao': 'Standard',
+  'ajustes.ar.completa': 'Full',
+  'ajustes.nuvensControle': 'Earth\'s clouds',
+  'ajustes.nuvensNota':
+    'Volumetric gives the clouds thickness: light passes through the layer instead of hitting a thin shell. It is heavier on the graphics card. Only applies to the Earth with depth — on classic nothing changes. The seal says when it is in use.',
+  'ajustes.nuvens.planas': 'Flat',
+  'ajustes.nuvens.volume': 'Volumetric',
   // THE DUST NEAR HOME (owner's request, 09/27) — the sixth control,
   // next to the gas: compare live the current procedural model with
   // the Gaia-measured block, in three brightnesses.
@@ -939,7 +951,7 @@ export const EN: Record<keyof typeof PT, string> = {
   'selo.desvio.terraLadrilhos': 'Earth: fine ground detail and night lights taken from NASA tiles (Blue Marble and Black Marble), fetched from the network; the daytime colour stays that of the usual map',
   'selo.desvio.terraRelevoMedido': 'Earth: the tiled ground is raised in 3D by measured height (NOAA ETOPO 2022, ~1 km), at true scale, with no exaggeration',
   'selo.desvio.terraNuvensVolume': 'Volumetric Earth clouds. Fine detail is invented only where the map contrast exceeds a chosen threshold. The sculpting preserves the map’s average cloud cover and keeps clear sky clear. Height is inferred from brightness and the cloud base is chosen.',
-  'selo.desvio.terraArTabelado': 'Tabled Earth air (Bruneton 2017), a test-bench option. Uniform ground in the table; eclipse as one factor per pixel; transmittance at three wavelengths.',
+  'selo.desvio.terraArTabelado': 'Tabled Earth air (Bruneton 2017). Uniform ground in the table; eclipse as one factor per pixel; transmittance at three wavelengths.',
   'selo.desvio.relevo': 'Earth relief enhanced',
   'selo.desvio.relevoCom': 'Earth relief enhanced {fator}×',
   'selo.desvio.particulas': 'galaxy particles set by hand',

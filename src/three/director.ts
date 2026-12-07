@@ -1200,8 +1200,9 @@ export class Director {
    * textura (é ela que decide o 8k das nuvens).
    */
   private terraForcada: VarianteDaTerra | null = lerPortaTerra(this.debug.get('terra'));
-  private readonly nuvensComVolume = lerPortaNuvens(this.debug.get('nuvens'));
-  private readonly arTabelado = lerPortaAr(this.debug.get('ar'));
+  /** a nuvem com volume e o ar tabelado da Terra (Ajustes, desligados por padrão) */
+  private nuvensComVolume = lerPortaNuvens(this.debug.get('nuvens'));
+  private arTabelado = lerPortaAr(this.debug.get('ar'));
   /** os ladrilhos escolhidos à mão — `null` = os do preset, como `terraForcada` */
   private ladrilhosEscolhidos: boolean | null = lerPortaLadrilhos(this.debug.get('ladrilhos'));
   // Sem `?alturas=`, a pirâmide que a publicação extrai no próprio site, do pacote
@@ -3389,6 +3390,8 @@ export class Director {
       terra: this.terraForcada,
       relevo: this.relevoDaTerra,
       ladrilhos: this.ladrilhosPedidos,
+      nuvensComVolume: this.nuvensComVolume,
+      arTabelado: this.arTabelado,
       particulas: this.particulasForcadas,
       poeira: this.poeiraForcada,
       galaxia: this.galaxiaForcada,
@@ -3515,7 +3518,7 @@ export class Director {
         ? { telefone: this.telefone, quemSobe: this.engine.renderer, alturas: this.alturasDosLadrilhos }
         : null
     );
-    if (this.arTabelado) this.terra?.corpo.definirArTabelado(true);
+    this.terra?.corpo.definirArTabelado(this.arTabelado);
   }
 
   /**
@@ -3564,6 +3567,27 @@ export class Director {
       this.publicarQualidade();
     }
     return this.ladrilhosEscolhidos;
+  }
+
+  /**
+   * A NUVEM COM VOLUME E O AR TABELADO DA TERRA, LIGADOS E DESLIGADOS AO
+   * VIVO — no molde dos ladrilhos, sem preset (desligado é o padrão): o
+   * pedido vai à Terra por `aplicarTerra`, e só a Terra funda os desenha.
+   */
+  definirNuvensComVolume(ativo: boolean) {
+    if (ativo === this.nuvensComVolume) return;
+    this.nuvensComVolume = ativo;
+    this.aplicarTerra();
+    this.perturbar();
+    this.publicarQualidade();
+  }
+
+  definirArTabelado(ativo: boolean) {
+    if (ativo === this.arTabelado) return;
+    this.arTabelado = ativo;
+    this.aplicarTerra();
+    this.perturbar();
+    this.publicarQualidade();
   }
 
   /**
@@ -4172,7 +4196,7 @@ export class Director {
       realceDoRelevo: this.realceDoRelevo('earth'),
       nuvensComVolume: this.terra?.corpo.nuvensVolumetricas,
       // o que a TELA usa: só depois da troca única de material
-      arTabelado: this.terra?.corpo.estadoDoArTabelado === 'pronto' && this.terra.corpo.varianteViva === 'profundidade',
+      arTabelado: this.terra?.corpo.arTabeladoEmUso,
       // o que a TELA usa: na `classica` a porta ligada não desenha ladrilho
       ladrilhos: this.ladrilhosDaTerra.emUso,
       relevoDosLadrilhos: this.ladrilhosDaTerra.alturas,

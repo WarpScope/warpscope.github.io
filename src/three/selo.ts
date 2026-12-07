@@ -864,19 +864,20 @@ export const REGISTRO: readonly CaminhoDoSelo[] = [
         variante: e.terra === null ? '' : varianteDaTerraEmTexto(e.terra),
       }),
   },
+  /** A NUVEM COM VOLUME (Ajustes · Nuvens da Terra): estado VIVO, só na Terra funda, não é padrão. */
   {
     chave: 'nuvens',
     eixo: 'brilho',
     get rotulo() { return t('selo.desvio.terraNuvensVolume'); },
-    volta: 'recarregar',
+    volta: 'vivo',
     desvia: (e) => e.nuvensComVolume === true,
   },
-  /** O AR TABELADO (Bruneton 2017, `?ar=tabela`): bancada, só na Terra funda, não é padrão. */
+  /** O AR TABELADO (Bruneton 2017, Ajustes · Atmosfera da Terra): estado VIVO, só na Terra funda, não é padrão. */
   {
     chave: 'ar',
     eixo: 'brilho',
     get rotulo() { return t('selo.desvio.terraArTabelado'); },
-    volta: 'recarregar',
+    volta: 'vivo',
     desvia: (e) => e.arTabelado === true,
   },
   /**

@@ -513,7 +513,15 @@ export class TerraResolvida {
   definirArTabelado(ligado: boolean) {
     if (ligado === this.querArTabelado) return;
     this.querArTabelado = ligado;
+    // os ladrilhos copiam o ar da superfície ao nascer: renascem com o ar novo
+    this.ladrilhos?.descartar();
+    this.ladrilhos = null;
     this.vestirVariante();
+  }
+
+  /** o ar tabelado EM USO de verdade: pedido, pronto e na `profundidade` */
+  get arTabeladoEmUso() {
+    return this.querArTabelado && this.estadoDoArTabelado === 'pronto' && this.variante === 'profundidade';
   }
 
   /** os materiais com o ar tabelado, ou null enquanto a tabela não existe (e então pede a carga, uma vez) */

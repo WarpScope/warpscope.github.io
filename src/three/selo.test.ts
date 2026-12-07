@@ -664,11 +664,20 @@ describe('3. clicar volta ao real', () => {
     expect(estadoDoSelo(inativo).desvios.map((d) => d.chave)).not.toContain('nuvens');
     expect(estadoDoSelo(ativo).desvios).toContainEqual(expect.objectContaining({
       chave: 'nuvens',
-      volta: 'recarregar',
+      volta: 'vivo',
     }));
     const limpo = aoClicarEmBrilho(ativo);
     expect(limpo.portas).not.toContain('nuvens');
     expect(estadoDoSelo(limpo).desvios.map((d) => d.chave)).not.toContain('nuvens');
+  });
+
+  it('o ar tabelado se declara em uso, desfaz-se ao vivo, e a volta ao brilho real o tira', () => {
+    const ativo = com({ portas: ['ar'], arTabelado: true });
+    expect(estadoDoSelo(com({ portas: ['ar'], arTabelado: false })).desvios.map((d) => d.chave)).not.toContain('ar');
+    expect(estadoDoSelo(ativo).desvios).toContainEqual(expect.objectContaining({ chave: 'ar', volta: 'vivo' }));
+    const limpo = aoClicarEmBrilho(ativo);
+    expect([limpo.arTabelado, limpo.portas]).toEqual([false, []]);
+    expect(estadoDoSelo(limpo).brilho).toBe('real');
   });
 
   it('os ladrilhos e o chão em 3D se desfazem ao vivo, e a volta ao brilho real os tira', () => {

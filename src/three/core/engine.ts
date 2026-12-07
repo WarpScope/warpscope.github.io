@@ -802,6 +802,13 @@ export interface EstadoDaQualidade {
    */
   ladrilhos: boolean;
   /**
+   * A NUVEM COM VOLUME E O AR TABELADO DA TERRA pedidos (`definirNuvensComVolume`,
+   * `definirArTabelado`) — sem preset, desligados por padrão; o que a tela
+   * usa de fato, só na variante com profundidade, o selo lê da Terra.
+   */
+  nuvensComVolume: boolean;
+  arTabelado: boolean;
+  /**
    * A FRAÇÃO DE PARTÍCULAS DA GALÁXIA escolhida à mão (item 149) —
    * `null` = a do preset. Quem a publica é o Director, que é onde o
    * override mora (`forcarParticulas`/`aplicarParticulas`): é ele que

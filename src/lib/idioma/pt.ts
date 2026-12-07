@@ -248,6 +248,18 @@ export const PT = {
     'Ligado, a Terra de perto baixa da rede, em pedaços, o detalhe fino do chão e as luzes da noite (imagens da NASA) e o relevo em 3D (alturas medidas pela NOAA); a cor de dia continua a do mapa de sempre. Só vale na Terra com profundidade — na clássica não muda nada. Sem rede, fica o mapa de sempre. O selo e a ficha da Terra dizem quando está em uso.',
   'ajustes.ladrilhos.desligado': 'Desligado',
   'ajustes.ladrilhos.ligado': 'Ligado',
+  // O AR E AS NUVENS DA TERRA — logo abaixo dos ladrilhos, pelo mesmo
+  // motivo; desligados por padrão, e o selo diz quando estão em uso.
+  'ajustes.arControle': 'Atmosfera da Terra',
+  'ajustes.arNota':
+    'Completa desenha o ar da Terra pelas tabelas de Bruneton (2017), com o espalhamento calculado de antemão; é mais pesada para a placa de vídeo. Só vale na Terra com profundidade — na clássica não muda nada. O selo diz quando está em uso.',
+  'ajustes.ar.padrao': 'Padrão',
+  'ajustes.ar.completa': 'Completa',
+  'ajustes.nuvensControle': 'Nuvens da Terra',
+  'ajustes.nuvensNota':
+    'Com volume, as nuvens ganham espessura: a luz atravessa a camada em vez de bater numa casca fina. É mais pesada para a placa de vídeo. Só vale na Terra com profundidade — na clássica não muda nada. O selo diz quando está em uso.',
+  'ajustes.nuvens.planas': 'Planas',
+  'ajustes.nuvens.volume': 'Com volume',
   // A POEIRA PERTO DE CASA (pedido do dono, 27/09) — o sexto controle,
   // ao lado do gás: comparar ao vivo o modelo procedural de hoje com o
   // bloco medido pelo Gaia, em três brilhos.
@@ -977,7 +989,7 @@ export const PT = {
   'selo.desvio.terraLadrilhos': 'Terra: detalhe fino do chão e luzes noturnas tirados de ladrilhos da NASA (Blue Marble e Black Marble), baixados da rede; a cor de dia continua a do mapa de sempre',
   'selo.desvio.terraRelevoMedido': 'Terra: o chão dos ladrilhos sobe em 3D pela altura medida (NOAA ETOPO 2022, ~1 km), em escala real, sem exagero',
   'selo.desvio.terraNuvensVolume': 'Nuvens da Terra em volume. O detalhe fino é inventado só onde o contraste do mapa passa do limiar escolhido. A escultura preserva a cobertura média do mapa e respeita o céu limpo. A altura é deduzida do brilho e a base é escolhida.',
-  'selo.desvio.terraArTabelado': 'Ar da Terra tabelado (Bruneton 2017), opção de bancada. Chão uniforme na tabela; eclipse num fator por pixel; transmitância em três comprimentos de onda.',
+  'selo.desvio.terraArTabelado': 'Ar da Terra tabelado (Bruneton 2017). Chão uniforme na tabela; eclipse num fator por pixel; transmitância em três comprimentos de onda.',
   'selo.desvio.relevo': 'relevo da Terra realçado',
   'selo.desvio.relevoCom': 'relevo da Terra realçado {fator}×',
   'selo.desvio.particulas': 'partículas da galáxia escolhidas à mão',

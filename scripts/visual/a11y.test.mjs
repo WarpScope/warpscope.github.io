@@ -29,17 +29,17 @@ describe('a conta do Avançado', () => {
     expect(contarAvancadoNaFonte(fonteDoAvancado(10, { linhasDepoisDoLab: 2 }))).toBe(10);
   });
 
-  it('o Ajustes.tsx de hoje tem 11 — um ajuste que some da fonte (11 → 10) reprova aqui', () => {
+  it('o Ajustes.tsx de hoje tem 13 — um ajuste que some da fonte (13 → 12) reprova aqui', () => {
     // Número escrito de propósito: o juiz lê o esperado da fonte, então um
     // ajuste apagado do Ajustes.tsx baixaria os dois lados juntos e passaria
-    // lá. Quem acrescenta ou tira um ajuste de verdade muda este 11.
+    // lá. Quem acrescenta ou tira um ajuste de verdade muda este 13.
     const fonte = readFileSync(new URL('../../src/components/Ajustes.tsx', import.meta.url), 'utf8');
     const n = contarAvancadoNaFonte(fonte);
     expect(
       n,
-      `o Avançado tem ${n} ajustes, o esperado era 11; se a mudança foi de propósito, ` +
+      `o Avançado tem ${n} ajustes, o esperado era 13; se a mudança foi de propósito, ` +
         'atualize o número aqui e diga no commit qual ajuste entrou ou saiu (regra do dono: nada some sem ser dito)'
-    ).toBe(11);
+    ).toBe(13);
   });
 
   it('com 10 na fonte, o DOM com 10 passa e com 9 ou 11 reprova', () => {
