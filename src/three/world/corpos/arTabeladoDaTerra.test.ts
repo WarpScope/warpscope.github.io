@@ -4,20 +4,26 @@ import { ATMOSFERA_CABECALHO, GLSL_AR_NO_CAMINHO, GLSL_TRANSMITANCIA_DO_SOL } fr
 import { LADRILHO_FRAG } from '../../shaders/terra/ladrilhoShaders';
 import { NUVENS_PROFUNDIDADE_FRAG, NUVENS_VOLUME_FRAG } from '../../shaders/terra/nuvensShaders';
 import { TERRA_PROFUNDIDADE_FRAG } from '../../shaders/terra/superficieShaders';
-import { blocoDoArTabelado, fragsDoArTabelado } from './arTabeladoDaTerra';
+import { blocoDoArTabelado, fragsDoArTabelado, trocasDaLuzDoChao } from './arTabeladoDaTerra';
 
 const p = pedidoDoArDaTerra();
 const frags = fragsDoArTabelado(p);
 const bloco = blocoDoArTabelado(p);
 const vezes = (txt: string, s: string) => txt.split(s).length - 1;
-const deVolta = (txt: string) =>
-  txt.replace(bloco, '').replace(/transmitanciaDoSolDeHoje/g, 'transmitanciaDoSol').replace(/arAtePontoDeHoje/g, 'arAtePonto');
+const ALTURA_DO_CHAO: Record<string, string> = { superficie: '0.0', ladrilho: 'max(vAlturaKm, 0.0)' };
+const semLuzDoChao = (txt: string, alturaKm?: string) =>
+  alturaKm === undefined ? txt : trocasDaLuzDoChao(alturaKm).reduce((t, [hoje, troca]) => t.replace(troca, hoje), txt);
+const deVolta = (txt: string, alturaKm?: string) =>
+  semLuzDoChao(txt, alturaKm)
+    .replace(bloco, '')
+    .replace(/transmitanciaDoSolDeHoje/g, 'transmitanciaDoSol')
+    .replace(/arAtePontoDeHoje/g, 'arAtePonto');
 const CASCA_DE_HOJE = ATMOSFERA_CABECALHO + GLSL_TRANSMITANCIA_DO_SOL + GLSL_AR_NO_CAMINHO;
 
 describe('o ar tabelado na Terra funda (AR 6, P2b)', () => {
   it('tirado o bloco e desfeitos os renomes, cada variante volta ao texto de hoje (os pontos de chamada são os mesmos)', () => {
-    expect(deVolta(frags.superficie)).toBe(TERRA_PROFUNDIDADE_FRAG);
-    expect(deVolta(frags.ladrilho)).toBe(LADRILHO_FRAG);
+    expect(deVolta(frags.superficie, ALTURA_DO_CHAO.superficie)).toBe(TERRA_PROFUNDIDADE_FRAG);
+    expect(deVolta(frags.ladrilho, ALTURA_DO_CHAO.ladrilho)).toBe(LADRILHO_FRAG);
     expect(deVolta(frags.nuvens)).toBe(NUVENS_PROFUNDIDADE_FRAG);
     expect(deVolta(frags.volume)).toBe(NUVENS_VOLUME_FRAG);
     expect(deVolta(frags.atmosfera).startsWith(CASCA_DE_HOJE)).toBe(true);
@@ -34,6 +40,21 @@ describe('o ar tabelado na Terra funda (AR 6, P2b)', () => {
     expect(f).toContain('GetTransmittanceToTopAtmosphereBoundary(ATMOSPHERE, uTransmitanciaDoAr, r,');
     expect(f).toContain('#define PI PI_daFonte');
     expect(f).toContain('#undef Length');
+  });
+
+  it.each(Object.entries(frags))('%s: a luz do chão pela tabela (P2c) só na superfície e no ladrilho', (nome, f) => {
+    const doChao = nome in ALTURA_DO_CHAO;
+    expect(vezes(f, 'vec3 arDoSol = solDiretoNoChao(')).toBe(doChao ? 1 : 0);
+    expect(vezes(f, 'solSemAr * ceuNoChao(')).toBe(doChao ? 1 : 0);
+    if (doChao) {
+      expect(f).toContain(`ceuNoChao(${ALTURA_DO_CHAO[nome]}, ndotlGeo)`);
+      expect(f).not.toContain('fracaoDoCeu(ndotlGeo)');
+      // o ar fica fora da tradução de tela: `luzDoGlobo` só vê a geometria do Sol
+      expect(vezes(f, 'arDoSol * (luzDoGlobo(vec3(ndotl) * solSemAr, lanterna) - escuro)')).toBe(1);
+      expect(f).not.toContain('luzDoGlobo(vec3(ndotl) * luzSol');
+    }
+    expect(f).toContain('GetTransmittanceToSun(ATMOSPHERE, uTransmitanciaDoAr, raioDoChaoNaFonte(alturaKm)');
+    expect(f).toContain('max(GetIrradiance(ATMOSPHERE, uIrradianciaDoAr, raioDoChaoNaFonte(alturaKm)');
   });
 
   it('a casca lê GetSkyRadiance num main novo sobre o mesmo cabeçalho, com o ganho de hoje', () => {

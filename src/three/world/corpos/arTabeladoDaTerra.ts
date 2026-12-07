@@ -11,7 +11,8 @@
 // `…DeHoje` (ficam inteiras e sem uso, e as constantes que o resto usa
 // continuam definidas uma vez); logo depois do trecho do caminho entra o
 // texto da fonte e as duas funções com os nomes e assinaturas de hoje, que
-// leem as tabelas. Os pontos de chamada não mudam.
+// leem as tabelas. Os pontos de chamada não mudam, salvo a luz do chão
+// (P2c, `trocasDaLuzDoChao`) na superfície e no ladrilho.
 //
 // UNIDADES: o frame esticado (chão = esfera unitária) vai à fonte por
 // escala uniforme, p_km = p · 6360; o topo da fonte é 6420 km. A tabela de
@@ -54,6 +55,7 @@ function leiturasDoAr(p: PedidoDoAr): string {
   return /* glsl */ `
 uniform sampler2D uTransmitanciaDoAr;
 uniform sampler3D uEspalhamentoDoAr;
+uniform sampler2D uIrradianciaDoAr;
 const float CHAO_DA_FONTE_KM = ${chao};
 const float TOPO_DA_FONTE_KM = ${topo};
 const float TOPO_DA_FONTE = TOPO_DA_FONTE_KM / CHAO_DA_FONTE_KM; // no frame esticado
@@ -76,6 +78,20 @@ vec3 transmitanciaDoSol(float alturaKm, float cosZenite) {
   vec3 t = GetTransmittanceToTopAtmosphereBoundary(ATMOSPHERE, uTransmitanciaDoAr, r, clamp(cosZenite, muHorizonte, 1.0));
   vec3 tZenite = GetTransmittanceToTopAtmosphereBoundary(ATMOSPHERE, uTransmitanciaDoAr, r, 1.0);
   return min(t / max(tZenite, vec3(1.0e-6)), vec3(1.0));
+}
+
+// A LUZ DO CHAO (P2c), em E/E☉: o Sol direto ABSOLUTO (a transmitancia ate
+// o topo com a fracao do disco no horizonte, sem cosseno: quem chama poe o
+// da encosta) e o ceu sobre o plano horizontal (a tabela de irradiancia so
+// tem o ceu). O raio preso como em transmitanciaDoSol.
+float raioDoChaoNaFonte(float alturaKm) {
+  return clamp(CHAO_DA_FONTE_KM + alturaKm, CHAO_DA_FONTE_KM + 0.001, TOPO_DA_FONTE_KM);
+}
+vec3 solDiretoNoChao(float alturaKm, float cosZenite) {
+  return max(GetTransmittanceToSun(ATMOSPHERE, uTransmitanciaDoAr, raioDoChaoNaFonte(alturaKm), clamp(cosZenite, -1.0, 1.0)), vec3(0.0));
+}
+vec3 ceuNoChao(float alturaKm, float cosZenite) {
+  return max(GetIrradiance(ATMOSPHERE, uIrradianciaDoAr, raioDoChaoNaFonte(alturaKm), clamp(cosZenite, -1.0, 1.0)), vec3(0.0));
 }
 
 // o ar da camera ate o ponto, pelo frame esticado: o caminho comeca onde o
@@ -175,6 +191,52 @@ export function comArTabelado(frag: string, p: PedidoDoAr, trechoDoSol = GLSL_TR
     .replace(GLSL_AR_NO_CAMINHO, () => comNomesDeHoje(GLSL_AR_NO_CAMINHO) + blocoDoArTabelado(p));
 }
 
+const LUZ_DO_CHAO_DE_HOJE = /* glsl */ `  vec3 escuro = luzDoGlobo(vec3(0.0), lanterna);
+  vec3 luz = luzDoSolEDoCeu(
+    escuro,
+    luzDoGlobo(vec3(ndotl) * luzSol, lanterna),
+    luzDoGlobo(vec3(terminadorSuave(ndotlGeo)) * luzSol, lanterna),
+    transmissao + nuvens.y,
+    0.5 * (1.0 + dot(nRelevo, n)),
+    fracaoDoCeu(ndotlGeo)
+  );`;
+
+/**
+ * A luz do chão pela mesma tabela (P2c), em pares [texto de hoje, troca]:
+ * o Sol direto absoluto e o céu da tabela no lugar da transmitância
+ * normalizada pelo zênite e de `fracaoDoCeu`. O AR FICA FORA de
+ * `luzDoGlobo`: a tradução de tela da luz assistida (o padrão do app) só
+ * vê a geometria do Sol, como hoje vê; a atenuação do ar, a sombra das
+ * nuvens e do relevo e o céu entram lineares, nos dois modos de luz. Em
+ * `?luz=real` (tradução desligada, lanterna zero) sobra a soma física
+ * direto × cosseno + céu. `alturaKm` é o argumento de hoje (0.0 no globo;
+ * a altura do vértice no ladrilho).
+ */
+export function trocasDaLuzDoChao(alturaKm: string): [string, string][] {
+  return [
+    [
+      `vec3 luzSol = vec3(uLuzGanho) * sombras * transmitanciaDoSol(${alturaKm}, ndotlGeo);`,
+      `vec3 solSemAr = vec3(uLuzGanho) * sombras;
+  vec3 arDoSol = solDiretoNoChao(${alturaKm}, ndotlGeo);
+  vec3 luzSol = solSemAr * arDoSol;
+  vec3 luzCeu = solSemAr * ceuNoChao(${alturaKm}, ndotlGeo);`,
+    ],
+    [
+      LUZ_DO_CHAO_DE_HOJE,
+      `  vec3 escuro = luzDoGlobo(vec3(0.0), lanterna);
+  vec3 luz = escuro + (transmissao + nuvens.y) * arDoSol * (luzDoGlobo(vec3(ndotl) * solSemAr, lanterna) - escuro)
+    + 0.5 * (1.0 + dot(nRelevo, n)) * luzCeu;`,
+    ],
+  ];
+}
+
+function comLuzDoChaoTabelada(frag: string, alturaKm: string): string {
+  return trocasDaLuzDoChao(alturaKm).reduce((txt, [hoje, troca]) => {
+    exigirUma(txt, hoje, 'a luz do chão de hoje');
+    return txt.replace(hoje, () => troca);
+  }, frag);
+}
+
 const MAIN_DA_CASCA = /* glsl */ `
 void main() {
   vec3 ar = luzDaCascaTabelada(uCamLocal * ESTICA, vPosRaios * ESTICA, uDirSolLocal);
@@ -195,8 +257,8 @@ export function fragsDoArTabelado(p: PedidoDoAr): FragsDoArTabelado {
   const cascaDeHoje = ATMOSFERA_CABECALHO + GLSL_TRANSMITANCIA_DO_SOL + GLSL_AR_NO_CAMINHO;
   if (!ATMOSFERA_PROFUNDIDADE_FRAG.startsWith(cascaDeHoje)) throw new Error('arTabeladoDaTerra: o cabeçalho da casca mudou');
   return {
-    superficie: comArTabelado(TERRA_PROFUNDIDADE_FRAG, p),
-    ladrilho: comArTabelado(LADRILHO_FRAG, p),
+    superficie: comLuzDoChaoTabelada(comArTabelado(TERRA_PROFUNDIDADE_FRAG, p), '0.0'),
+    ladrilho: comLuzDoChaoTabelada(comArTabelado(LADRILHO_FRAG, p), 'max(vAlturaKm, 0.0)'),
     nuvens: comArTabelado(NUVENS_PROFUNDIDADE_FRAG, p),
     volume: comArTabelado(NUVENS_VOLUME_FRAG, p, GLSL_TRANSMITANCIA_DO_SOL_NO_VOLUME),
     atmosfera: comArTabelado(cascaDeHoje, p) + MAIN_DA_CASCA,
@@ -223,18 +285,21 @@ function prepararTextura<T extends THREE.Texture>(t: T): T {
   return t;
 }
 
-/** As duas tabelas lidas pelos shaders (a irradiância não sobe nesta peça). */
-export function texturasDoAr(t: Pick<TabelasDoAr, 'transmitancia' | 'espalhamento' | 'largura'>, p: PedidoDoAr) {
+/** As três tabelas lidas pelos shaders (a irradiância é só o céu, em E/E☉). */
+export function texturasDoAr(t: Pick<TabelasDoAr, 'transmitancia' | 'espalhamento' | 'irradiancia' | 'largura'>, p: PedidoDoAr) {
   const { W, H, D } = t.largura;
   const transmitancia = prepararTextura(
     new THREE.DataTexture(emMeiaPrecisao(t.transmitancia), p.tamanhos.TW, p.tamanhos.TH, THREE.RGBAFormat, THREE.HalfFloatType),
   );
   const espalhamento = prepararTextura(new THREE.Data3DTexture(emMeiaPrecisao(t.espalhamento), W, H, D));
   espalhamento.wrapR = THREE.ClampToEdgeWrapping;
-  return { transmitancia, espalhamento };
+  const irradiancia = prepararTextura(
+    new THREE.DataTexture(emMeiaPrecisao(t.irradiancia), p.tamanhos.IW, p.tamanhos.IH, THREE.RGBAFormat, THREE.HalfFloatType),
+  );
+  return { transmitancia, espalhamento, irradiancia };
 }
 
-/** Os uniformes que as variantes tabeladas acrescentam: as duas tabelas e os espectros `U_*` da struct. */
+/** Os uniformes que as variantes tabeladas acrescentam: as três tabelas e os espectros `U_*` da struct. */
 export function uniformesDoArTabelado(
   texturas: ReturnType<typeof texturasDoAr>,
   p: PedidoDoAr,
@@ -242,6 +307,7 @@ export function uniformesDoArTabelado(
   const u: Record<string, THREE.IUniform> = {
     uTransmitanciaDoAr: { value: texturas.transmitancia },
     uEspalhamentoDoAr: { value: texturas.espalhamento },
+    uIrradianciaDoAr: { value: texturas.irradiancia },
   };
   for (const [nome, v] of Object.entries(uniformesDoTrio(p.espectrosRGB))) u[nome] = { value: new THREE.Vector3().fromArray(v) };
   return u;
@@ -280,6 +346,7 @@ export function montarArTabeladoDaTerra(): ArTabeladoDaTerra {
     dispose() {
       texturas.transmitancia.dispose();
       texturas.espalhamento.dispose();
+      texturas.irradiancia.dispose();
     },
   };
 }
