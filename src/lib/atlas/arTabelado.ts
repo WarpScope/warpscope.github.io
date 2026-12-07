@@ -185,3 +185,110 @@ export function pedidoDoArDaTerra(): PedidoDoAr {
     espectrosRGB: espectrosDoAr(LAMBDAS_RGB),
   };
 }
+
+// ---------------- o pacote das tabelas prontas (Etapa 2) ----------------
+
+/**
+ * A CHAVE do que decide as tabelas: FNV-1a de 64 bits (duas metades de 32,
+ * síncrono, sem `crypto.subtle`) sobre o pedido e os fatores do branco em
+ * JSON de chaves ordenadas, com os números a 12 algarismos (para não
+ * depender do último bit de `pow`/`exp` de cada motor), mais o texto dos
+ * shaders do pré-cálculo. Quem a cobra é um teste, não o app.
+ */
+export function chaveDoAr(pedido: PedidoDoAr, fatores: { espalhamento: Trio; irradiancia: Trio }, shaders: string): string {
+  const ordenado = (v: unknown): unknown => {
+    if (typeof v === 'number') return Number(v.toPrecision(12));
+    if (Array.isArray(v)) return v.map(ordenado);
+    if (v && typeof v === 'object') {
+      return Object.fromEntries(Object.keys(v).sort().map((k) => [k, ordenado((v as Record<string, unknown>)[k])]));
+    }
+    return v;
+  };
+  return fnv1a64(new TextEncoder().encode(`${JSON.stringify(ordenado({ pedido, fatores }))}\n${shaders}`));
+}
+
+/** FNV-1a de 64 bits em hexadecimal (16 dígitos), com o estado em quatro pedaços de 16 bits. */
+export function fnv1a64(bytes: Uint8Array): string {
+  let h0 = 0x2325, h1 = 0x8422, h2 = 0x9ce4, h3 = 0xcbf2;
+  for (let i = 0; i < bytes.length; i++) {
+    h0 ^= bytes[i];
+    // × 0x100000001b3 = × 0x1b3 + (× 1 << 40)
+    const t0 = h0 * 0x1b3;
+    const t1 = h1 * 0x1b3 + (t0 >>> 16);
+    const t2 = h2 * 0x1b3 + h0 * 0x100 + (t1 >>> 16);
+    const t3 = h3 * 0x1b3 + h1 * 0x100 + (t2 >>> 16);
+    h0 = t0 & 0xffff;
+    h1 = t1 & 0xffff;
+    h2 = t2 & 0xffff;
+    h3 = t3 & 0xffff;
+  }
+  return [h3, h2, h1, h0].map((h) => h.toString(16).padStart(4, '0')).join('');
+}
+
+/** As três tabelas em meia precisão (RGBA por texel) e o menor valor por canal do espalhamento. */
+export interface TabelasEmMeia {
+  transmitancia: Uint16Array;
+  irradiancia: Uint16Array;
+  espalhamento: Uint16Array;
+  minimo: [number, number, number, number];
+}
+
+/** A marca do pacote (`ar-da-terra.bin`), em ASCII. */
+const MARCA_DO_PACOTE = 'ARTB';
+/** Cabeçalho fixo, little-endian: marca (4), TW TH IW IH W H D (7 × uint32), mínimo (4 × float32), chave (8). */
+export const CABECALHO_DO_PACOTE = 56;
+export const DESVIO_DA_CHAVE = 48;
+
+const dimensoesDoPacote = (T: TamanhosDoAr) => [T.TW, T.TH, T.IW, T.IH, T.NU * T.MU_S, T.MU, T.R];
+const valoresDoPacote = (T: TamanhosDoAr) => 4 * (T.TW * T.TH + T.IW * T.IH + T.NU * T.MU_S * T.MU * T.R);
+
+/** Cabeçalho + transmitância, irradiância, espalhamento (Uint16, na ordem do texel). */
+export function empacotarAr(t: TabelasEmMeia, T: TamanhosDoAr, chave: string): Uint8Array {
+  const n = valoresDoPacote(T);
+  if (t.transmitancia.length + t.irradiancia.length + t.espalhamento.length !== n) throw new Error('arTabelado: tabelas fora dos tamanhos');
+  const saida = new Uint8Array(CABECALHO_DO_PACOTE + 2 * n);
+  const v = new DataView(saida.buffer);
+  for (let i = 0; i < 4; i++) saida[i] = MARCA_DO_PACOTE.charCodeAt(i);
+  dimensoesDoPacote(T).forEach((d, i) => v.setUint32(4 + 4 * i, d, true));
+  t.minimo.forEach((m, i) => v.setFloat32(32 + 4 * i, m, true));
+  v.setUint32(DESVIO_DA_CHAVE, parseInt(chave.slice(0, 8), 16), true);
+  v.setUint32(DESVIO_DA_CHAVE + 4, parseInt(chave.slice(8, 16), 16), true);
+  let k = CABECALHO_DO_PACOTE;
+  for (const tab of [t.transmitancia, t.irradiancia, t.espalhamento]) {
+    for (let i = 0; i < tab.length; i++, k += 2) v.setUint16(k, tab[i], true);
+  }
+  return saida;
+}
+
+/** A chave gravada no cabeçalho, em hexadecimal. */
+export function chaveDoPacote(buf: ArrayBuffer): string {
+  const v = new DataView(buf);
+  return [v.getUint32(DESVIO_DA_CHAVE, true), v.getUint32(DESVIO_DA_CHAVE + 4, true)].map((x) => x.toString(16).padStart(8, '0')).join('');
+}
+
+/**
+ * O pacote de volta às tabelas (vistas sobre o mesmo buffer, sem cópia; as
+ * tabelas são little-endian como toda placa em uso). Recusa com erro claro
+ * marca, dimensões ou tamanho que não conferem — a página HTML que o
+ * servidor de desenvolvimento devolve no lugar de um arquivo ausente cai aqui.
+ */
+export function desempacotarAr(buf: ArrayBuffer, T: TamanhosDoAr): TabelasEmMeia {
+  const n = valoresDoPacote(T);
+  if (buf.byteLength !== CABECALHO_DO_PACOTE + 2 * n) {
+    throw new Error(`ar-da-terra.bin: ${buf.byteLength} B, esperado ${CABECALHO_DO_PACOTE + 2 * n}`);
+  }
+  const v = new DataView(buf);
+  const marca = String.fromCharCode(...new Uint8Array(buf, 0, 4));
+  if (marca !== MARCA_DO_PACOTE) throw new Error(`ar-da-terra.bin: marca ${JSON.stringify(marca)}, esperada ${MARCA_DO_PACOTE}`);
+  const dims = dimensoesDoPacote(T);
+  const lidas = dims.map((_, i) => v.getUint32(4 + 4 * i, true));
+  if (lidas.some((d, i) => d !== dims[i])) throw new Error(`ar-da-terra.bin: dimensões ${lidas.join('×')}, esperadas ${dims.join('×')}`);
+  const nT = 4 * T.TW * T.TH, nI = 4 * T.IW * T.IH;
+  const m = (i: number) => v.getFloat32(32 + 4 * i, true);
+  return {
+    transmitancia: new Uint16Array(buf, CABECALHO_DO_PACOTE, nT),
+    irradiancia: new Uint16Array(buf, CABECALHO_DO_PACOTE + 2 * nT, nI),
+    espalhamento: new Uint16Array(buf, CABECALHO_DO_PACOTE + 2 * (nT + nI), n - nT - nI),
+    minimo: [m(0), m(1), m(2), m(3)],
+  };
+}

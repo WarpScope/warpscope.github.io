@@ -506,9 +506,9 @@ export class TerraResolvida {
   /**
    * O AR TABELADO (AR 6, P2b), atrás da porta `?ar=tabela` e só na
    * `profundidade`: a casca, o ar no caminho e o Sol que chega trocam
-   * JUNTOS em todos os materiais da Terra funda. A geração trava a página
-   * 1,6–3,4 s (medido na P2a); até ela acabar fica o ar de hoje, e a troca
-   * acontece uma vez.
+   * JUNTOS em todos os materiais da Terra funda. As tabelas vêm do arquivo
+   * pronto ou, sem ele, da geração, que trava a página 1,6–3,4 s (medido na
+   * P2a); até a carga acabar fica o ar de hoje, e a troca acontece uma vez.
    */
   definirArTabelado(ligado: boolean) {
     if (ligado === this.querArTabelado) return;
@@ -521,9 +521,15 @@ export class TerraResolvida {
     if (this.matsDoArTabelado || this.estadoDoArTabelado !== 'desligado') return this.matsDoArTabelado;
     this.estadoDoArTabelado = 'gerando';
     import('./arTabeladoDaTerra')
-      .then((m) => {
-        if (this.disposto) return;
-        const ar = m.montarArTabeladoDaTerra();
+      .then((m) => (this.disposto ? null : m.montarArTabeladoDaTerra(this.opcoes.base)))
+      .then((ar) => {
+        if (!ar) return;
+        // a Terra descartada na espera: nada se aplica e as texturas não ficam vivas.
+        // Porta desligada ou outra variante na espera: guarda, e `vestirVariante` (que relê os dois) não aplica.
+        if (this.disposto) {
+          ar.dispose();
+          return;
+        }
         // os MESMOS objetos de uniform dos materiais fundos, mais os do ar tabelado
         const comAr = (base: THREE.ShaderMaterial, frag: string) =>
           new THREE.ShaderMaterial({
@@ -548,11 +554,12 @@ export class TerraResolvida {
         this.ladrilhos = null;
         this.estadoDoArTabelado = 'pronto';
         console.info(
-          `[ar tabelado] pronto em ${ar.ms.toFixed(0)} ms; mínimo do espalhamento por canal ${ar.minimoDoEspalhamento.map((x) => x.toExponential(2)).join(' ')}`
+          `[ar tabelado] pronto em ${ar.ms.toFixed(0)} ms (${ar.origem}); mínimo do espalhamento por canal ${ar.minimoDoEspalhamento.map((x) => x.toExponential(2)).join(' ')}`
         );
         this.vestirVariante();
       })
       .catch((e: unknown) => {
+        if (this.disposto) return;
         this.estadoDoArTabelado = 'falhou';
         console.error('[ar tabelado] falhou; fica o ar de hoje', e);
       });

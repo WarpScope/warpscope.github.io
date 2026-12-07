@@ -3,7 +3,19 @@ import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import { DEFINICOES_GLSL, PREFIXO_DA_FONTE } from '../../three/shaders/terra/bruneton/definicoesGlsl';
 import { FUNCOES_GLSL } from '../../three/shaders/terra/bruneton/funcoesGlsl';
-import { fatoresDoBranco, pedidoDoArDaTerra, respostaAoSol, trios } from './arTabelado';
+import {
+  TAMANHOS_DA_FONTE,
+  chaveDoAr,
+  chaveDoPacote,
+  desempacotarAr,
+  empacotarAr,
+  fatoresDoBranco,
+  fnv1a64,
+  pedidoDoArDaTerra,
+  respostaAoSol,
+  trios,
+  type TabelasEmMeia,
+} from './arTabelado';
 
 const sha = (s: string) => createHash('sha256').update(s, 'utf8').digest('hex');
 
@@ -51,5 +63,51 @@ describe('arTabelado — o ar de Bruneton (2017) da Terra', () => {
     expect(mie).toContain('#ifdef FASE_HG\n  InverseSolidAngle k = 1.0 / (4.0 * PI * sr) * (1.0 - g * g);');
     const semTroca = mie.replace(/#ifdef FASE_HG\n[\s\S]*?#else\n/, '').replace('#endif\n', '');
     expect(sha(semTroca)).toBe('e512efe0557c93019cc68cc76ac17bce6cd9eff3683bb6dc2951a533f34ffb0f');
+  });
+});
+
+describe('o pacote das tabelas prontas (Etapa 2)', () => {
+  const T = TAMANHOS_DA_FONTE;
+  const tabela = (n: number, semente: number) => Uint16Array.from({ length: n }, (_, i) => (i * 2654435761 + semente) & 0xffff);
+  const t: TabelasEmMeia = {
+    transmitancia: tabela(4 * T.TW * T.TH, 1),
+    irradiancia: tabela(4 * T.IW * T.IH, 2),
+    espalhamento: tabela(4 * T.NU * T.MU_S * T.MU * T.R, 3),
+    minimo: [Math.fround(1.5e-7), Math.fround(2.25e-6), 0, Math.fround(-3.5e-9)],
+  };
+  const chave = '0123456789abcdef';
+  const bin = empacotarAr(t, T, chave);
+
+  it('empacotar → desempacotar devolve as três tabelas byte a byte, os quatro mínimos e a chave', () => {
+    const volta = desempacotarAr(bin.slice().buffer, T);
+    for (const k of ['transmitancia', 'irradiancia', 'espalhamento'] as const) {
+      expect(Buffer.from(volta[k].buffer, volta[k].byteOffset, volta[k].byteLength).equals(Buffer.from(t[k].buffer))).toBe(true);
+    }
+    expect(volta.minimo).toEqual(t.minimo);
+    expect(chaveDoPacote(bin.slice().buffer)).toBe(chave);
+    expect(bin.length).toBe(56 + 8527872);
+  });
+
+  it('pacote truncado, de marca errada ou de dimensão errada é recusado (e a página HTML do servidor também)', () => {
+    expect(() => desempacotarAr(bin.slice(0, bin.length - 2).buffer, T)).toThrow(/esperado/);
+    const marca = bin.slice();
+    marca[0] = 0x3c;
+    expect(() => desempacotarAr(marca.buffer, T)).toThrow(/marca/);
+    const dim = bin.slice();
+    new DataView(dim.buffer).setUint32(4, T.TW + 1, true);
+    expect(() => desempacotarAr(dim.buffer, T)).toThrow(/dimensões/);
+    expect(() => desempacotarAr(new TextEncoder().encode('<!doctype html>').buffer, T)).toThrow(/esperado/);
+  });
+
+  it('a chave é FNV-1a de 64 bits, estável, e muda com um número do pedido ou com o texto de um shader', () => {
+    expect(fnv1a64(new Uint8Array())).toBe('cbf29ce484222325');
+    expect(fnv1a64(new TextEncoder().encode('a'))).toBe('af63dc4c8601ec8c');
+    const p = pedidoDoArDaTerra();
+    const f = fatoresDoBranco(p.passadas);
+    const k = chaveDoAr(p, f, 'void main() {}');
+    expect(chaveDoAr(pedidoDoArDaTerra(), fatoresDoBranco(p.passadas), 'void main() {}')).toBe(k);
+    expect(k).toMatch(/^[0-9a-f]{16}$/);
+    expect(chaveDoAr({ ...p, gDaNevoa: 0.71 }, f, 'void main() {}')).not.toBe(k);
+    expect(chaveDoAr(p, f, 'void main() { }')).not.toBe(k);
   });
 });

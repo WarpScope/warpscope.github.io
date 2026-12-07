@@ -21,7 +21,16 @@
 // app); a saída só leva o ganho de hoje (`uLuzGanho`), nos mesmos lugares.
 // ============================================================
 import * as THREE from 'three';
-import { fatoresDoBranco, pedidoDoArDaTerra, type PedidoDoAr } from '../../../lib/atlas/arTabelado';
+import {
+  chaveDoAr,
+  desempacotarAr,
+  empacotarAr,
+  fatoresDoBranco,
+  pedidoDoArDaTerra,
+  type PedidoDoAr,
+  type TabelasEmMeia,
+} from '../../../lib/atlas/arTabelado';
+import { fetchBinary } from '../../config';
 import { ATMOSFERA_CABECALHO, ATMOSFERA_PROFUNDIDADE_FRAG, GLSL_AR_NO_CAMINHO, GLSL_TRANSMITANCIA_DO_SOL } from '../../shaders/terra/arShaders';
 import { LADRILHO_FRAG } from '../../shaders/terra/ladrilhoShaders';
 import {
@@ -31,7 +40,7 @@ import {
   NUVENS_VOLUME_FRAG,
 } from '../../shaders/terra/nuvensShaders';
 import { TERRA_PROFUNDIDADE_FRAG } from '../../shaders/terra/superficieShaders';
-import { corpoDaFonteDoAr, gerarTabelasDoAr, uniformesDoTrio, type TabelasDoAr } from './tabelasDoAr';
+import { corpoDaFonteDoAr, gerarTabelasDoAr, textoDoPreCalculo, uniformesDoTrio } from './tabelasDoAr';
 
 function contar(txt: string, trecho: string): number {
   return txt.split(trecho).length - 1;
@@ -366,17 +375,13 @@ function prepararTextura<T extends THREE.Texture>(t: T): T {
   return t;
 }
 
-/** As três tabelas lidas pelos shaders (a irradiância é só o céu, em E/E☉). */
-export function texturasDoAr(t: Pick<TabelasDoAr, 'transmitancia' | 'espalhamento' | 'irradiancia' | 'largura'>, p: PedidoDoAr) {
-  const { W, H, D } = t.largura;
-  const transmitancia = prepararTextura(
-    new THREE.DataTexture(emMeiaPrecisao(t.transmitancia), p.tamanhos.TW, p.tamanhos.TH, THREE.RGBAFormat, THREE.HalfFloatType),
-  );
-  const espalhamento = prepararTextura(new THREE.Data3DTexture(emMeiaPrecisao(t.espalhamento), W, H, D));
+/** As três tabelas lidas pelos shaders (a irradiância é só o céu, em E/E☉), direto dos Uint16. */
+export function texturasDoAr(t: TabelasEmMeia, p: PedidoDoAr) {
+  const T = p.tamanhos;
+  const transmitancia = prepararTextura(new THREE.DataTexture(t.transmitancia, T.TW, T.TH, THREE.RGBAFormat, THREE.HalfFloatType));
+  const espalhamento = prepararTextura(new THREE.Data3DTexture(t.espalhamento, T.NU * T.MU_S, T.MU, T.R));
   espalhamento.wrapR = THREE.ClampToEdgeWrapping;
-  const irradiancia = prepararTextura(
-    new THREE.DataTexture(emMeiaPrecisao(t.irradiancia), p.tamanhos.IW, p.tamanhos.IH, THREE.RGBAFormat, THREE.HalfFloatType),
-  );
+  const irradiancia = prepararTextura(new THREE.DataTexture(t.irradiancia, T.IW, T.IH, THREE.RGBAFormat, THREE.HalfFloatType));
   return { transmitancia, espalhamento, irradiancia };
 }
 
@@ -406,23 +411,71 @@ export interface ArTabeladoDaTerra {
   uniformes: Record<string, THREE.IUniform>;
   /** o menor valor por canal da tabela de espalhamento (rgb = π·L/E, a = névoa simples) */
   minimoDoEspalhamento: [number, number, number, number];
+  /** de onde vieram as tabelas: o arquivo pronto ou a geração na placa */
+  origem: 'arquivo' | 'gerado';
   ms: number;
   dispose(): void;
 }
 
+/** O arquivo das tabelas prontas, sob a base do app (publicado como `.bin` + `.bin.gz`). */
+export const ARQUIVO_DO_AR = 'data/atlas/ar-da-terra.bin';
+
 /**
- * Gera as tabelas da Terra (síncrono: trava a página 1,6–3,4 s, medido na
- * P2a; aceito na opção) e devolve os fragmentos e os uniformes.
+ * A geração na placa (trava a página 1,6–3,4 s, medido na P2a): as tabelas
+ * em meia precisão, como sobem, e o mínimo do espalhamento tirado antes da
+ * meia precisão. É o fabricante do arquivo e a reserva quando ele falta.
  */
-export function montarArTabeladoDaTerra(): ArTabeladoDaTerra {
+export function gerarTabelasEmMeia(p: PedidoDoAr): TabelasEmMeia {
+  const t = gerarTabelasDoAr(p, fatoresDoBranco(p.passadas));
+  return {
+    transmitancia: emMeiaPrecisao(t.transmitancia),
+    irradiancia: emMeiaPrecisao(t.irradiancia),
+    espalhamento: emMeiaPrecisao(t.espalhamento),
+    minimo: minimoPorCanal(t.espalhamento),
+  };
+}
+
+/** A chave das tabelas de hoje (pedido, branco e shaders do pré-cálculo); cobrada por teste, não pelo app. */
+export function chaveDoArDaTerra(p = pedidoDoArDaTerra()): string {
+  return chaveDoAr(p, fatoresDoBranco(p.passadas), textoDoPreCalculo(p));
+}
+
+/** O pacote gerado agora, para o fabricante (`scripts/visual/ar-tabelado.mjs`). */
+export function pacoteDoArGerado(): { bin: Uint8Array; chave: string } {
+  const p = pedidoDoArDaTerra();
+  const chave = chaveDoArDaTerra(p);
+  return { bin: empacotarAr(gerarTabelasEmMeia(p), p.tamanhos, chave), chave };
+}
+
+let avisouSemArquivo = false;
+
+/**
+ * As tabelas da Terra pelo arquivo pronto (`fetchBinary`, o mesmo caminho
+ * dos outros .bin); sem ele, ou se a marca, as dimensões ou o tamanho não
+ * conferem, um aviso por sessão e a geração na placa. Devolve os
+ * fragmentos e os uniformes.
+ */
+export async function montarArTabeladoDaTerra(base: string): Promise<ArTabeladoDaTerra> {
   const t0 = performance.now();
   const p = pedidoDoArDaTerra();
-  const tabelas = gerarTabelasDoAr(p, fatoresDoBranco(p.passadas));
+  let tabelas: TabelasEmMeia;
+  let origem: ArTabeladoDaTerra['origem'] = 'arquivo';
+  try {
+    tabelas = desempacotarAr(await fetchBinary(`${base}${ARQUIVO_DO_AR}`), p.tamanhos);
+  } catch (e) {
+    if (!avisouSemArquivo) {
+      avisouSemArquivo = true;
+      console.warn(`[ar tabelado] ${ARQUIVO_DO_AR} não veio ou não confere (${e instanceof Error ? e.message : String(e)}); gera na placa`);
+    }
+    tabelas = gerarTabelasEmMeia(p);
+    origem = 'gerado';
+  }
   const texturas = texturasDoAr(tabelas, p);
   return {
     frags: fragsDoArTabelado(p),
     uniformes: uniformesDoArTabelado(texturas, p),
-    minimoDoEspalhamento: minimoPorCanal(tabelas.espalhamento),
+    minimoDoEspalhamento: tabelas.minimo,
+    origem,
     ms: performance.now() - t0,
     dispose() {
       texturas.transmitancia.dispose();

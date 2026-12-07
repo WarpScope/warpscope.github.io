@@ -190,6 +190,11 @@ const CASCA = {
 };
 type NomeDaCasca = keyof typeof CASCA;
 
+/** O texto de todos os shaders do pré-cálculo (o vértice, as cascas e as duas fontes), para a chave das tabelas. */
+export function textoDoPreCalculo(p: PedidoDoAr): string {
+  return [VS, ...Object.values(CASCA), fonteDoAr(p), fonteDoAr(p, true)].join('\n');
+}
+
 /** Meia precisão → número, por tabela de 65 536 entradas. */
 let MEIA: Float32Array | null = null;
 function tabelaDaMeia(): Float32Array {

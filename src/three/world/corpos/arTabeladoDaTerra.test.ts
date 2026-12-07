@@ -1,11 +1,14 @@
+import { existsSync, readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { pedidoDoArDaTerra } from '../../../lib/atlas/arTabelado';
+import { chaveDoPacote, pedidoDoArDaTerra } from '../../../lib/atlas/arTabelado';
 import { ATMOSFERA_CABECALHO, GLSL_AR_NO_CAMINHO, GLSL_TRANSMITANCIA_DO_SOL } from '../../shaders/terra/arShaders';
 import { LADRILHO_FRAG } from '../../shaders/terra/ladrilhoShaders';
 import { NUVENS_PROFUNDIDADE_FRAG, NUVENS_VOLUME_FRAG } from '../../shaders/terra/nuvensShaders';
 import { TERRA_PROFUNDIDADE_FRAG } from '../../shaders/terra/superficieShaders';
 import {
   blocoDoArTabelado,
+  chaveDoArDaTerra,
   fragsDoArTabelado,
   trocasDaLuzDasNuvens,
   trocasDaLuzDoChao,
@@ -91,5 +94,15 @@ describe('o ar tabelado na Terra funda (AR 6, P2b)', () => {
     expect(bloco).toContain('#define FASE_HG');
     expect(bloco).not.toContain('#version');
     expect(bloco).not.toContain('precision');
+  });
+});
+
+const PUBLICADO = fileURLToPath(new URL('../../../../public/data/atlas/ar-da-terra.bin', import.meta.url));
+
+describe('o arquivo publicado das tabelas do ar', () => {
+  it.skipIf(!existsSync(PUBLICADO))('tem no cabeçalho a chave de hoje (pedido, branco e shaders do pré-cálculo)', () => {
+    const bin = readFileSync(PUBLICADO);
+    const chave = chaveDoPacote(bin.buffer.slice(bin.byteOffset, bin.byteOffset + bin.byteLength));
+    expect(chave, 'as tabelas publicadas são de outro pedido ou de outros shaders: rode npm run data:ar-tabelado').toBe(chaveDoArDaTerra());
   });
 });
