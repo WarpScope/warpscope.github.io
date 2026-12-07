@@ -132,6 +132,7 @@ function paraPc(p: { x: number; y: number; z: number }): THREE.Vector3 {
  *    o maior semieixo de `BODY_AXES` vezes o pico do relevo de vértice ou
  *    da forma esculpida (`fatorDoRaioMaximo`), para a câmera nunca entrar
  *    na malha que se vê;
+ *  · a TERRA desce à altitude da estação espacial (`K_PISO_DA_TERRA`);
  *  · o SOL fica em 2 raios físicos (`K_MIN_RAIOS`, o padrão do rig) —
  *    mais perto o detalhe borra — e ganha a LUNETA: no piso a roda fecha
  *    a lente (`LENTE_MINIMA_DA_LUNETA_GRAUS`);
@@ -144,8 +145,20 @@ export function soloDoCorpo(
 ): { pisoRaio: number | null; kDoPiso?: number; luneta?: boolean } {
   if (id === 'sun') return { pisoRaio: solRaioPc, luneta: true };
   if (!BODY_AXES[id]) return { pisoRaio: null };
-  return { pisoRaio: raiosDoRochosoPc(id).a * fatorDoRaioMaximo(id), kDoPiso: K_PISO_DO_CORPO };
+  return {
+    pisoRaio: raiosDoRochosoPc(id).a * fatorDoRaioMaximo(id),
+    kDoPiso: id === 'earth' ? K_PISO_DA_TERRA : K_PISO_DO_CORPO,
+  };
 }
+
+/**
+ * O PISO DA TERRA, em raios equatoriais (07/12): a altitude da Estação
+ * Espacial Internacional, ~408 km — a vista da órbita baixa, de onde vêm
+ * as fotos contra as quais a Terra é julgada. Fica acima do ar desenhado
+ * (casca a 1,025 raio, ~159 km) e da guarda de `arMedido.ts` (100 km).
+ */
+export const ALTITUDE_DA_ESTACAO_KM = 408;
+export const K_PISO_DA_TERRA = 1 + ALTITUDE_DA_ESTACAO_KM / BODY_AXES.earth[0];
 
 /**
  * QUANTO DA MEIA-TELA APERTADA O ANEL OCUPA na chegada de perto (12/11/2026).

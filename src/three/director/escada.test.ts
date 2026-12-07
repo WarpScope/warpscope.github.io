@@ -66,7 +66,7 @@ import { raioDoPisoDoGas } from '../world/ventoDaEstrela';
 // `window` mínimo resolve, como em `world/labels.test.ts` — trocar o
 // ambiente de TODOS os testes por jsdom para ler um número seria caro.
 (globalThis as { window?: unknown }).window = { innerWidth: 1200, location: { search: '' } };
-const { Escada, quadroDePerto, soloDoCorpo } = await import('./escada');
+const { Escada, K_PISO_DA_TERRA, quadroDePerto, soloDoCorpo } = await import('./escada');
 
 /** posição da efeméride/retrato (eclíptica, UA) → frame da cena (pc) */
 function paraPc(p: { x: number; y: number; z: number }): THREE.Vector3 {
@@ -562,10 +562,11 @@ describe('o piso da câmera é o SOLO REAL de cada corpo (07/10, "câmera mais l
     return (s.kDoPiso ?? K_MIN_RAIOS) * s.pisoRaio!;
   };
 
-  it('a Terra e Júpiter no degrau corpo descem a 1,1 raio; o Sol fica em 2', () => {
+  it('Júpiter no degrau corpo desce a 1,1 raio, a Terra à altitude da estação; o Sol fica em 2', () => {
     const { escada, atlas } = bancada();
     escada.focarNoCorpo('earth', 'corpo');
-    expect(atlas.pisoDeZoom / RAIO_EQ_TERRA_PC).toBeCloseTo(K_PISO_DO_CORPO, 12);
+    expect(atlas.pisoDeZoom / RAIO_EQ_TERRA_PC).toBeCloseTo(K_PISO_DA_TERRA, 12);
+    expect((K_PISO_DA_TERRA - 1) * 6378.1366).toBeCloseTo(408, 9);
     escada.focarNoCorpo('jupiter', 'corpo');
     expect(atlas.pisoDeZoom / RAIO_JUPITER).toBeCloseTo(K_PISO_DO_CORPO, 12);
     // o Sol: 2 raios como sempre (mais perto o detalhe borra), e só ele

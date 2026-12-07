@@ -91,7 +91,7 @@ const FAIXAS_DO_DISCO = 32;
  * equador apagaria o Sol até ~0,3° antes de o globo cobri-lo.
  *
  * A GUARDA DA CÂMERA BAIXA: a conta assume a câmera FORA do ar (o raio
- * atravessa as duas metades). O Atlas para em 1,1 raio, bem acima; se a
+ * atravessa as duas metades). O Atlas para a 408 km do chão, bem acima; se a
  * câmera descer abaixo de `ALTITUDE_MINIMA_DA_CAMERA_KM`, as alturas
  * ficam presas em ≥ 0 — esta conta nunca apaga o Sol ali (quem o esconde
  * atrás do chão é a profundidade do globo), e o caminho sai superestimado,
