@@ -77,8 +77,14 @@ export const LAMBDAS_RGB: Trio = [680, 550, 440];
 /** Névoa MACv2 (Kinne 2019): espessura a 550 nm, Ångström, albedo de espalhamento simples, g, altura de escala (m). */
 export const NEVOA = { tau550: 0.12, angstrom: 0.75, albedoSimples: 0.94, g: 0.7, alturaM: 1500 } as const;
 
-/** Chão médio da Terra e topo do ar (raios da fonte, demo.cc). */
-export const ALBEDO_DO_CHAO = 0.29;
+/**
+ * Albedo do chão: a média da superfície SEM nuvem (70% mar 0,06 + 30% terra
+ * 0,2 ≈ 0,10), não o 0,29 do planeta com nuvens — as nuvens o app desenha à
+ * parte; com 0,29 o reflexo do chão embutido na tabela clareava o ar sobre o
+ * mar (P2b-2: o ar até o chão, Sol 30°, caiu de 0,088 para 0,045 no vermelho).
+ * Topo do ar: raios da fonte, demo.cc.
+ */
+export const ALBEDO_DO_CHAO = 0.1;
 const RAIO_DO_CHAO_M = 6360000;
 const RAIO_DO_TOPO_M = 6420000;
 
@@ -118,7 +124,7 @@ export function matrizDoTrio(lambdas: Trio, dLambda: number): number[] {
   return [0, 1, 2].flatMap((k) => lambdas.map((l) => c(l, k)));
 }
 
-/** Os seis espectros do ar da Terra num trio: Rayleigh de `arMedido`, névoa MACv2, ozônio e Sol da fonte, chão 0,29. */
+/** Os seis espectros do ar da Terra num trio: Rayleigh de `arMedido`, névoa MACv2, ozônio e Sol da fonte, chão 0,10. */
 export function espectrosDoAr(lambdas: Trio): EspectrosDoTrio {
   const ozonioMax = (300 * UNIDADE_DOBSON) / 15000;
   const mapa = (fn: (l: number) => number): Trio => [fn(lambdas[0]), fn(lambdas[1]), fn(lambdas[2])];
