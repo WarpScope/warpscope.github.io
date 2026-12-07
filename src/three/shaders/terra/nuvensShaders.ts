@@ -401,6 +401,14 @@ float tauEsculpido(float alfa, vec3 n, float pixelKm, float forcaDoContraste) {
   return tau * fatorDaBorda(forca, ruidoDaBorda(n, pixelKm));
 }
 
+// O teto do τ esculpido sem rodar o ruído: o lóbulo chega no máximo a
+// k·E[d²], os pesos das oitavas somam no máximo 1,875/1,875 e a força é a
+// do contraste vezes a maior das duas; 0,1% de folga de arredondamento.
+float tauMaximo(float alfa, float forcaDoContraste) {
+  float fator = 1.0 + forcaDoContraste * max(FORCA_NA_BORDA, FORCA_NO_TOPO) * CONTRASTE_DO_LOBULO * MEDIA_DO_QUADRADO_DO_RUIDO;
+  return -log(1.0 - clamp(alfa, 0.0, ALFA_TETO)) * fator * 1.001;
+}
+
 float espessuraDaColuna(float tau) {
   return ESPESSURA_MAX_KM * pow(clamp(tau / TAU_TETO, 0.0, 1.0), EXPOENTE_DA_ALTURA);
 }
@@ -440,7 +448,12 @@ float tauNoTrecho(
 ) {
   centro = mix(trecho.x, trecho.y, sorteio);
   vec3 n = normSeguro(m + centro * rumo);
-  tauVertical = tauEsculpido(alfaDaNuvem(uvDaColuna(n), gx, gy), n, pixelKm, forcaDoContraste);
+  float alfa = alfaDaNuvem(uvDaColuna(n), gx, gy);
+  // Trecho fora do topo mais alto possível: zero, sem pagar o ruído.
+  float cordaMaxima = meiaCorda(raioDoTopo(tauMaximo(alfa, forcaDoContraste)), impacto2);
+  tauVertical = 0.0;
+  if (trecho.y <= -cordaMaxima || trecho.x >= cordaMaxima) return 0.0;
+  tauVertical = tauEsculpido(alfa, n, pixelKm, forcaDoContraste);
   if (tauVertical <= 0.0) return 0.0;
   float topo = raioDoTopo(tauVertical);
   float corda = meiaCorda(topo, impacto2);
@@ -473,9 +486,11 @@ float tauAteOSol(vec3 ponto, vec3 nPonto, vec3 sol, float mu0, vec2 gx, vec2 gy,
   for (int i = 0; i < PASSOS_DA_LUZ; i++) {
     float fim = inicio + largura;
     vec3 n = normSeguro(nPonto + horizontal * (0.5 * (inicio + fim) * avancoKm / RAIO_DO_AR_KM));
-    float tauVertical = tauEsculpido(
-      alfaDaNuvem(uvDaColuna(n), gx, gy), n, pixelKm, forcaDoContraste
-    );
+    float alfa = alfaDaNuvem(uvDaColuna(n), gx, gy);
+    float tauVertical = 0.0;
+    if (alturaKm + inicio * mu0 < BASE_KM + espessuraDaColuna(tauMaximo(alfa, forcaDoContraste))) {
+      tauVertical = tauEsculpido(alfa, n, pixelKm, forcaDoContraste);
+    }
     if (tauVertical > 0.0) {
       float topoKm = BASE_KM + espessuraDaColuna(tauVertical);
       float dentroKm = max(min(alturaKm + fim * mu0, topoKm) - max(alturaKm + inicio * mu0, BASE_KM), 0.0);
