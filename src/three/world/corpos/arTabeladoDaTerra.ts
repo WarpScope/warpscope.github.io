@@ -10,9 +10,10 @@
 // volume, e `GLSL_AR_NO_CAMINHO`) as duas funções antigas ganham o nome
 // `…DeHoje` (ficam inteiras e sem uso, e as constantes que o resto usa
 // continuam definidas uma vez); logo depois do trecho do caminho entra o
-// texto da fonte e as duas funções com os nomes e assinaturas de hoje, que
-// leem as tabelas. Os pontos de chamada não mudam, salvo a luz do chão
-// (P2c, `trocasDaLuzDoChao`) na superfície e no ladrilho.
+// texto da fonte e as leituras das tabelas (`arAtePonto` com o nome e a
+// assinatura de hoje). A luz que chega troca por pares [hoje, troca]: a do
+// chão (P2c, `trocasDaLuzDoChao`) na superfície e no ladrilho, e a das
+// nuvens (P3a, `trocasDaLuzDasNuvens`, `trocasDaLuzDoVolume`) nas duas nuvens.
 //
 // UNIDADES: o frame esticado (chão = esfera unitária) vai à fonte por
 // escala uniforme, p_km = p · 6360; o topo da fonte é 6420 km. A tabela de
@@ -25,6 +26,7 @@ import { ATMOSFERA_CABECALHO, ATMOSFERA_PROFUNDIDADE_FRAG, GLSL_AR_NO_CAMINHO, G
 import { LADRILHO_FRAG } from '../../shaders/terra/ladrilhoShaders';
 import {
   GLSL_TRANSMITANCIA_DO_SOL_NO_VOLUME,
+  NUVEM_TERMINADOR,
   NUVENS_PROFUNDIDADE_FRAG,
   NUVENS_VOLUME_FRAG,
 } from '../../shaders/terra/nuvensShaders';
@@ -44,8 +46,8 @@ const comNomesDeHoje = (txt: string) =>
   txt.replace(/\btransmitanciaDoSol\b/g, 'transmitanciaDoSolDeHoje').replace(/\barAtePonto\b/g, 'arAtePontoDeHoje');
 
 /**
- * As LEITURAS das tabelas, com os nomes e as assinaturas de hoje, e a luz
- * da casca. Quem inclui já traz `GLSL_GUARDAS`, `GLSL_SOMBRA_ECLIPSE` e os
+ * As LEITURAS das tabelas (`arAtePonto` com o nome e a assinatura de hoje,
+ * a luz do chão e das nuvens) e a luz da casca. Quem inclui já traz `GLSL_GUARDAS`, `GLSL_SOMBRA_ECLIPSE` e os
  * dois trechos do ar (ESTICA). Tudo o que está aqui roda dentro do bloco
  * da fonte (antes dos `#undef`), porque usa `ATMOSPHERE`.
  */
@@ -67,23 +69,11 @@ vec3 presoNoArDaFonte(vec3 pKm) {
   return pKm * (clamp(r, CHAO_DA_FONTE_KM + 0.001, TOPO_DA_FONTE_KM - 0.001) / max(r, 1.0e-6));
 }
 
-// o Sol que chega a alturaKm, cosseno do zenite cosZenite: a transmitancia
-// da tabela ate o topo, normalizada pelo zenite na mesma altura (como a de
-// hoje: o meio-dia fica no brilho do mapa). Sem corte no horizonte: quem
-// chama ja aplica o dele; o cosseno so e preso no horizonte geometrico de r.
-vec3 transmitanciaDoSol(float alturaKm, float cosZenite) {
-  float r = clamp(CHAO_DA_FONTE_KM + alturaKm, CHAO_DA_FONTE_KM + 0.001, TOPO_DA_FONTE_KM);
-  float seno = CHAO_DA_FONTE_KM / r;
-  float muHorizonte = -sqrt(max(1.0 - seno * seno, 0.0));
-  vec3 t = GetTransmittanceToTopAtmosphereBoundary(ATMOSPHERE, uTransmitanciaDoAr, r, clamp(cosZenite, muHorizonte, 1.0));
-  vec3 tZenite = GetTransmittanceToTopAtmosphereBoundary(ATMOSPHERE, uTransmitanciaDoAr, r, 1.0);
-  return min(t / max(tZenite, vec3(1.0e-6)), vec3(1.0));
-}
-
-// A LUZ DO CHAO (P2c), em E/E☉: o Sol direto ABSOLUTO (a transmitancia ate
-// o topo com a fracao do disco no horizonte, sem cosseno: quem chama poe o
-// da encosta) e o ceu sobre o plano horizontal (a tabela de irradiancia so
-// tem o ceu). O raio preso como em transmitanciaDoSol.
+// A LUZ DO CHAO (P2c) e DAS NUVENS (P3a), em E/E☉: o Sol direto ABSOLUTO
+// (a transmitancia ate o topo com a fracao do disco no horizonte, sem
+// cosseno: quem chama poe o da encosta) e o ceu sobre o plano horizontal
+// (a tabela de irradiancia so tem o ceu). O raio preso entre o chao + 1 m
+// e o topo.
 float raioDoChaoNaFonte(float alturaKm) {
   return clamp(CHAO_DA_FONTE_KM + alturaKm, CHAO_DA_FONTE_KM + 0.001, TOPO_DA_FONTE_KM);
 }
@@ -230,11 +220,98 @@ export function trocasDaLuzDoChao(alturaKm: string): [string, string][] {
   ];
 }
 
-function comLuzDoChaoTabelada(frag: string, alturaKm: string): string {
-  return trocasDaLuzDoChao(alturaKm).reduce((txt, [hoje, troca]) => {
-    exigirUma(txt, hoje, 'a luz do chão de hoje');
+function comTrocas(frag: string, trocas: [string, string][], rotulo: string): string {
+  return trocas.reduce((txt, [hoje, troca]) => {
+    exigirUma(txt, hoje, rotulo);
     return txt.replace(hoje, () => troca);
   }, frag);
+}
+
+const LO = NUVEM_TERMINADOR.lo.toFixed(2);
+const HI = NUVEM_TERMINADOR.hi.toFixed(2);
+const PISO = NUVEM_TERMINADOR.pisoNoturno.toFixed(2);
+
+/**
+ * A luz da casca de nuvens pela mesma tabela (P3a), em pares [texto de
+ * hoje, troca]: o topo inferido recebe o Sol direto ABSOLUTO que atravessa
+ * o ar até ele (a tabela já apaga o Sol abaixo do horizonte do topo, então
+ * o corte `solAcimaDoHorizonte` de hoje sai) e soma o céu da tabela, que
+ * hoje a nuvem não recebia, pesado pela inclinação do relevo como no chão.
+ */
+export function trocasDaLuzDasNuvens(): [string, string][] {
+  return [
+    [
+      `  float cosDoPorDoSol = -sqrt(2.0 * topoKm / RAIO_KM);
+  float solAcimaDoHorizonte = linstep(cosDoPorDoSol - DISCO_DO_SOL, cosDoPorDoSol, ndotl);
+  vec3 dia = max(
+    linstep(${LO}, ${HI}, ndotl)
+      * mix(razao * sombraPropria, 1.0, multipla)
+      * transmitanciaDoSol(topoKm, ndotl) * solAcimaDoHorizonte,
+    vec3(${PISO})
+  );`,
+      `  vec3 dia = max(
+    linstep(${LO}, ${HI}, ndotl)
+      * mix(razao * sombraPropria, 1.0, multipla)
+      * solDiretoNoChao(topoKm, ndotl)
+      + 0.5 * (1.0 + dot(nRelevo, n)) * ceuNoChao(topoKm, ndotl),
+    vec3(${PISO})
+  );`,
+    ],
+  ];
+}
+
+/**
+ * A luz da nuvem de volume pela mesma tabela (P3a), em pares [texto de
+ * hoje, troca]: cada amostra da marcha recebe o Sol direto absoluto na
+ * altura do PRÓPRIO ponto (não mais no topo óptico calibrado do modo fundo,
+ * que só existia para o corte do horizonte, agora dentro da tabela) e o céu
+ * da tabela nessa altura, que chega atravessando a nuvem acima do ponto na
+ * própria coluna, apagado como a parcela múltipla; o céu entra numa soma à
+ * parte (`corCeu`), somada no fim.
+ */
+export function trocasDaLuzDoVolume(): [string, string][] {
+  return [
+    ['  vec3 corMultipla = vec3(0.0);', '  vec3 corMultipla = vec3(0.0);\n  vec3 corCeu = vec3(0.0);'],
+    [
+      `    // O topo óptico da calibração é o do modo fundo. A geometria abaixo
+    // do teto usa a espessura reescalada, só para as marchas.
+    float topoOpticoKm = ESPESSURA_OPTICA_KM * tauVertical / TAU_TETO;
+    float cosDoPorDoSol = -sqrt(max(2.0 * topoOpticoKm / RAIO_DO_AR_KM, 0.0));
+    float solAcima = linstep(cosDoPorDoSol - DISCO_DO_SOL, cosDoPorDoSol, ndotl);
+    vec3 pesado = peso * fatorDeEclipse(ponto / ESTICA, n, ndotl);
+    corPiso += pesado * ${PISO};
+    if (solAcima > 0.0) {
+      vec3 nPonto = normSeguro(ponto);
+      float mu0 = max(dot(sol, nPonto), MU0_MINIMO);
+      float mu = max(abs(dot(rumo, nPonto)), 0.05);
+      float tauSolar = tauAteOSol(ponto, nPonto, sol, mu0, gx, gy, pixelKm, forcaDoContraste);
+      float multipla = FRACAO_MULTIPLA_OPACA * (1.0 - exp(-tauVertical));
+      vec3 luz = linstep(${LO}, ${HI}, ndotl)
+        * solAcima * transmitanciaDoSol(topoOpticoKm, ndotl) * pesado;
+      corSimples += luz * (1.0 - multipla) * normalizacaoDaLaje(tauVertical, mu, mu0) * exp(-tauSolar);
+      corMultipla += luz * multipla * exp(-EXTINCAO_DA_MULTIPLA * tauSolar);
+    }`,
+      `    // (porta) a altura do PROPRIO ponto vale para o Sol e para o ceu
+    float alturaKm = (length(ponto) - 1.0) * RAIO_DO_AR_KM;
+    vec3 solDireto = solDiretoNoChao(alturaKm, ndotl);
+    vec3 pesado = peso * fatorDeEclipse(ponto / ESTICA, n, ndotl);
+    corPiso += pesado * ${PISO};
+    // o ceu chega atravessando a nuvem acima do ponto, na propria coluna
+    float tauAcima = extincaoDaColuna(tauVertical) * max(BASE_KM + espessuraDaColuna(tauVertical) - alturaKm, 0.0);
+    corCeu += pesado * ceuNoChao(alturaKm, ndotl) * exp(-EXTINCAO_DA_MULTIPLA * tauAcima);
+    if (max(solDireto.r, max(solDireto.g, solDireto.b)) > 0.0) {
+      vec3 nPonto = normSeguro(ponto);
+      float mu0 = max(dot(sol, nPonto), MU0_MINIMO);
+      float mu = max(abs(dot(rumo, nPonto)), 0.05);
+      float tauSolar = tauAteOSol(ponto, nPonto, sol, mu0, gx, gy, pixelKm, forcaDoContraste);
+      float multipla = FRACAO_MULTIPLA_OPACA * (1.0 - exp(-tauVertical));
+      vec3 luz = linstep(${LO}, ${HI}, ndotl) * solDireto * pesado;
+      corSimples += luz * (1.0 - multipla) * normalizacaoDaLaje(tauVertical, mu, mu0) * exp(-tauSolar);
+      corMultipla += luz * multipla * exp(-EXTINCAO_DA_MULTIPLA * tauSolar);
+    }`,
+    ],
+    ['  vec3 cor = max(corPiso, corSimples + corMultipla);', '  vec3 cor = max(corPiso, corSimples + corMultipla + corCeu);'],
+  ];
 }
 
 const MAIN_DA_CASCA = /* glsl */ `
@@ -257,10 +334,14 @@ export function fragsDoArTabelado(p: PedidoDoAr): FragsDoArTabelado {
   const cascaDeHoje = ATMOSFERA_CABECALHO + GLSL_TRANSMITANCIA_DO_SOL + GLSL_AR_NO_CAMINHO;
   if (!ATMOSFERA_PROFUNDIDADE_FRAG.startsWith(cascaDeHoje)) throw new Error('arTabeladoDaTerra: o cabeçalho da casca mudou');
   return {
-    superficie: comLuzDoChaoTabelada(comArTabelado(TERRA_PROFUNDIDADE_FRAG, p), '0.0'),
-    ladrilho: comLuzDoChaoTabelada(comArTabelado(LADRILHO_FRAG, p), 'max(vAlturaKm, 0.0)'),
-    nuvens: comArTabelado(NUVENS_PROFUNDIDADE_FRAG, p),
-    volume: comArTabelado(NUVENS_VOLUME_FRAG, p, GLSL_TRANSMITANCIA_DO_SOL_NO_VOLUME),
+    superficie: comTrocas(comArTabelado(TERRA_PROFUNDIDADE_FRAG, p), trocasDaLuzDoChao('0.0'), 'a luz do chão de hoje'),
+    ladrilho: comTrocas(comArTabelado(LADRILHO_FRAG, p), trocasDaLuzDoChao('max(vAlturaKm, 0.0)'), 'a luz do chão de hoje'),
+    nuvens: comTrocas(comArTabelado(NUVENS_PROFUNDIDADE_FRAG, p), trocasDaLuzDasNuvens(), 'a luz das nuvens de hoje'),
+    volume: comTrocas(
+      comArTabelado(NUVENS_VOLUME_FRAG, p, GLSL_TRANSMITANCIA_DO_SOL_NO_VOLUME),
+      trocasDaLuzDoVolume(),
+      'a luz do volume de hoje',
+    ),
     atmosfera: comArTabelado(cascaDeHoje, p) + MAIN_DA_CASCA,
   };
 }

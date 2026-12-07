@@ -4,17 +4,24 @@ import { ATMOSFERA_CABECALHO, GLSL_AR_NO_CAMINHO, GLSL_TRANSMITANCIA_DO_SOL } fr
 import { LADRILHO_FRAG } from '../../shaders/terra/ladrilhoShaders';
 import { NUVENS_PROFUNDIDADE_FRAG, NUVENS_VOLUME_FRAG } from '../../shaders/terra/nuvensShaders';
 import { TERRA_PROFUNDIDADE_FRAG } from '../../shaders/terra/superficieShaders';
-import { blocoDoArTabelado, fragsDoArTabelado, trocasDaLuzDoChao } from './arTabeladoDaTerra';
+import {
+  blocoDoArTabelado,
+  fragsDoArTabelado,
+  trocasDaLuzDasNuvens,
+  trocasDaLuzDoChao,
+  trocasDaLuzDoVolume,
+} from './arTabeladoDaTerra';
 
 const p = pedidoDoArDaTerra();
 const frags = fragsDoArTabelado(p);
 const bloco = blocoDoArTabelado(p);
 const vezes = (txt: string, s: string) => txt.split(s).length - 1;
 const ALTURA_DO_CHAO: Record<string, string> = { superficie: '0.0', ladrilho: 'max(vAlturaKm, 0.0)' };
+const desfazer = (txt: string, trocas: [string, string][]) => trocas.reduce((t, [hoje, troca]) => t.replace(troca, () => hoje), txt);
 const semLuzDoChao = (txt: string, alturaKm?: string) =>
-  alturaKm === undefined ? txt : trocasDaLuzDoChao(alturaKm).reduce((t, [hoje, troca]) => t.replace(troca, hoje), txt);
+  alturaKm === undefined ? txt : desfazer(txt, trocasDaLuzDoChao(alturaKm));
 const deVolta = (txt: string, alturaKm?: string) =>
-  semLuzDoChao(txt, alturaKm)
+  desfazer(desfazer(semLuzDoChao(txt, alturaKm), trocasDaLuzDasNuvens()), trocasDaLuzDoVolume())
     .replace(bloco, '')
     .replace(/transmitanciaDoSolDeHoje/g, 'transmitanciaDoSol')
     .replace(/arAtePontoDeHoje/g, 'arAtePonto');
@@ -32,12 +39,12 @@ describe('o ar tabelado na Terra funda (AR 6, P2b)', () => {
   it.each(Object.entries(frags))('%s: as funções antigas só com o nome …DeHoje e sem chamada; as constantes de hoje uma vez; as leituras da fonte', (_, f) => {
     expect(vezes(f, 'transmitanciaDoSolDeHoje')).toBe(1);
     expect(vezes(f, 'arAtePontoDeHoje')).toBe(1);
-    expect(vezes(f, 'vec3 transmitanciaDoSol(float alturaKm, float cosZenite)')).toBe(1);
+    // a transmitância normalizada pelo zênite saiu da tabela: ninguém mais a chama
+    expect(vezes(f, 'transmitanciaDoSol(')).toBe(0);
     expect(vezes(f, 'vec3 arAtePonto(vec3 camera, vec3 ponto, float raioDoFim, vec3 solLocal, out vec3 vista)')).toBe(1);
     for (const c of ['const float RAIO_DO_AR_KM', 'const float ALTURA_DE_ESCALA_KM', 'const vec3 ESTICA', 'const float TOPO_DO_AR =',
       'const vec3 TAU_RAYLEIGH', 'const vec3 TAU_AEROSSOL', 'float massaDeArDeChapman(']) expect(vezes(f, c)).toBe(1);
     expect(f).toContain('GetSkyRadianceToPoint(ATMOSPHERE, uTransmitanciaDoAr, uEspalhamentoDoAr, uEspalhamentoDoAr,');
-    expect(f).toContain('GetTransmittanceToTopAtmosphereBoundary(ATMOSPHERE, uTransmitanciaDoAr, r,');
     expect(f).toContain('#define PI PI_daFonte');
     expect(f).toContain('#undef Length');
   });
@@ -55,6 +62,16 @@ describe('o ar tabelado na Terra funda (AR 6, P2b)', () => {
     }
     expect(f).toContain('GetTransmittanceToSun(ATMOSPHERE, uTransmitanciaDoAr, raioDoChaoNaFonte(alturaKm)');
     expect(f).toContain('max(GetIrradiance(ATMOSPHERE, uIrradianciaDoAr, raioDoChaoNaFonte(alturaKm)');
+  });
+
+  it('as duas nuvens recebem o Sol direto absoluto e o céu da tabela (P3a), sem o corte do horizonte de hoje', () => {
+    expect(vezes(frags.nuvens, 'solDiretoNoChao(topoKm, ndotl)')).toBe(1);
+    expect(vezes(frags.nuvens, 'ceuNoChao(topoKm, ndotl)')).toBe(1);
+    expect(frags.nuvens).not.toContain('solAcimaDoHorizonte');
+    expect(vezes(frags.volume, 'solDiretoNoChao(alturaKm, ndotl)')).toBe(1);
+    expect(vezes(frags.volume, 'ceuNoChao(alturaKm, ndotl)')).toBe(1);
+    expect(frags.volume).toContain('vec3 cor = max(corPiso, corSimples + corMultipla + corCeu);');
+    expect(frags.volume).not.toContain('topoOpticoKm');
   });
 
   it('a casca lê GetSkyRadiance num main novo sobre o mesmo cabeçalho, com o ganho de hoje', () => {
