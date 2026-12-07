@@ -237,6 +237,8 @@ const PISO = NUVEM_TERMINADOR.pisoNoturno.toFixed(2);
  * o ar até ele (a tabela já apaga o Sol abaixo do horizonte do topo, então
  * o corte `solAcimaDoHorizonte` de hoje sai) e soma o céu da tabela, que
  * hoje a nuvem não recebia, pesado pela inclinação do relevo como no chão.
+ * Com a porta, o piso noturno fixo sai da conta (P3b): além do Sol direto a
+ * nuvem fica só com o céu da tabela.
  */
 export function trocasDaLuzDasNuvens(): [string, string][] {
   return [
@@ -249,13 +251,10 @@ export function trocasDaLuzDasNuvens(): [string, string][] {
       * transmitanciaDoSol(topoKm, ndotl) * solAcimaDoHorizonte,
     vec3(${PISO})
   );`,
-      `  vec3 dia = max(
-    linstep(${LO}, ${HI}, ndotl)
+      `  vec3 dia = linstep(${LO}, ${HI}, ndotl)
       * mix(razao * sombraPropria, 1.0, multipla)
       * solDiretoNoChao(topoKm, ndotl)
-      + 0.5 * (1.0 + dot(nRelevo, n)) * ceuNoChao(topoKm, ndotl),
-    vec3(${PISO})
-  );`,
+    + 0.5 * (1.0 + dot(nRelevo, n)) * ceuNoChao(topoKm, ndotl);`,
     ],
   ];
 }
@@ -267,11 +266,13 @@ export function trocasDaLuzDasNuvens(): [string, string][] {
  * que só existia para o corte do horizonte, agora dentro da tabela) e o céu
  * da tabela nessa altura, que chega atravessando a nuvem acima do ponto na
  * própria coluna, apagado como a parcela múltipla; o céu entra numa soma à
- * parte (`corCeu`), somada no fim.
+ * parte (`corCeu`), somada no fim. Com a porta, o piso noturno fixo
+ * (`corPiso`) sai da soma (P3b): além do Sol direto a nuvem fica só com o
+ * céu da tabela.
  */
 export function trocasDaLuzDoVolume(): [string, string][] {
   return [
-    ['  vec3 corMultipla = vec3(0.0);', '  vec3 corMultipla = vec3(0.0);\n  vec3 corCeu = vec3(0.0);'],
+    ['  vec3 corPiso = vec3(0.0);\n  vec3 corSimples = vec3(0.0);\n  vec3 corMultipla = vec3(0.0);', '  vec3 corSimples = vec3(0.0);\n  vec3 corMultipla = vec3(0.0);\n  vec3 corCeu = vec3(0.0);'],
     [
       `    // O topo óptico da calibração é o do modo fundo. A geometria abaixo
     // do teto usa a espessura reescalada, só para as marchas.
@@ -295,7 +296,6 @@ export function trocasDaLuzDoVolume(): [string, string][] {
     float alturaKm = (length(ponto) - 1.0) * RAIO_DO_AR_KM;
     vec3 solDireto = solDiretoNoChao(alturaKm, ndotl);
     vec3 pesado = peso * fatorDeEclipse(ponto / ESTICA, n, ndotl);
-    corPiso += pesado * ${PISO};
     // o ceu chega atravessando a nuvem acima do ponto, na propria coluna
     float tauAcima = extincaoDaColuna(tauVertical) * max(BASE_KM + espessuraDaColuna(tauVertical) - alturaKm, 0.0);
     corCeu += pesado * ceuNoChao(alturaKm, ndotl) * exp(-EXTINCAO_DA_MULTIPLA * tauAcima);
@@ -310,7 +310,7 @@ export function trocasDaLuzDoVolume(): [string, string][] {
       corMultipla += luz * multipla * exp(-EXTINCAO_DA_MULTIPLA * tauSolar);
     }`,
     ],
-    ['  vec3 cor = max(corPiso, corSimples + corMultipla);', '  vec3 cor = max(corPiso, corSimples + corMultipla + corCeu);'],
+    ['  vec3 cor = max(corPiso, corSimples + corMultipla);', '  vec3 cor = corSimples + corMultipla + corCeu;'],
   ];
 }
 

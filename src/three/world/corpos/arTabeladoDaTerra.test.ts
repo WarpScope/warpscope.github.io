@@ -70,8 +70,11 @@ describe('o ar tabelado na Terra funda (AR 6, P2b)', () => {
     expect(frags.nuvens).not.toContain('solAcimaDoHorizonte');
     expect(vezes(frags.volume, 'solDiretoNoChao(alturaKm, ndotl)')).toBe(1);
     expect(vezes(frags.volume, 'ceuNoChao(alturaKm, ndotl)')).toBe(1);
-    expect(frags.volume).toContain('vec3 cor = max(corPiso, corSimples + corMultipla + corCeu);');
+    expect(frags.volume).toContain('vec3 cor = corSimples + corMultipla + corCeu;');
     expect(frags.volume).not.toContain('topoOpticoKm');
+    expect(frags.volume).not.toContain('corPiso');
+    expect(frags.nuvens).not.toContain('vec3(0.03)');
+    expect(frags.nuvens).not.toContain('vec3 dia = max(');
   });
 
   it('a casca lê GetSkyRadiance num main novo sobre o mesmo cabeçalho, com o ganho de hoje', () => {
