@@ -1,5 +1,6 @@
 /*!
- * atmosphere/functions.glsl de Bruneton (2017), intacto salvo MiePhaseFunction atrás de #ifdef FASE_HG.
+ * atmosphere/functions.glsl de Bruneton (2017), intacto salvo MiePhaseFunction atrás de #ifdef FASE_HG e, atrás de
+ * #ifdef PROFUNDIDADE_OPTICA_NA_TABELA, a tabela de transmitância guardando τ (em meia precisão exp(−τ) zera e a divisão vira 0/0).
  * Vendorizado de https://github.com/ebruneton/precomputed_atmospheric_scattering,
  * commit 34f14e745cff948f4ca3157d1b62a445ffa7286f, copiado por máquina, sem redigitar; conferido contra a fonte em 06/12/2026.
  *
@@ -33,7 +34,11 @@
  */
 import { PREFIXO_DA_FONTE } from './definicoesGlsl';
 
-/** atmosphere/functions.glsl; a única troca é MiePhaseFunction com `#ifdef FASE_HG` (Henyey–Greenstein). */
+/**
+ * atmosphere/functions.glsl; as trocas são MiePhaseFunction com `#ifdef FASE_HG` (Henyey–Greenstein) e, com
+ * `#ifdef PROFUNDIDADE_OPTICA_NA_TABELA`, ComputeTransmittanceToTopAtmosphereBoundary devolvendo τ e
+ * GetTransmittanceToTopAtmosphereBoundary fazendo exp(−τ) na leitura (exp(−τ) em meia precisão zera para τ ≳ 17).
+ */
 export const FUNCOES_GLSL = PREFIXO_DA_FONTE + `/**
  * Copyright (c) 2017 Eric Bruneton
  * All rights reserved.
@@ -343,7 +348,11 @@ DimensionlessSpectrum ComputeTransmittanceToTopAtmosphereBoundary(
     IN(AtmosphereParameters) atmosphere, Length r, Number mu) {
   assert(r >= atmosphere.bottom_radius && r <= atmosphere.top_radius);
   assert(mu >= -1.0 && mu <= 1.0);
+#ifdef PROFUNDIDADE_OPTICA_NA_TABELA
+  return ((
+#else
   return exp(-(
+#endif
       atmosphere.rayleigh_scattering *
           ComputeOpticalLengthToTopAtmosphereBoundary(
               atmosphere, atmosphere.rayleigh_density, r, mu) +
@@ -512,7 +521,11 @@ DimensionlessSpectrum GetTransmittanceToTopAtmosphereBoundary(
     Length r, Number mu) {
   assert(r >= atmosphere.bottom_radius && r <= atmosphere.top_radius);
   vec2 uv = GetTransmittanceTextureUvFromRMu(atmosphere, r, mu);
+#ifdef PROFUNDIDADE_OPTICA_NA_TABELA
+  return exp(-DimensionlessSpectrum(texture(transmittance_texture, uv)));
+#else
   return DimensionlessSpectrum(texture(transmittance_texture, uv));
+#endif
 }
 
 /*

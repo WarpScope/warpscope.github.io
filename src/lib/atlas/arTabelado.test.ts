@@ -28,7 +28,7 @@ describe('arTabelado — o ar de Bruneton (2017) da Terra', () => {
     for (let i = 1; i < 15; i++) expect(todos[i] - todos[i - 1]).toBeCloseTo(dLambda, 9);
   });
 
-  it('o GLSL vendorizado tem o aviso e difere da fonte (commit 34f14e745cff) só na função de fase', () => {
+  it('o GLSL vendorizado tem o aviso e difere da fonte (commit 34f14e745cff) só na função de fase e na transmitância guardada como τ', () => {
     for (const txt of [DEFINICOES_GLSL, FUNCOES_GLSL]) {
       expect(txt.startsWith(PREFIXO_DA_FONTE)).toBe(true);
       expect(txt).toContain('34f14e745cff948f4ca3157d1b62a445ffa7286f');
@@ -39,7 +39,12 @@ describe('arTabelado — o ar de Bruneton (2017) da Terra', () => {
     const fun = FUNCOES_GLSL.slice(PREFIXO_DA_FONTE.length);
     const ini = fun.indexOf('InverseSolidAngle MiePhaseFunction(');
     const fim = fun.indexOf('\n}', ini) + 2;
-    expect(sha(fun.slice(0, ini))).toBe('b8928c1d14e281b8118da039c6429d69453a9a8b616d6b694bbd6528dfd8dbd3');
+    // a troca da transmitância: tirados os ramos PROFUNDIDADE_OPTICA_NA_TABELA, o texto volta ao da fonte
+    const antes = fun.slice(0, ini);
+    expect(antes.split('#ifdef PROFUNDIDADE_OPTICA_NA_TABELA\n')).toHaveLength(3);
+    const antesSemTroca = antes.replace(/#ifdef PROFUNDIDADE_OPTICA_NA_TABELA\n[\s\S]*?#else\n/g, '').replace(/#endif\n/g, '');
+    expect(sha(antesSemTroca)).toBe('b8928c1d14e281b8118da039c6429d69453a9a8b616d6b694bbd6528dfd8dbd3');
+    expect(sha(antes)).toBe('5e5a0701b494e904964731c0e516686daafe9d648c0454370880d0e641abb84c');
     expect(sha(fun.slice(fim))).toBe('3839041d5dcad938abb265dd83fb5e93585dfabb64998b80cb6cd7bae82d2387');
     // a troca: o ramo #else é o texto da fonte; o ramo FASE_HG é Henyey–Greenstein
     const mie = fun.slice(ini, fim);

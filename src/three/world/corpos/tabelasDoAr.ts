@@ -104,6 +104,8 @@ export function corpoDaFonteDoAr(p: PedidoDoAr, primeiroANevoa = false): string 
     `const int SCATTERING_TEXTURE_MU_S_SIZE = ${T.MU_S};\nconst int SCATTERING_TEXTURE_NU_SIZE = ${T.NU};\n` +
     `const int IRRADIANCE_TEXTURE_WIDTH = ${T.IW};\nconst int IRRADIANCE_TEXTURE_HEIGHT = ${T.IH};\n` +
     '#define COMBINED_SCATTERING_TEXTURES\n' +
+    // a tabela de transmitância guarda τ e a leitura faz exp(−τ): em RGBA16F exp(−τ) zera e GetTransmittance divide 0/0
+    '#define PROFUNDIDADE_OPTICA_NA_TABELA\n' +
     (p.fase === 'HG' ? '#define FASE_HG\n' : '') +
     limparGLSL(DEFINICOES_GLSL) +
     '\n' +
@@ -203,7 +205,7 @@ function tabelaDaMeia(): Float32Array {
 
 /** As tabelas lidas de volta, RGBA por texel (x mais rápido, depois y, depois camada). */
 export interface TabelasDoAr {
-  /** TW × TH, transmitância em 680/550/440 nm (sem unidade). */
+  /** TW × TH, profundidade óptica até o topo do ar (τ) em 680/550/440 nm; a leitura faz exp(−τ). */
   transmitancia: Float32Array;
   /** (NU·MU_S) × MU × R, combinada: rgb = Rayleigh + múltiplo, a = névoa simples do canal vermelho. */
   espalhamento: Float32Array;

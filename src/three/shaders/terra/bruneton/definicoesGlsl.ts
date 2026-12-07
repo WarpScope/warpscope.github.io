@@ -35,9 +35,11 @@
 /** O aviso de origem que abre cada texto GLSL vendorizado (a licença inteira vem logo depois, da fonte). */
 export const PREFIXO_DA_FONTE = `/* Mar de Estrelas: vendorizado de ebruneton/precomputed_atmospheric_scattering,
  * commit 34f14e745cff948f4ca3157d1b62a445ffa7286f, licen\u{e7}a BSD de 3 cl\u{e1}usulas (Copyright (c) 2017 Eric Bruneton;
- * o aviso inteiro segue logo abaixo, no texto da pr\u{f3}pria fonte). \u{da}nica troca no
- * conjunto: MiePhaseFunction em functions.glsl ganhou #ifdef FASE_HG
- * (Henyey-Greenstein); sem o define, o texto da fonte. */
+ * o aviso inteiro segue logo abaixo, no texto da pr\u{f3}pria fonte). Duas trocas no
+ * conjunto, ambas em functions.glsl: MiePhaseFunction ganhou #ifdef FASE_HG
+ * (Henyey-Greenstein), e a tabela de transmit\u{e2}ncia guarda a profundidade
+ * \u{f3}ptica atr\u{e1}s de #ifdef PROFUNDIDADE_OPTICA_NA_TABELA; sem os defines,
+ * o texto da fonte. */
 `;
 
 /** atmosphere/definitions.glsl, intacto (comentários e tudo; a limpeza é feita na montagem do shader). */
