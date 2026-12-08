@@ -7,6 +7,7 @@ import {
   tabelaDoEspalhamentoMultiplo,
 } from './terraShaders';
 import { GLSL_RUIDO_DE_VALOR } from '../world/corpos/corpos';
+import { GLSL_ALFA_DA_NUVEM } from './terra/nuvensShaders';
 
 type Valor = number | number[];
 const vetor = (n: number, args: Valor[]) => {
@@ -121,8 +122,9 @@ function fragmento(shader: string) {
     fatorDeEclipse: () => [1, 1, 1], fatorDeEclipseNoAr: () => [1, 1, 1],
     texture2D: amostrarAr, gl_FragCoord: [700.5, 450.5, 0, 1],
     uMapaNuvens: null, uEspalhamentoMultiplo: null, uLuzGanho: 1, vLocal: [-1, 0, 0], vUv: [0, 0.5],
+    textureSize: () => [8192, 4096],
   };
-  const rodar = new Function(...Object.keys(ambiente), 'uCamNuvens', 'uDirSolLocal', 'textureGrad', 'dFdx', 'dFdy', `
+  const rodar = new Function(...Object.keys(ambiente), 'uCamNuvens', 'uDirSolLocal', 'textureGrad', 'textureLod', 'dFdx', 'dFdy', `
     let gl_FragColor = [0, 0, 0, 0];
     ${traduzir(shader)}
     let leiturasDeRuido = 0, quadradosDoRuido = 0;
@@ -150,7 +152,7 @@ function fragmento(shader: string) {
     };
     const valores = pixel ? { ...ambiente, vLocal: pixel, vUv: uvDaEsfera(pixel) } : ambiente;
     const medida = rodar(...Object.values(valores), camera, sol ?? [-Math.cos(angulo), 0, Math.sin(angulo)], lerMapa,
-      () => gradientes[0], () => gradientes[1]);
+      (_: unknown, uv: number[]) => lerMapa(_, uv, [0, 0], [0, 0]), () => gradientes[0], () => gradientes[1]);
     return { ...medida, leituras };
   };
 }
@@ -179,9 +181,10 @@ it('mede a opacidade e os três canais lineares das nuvens no nadir', () => {
   }
 
   const centro = saidas.find(({ alfa, zenite }) => alfa === 0.5 && zenite === 30)!;
-  expect(centro.volume.leituras).toBe(45);
+  // As 5 do contraste (pegada de 11 km) leem uma vez; as de perto pagam as 4 da bicúbica.
+  expect(centro.volume.leituras).toBe(5 + 40 * 4);
   expect(centro.volume.leiturasDeRuido).toBe(0);
-  expect(volume(0.979, 0).leituras).toBe(85);
+  expect(volume(0.979, 0).leituras).toBe(5 + 80 * 4);
   const soLuzSolar = fragmento(NUVENS_VOLUME_FRAG.replace(
     'gl_FragColor = vec4((cor / alfa * arAtravessado + veu) * uLuzGanho, alfa);',
     'gl_FragColor = vec4(corSimples + corMultipla, alfa);',
@@ -371,3 +374,55 @@ it('o teto fechado do τ (tauMaximo) cobre a escultura, sem folga larga', () => 
     expect(pico / teto).toBeGreaterThan(0.995);
   }
 }, 15_000);
+
+it('de perto a bicúbica reproduz constante e rampa, fica em [0, 1] e emenda com a de hoje a um texel por pixel', () => {
+  const W = 16, H = 8;
+  const montar = (texel: (i: number, j: number) => number) => {
+    // A filtragem linear do nível 0: u repete, v prende na borda, como no mapa.
+    const bilinear = (_: unknown, [u, v]: number[]) => {
+      const x = u! * W - 0.5, y = Math.min(H - 1, Math.max(0, v! * H - 0.5));
+      const i = Math.floor(x), j = Math.floor(y), j1 = Math.min(j + 1, H - 1);
+      const ler = (a: number, b: number) => texel(((a % W) + W) % W, b);
+      return [mix(mix(ler(i, j), ler(i + 1, j), x - i), mix(ler(i, j1), ler(i + 1, j1), x - i), y - j) as number];
+    };
+    const ambiente = {
+      soma, sub, mul, div: binaria((a, b) => a / b), mix, vec2: (...a: Valor[]) => vetor(2, a),
+      max: binaria(Math.max), min: binaria(Math.min), floor: (v: Valor) => binaria(Math.floor)(v, 0),
+      clamp: (v: Valor, a: number, b: number) => binaria(Math.min)(binaria(Math.max)(v, a), b),
+      length: (v: number[]) => Math.hypot(...v),
+      campo: (v: number[], c: string) => c.length === 1 ? v['xyzwrgba'.indexOf(c) % 4] : [...c].map((k) => v['xyzwrgba'.indexOf(k) % 4]),
+      textureGrad: bilinear, textureLod: bilinear, textureSize: () => [W, H], uMapaNuvens: null,
+    };
+    const alfa = new Function(...Object.keys(ambiente), `${traduzir(GLSL_ALFA_DA_NUVEM)} return alfaDaNuvem;`)(
+      ...Object.values(ambiente)) as (uv: number[], dx: number[], dy: number[]) => number;
+    // `pegada` em texels do mapa por pixel, no eixo maior; `hoje` é a leitura filtrada de antes.
+    const ler = (u: number, v: number, pegada: number) => alfa([u, v], [pegada / W, 0], [0, 0]);
+    return Object.assign(ler, { hoje: (u: number, v: number) => bilinear(null, [u, v])[0]! });
+  };
+  const pegadas = [0, 0.25, 0.5, 0.75, 1, 2];
+
+  const constante = montar(() => 0.37);
+  for (const p of pegadas) expect(constante(0.3, 0.4, p)).toBeCloseTo(0.37, 12);
+
+  const rampa = montar((i, j) => 0.1 + 0.03 * i + 0.02 * j);
+  for (const p of pegadas) {
+    for (const [u, v] of [[0.3, 0.4], [0.41, 0.55], [0.6, 0.3]]) {
+      expect(rampa(u!, v!, p)).toBeCloseTo(0.1 + 0.03 * (u! * W - 0.5) + 0.02 * (v! * H - 0.5), 12);
+    }
+  }
+
+  let semente = 7;
+  const sorteio = () => (semente = (semente * 16807) % 2147483647) / 2147483647;
+  const valores = Array.from({ length: W * H }, () => sorteio() < 0.5 ? 0 : 1);
+  const xadrez = montar((i, j) => valores[j * W + i]!);
+  for (let k = 0; k < 500; k++) {
+    const a = xadrez(sorteio(), sorteio(), 1.2 * sorteio());
+    expect(a).toBeGreaterThanOrEqual(0);
+    expect(a).toBeLessThanOrEqual(1);
+  }
+  // Contínua dos dois lados da transição; a partir de um texel por pixel é a leitura de hoje.
+  for (const [u, v] of [[0.33, 0.47], [0.71, 0.29]]) {
+    for (const p of [0.5, 1]) expect(Math.abs(xadrez(u!, v!, p + 1e-6) - xadrez(u!, v!, p - 1e-6))).toBeLessThan(1e-5);
+    for (const p of [1, 2]) expect(xadrez(u!, v!, p)).toBe(xadrez.hoje(u!, v!));
+  }
+});

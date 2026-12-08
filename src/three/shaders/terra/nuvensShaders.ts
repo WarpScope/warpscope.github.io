@@ -71,10 +71,37 @@ export const NUVENS_FRAG = NUVENS_CABECALHO + /* glsl */ `void main() {
  * inclui declara `uMapaNuvens` antes; as derivadas vêm de fora porque
  * as amostras deslocadas e as dos laços não podem pedir a derivada
  * implícita.
+ *
+ * De perto (menos de um texel por pixel) a bilinear desenha o texel de
+ * ~4,9 km em losangos: a 408 km são ~15 px. Ali entra a B-spline cúbica
+ * de quatro leituras bilineares (Sigg & Hadwiger 2005), que só reconstrói
+ * o mapa (suaviza: um texel isolado cai para ~0,44) e não inventa
+ * detalhe; entre 0,5 e 1 texel por pixel mistura com a de sempre, e de
+ * 1 texel por pixel para cima a leitura é a de antes, sem tocar a vista
+ * de longe.
  */
 export const GLSL_ALFA_DA_NUVEM = /* glsl */ `
 float alfaDaNuvem(vec2 uv, vec2 ddx, vec2 ddy) {
-  return clamp(textureGrad(uMapaNuvens, uv, ddx, ddy).r, 0.0, 1.0);
+  vec2 tam = vec2(textureSize(uMapaNuvens, 0));
+  float pegada = max(length(ddx * tam), length(ddy * tam));
+  float peso = clamp(2.0 - 2.0 * pegada, 0.0, 1.0);
+  float bilinear = peso < 1.0 ? textureGrad(uMapaNuvens, uv, ddx, ddy).r : 0.0;
+  if (peso <= 0.0) return clamp(bilinear, 0.0, 1.0);
+  vec2 p = uv * tam - 0.5;
+  vec2 i = floor(p);
+  vec2 f = p - i;
+  vec2 f2 = f * f;
+  vec2 f3 = f2 * f;
+  vec2 w0 = (1.0 - 3.0 * f + 3.0 * f2 - f3) / 6.0;
+  vec2 w1 = (4.0 - 6.0 * f2 + 3.0 * f3) / 6.0;
+  vec2 w3 = f3 / 6.0;
+  vec2 g0 = w0 + w1;
+  vec2 g1 = 1.0 - g0;
+  vec2 c0 = (i - 0.5 + w1 / g0) / tam;
+  vec2 c1 = (i + 1.5 + w3 / g1) / tam;
+  float cubica = g0.y * (g0.x * textureLod(uMapaNuvens, c0, 0.0).r + g1.x * textureLod(uMapaNuvens, vec2(c1.x, c0.y), 0.0).r)
+    + g1.y * (g0.x * textureLod(uMapaNuvens, vec2(c0.x, c1.y), 0.0).r + g1.x * textureLod(uMapaNuvens, c1, 0.0).r);
+  return clamp(mix(bilinear, cubica, peso), 0.0, 1.0);
 }
 `;
 
