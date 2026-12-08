@@ -364,6 +364,7 @@ export class LuaResolvida {
       // fotométrico, que não depende de textura nenhuma: a Lua deixa de
       // ser um mundo e volta a ser o que é de longe, uma luz
       oQueNaoNasce: 'a Lua não nasce',
+      aquecer: () => this.group,
       publicar: (porCanal) => {
         this.garantirCasca();
         // o lote é ATÔMICO (texturas.ts): ou vieram os dois, ou nenhum —

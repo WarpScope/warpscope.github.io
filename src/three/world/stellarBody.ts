@@ -3594,6 +3594,11 @@ ${glslDoGas(gas, rGas, kAch, true)}
       if (ctx.CVOL_STEPS > 0) ctx.cvolFrame(true, 1 / 30, false);
       else break;
     }
+    // a coroa por ângulo é um quad fora da cena que só desenhava no primeiro
+    // `update` com o corpo em quadro: o programa dela compilava ali, no meio
+    // do voo (medido em 08/12, perfil frio: quadro de 374–414 ms). Um desenho
+    // aqui o compila sob o véu; o `update` refaz a faixa a cada quadro.
+    ctx.coronaPorAngulo.desenhar();
     renderer.setRenderTarget(prev);
   }
 

@@ -278,7 +278,8 @@ export interface QuadroDaTerra extends MiraDaTela {
 export interface EstadoDaTerra {
   /** mesh visível NESTE quadro (gate armado + textura pronta + ligado). */
   emQuadro: boolean;
-  /** fetch de manifest/textura em voo — segura o sinal de captura. */
+  /** fetch de manifest/textura em voo, ou troca opcional (volume, ar
+   *  tabelado) compilando — segura o sinal de captura. */
   carregando: boolean;
   /**
    * O GATE está ARMADO — o corpo DEVIA estar na tela, com ou sem
@@ -410,6 +411,10 @@ export class TerraResolvida {
   /** o sinal para quem fotografa: só sai de `desligado` com a porta e a variante `profundidade` */
   estadoDoArTabelado: 'desligado' | 'gerando' | 'pronto' | 'falhou' = 'desligado';
   private nuvensComVolume = false;
+  /** o programa das nuvens de volume: só se veste `pronto` (`volumeCompilado`) */
+  private estadoDoVolume: 'frio' | 'aquecendo' | 'pronto' = 'frio';
+  /** a Terra pronta no tick anterior: a borda veste o que é opcional */
+  private prontaAntes = false;
   private portaDosLadrilhos: PortaDosLadrilhos | null = null;
   private ladrilhos: LadrilhosDoCorpo | null = null;
   /** os uniforms da nuvem fina, os MESMOS objetos nos programas que leem `alfaDaNuvem` */
@@ -538,9 +543,13 @@ export class TerraResolvida {
     return this.querArTabelado && this.estadoDoArTabelado === 'pronto' && this.variante === 'profundidade';
   }
 
-  /** os materiais com o ar tabelado, ou null enquanto a tabela não existe (e então pede a carga, uma vez) */
+  /** os materiais com o ar tabelado, ou null enquanto a tabela não existe (e
+   *  então pede a carga, uma vez, e só com a Terra pronta: nada opcional
+   *  compila dentro da espera da primeira entrega) */
   private materiaisDoArTabelado() {
-    if (this.matsDoArTabelado || this.estadoDoArTabelado !== 'desligado') return this.matsDoArTabelado;
+    if (this.matsDoArTabelado || this.estadoDoArTabelado !== 'desligado' || !this.texturas.pronta) {
+      return this.matsDoArTabelado;
+    }
     this.estadoDoArTabelado = 'gerando';
     import('./arTabeladoDaTerra')
       .then((m) => (this.disposto ? null : m.montarArTabeladoDaTerra(this.opcoes.base)))
@@ -564,28 +573,87 @@ export class TerraResolvida {
             transparent: base.transparent,
             side: base.side,
           });
-        this.arTabelado = ar;
-        this.matsDoArTabelado = {
+        const mats = {
           superficie: comAr(this.matSuperficieFunda!, ar.frags.superficie),
           nuvens: comAr(this.matNuvensFunda!, ar.frags.nuvens),
           volume: comAr(this.matNuvensFunda!, ar.frags.volume),
           atmosfera: comAr(this.matAtmosferaFunda!, ar.frags.atmosfera),
         };
-        // os ladrilhos copiam os uniformes da superfície ao nascer: renascem com o ar tabelado
-        this.ladrilhos?.descartar();
-        this.ladrilhos = null;
-        this.estadoDoArTabelado = 'pronto';
-        console.info(
-          `[ar tabelado] pronto em ${ar.ms.toFixed(0)} ms (${ar.origem}); mínimo do espalhamento por canal ${ar.minimoDoEspalhamento.map((x) => x.toExponential(2)).join(' ')}`
-        );
-        this.vestirVariante();
+        // os programas novos compilam ANTES de vestir: até lá ficam os
+        // materiais de antes (e `materiaisDoArTabelado` segue devolvendo null)
+        const vestir = () => {
+          if (this.disposto) {
+            for (const m of Object.values(mats)) m.dispose();
+            ar.dispose();
+            return;
+          }
+          this.arTabelado = ar;
+          this.matsDoArTabelado = mats;
+          // os ladrilhos copiam os uniformes da superfície ao nascer: renascem com o ar tabelado
+          this.ladrilhos?.descartar();
+          this.ladrilhos = null;
+          this.estadoDoArTabelado = 'pronto';
+          console.info(
+            `[ar tabelado] pronto em ${ar.ms.toFixed(0)} ms (${ar.origem}); mínimo do espalhamento por canal ${ar.minimoDoEspalhamento.map((x) => x.toExponential(2)).join(' ')}`
+          );
+          this.vestirVariante();
+        };
+        const aquecendo = this.texturas.aquecer(this.paraAquecer(Object.values(mats)));
+        if (aquecendo) return aquecendo.then(vestir);
+        vestir();
       })
       .catch((e: unknown) => {
         if (this.disposto) return;
         this.estadoDoArTabelado = 'falhou';
         console.error('[ar tabelado] falhou; fica o ar de hoje', e);
+        // as nuvens de volume esperavam pelo volume do ar tabelado
+        this.vestirVariante();
       });
     return null;
+  }
+
+  /**
+   * As nuvens de volume prontas para vestir, ou null enquanto o programa
+   * delas não compilou (fica a casca). O aquecimento é pedido uma vez e só
+   * com a Terra pronta; ao resolver, `vestirVariante` relê as opções.
+   */
+  private volumeCompilado() {
+    if (this.estadoDoVolume === 'pronto') return this.matNuvensVolume;
+    if (this.estadoDoVolume === 'aquecendo' || !this.texturas.pronta) return null;
+    const aquecendo = this.texturas.aquecer(this.paraAquecer([this.materialDoVolume()]));
+    this.estadoDoVolume = aquecendo ? 'aquecendo' : 'pronto';
+    void aquecendo?.then(() => {
+      if (this.disposto) return;
+      this.estadoDoVolume = 'pronto';
+      this.vestirVariante();
+    });
+    return aquecendo ? null : this.matNuvensVolume;
+  }
+
+  /** as nuvens de volume da casca funda, nascidas na primeira necessidade */
+  private materialDoVolume() {
+    const casca = this.matNuvensFunda!;
+    return (this.matNuvensVolume ??= new THREE.ShaderMaterial({
+      vertexShader: casca.vertexShader,
+      fragmentShader: NUVENS_VOLUME_FRAG,
+      uniforms: casca.uniforms,
+      depthWrite: casca.depthWrite,
+      depthTest: casca.depthTest,
+      transparent: casca.transparent,
+      side: casca.side,
+    }));
+  }
+
+  /**
+   * O que se aquece (`aquecerProgramas`): uma malha solta, fora da cena, por
+   * material, com a MESMA geometria e a mesma classe das cascas — a chave do
+   * programa lê os atributos da geometria e o tipo da malha. Assim
+   * `vestirVariante` troca de material sem compilar nada.
+   */
+  private paraAquecer(materiais: readonly (THREE.Material | null)[]) {
+    const g = new THREE.Group();
+    for (const m of materiais) if (m) g.add(new THREE.Mesh(this.geometria!, m));
+    return g;
   }
 
   /** os materiais da variante nas malhas — no-op antes de as cascas existirem */
@@ -597,18 +665,12 @@ export class TerraResolvida {
     this.superficie.material = funda ? superficieFunda : this.matSuperficie!;
     this.nuvens.material = funda ? (tabelado?.nuvens ?? this.matNuvensFunda!) : this.matNuvens!;
     if (tabelado && this.nuvensVolumetricas) this.nuvens.material = tabelado.volume;
-    else if (this.nuvensVolumetricas) {
-      const casca = this.matNuvensFunda!;
-      this.matNuvensVolume ??= new THREE.ShaderMaterial({
-        vertexShader: casca.vertexShader,
-        fragmentShader: NUVENS_VOLUME_FRAG,
-        uniforms: casca.uniforms,
-        depthWrite: casca.depthWrite,
-        depthTest: casca.depthTest,
-        transparent: casca.transparent,
-        side: casca.side,
-      });
-      this.nuvens.material = this.matNuvensVolume;
+    // com o ar tabelado a caminho, o volume final é o dele: o simples não compila à toa
+    else if (
+      this.nuvensVolumetricas &&
+      !(funda && this.querArTabelado && this.estadoDoArTabelado !== 'falhou')
+    ) {
+      this.nuvens.material = this.volumeCompilado() ?? this.nuvens.material;
     }
     this.atmosfera.material = funda ? (tabelado?.atmosfera ?? this.matAtmosferaFunda!) : this.matAtmosfera!;
     // o limbo do ar medido desenha ANTES das nuvens (8): a nuvem na borda
@@ -633,7 +695,8 @@ export class TerraResolvida {
         })
         : null;
     }
-    if (funda && this.portaDosLadrilhos) {
+    // os ladrilhos compilam ao nascer: só com a Terra pronta, fora da espera
+    if (funda && this.portaDosLadrilhos && this.texturas.pronta) {
       this.ladrilhos ??= new LadrilhosDoCorpo({
         grade: GRADE_GIBS_4326,
         faixa: this.faixaDosLadrilhos(),
@@ -705,6 +768,10 @@ export class TerraResolvida {
       rede: opcoes,
       etiqueta: 'terra',
       oQueNaoNasce: 'o globo não nasce',
+      // só o que a Terra veste na hora: a variante pedida com a casca das
+      // nuvens; o opcional (volume, ar tabelado, ladrilhos) compila depois
+      // da espera, na borda do tick em que ela fica pronta
+      aquecer: () => this.group,
       publicar: (porCanal) => {
         this.garantirCascas();
         const uS = this.matSuperficie!.uniforms;
@@ -834,9 +901,18 @@ export class TerraResolvida {
       q.vizinhoDoAtlas === true
     );
 
+    // A BORDA DA PRONTIDÃO: só agora o opcional é pedido para compilar
+    if (this.texturas.pronta !== this.prontaAntes) {
+      this.prontaAntes = this.texturas.pronta;
+      if (this.prontaAntes) this.vestirVariante();
+    }
+
     const emQuadro = this.armado && q.ligado && this.texturas.pronta;
     e.emQuadro = emQuadro;
-    e.carregando = this.texturas.carregando;
+    // a troca opcional a caminho também é mudança já pedida: segura a foto
+    e.carregando = this.texturas.carregando ||
+      (this.nuvensVolumetricas && this.estadoDoVolume === 'aquecendo') ||
+      (this.querArTabelado && this.variante === 'profundidade' && this.estadoDoArTabelado === 'gerando');
     e.gateArmado = this.armado;
     this.group.visible = emQuadro;
 

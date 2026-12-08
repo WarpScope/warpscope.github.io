@@ -86,6 +86,14 @@ import {
 import { cessaoPorDisco } from '../lodStellar';
 import { FATOR_DO_RELEVO_REALCADO } from '../../core/engine';
 import { LADRILHO_VERT } from '../../shaders/terra/ladrilhoShaders';
+import { montarArTabeladoDaTerra } from './arTabeladoDaTerra';
+import { TexturasDoCorpo } from './texturas';
+
+// o ar tabelado de verdade (a não ser no teste que troca a resposta de uma chamada)
+vi.mock('./arTabeladoDaTerra', async (importOriginal) => {
+  const real = await importOriginal<typeof import('./arTabeladoDaTerra')>();
+  return { ...real, montarArTabeladoDaTerra: vi.fn(real.montarArTabeladoDaTerra) };
+});
 
 const DATA_DIR = fileURLToPath(new URL('../../../../public/data/atlas/', import.meta.url));
 const meta = JSON.parse(
@@ -1519,6 +1527,130 @@ it('trocar o ar ao vivo refaz os ladrilhos, que copiam o ar ao nascer, e só dec
   expect(ladrilho()).toBeDefined();
   // descartada antes de a carga voltar: nada é buscado nem aplicado
   terra.dispose();
+});
+
+it('o ar tabelado só veste depois de os programas dele compilarem', async () => {
+  const { terra, sup } = await terraNaTela('profundidade');
+  let liberar = () => {};
+  const aquecer = vi
+    .spyOn(TexturasDoCorpo.prototype, 'aquecer')
+    .mockImplementation(() => new Promise<void>((ok) => { liberar = ok; }));
+  const ar = {
+    uniformes: {},
+    frags: { superficie: 'S', nuvens: 'N', volume: 'V', atmosfera: 'A', ladrilho: 'L' },
+    ms: 1,
+    origem: 'arquivo',
+    minimoDoEspalhamento: [1, 1, 1],
+    dispose: vi.fn(),
+  };
+  vi.mocked(montarArTabeladoDaTerra).mockResolvedValueOnce(
+    ar as unknown as Awaited<ReturnType<typeof montarArTabeladoDaTerra>>
+  );
+  const info = vi.spyOn(console, 'info').mockImplementation(() => {});
+  try {
+    terra.definirArTabelado(true);
+    await vi.waitFor(() => expect(aquecer).toHaveBeenCalledOnce());
+    await flush();
+    expect(terra.estadoDoArTabelado).toBe('gerando');
+    expect((sup.material as THREE.ShaderMaterial).fragmentShader).toBe(TERRA_PROFUNDIDADE_FRAG);
+    liberar();
+    await flush();
+    expect(terra.estadoDoArTabelado).toBe('pronto');
+    expect((sup.material as THREE.ShaderMaterial).fragmentShader).toBe('S');
+  } finally {
+    aquecer.mockRestore();
+    info.mockRestore();
+    terra.dispose();
+  }
+});
+
+/** a primeira entrega presa na espera dos programas: guarda o que a Terra pediu para aquecer */
+function prenderAEspera() {
+  const espera = { objeto: null as THREE.Object3D | null, soltar: () => {} };
+  const prototipo = TexturasDoCorpo.prototype as unknown as { aquecerPrimeiraEntrega(): Promise<void> | null };
+  const espia = vi.spyOn(prototipo, 'aquecerPrimeiraEntrega').mockImplementation(function (
+    this: { pedido: { aquecer(): THREE.Object3D } }
+  ) {
+    espera.objeto = this.pedido.aquecer();
+    return new Promise<void>((ok) => { espera.soltar = ok; });
+  });
+  return { espera, espia };
+}
+
+it('a espera da primeira entrega cobre só o grupo, vestido da base: casca, sem volume nem ar tabelado', async () => {
+  const { espera, espia } = prenderAEspera();
+  vi.mocked(montarArTabeladoDaTerra).mockClear();
+  const { terra } = terraDeTeste();
+  try {
+    terra.definirVariante('profundidade', true);
+    terra.definirArTabelado(true);
+    const perto = centroPc(JD);
+    perto.z += RAIO_EQ_TERRA_PC * 4;
+    const e = await assentar(terra, quadro(perto));
+    expect(espera.objeto).toBe(terra.group);
+    const [sup, nuv] = terra.group.children as THREE.Mesh[];
+    expect((sup!.material as THREE.ShaderMaterial).fragmentShader).toBe(TERRA_PROFUNDIDADE_FRAG);
+    expect((nuv!.material as THREE.ShaderMaterial).fragmentShader).toBe(NUVENS_PROFUNDIDADE_FRAG);
+    expect([e.emQuadro, e.carregando, terra.estadoDoArTabelado]).toEqual([false, true, 'desligado']);
+    // descartada na espera: nada opcional é pedido depois
+    terra.dispose();
+    espera.soltar();
+    await flush();
+    expect(montarArTabeladoDaTerra).not.toHaveBeenCalled();
+  } finally {
+    espia.mockRestore();
+  }
+});
+
+it('o ar tabelado só é pedido com a Terra pronta, na borda do tick', async () => {
+  const { espera, espia } = prenderAEspera();
+  vi.mocked(montarArTabeladoDaTerra).mockClear();
+  vi.mocked(montarArTabeladoDaTerra).mockReturnValueOnce(new Promise<never>(() => {}));
+  const { terra } = terraDeTeste();
+  try {
+    terra.definirVariante('profundidade');
+    terra.definirArTabelado(true);
+    const perto = centroPc(JD);
+    perto.z += RAIO_EQ_TERRA_PC * 4;
+    const q = quadro(perto);
+    await assentar(terra, q);
+    expect(montarArTabeladoDaTerra).not.toHaveBeenCalled();
+    espera.soltar();
+    await flush();
+    expect(montarArTabeladoDaTerra).not.toHaveBeenCalled();
+    const e = terra.atualizar(q);
+    expect([e.emQuadro, e.carregando, terra.estadoDoArTabelado]).toEqual([true, true, 'gerando']);
+    await vi.waitFor(() => expect(montarArTabeladoDaTerra).toHaveBeenCalledOnce());
+  } finally {
+    espia.mockRestore();
+    terra.dispose();
+  }
+});
+
+it('as nuvens de volume só vestem depois de compiladas; até lá fica a casca e a foto espera', async () => {
+  const { terra, nuv, q } = await terraNaTela('profundidade');
+  let liberar = () => {};
+  const aquecer = vi
+    .spyOn(TexturasDoCorpo.prototype, 'aquecer')
+    .mockImplementation(() => new Promise<void>((ok) => { liberar = ok; }));
+  try {
+    terra.definirVariante('profundidade', true);
+    expect(aquecer).toHaveBeenCalledOnce();
+    expect((nuv.material as THREE.ShaderMaterial).fragmentShader).toBe(NUVENS_PROFUNDIDADE_FRAG);
+    expect(terra.atualizar(q).carregando).toBe(true);
+    liberar();
+    await flush();
+    expect((nuv.material as THREE.ShaderMaterial).fragmentShader).toBe(NUVENS_VOLUME_FRAG);
+    expect(terra.atualizar(q).carregando).toBe(false);
+    // já compilado: desligar e religar troca na hora, sem pedir de novo
+    terra.definirVariante('profundidade', false);
+    terra.definirVariante('profundidade', true);
+    expect(aquecer).toHaveBeenCalledOnce();
+    expect((nuv.material as THREE.ShaderMaterial).fragmentShader).toBe(NUVENS_VOLUME_FRAG);
+  } finally {
+    aquecer.mockRestore();
+    terra.dispose();
+  }
 });
 
 describe('nuvens com volume', () => {

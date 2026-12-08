@@ -1256,6 +1256,145 @@ describe('a vez da imagem: o lote só é entregue depois de TODAS subirem, uma p
   });
 });
 
+describe('o aquecimento dos programas: a primeira entrega só fica pronta com os programas compilados', () => {
+  const espera = (ms: number) => new Promise((ok) => setTimeout(ok, ms));
+  /** um corpo de um canal com a vez ligada a uma placa que compila (ou não) */
+  function bancada(placaCompila: 'sim' | 'cai' | 'nao') {
+    const material = new THREE.ShaderMaterial();
+    const publicados: number[] = [];
+    let programaPronto = false;
+    let olhadas = 0;
+    const carregarTextura = async (url: string) => texturaContada([], url);
+    const vez = vezDoCarregador(carregarTextura);
+    const placa = {
+      initTexture: () => {},
+      ...(placaCompila === 'nao'
+        ? {}
+        : {
+          compile: () => {
+            if (placaCompila === 'cai') throw new Error('a placa recusou');
+            return new Set<THREE.Material>([material]);
+          },
+          getRenderTarget: () => null,
+          setRenderTarget: () => {},
+          properties: {
+            get: () => ({
+              currentProgram: {
+                isReady: () => {
+                  olhadas++;
+                  return programaPronto;
+                },
+              },
+            }),
+          },
+        }),
+    };
+    vez.ligar(placa);
+    const casa = new TexturasDoCorpo({
+      corpo: 'earth',
+      canais: [CANAL_MAP],
+      rede: {
+        tier: () => 'alta',
+        maxTextureSize: 16384,
+        base: '',
+        buscarManifest: async () => MANIFEST,
+        carregarTextura,
+      },
+      oQueNaoNasce: 'o globo não nasce',
+      aquecer: () => new THREE.Mesh(new THREE.BufferGeometry(), material),
+      publicar: () => publicados.push(publicados.length),
+      soltar: () => {},
+    });
+    /** um tick com quem segura e os quadros até o lote ser publicado */
+    const entregar = async (tS = 0) => {
+      const antes = publicados.length;
+      casa.aoTick({ tela: true, foco: false, filme: false }, tS);
+      for (let i = 0; i < 4 && publicados.length === antes; i++) {
+        await flush();
+        vez.aoQuadro();
+        await flush();
+      }
+      expect(publicados).toHaveLength(antes + 1);
+    };
+    const fechar = () => {
+      vez.desligar(placa);
+      casa.dispose();
+    };
+    return {
+      casa,
+      entregar,
+      fechar,
+      ficarPronto: () => {
+        programaPronto = true;
+      },
+      olhadas: () => olhadas,
+    };
+  }
+
+  it('com quem compila, só vira pronta depois do aquecimento, e segue carregando até lá', async () => {
+    const b = bancada('sim');
+    try {
+      await b.entregar();
+      expect([b.casa.pronta, b.casa.carregando]).toEqual([false, true]);
+      await espera(30);
+      expect(b.casa.pronta, 'pronta com o programa ainda compilando').toBe(false);
+      b.ficarPronto();
+      await espera(30);
+      expect(b.casa.pronta).toBe(true);
+    } finally {
+      b.fechar();
+    }
+  });
+
+  it('o aquecimento que falha não prende o corpo', async () => {
+    const b = bancada('cai');
+    try {
+      await b.entregar();
+      await flush();
+      expect(b.casa.pronta).toBe(true);
+    } finally {
+      b.fechar();
+    }
+  });
+
+  it('soltar ou descartar durante a espera não deixa o corpo pronto nem a espera pendurada', async () => {
+    const b = bancada('sim');
+    try {
+      await b.entregar(0);
+      // ninguém segura: a espera perde o dono, e o corpo volta a frio
+      b.casa.aoTick({ tela: false, foco: false, filme: false }, 1);
+      b.ficarPronto();
+      await espera(30);
+      expect(b.casa.pronta, 'a espera vencida virou pronta').toBe(false);
+      // quem volta pede de novo: os programas já estão prontos
+      await b.entregar(2);
+      await flush();
+      expect(b.casa.pronta).toBe(true);
+    } finally {
+      b.fechar();
+    }
+    const c = bancada('sim');
+    await c.entregar();
+    c.fechar();
+    c.ficarPronto();
+    await espera(30);
+    expect(c.casa.pronta).toBe(false);
+    const olhadas = c.olhadas();
+    await espera(40);
+    expect(c.olhadas(), 'a espera seguiu olhando depois de resolver').toBe(olhadas);
+  });
+
+  it('sem quem compile, a primeira entrega fica pronta no mesmo passo do publicar, como antes', async () => {
+    const b = bancada('nao');
+    try {
+      await b.entregar();
+      expect(b.casa.pronta).toBe(true);
+    } finally {
+      b.fechar();
+    }
+  });
+});
+
 describe('os canais do horizonte são DADO de apoio, como a normal', () => {
   it('lineares, repetem em U e recebem a mesma dose de VRAM do `normal` em todo tier', () => {
     for (const pedido of [CANAL_HORIZONTE, CANAL_HORIZONTE2]) {

@@ -900,6 +900,67 @@ export interface QuemSobe {
   initTexture(tex: THREE.Texture): void;
 }
 
+/** o mesmo renderer, pelo que ele tiver para compilar (a suíte liga só o `initTexture`) */
+type QuemCompila = QuemSobe &
+  Partial<Pick<THREE.WebGLRenderer, 'compile' | 'getRenderTarget' | 'setRenderTarget' | 'properties'>>;
+
+/**
+ * O AQUECIMENTO DOS PROGRAMAS de um corpo: compila todos os materiais de
+ * `objeto` nas threads do driver e resolve quando o desenho já não espera
+ * por eles. Medido em 08/12 (perfil frio, D3D11): sem isto a Terra prendia a
+ * tela 1 s no primeiro desenho, dentro do `getProgramInfoLog`.
+ *
+ * É o `compileAsync` do three com duas diferenças: a parte síncrona (o
+ * `compile`, onde a chave do programa é lida) roda com um alvo HalfFloat
+ * amarrado — o desenho real é dentro do composer, e sem alvo a chave sai
+ * com a saída da tela e o primeiro quadro liga tudo de novo (a receita do
+ * `aquecer` dos ladrilhos e do Director) —; e a espera NUNCA rejeita nem
+ * fica pendurada: material descartado no meio (o `isReady` do three estoura
+ * fora de qualquer try nesse caso) ou erro contam como prontos — o corpo
+ * não pode ficar preso pelo aquecimento.
+ *
+ * `null` quando não há quem compile (a suíte, em Node): o chamador segue
+ * síncrono, como antes.
+ */
+export function aquecerProgramas(
+  quem: QuemSobe | null,
+  objeto: THREE.Object3D | null
+): Promise<void> | null {
+  const r = quem as QuemCompila | null;
+  if (!objeto || !r?.compile || !r.getRenderTarget || !r.setRenderTarget || !r.properties) {
+    return null;
+  }
+  const propriedades = r.properties;
+  const alvo = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType });
+  const antes = r.getRenderTarget();
+  let materiais: Set<THREE.Material>;
+  r.setRenderTarget(alvo);
+  try {
+    materiais = r.compile(objeto, new THREE.PerspectiveCamera());
+  } catch {
+    return Promise.resolve();
+  } finally {
+    r.setRenderTarget(antes);
+    alvo.dispose();
+  }
+  return new Promise((resolver) => {
+    const olhar = () => {
+      try {
+        for (const m of materiais) {
+          const p = (propriedades.get(m) as { currentProgram?: { isReady(): boolean } })
+            .currentProgram;
+          if (!p || p.isReady()) materiais.delete(m);
+        }
+      } catch {
+        materiais.clear();
+      }
+      if (materiais.size === 0) resolver();
+      else setTimeout(olhar, 10);
+    };
+    olhar();
+  });
+}
+
 /** Um canal esperando a vez de decodificar. */
 interface EsperaDaVez {
   conceder: () => void;
@@ -947,6 +1008,11 @@ export class VezDaImagem {
 
   get temAVez(): boolean {
     return this.ocupada;
+  }
+
+  /** quem está ligado (null: ninguém) — o aquecimento dos programas usa o mesmo */
+  get quem(): QuemSobe | null {
+    return this.quemSobe;
   }
 
   ligar(quemSobe: QuemSobe): void {
@@ -1477,6 +1543,13 @@ export interface PedidoDeTexturas {
    * `pronta`.
    */
   soltar: () => void;
+  /**
+   * TUDO o que o corpo pode vestir sem outro passo assíncrono, com os
+   * materiais já nascidos (chamado logo depois do primeiro `publicar`): a
+   * primeira entrega só vira 'pronta' — e o corpo só entra na tela — depois
+   * de os programas disso compilarem (`aquecerProgramas`).
+   */
+  aquecer?: () => THREE.Object3D | null;
   /** o que o visitante perde se as três tentativas caírem */
   oQueNaoNasce: string;
   /** a etiqueta do aviso; default = `corpo` (a Terra avisa 'terra') */
@@ -1967,7 +2040,16 @@ export class TexturasDoCorpo {
     // corpo procedural: nada a baixar, e a casca nasce no `publicar`
     if (this.pedido.canais.length === 0) {
       this.pedido.publicar(new Map());
-      this.estado = 'pronta';
+      const aquecendo = this.aquecerPrimeiraEntrega();
+      if (!aquecendo) {
+        this.estado = 'pronta';
+        return;
+      }
+      // a espera não tem lote: só o soltar (`cancelarEmVoo`) e o dispose a vencem
+      const minha = this.geracao;
+      void aquecendo.then(() => {
+        if (!this.disposto && minha === this.geracao) this.estado = 'pronta';
+      });
       return;
     }
     // um pedido novo cancela o anterior — a geração já o invalidava, e
@@ -2087,25 +2169,42 @@ export class TexturasDoCorpo {
         for (const t of this.vivas) descartarTextura(t);
         this.vivas = [...porCanal.values()];
         // ---- fim da troca -------------------------------------------
-        this.tierVivo = tier;
-        this.degrauVivo = degrau;
-        // o PISO DA PRIMEIRA CARGA com a tela pedindo mais: se os arquivos
-        // do alvo são os mesmos (o maior do manifest já cabe no piso, como
-        // em Fobos), o pouso já É o alvo e não há subida; senão ela sai no
-        // tick seguinte, e o corpo segue carregando até lá
-        if (daPrimeiraVez && this.degrauPedido > degrau) {
-          if (this.mesmosArquivos(tier, degrau, this.degrauPedido)) {
-            this.degrauVivo = this.degrauPedido;
-          } else this.subindoDoPiso = true;
-        }
         this.tierRecusado = null;
         this.degrauRecusado = 0;
         this.recusadoLiberado = false;
         this.novaSubida.zerar();
         this.novaCarga.zerar();
         this.recargas = 0;
-        this.estado = 'pronta';
+        /** os pixels pousados viram os da tela */
+        const assentar = () => {
+          this.tierVivo = tier;
+          this.degrauVivo = degrau;
+          // o PISO DA PRIMEIRA CARGA com a tela pedindo mais: se os arquivos
+          // do alvo são os mesmos (o maior do manifest já cabe no piso, como
+          // em Fobos), o pouso já É o alvo e não há subida; senão ela sai no
+          // tick seguinte, e o corpo segue carregando até lá
+          if (daPrimeiraVez && this.degrauPedido > degrau) {
+            if (this.mesmosArquivos(tier, degrau, this.degrauPedido)) {
+              this.degrauVivo = this.degrauPedido;
+            } else this.subindoDoPiso = true;
+          }
+          this.estado = 'pronta';
+        };
+        // A PRIMEIRA ENTREGA espera os programas dos materiais que o
+        // `publicar` acabou de criar: até lá o estado segue 'buscando' (o
+        // corpo carregando, fora da tela). O lote sai da fila já — a espera
+        // não é lote mudo para o `vigiar` — e o soltar ou o dispose na espera
+        // a vencem pela geração. As trocas de tier usam os mesmos materiais.
+        const aquecendo = daPrimeiraVez ? this.aquecerPrimeiraEntrega() : null;
+        if (!aquecendo) {
+          assentar();
+          sair();
+          return;
+        }
         sair();
+        void aquecendo.then(() => {
+          if (!vencida()) assentar();
+        });
       })
       .catch(() => {
         if (vencida()) return;
@@ -2144,6 +2243,18 @@ export class TexturasDoCorpo {
             `o corpo segue no tier '${this.tierVivo}' (degrau ${this.degrauVivo})`
         );
       });
+  }
+
+  /** `aquecerProgramas` pelo renderer ligado à vez deste carregador — para
+   *  o corpo aquecer o material que nasce depois (o ar tabelado da Terra) */
+  aquecer(objeto: THREE.Object3D): Promise<void> | null {
+    return aquecerProgramas(this.vez.quem, objeto);
+  }
+
+  /** o que o corpo indica, aquecido; null sem renderer ou sem `aquecer` */
+  private aquecerPrimeiraEntrega(): Promise<void> | null {
+    if (!this.pedido.aquecer || !this.vez.quem) return null;
+    return aquecerProgramas(this.vez.quem, this.pedido.aquecer());
   }
 
   /** os dois degraus dão os MESMOS arquivos em todos os canais neste tier?

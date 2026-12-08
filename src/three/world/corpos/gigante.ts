@@ -1850,6 +1850,7 @@ export class GiganteResolvido {
       canais: [CANAL_MAP],
       rede: opcoes,
       oQueNaoNasce: 'o corpo não nasce',
+      aquecer: () => this.group,
       publicar: (porCanal) => {
         this.garantirCasca();
         this.matSuperficie!.uniforms.uMapaDia.value = porCanal.get('map')!;

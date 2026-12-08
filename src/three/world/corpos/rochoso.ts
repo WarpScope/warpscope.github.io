@@ -1124,6 +1124,7 @@ export class RochosoResolvido {
                 : [CANAL_MAP],
       rede: opcoes,
       oQueNaoNasce: 'o corpo não nasce',
+      aquecer: () => this.group,
       publicar: (porCanal) => {
         this.garantirCasca();
         const u = this.matSuperficie!.uniforms;
