@@ -74,3 +74,79 @@ it('ladrilho ausente do índice dentro do recorte vira zero sem rede; fora do re
   expect(validade[(21 % 8) * 8 + 0]).toBe(0);
   nuvem.descartar();
 });
+
+const quemSobeSimples = {
+  initTexture: () => {}, capabilities: { maxTextureSize: 16384 }, copyTextureToTexture: () => {},
+} as unknown as THREE.WebGLRenderer;
+const decodificarVazio = async () => new Uint8Array(LADO_DO_LADRILHO_FINO ** 2);
+const esperar = () => new Promise((fim) => setTimeout(fim, 0));
+
+it.each([
+  ['404', { ok: false, status: 404, json: async () => ({}) }],
+  ['a página do app com 200', { ok: true, headers: new Headers({ 'content-type': 'text/html' }), json: async () => { throw new SyntaxError('<'); } }],
+])('pasta padrão ausente (%s): sem-pacote e sem aviso; pela porta, avisa', async (_, resposta) => {
+  const aviso = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  const buscar = vi.fn(async () => resposta as unknown as Response);
+  const base = { pasta: '/pacote', quemSobe: quemSobeSimples, buscar, decodificar: decodificarVazio };
+  const padrao = new NuvemFinaDoCorpo({ ...base, uniforms: uniformsDaNuvemFina() });
+  await esperar();
+  expect(padrao.estado).toBe('sem-pacote');
+  expect(aviso).not.toHaveBeenCalled();
+  const pelaPorta = new NuvemFinaDoCorpo({ ...base, uniforms: uniformsDaNuvemFina(), pastaPelaPorta: true });
+  await esperar();
+  expect(pelaPorta.estado).toBe('sem-pacote');
+  expect(aviso).toHaveBeenCalledTimes(1);
+  padrao.descartar();
+  pelaPorta.descartar();
+  aviso.mockRestore();
+});
+
+it('JSON inválido de verdade avisa mesmo sem a porta', async () => {
+  const aviso = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  const buscar = vi.fn(async () => ({ ok: true, json: async () => { throw new SyntaxError('x'); } }) as unknown as Response);
+  const nuvem = new NuvemFinaDoCorpo({
+    pasta: '/pacote', uniforms: uniformsDaNuvemFina(), quemSobe: quemSobeSimples, buscar, decodificar: decodificarVazio,
+  });
+  await esperar();
+  expect(nuvem.estado).toBe('sem-pacote');
+  expect(aviso).toHaveBeenCalledTimes(1);
+  nuvem.descartar();
+  aviso.mockRestore();
+});
+
+it('dentro da mesma janela a câmera só move o uniforme; ao cruzar para outra, quem saiu é abortado', async () => {
+  const indice = {
+    contrato: { ladoPx: LADO_DO_LADRILHO_FINO, bordaPx: 2 },
+    cobertura: { 6: { linhas: [0, 39], colunas: [[0, 79]] } },
+    niveis: { 6: ['6/18/3', '6/18/4', '6/17/3'] },
+  };
+  const sinais: AbortSignal[] = [];
+  const buscar = vi.fn(async (url: string, opcoes: RequestInit) => {
+    if (url.endsWith('indice.json')) return { ok: true, json: async () => indice } as unknown as Response;
+    sinais.push(opcoes.signal!);
+    return new Promise<Response>(() => {});
+  });
+  const uniforms = uniformsDaNuvemFina();
+  const nuvem = new NuvemFinaDoCorpo({
+    pasta: '/pacote', uniforms, quemSobe: quemSobeSimples, buscar, decodificar: decodificarVazio, agora: () => 0,
+  });
+  const daLongitude = (voltas: number) => {
+    const lat = Math.PI * 0.033, lon = 2 * Math.PI * voltas;
+    return new THREE.Vector3(-Math.cos(lat) * Math.cos(lon), Math.sin(lat), Math.cos(lat) * Math.sin(lon)).multiplyScalar(1.064);
+  };
+  nuvem.atualizar(daLongitude(0.043));
+  await esperar();
+  nuvem.atualizar(daLongitude(0.043));
+  const pedidos = buscar.mock.calls.length;
+  const antes = uniforms.uJanelaDaNuvemFina.value.clone();
+  expect(sinais).toHaveLength(3);
+  nuvem.atualizar(daLongitude(0.0445));
+  const depois = uniforms.uJanelaDaNuvemFina.value;
+  expect(depois.x).not.toBe(antes.x);
+  expect(depois.w).toBe(1);
+  expect(buscar.mock.calls).toHaveLength(pedidos);
+  expect(sinais.some((s) => s.aborted)).toBe(false);
+  nuvem.atualizar(daLongitude(0.3));
+  expect(sinais.every((s) => s.aborted)).toBe(true);
+  nuvem.descartar();
+});

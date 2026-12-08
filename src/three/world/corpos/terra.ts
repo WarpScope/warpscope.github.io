@@ -319,6 +319,8 @@ interface PortaDosLadrilhos {
   alturas: string | null;
   /** a pasta da nuvem fina (`?nuvensFinas=`); sem ela, ou sem índice, as nuvens leem só o mapa */
   nuvensFinas?: string | null;
+  /** a pasta veio da porta `?nuvensFinas=`; a padrão é opcional e a falta dela não avisa */
+  nuvensFinasPelaPorta?: boolean;
 }
 
 /**
@@ -623,6 +625,7 @@ export class TerraResolvida {
       this.nuvemFina = pastaFina
         ? new NuvemFinaDoCorpo({
           pasta: pastaFina,
+          pastaPelaPorta: this.portaDosLadrilhos?.nuvensFinasPelaPorta === true,
           uniforms: this.uNuvemFina,
           quemSobe: this.portaDosLadrilhos!.quemSobe,
           buscar: (url, opcoes) => fetch(url, opcoes),

@@ -173,6 +173,8 @@ interface OpcoesDaNuvemFina {
   buscar: (url: string, opcoes: RequestInit) => Promise<Response>;
   decodificar: (blob: Blob) => Promise<Uint8Array>;
   agora?: () => number;
+  /** a pasta veio da porta `?nuvensFinas=`; a padrão é opcional, e a falta dela não é aviso */
+  pastaPelaPorta?: boolean;
 }
 
 interface Casa {
@@ -199,6 +201,9 @@ export class NuvemFinaDoCorpo {
   private readonly falhouUmaVez = new Set<string>();
   private nivel: number | null = null;
   private desejados: Ladrilho[] = [];
+  /** `nivel/coluna0/linha0` da janela a que `desejados` e `naJanela` correspondem */
+  private chaveDaJanela: string | null = null;
+  private naJanela: ReadonlySet<string> = new Set();
   private descartado = false;
 
   constructor(opcoes: OpcoesDaNuvemFina) {
@@ -207,10 +212,25 @@ export class NuvemFinaDoCorpo {
     this.agora = opcoes.agora ?? (() => performance.now());
     this.vazia = opcoes.uniforms.uNuvemFina.value;
     this.fonte.unpackAlignment = 1;
+    // a pasta padrão é opcional: ausente (404, ou o Vite devolvendo a página do app) só avisa se veio da porta
+    const ausente = Symbol('ausente');
+    let jsonInvalido = false;
     opcoes.buscar(`${opcoes.pasta}/indice.json`, { credentials: 'omit' })
-      .then((resposta) => resposta.json() as Promise<unknown>)
+      .then((resposta) => {
+        const html = (resposta.headers?.get?.('content-type') ?? '').includes('text/html');
+        if (resposta.ok === false || html) return ausente;
+        return (resposta.json() as Promise<unknown>).catch((erro: unknown) => {
+          jsonInvalido = true;
+          throw erro;
+        });
+      })
       .then((indice) => {
         if (this.descartado) return;
+        if (indice === ausente) {
+          this.pacote = null;
+          if (opcoes.pastaPelaPorta) console.warn('nuvem fina sem índice:', opcoes.pasta);
+          return;
+        }
         this.pacote = lerPacoteDaNuvemFina(indice);
         if (!this.pacote) console.warn('nuvem fina: o índice não é do toro (516, borda 2) ou não diz a cobertura:', opcoes.pasta);
         else if (this.cabeNaPlaca()) this.criarJanela();
@@ -218,7 +238,7 @@ export class NuvemFinaDoCorpo {
       .catch((erro: unknown) => {
         if (this.descartado) return;
         this.pacote = null;
-        console.warn('nuvem fina sem índice:', opcoes.pasta, erro);
+        if (opcoes.pastaPelaPorta || jsonInvalido) console.warn('nuvem fina sem índice:', opcoes.pasta, erro);
       });
   }
 
@@ -263,10 +283,13 @@ export class NuvemFinaDoCorpo {
     const nivel = this.janela ? nivelDaNuvemFina((camera.length() - 1) * RAIO_KM, this.nivel) : null;
     if (nivel !== this.nivel) {
       this.nivel = nivel;
+      this.chaveDaJanela = null;
       for (const casa of this.casas) casa.chave = null;
     }
     if (nivel === null) {
       u.uJanelaDaNuvemFina.value.w = 0;
+      // já esvaziada (sem lista, sem pedido): nada a refazer nem alocar
+      if (this.desejados.length === 0 && this.pedidos.size === 0) return;
       this.desejados = [];
       this.abortarFora(new Set());
       this.escreverValidade();
@@ -275,11 +298,16 @@ export class NuvemFinaDoCorpo {
     const [uu, vv] = uvDaDirecao(camera.x, camera.y, camera.z);
     const j = janelaDaNuvemFina(uu, vv, nivel);
     u.uJanelaDaNuvemFina.value.set(j.colunaDaCamera, j.linhaDaCamera, j.colunas, 1);
-    this.desejados = ladrilhosDaJanela(j);
-    const naJanela = new Set(this.desejados.map(chaveDoLadrilho));
-    // quem saiu da janela: validade 0 na hora
-    for (const casa of this.casas) if (casa.chave !== null && !naJanela.has(casa.chave)) casa.chave = null;
-    this.abortarFora(naJanela);
+    const chaveDaJanela = `${nivel}/${j.coluna0}/${j.linha0}`;
+    if (chaveDaJanela !== this.chaveDaJanela) {
+      this.chaveDaJanela = chaveDaJanela;
+      // a ordem (do mais perto ao mais longe) fica a do instante em que a janela mudou
+      this.desejados = ladrilhosDaJanela(j);
+      this.naJanela = new Set(this.desejados.map(chaveDoLadrilho));
+      // quem saiu da janela: validade 0 na hora
+      for (const casa of this.casas) if (casa.chave !== null && !this.naJanela.has(casa.chave)) casa.chave = null;
+      this.abortarFora(this.naJanela);
+    }
     this.subir();
     this.pedir();
     this.escreverValidade();
@@ -368,6 +396,7 @@ export class NuvemFinaDoCorpo {
     this.descartado = true;
     for (const pedido of this.pedidos.values()) pedido.aborto.abort();
     this.pedidos.clear();
+    this.chaveDaJanela = null;
     for (const casa of this.casas) casa.chave = null;
     this.escreverValidade();
     const u = this.opcoes.uniforms;
