@@ -155,7 +155,8 @@ float alfaFino(vec2 t, float pegadaFina) {
   return c <= 0.04045 ? c / 12.92 : pow((c + 0.055) / 1.055, 2.4);
 }
 // Uma saída só: com vários retornos antecipados o D3D11 avisa de variável sem valor nos laços de marcha.
-float alfaDaNuvem(vec2 uv, vec2 ddx, vec2 ddy) {
+// pesoFino é quanto da leitura veio da janela fina (0: o mapa exato; 1: a fina exata).
+float alfaEPesoDaNuvem(vec2 uv, vec2 ddx, vec2 ddy, out float pesoFino) {
   float peso = 0.0;
   float pegadaFina = 0.0;
   vec2 t = vec2(0.0);
@@ -182,7 +183,12 @@ float alfaDaNuvem(vec2 uv, vec2 ddx, vec2 ddy) {
   float alfa = 0.0;
   if (peso < 1.0) alfa = alfaDoMapa(uv, ddx, ddy);
   if (peso > 0.0) alfa = mix(alfa, alfaFino(t, pegadaFina), peso);
+  pesoFino = peso;
   return alfa;
+}
+float alfaDaNuvem(vec2 uv, vec2 ddx, vec2 ddy) {
+  float pesoFino = 0.0;
+  return alfaEPesoDaNuvem(uv, ddx, ddy, pesoFino);
 }
 `;
 
@@ -613,12 +619,15 @@ float tauNoTrecho(
 ) {
   centro = mix(trecho.x, trecho.y, sorteio);
   vec3 n = normSeguro(m + centro * rumo);
-  float alfa = alfaDaNuvem(uvDaColuna(n), gx, gy);
+  float pesoFino = 0.0;
+  float alfa = alfaEPesoDaNuvem(uvDaColuna(n), gx, gy, pesoFino);
+  // O relevo inventado cede ao dado fino amostra a amostra.
+  float forca = forcaDoContraste * (1.0 - pesoFino);
   // Trecho fora do topo mais alto possível: zero, sem pagar o ruído.
-  float cordaMaxima = meiaCorda(raioDoTopo(tauMaximo(alfa, forcaDoContraste)), impacto2);
+  float cordaMaxima = meiaCorda(raioDoTopo(tauMaximo(alfa, forca)), impacto2);
   tauVertical = 0.0;
   if (trecho.y <= -cordaMaxima || trecho.x >= cordaMaxima) return 0.0;
-  tauVertical = tauEsculpido(alfa, n, pixelKm, forcaDoContraste);
+  tauVertical = tauEsculpido(alfa, n, pixelKm, forca);
   if (tauVertical <= 0.0) return 0.0;
   float topo = raioDoTopo(tauVertical);
   float corda = meiaCorda(topo, impacto2);
@@ -651,10 +660,12 @@ float tauAteOSol(vec3 ponto, vec3 nPonto, vec3 sol, float mu0, vec2 gx, vec2 gy,
   for (int i = 0; i < PASSOS_DA_LUZ; i++) {
     float fim = inicio + largura;
     vec3 n = normSeguro(nPonto + horizontal * (0.5 * (inicio + fim) * avancoKm / RAIO_DO_AR_KM));
-    float alfa = alfaDaNuvem(uvDaColuna(n), gx, gy);
+    float pesoFino = 0.0;
+    float alfa = alfaEPesoDaNuvem(uvDaColuna(n), gx, gy, pesoFino);
+    float forca = forcaDoContraste * (1.0 - pesoFino);
     float tauVertical = 0.0;
-    if (alturaKm + inicio * mu0 < BASE_KM + espessuraDaColuna(tauMaximo(alfa, forcaDoContraste))) {
-      tauVertical = tauEsculpido(alfa, n, pixelKm, forcaDoContraste);
+    if (alturaKm + inicio * mu0 < BASE_KM + espessuraDaColuna(tauMaximo(alfa, forca))) {
+      tauVertical = tauEsculpido(alfa, n, pixelKm, forca);
     }
     if (tauVertical > 0.0) {
       float topoKm = BASE_KM + espessuraDaColuna(tauVertical);

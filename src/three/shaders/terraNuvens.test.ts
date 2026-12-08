@@ -395,6 +395,33 @@ it('o teto fechado do τ (tauMaximo) cobre a escultura, sem folga larga', () => 
   }
 }, 15_000);
 
+it('o relevo inventado cede ao dado fino amostra a amostra: peso fino 1 zera a força, peso 0 é a de hoje', () => {
+  // A leitura com peso fixo; um raio vertical pela coluna e a marcha até o Sol do mesmo ponto.
+  const montar = (peso: number, forca: number) => fragmento(NUVENS_VOLUME_FRAG.replace(GLSL_ALFA_DA_NUVEM, `
+float alfaEPesoDaNuvem(vec2 uv, vec2 ddx, vec2 ddy, out float pesoFino) {
+  pesoFino = ${peso.toFixed(1)};
+  return 0.3;
+}
+float alfaDaNuvem(vec2 uv, vec2 ddx, vec2 ddy) { return 0.3; }
+`).replace(/void main\(\) \{[^]*$/, `void main() {
+  vec3 n = normSeguro(vLocal);
+  float centro, tauVertical;
+  tauNoTrecho(vec3(0.0), n, 0.0, vec2(-1.0, 1.0), 0.75, vec2(0.0), vec2(0.0), 0.1, ${forca.toFixed(1)}, centro, tauVertical);
+  vec3 ponto = n * RAIO_DA_BASE;
+  float solar = tauAteOSol(ponto, n, normSeguro(n + vec3(0.0, 0.0, 0.5)), 0.9, vec2(0.0), vec2(0.0), 0.1, ${forca.toFixed(1)});
+  gl_FragColor = vec4(tauVertical, tauEsculpido(0.3, n, 0.1, ${forca.toFixed(1)}), solar, 1.0);
+}`));
+  const pixel = [0.6, 0.48, 0.64];
+  const hoje = montar(0, 1)(0, 0, undefined, undefined, pixel).rgba;
+  const fino = montar(1, 1)(0, 0, undefined, undefined, pixel).rgba;
+  const semRelevo = montar(0, 0)(0, 0, undefined, undefined, pixel).rgba;
+  expect(hoje[0]).toBe(hoje[1]);
+  expect(hoje[0]).not.toBeCloseTo(-Math.log(1 - 0.3), 6);
+  expect(hoje[2]).not.toBe(semRelevo[2]);
+  expect(fino[0]).toBe(-Math.log(1 - 0.3));
+  expect(fino[2]).toBe(semRelevo[2]);
+});
+
 it('de perto a bicúbica reproduz constante e rampa, fica em [0, 1] e emenda com a de hoje a um texel por pixel', () => {
   const W = 16, H = 8;
   const montar = (texel: (i: number, j: number) => number) => {
