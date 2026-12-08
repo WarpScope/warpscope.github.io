@@ -354,7 +354,8 @@ export function escolhaDosLadrilhos(ativo: boolean, doPreset: boolean): boolean 
 
 /**
  * A porta de bancada `?alturas=/caminho`: a pasta dos ladrilhos de altura da
- * Terra (com o `indice.json`), enquanto a casa da pirâmide não é decidida.
+ * Terra (com o `indice.json`), enquanto a casa da pirâmide não é decidida;
+ * a MESMA regra lê a pasta da nuvem fina (`?nuvensFinas=`).
  * Só caminho do próprio site (começa com uma barra só); o resto é `null`.
  * Não é `?relevo=`, que já é o real × realçado.
  */

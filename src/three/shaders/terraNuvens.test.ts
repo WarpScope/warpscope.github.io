@@ -1,12 +1,15 @@
 import * as THREE from 'three';
 import ts from 'typescript';
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import { GLSL_SOMBRA_ECLIPSE } from '../../lib/atlas/eclipse';
+import { NuvemFinaDoCorpo, uniformsDaNuvemFina } from '../world/corpos/nuvemFinaDoCorpo';
 import {
   ESPALHAMENTO_MULTIPLO, NUVENS_PROFUNDIDADE_FRAG, NUVENS_VOLUME_FRAG, RAZAO_CASCA_NUVENS,
   tabelaDoEspalhamentoMultiplo,
 } from './terraShaders';
-import { GLSL_ALFA_DA_NUVEM, GLSL_RUIDO_DA_NUVEM } from './terra/nuvensShaders';
+import {
+  GLSL_ALFA_DA_NUVEM, GLSL_RUIDO_DA_NUVEM, LADO_DA_JANELA_FINA, LADO_DO_LADRILHO_FINO,
+} from './terra/nuvensShaders';
 
 type Valor = number | number[];
 const vetor = (n: number, args: Valor[]) => {
@@ -127,6 +130,7 @@ function fragmento(shader: string) {
     fatorDeEclipse: () => [1, 1, 1], fatorDeEclipseNoAr: () => [1, 1, 1],
     texture2D: amostrarAr, gl_FragCoord: [700.5, 450.5, 0, 1],
     uMapaNuvens: null, uEspalhamentoMultiplo: null, uLuzGanho: 1, vLocal: [-1, 0, 0], vUv: [0, 0.5],
+    uNuvemFina: null, uValidadeDaNuvemFina: null, uJanelaDaNuvemFina: [0, 0, 0, 0],
     textureSize: () => [8192, 4096],
   };
   const rodar = new Function(...Object.keys(ambiente), 'uCamNuvens', 'uDirSolLocal', 'textureGrad', 'textureLod', 'dFdx', 'dFdy', `
@@ -408,6 +412,7 @@ it('de perto a bicúbica reproduz constante e rampa, fica em [0, 1] e emenda com
       length: (v: number[]) => Math.hypot(...v),
       campo: (v: number[], c: string) => c.length === 1 ? v['xyzwrgba'.indexOf(c) % 4] : [...c].map((k) => v['xyzwrgba'.indexOf(k) % 4]),
       textureGrad: bilinear, textureLod: bilinear, textureSize: () => [W, H], uMapaNuvens: null,
+      uNuvemFina: null, uValidadeDaNuvemFina: null, uJanelaDaNuvemFina: [0, 0, 0, 0],
     };
     const alfa = new Function(...Object.keys(ambiente), `${traduzir(GLSL_ALFA_DA_NUVEM)} return alfaDaNuvem;`)(
       ...Object.values(ambiente)) as (uv: number[], dx: number[], dy: number[]) => number;
@@ -441,4 +446,109 @@ it('de perto a bicúbica reproduz constante e rampa, fica em [0, 1] e emenda com
     for (const p of [0.5, 1]) expect(Math.abs(xadrez(u!, v!, p + 1e-6) - xadrez(u!, v!, p - 1e-6))).toBeLessThan(1e-5);
     for (const p of [1, 2]) expect(xadrez(u!, v!, p)).toBe(xadrez.hoje(u!, v!));
   }
+});
+
+// As leituras da nuvem (mapa e janela fina) como JS; os samplers são rótulos e `textureLod` decide por eles.
+function leiturasDaNuvem(texturas: (sampler: string, uv: number[]) => number, janela: number[]) {
+  const ambiente = {
+    soma, sub, mul, div: binaria((a, b) => a / b), mix, vec2: (...a: Valor[]) => vetor(2, a),
+    max: binaria(Math.max), min: binaria(Math.min), floor: (v: Valor) => binaria(Math.floor)(v, 0),
+    fract: (v: Valor) => binaria((x) => x - Math.floor(x))(v, 0), mod: binaria((a, b) => a - b * Math.floor(a / b)),
+    clamp: (v: Valor, a: number, b: number) => binaria(Math.min)(binaria(Math.max)(v, a), b),
+    smoothstep: (a: number, b: number, x: number) => {
+      const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
+      return t * t * (3 - 2 * t);
+    },
+    length: (v: number[]) => Math.hypot(...v), abs: Math.abs, pow: Math.pow,
+    campo: (v: number[], c: string) => c.length === 1 ? v['xyzwrgba'.indexOf(c) % 4] : [...c].map((k) => v['xyzwrgba'.indexOf(k) % 4]),
+    textureGrad: (s: string, uv: number[]) => [texturas(s, uv)], textureLod: (s: string, uv: number[]) => [texturas(s, uv)],
+    textureSize: () => [8192, 4096], uMapaNuvens: 'mapa', uNuvemFina: 'fina', uValidadeDaNuvemFina: 'validade',
+    uJanelaDaNuvemFina: janela,
+  };
+  type Leitura = (uv: number[], dx: number[], dy: number[]) => number;
+  const [alfaDaNuvem, alfaDoMapa] = new Function(...Object.keys(ambiente),
+    `${traduzir(GLSL_ALFA_DA_NUVEM)} return [alfaDaNuvem, alfaDoMapa];`)(...Object.values(ambiente)) as [Leitura, Leitura];
+  return { alfaDaNuvem, alfaDoMapa };
+}
+
+it('sem a janela fina ligada, alfaDaNuvem é exatamente a leitura do mapa', () => {
+  let semente = 11;
+  const sorteio = () => (semente = (semente * 16807) % 2147483647) / 2147483647;
+  const texel = Array.from({ length: 64 }, sorteio);
+  const mapa = (_: string, [u, v]: number[]) => texel[(Math.floor(u! * 8) & 7) + 8 * (Math.floor(v! * 8) & 7)]!;
+  const { alfaDaNuvem, alfaDoMapa } = leiturasDaNuvem(mapa, [12.3, 18.7, 80, 0]);
+  for (let k = 0; k < 200; k++) {
+    const uv = [sorteio(), sorteio()], dx = [sorteio() / 4096, 0], dy = [0, sorteio() / 8192];
+    expect(alfaDaNuvem(uv, dx, dy)).toBe(alfaDoMapa(uv, dx, dy));
+  }
+});
+
+it('o ponto que o shader lê da janela fina é o retângulo onde o módulo subiu aquele ladrilho', async () => {
+  // A 408 km sobre ±180°, na latitude do banco de VOL19, num recorte como o de teste (colunas 78 a 7):
+  // o caminho inteiro dos bytes (índice → busca → decodificação → retângulo da casa) e a leitura de
+  // volta. As colunas 76 e 77 caem na janela e fora do recorte: não se pedem nem sobem.
+  const valor = (l: number, c: number) => 3 + 31 * (l % 8) + 3 * (c % 8);
+  const linhas = Array.from({ length: 10 }, (_, i) => 13 + i);
+  const colunas = [78, 79, 0, 1, 2, 3, 4, 5, 6, 7];
+  const indice = {
+    contrato: { ladoPx: LADO_DO_LADRILHO_FINO, bordaPx: 2 },
+    cobertura: { 6: { linhas: [13, 22], colunas: [[78, 79], [0, 7]] } },
+    niveis: { 6: linhas.flatMap((l) => colunas.map((c) => `6/${l}/${c}`)) },
+  };
+  const buscar = vi.fn(async (url: string) => ({
+    ok: true, json: async () => indice, blob: async () => new Blob([url]),
+  }) as unknown as Response);
+  const decodificar = async (blob: Blob) => {
+    const [, l, c] = (await blob.text()).match(/(\d+)\/(\d+)\.webp$/)!.map(Number) as [number, number, number];
+    return new Uint8Array(LADO_DO_LADRILHO_FINO ** 2).fill(valor(l!, c!));
+  };
+  const retangulos: { x: number; y: number; bytes: Uint8Array }[] = [];
+  const quemSobe = {
+    initTexture: () => {}, capabilities: { maxTextureSize: 16384 },
+    copyTextureToTexture: (fonte: THREE.DataTexture, _: THREE.Texture, __: null, destino: THREE.Vector2) => {
+      retangulos.push({ x: destino.x, y: destino.y, bytes: fonte.image.data as Uint8Array });
+    },
+  } as unknown as THREE.WebGLRenderer;
+  let tempo = 0;
+  const uniforms = uniformsDaNuvemFina();
+  const nuvem = new NuvemFinaDoCorpo({ pasta: '/pacote', uniforms, quemSobe, buscar, decodificar, agora: () => tempo });
+  const [u0, v0] = [0.005, 0.533];
+  const lat = Math.PI * (v0 - 0.5), lon = 2 * Math.PI * u0, r = 1 + 408 / 6378.137;
+  const camera = new THREE.Vector3(-Math.cos(lat) * Math.cos(lon), Math.sin(lat), Math.cos(lat) * Math.sin(lon)).multiplyScalar(r);
+  for (let i = 0; i < 100 && nuvem.estado !== 'assentada'; i++) {
+    nuvem.atualizar(camera);
+    await new Promise((fim) => setTimeout(fim, 0));
+    tempo += 200;
+  }
+  nuvem.atualizar(camera);
+  expect(nuvem.estado).toBe('assentada');
+  expect(retangulos.length).toBe(48);
+
+  const L = LADO_DA_JANELA_FINA;
+  const validade = uniforms.uValidadeDaNuvemFina.value.image.data as Uint8Array;
+  const texturas = (s: string, [x, y]: number[]) => {
+    if (s === 'fina') {
+      const px = Math.floor(x! * L), py = Math.floor(y! * L);
+      const ret = retangulos.find((q) => px >= q.x && px < q.x + LADO_DO_LADRILHO_FINO && py >= q.y && py < q.y + LADO_DO_LADRILHO_FINO)!;
+      return ret.bytes[(py - ret.y) * LADO_DO_LADRILHO_FINO + (px - ret.x)]! / 255;
+    }
+    if (s === 'validade') {
+      // linear com repetição, como a placa
+      const fx = x! * 8 - 0.5, fy = y! * 8 - 0.5, i = Math.floor(fx), j = Math.floor(fy);
+      const ler = (a: number, b: number) => validade[(((b % 8) + 8) % 8) * 8 + (((a % 8) + 8) % 8)]! / 255;
+      return mix(mix(ler(i, j), ler(i + 1, j), fx - i), mix(ler(i, j + 1), ler(i + 1, j + 1), fx - i), fy - j) as number;
+    }
+    return 0.5;
+  };
+  const { alfaDaNuvem } = leiturasDaNuvem(texturas, uniforms.uJanelaDaNuvemFina.value.toArray());
+  const [cx, cy] = [u0 * 80, (1 - v0) * 40];
+  const linear = (c: number) => c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  // dos dois lados de ±180° (colunas 78 e 79 a oeste)
+  for (const [ax, ay] of [[0, 0], [-0.9, 1.3], [-1.7, -1.9], [2.4, -2.7], [1.1, 2.9]]) {
+    const t = [cx + ax!, cy + ay!];
+    const coluna = ((Math.floor(t[0]!) % 80) + 80) % 80, linha = Math.floor(t[1]!);
+    expect(alfaDaNuvem([t[0]! / 80, 1 - t[1]! / 40], [0, 0], [0, 0])).toBeCloseTo(linear(valor(linha, coluna) / 255), 12);
+  }
+  expect(buscar).toHaveBeenCalledTimes(49);
+  nuvem.descartar();
 });

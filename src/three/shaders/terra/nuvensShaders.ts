@@ -78,15 +78,33 @@ export const NUVENS_FRAG = NUVENS_CABECALHO + /* glsl */ `void main() {
  * detalhe; entre 0,5 e 1 texel por pixel mistura com a de sempre, e de
  * 1 texel por pixel para cima a leitura é a de antes, sem tocar a vista
  * de longe.
+ *
+ * A NUVEM FINA (com "Terra de perto" e um pacote de ladrilhos de ~1 km):
+ * perto da câmera a leitura passa a uma janela em toro de 8×8 ladrilhos
+ * (`NuvemFinaDoCorpo`), e fora dela, com o ponto da tela maior que o do
+ * dado, enquanto um ladrilho não chegou ou sem pacote é a do mapa
+ * (`alfaDoMapa`, a de antes). O ladrilho é dado de 8 bits na curva do mapa,
+ * então a curva sRGB → linear entra depois do filtro (a placa decodifica
+ * antes de filtrar: aproximação confessada).
  */
+export const NUVEM_FINA = { miolo: 512, borda: 2, casas: 8 } as const;
+export const LADO_DO_LADRILHO_FINO = NUVEM_FINA.miolo + 2 * NUVEM_FINA.borda;
+export const LADO_DA_JANELA_FINA = NUVEM_FINA.casas * LADO_DO_LADRILHO_FINO;
+/**
+ * A fina entra inteira até 1 ponto fino por pixel e sai até 2: o toro não tem
+ * mips, e acima de 1 ponto por pixel a leitura pula pontos (com 1,5 a 3, a
+ * beira de trás das nuvens pequenas saía serrilhada na vista inclinada).
+ */
+const PEGADA_FINA = { inteira: 1.0, fora: 2.0 } as const;
+/** a pena da janela, em ladrilhos da câmera: a JS garante tudo a até 3,5 dentro do toro */
+const PENA_DA_JANELA = { inteira: 3.0, fora: 3.5 } as const;
 export const GLSL_ALFA_DA_NUVEM = /* glsl */ `
-float alfaDaNuvem(vec2 uv, vec2 ddx, vec2 ddy) {
-  vec2 tam = vec2(textureSize(uMapaNuvens, 0));
-  float pegada = max(length(ddx * tam), length(ddy * tam));
-  float peso = clamp(2.0 - 2.0 * pegada, 0.0, 1.0);
-  float bilinear = peso < 1.0 ? textureGrad(uMapaNuvens, uv, ddx, ddy).r : 0.0;
-  if (peso <= 0.0) return clamp(bilinear, 0.0, 1.0);
-  vec2 p = uv * tam - 0.5;
+uniform sampler2D uNuvemFina;
+uniform sampler2D uValidadeDaNuvemFina;
+uniform vec4 uJanelaDaNuvemFina; // coluna e linha da câmera em ladrilhos, colunas do nível, ativa
+// A B-spline cúbica de quatro leituras bilineares (Sigg & Hadwiger 2005), a mesma nas duas leituras:
+// para p em texels (já − 0,5), as posições c0, c1 em texels e o peso g0 (g1 = 1 − g0).
+void cubicaB(vec2 p, out vec2 c0, out vec2 c1, out vec2 g0) {
   vec2 i = floor(p);
   vec2 f = p - i;
   vec2 f2 = f * f;
@@ -94,13 +112,77 @@ float alfaDaNuvem(vec2 uv, vec2 ddx, vec2 ddy) {
   vec2 w0 = (1.0 - 3.0 * f + 3.0 * f2 - f3) / 6.0;
   vec2 w1 = (4.0 - 6.0 * f2 + 3.0 * f3) / 6.0;
   vec2 w3 = f3 / 6.0;
-  vec2 g0 = w0 + w1;
+  g0 = w0 + w1;
+  c0 = i - 0.5 + w1 / g0;
+  c1 = i + 1.5 + w3 / (1.0 - g0);
+}
+float alfaDoMapa(vec2 uv, vec2 ddx, vec2 ddy) {
+  vec2 tam = vec2(textureSize(uMapaNuvens, 0));
+  float pegada = max(length(ddx * tam), length(ddy * tam));
+  float peso = clamp(2.0 - 2.0 * pegada, 0.0, 1.0);
+  float bilinear = peso < 1.0 ? textureGrad(uMapaNuvens, uv, ddx, ddy).r : 0.0;
+  if (peso <= 0.0) return clamp(bilinear, 0.0, 1.0);
+  vec2 c0; vec2 c1; vec2 g0;
+  cubicaB(uv * tam - 0.5, c0, c1, g0);
+  c0 = c0 / tam;
+  c1 = c1 / tam;
   vec2 g1 = 1.0 - g0;
-  vec2 c0 = (i - 0.5 + w1 / g0) / tam;
-  vec2 c1 = (i + 1.5 + w3 / g1) / tam;
   float cubica = g0.y * (g0.x * textureLod(uMapaNuvens, c0, 0.0).r + g1.x * textureLod(uMapaNuvens, vec2(c1.x, c0.y), 0.0).r)
     + g1.y * (g0.x * textureLod(uMapaNuvens, vec2(c0.x, c1.y), 0.0).r + g1.x * textureLod(uMapaNuvens, c1, 0.0).r);
   return clamp(mix(bilinear, cubica, peso), 0.0, 1.0);
+}
+// O ponto da janela (em texels) do ponto t (em ladrilhos do nível): a casa é o ladrilho módulo ${NUVEM_FINA.casas}.
+vec2 pontoNaJanelaFina(vec2 t) {
+  return mod(floor(t), ${NUVEM_FINA.casas.toFixed(1)}) * ${LADO_DO_LADRILHO_FINO.toFixed(1)} + ${NUVEM_FINA.borda.toFixed(1)} + fract(t) * ${NUVEM_FINA.miolo.toFixed(1)};
+}
+// Só textureLod nas texturas da janela: esta função roda em laços e depois de retornos antecipados.
+float alfaFino(vec2 t, float pegadaFina) {
+  float peso = clamp(2.0 - 2.0 * pegadaFina, 0.0, 1.0);
+  vec2 ponto = pontoNaJanelaFina(t);
+  float bilinear = peso < 1.0 ? textureLod(uNuvemFina, ponto / ${LADO_DA_JANELA_FINA.toFixed(1)}, 0.0).r : 0.0;
+  float c = bilinear;
+  if (peso > 0.0) {
+    vec2 c0; vec2 c1; vec2 g0;
+    cubicaB(ponto - 0.5, c0, c1, g0);
+    c0 = c0 / ${LADO_DA_JANELA_FINA.toFixed(1)};
+    c1 = c1 / ${LADO_DA_JANELA_FINA.toFixed(1)};
+    vec2 g1 = 1.0 - g0;
+    float cubica = g0.y * (g0.x * textureLod(uNuvemFina, c0, 0.0).r + g1.x * textureLod(uNuvemFina, vec2(c1.x, c0.y), 0.0).r)
+      + g1.y * (g0.x * textureLod(uNuvemFina, vec2(c0.x, c1.y), 0.0).r + g1.x * textureLod(uNuvemFina, c1, 0.0).r);
+    c = mix(bilinear, cubica, peso);
+  }
+  c = clamp(c, 0.0, 1.0);
+  return c <= 0.04045 ? c / 12.92 : pow((c + 0.055) / 1.055, 2.4);
+}
+// Uma saída só: com vários retornos antecipados o D3D11 avisa de variável sem valor nos laços de marcha.
+float alfaDaNuvem(vec2 uv, vec2 ddx, vec2 ddy) {
+  float peso = 0.0;
+  float pegadaFina = 0.0;
+  vec2 t = vec2(0.0);
+  if (uJanelaDaNuvemFina.w > 0.0) {
+    float colunas = uJanelaDaNuvemFina.z;
+    vec2 grade = vec2(colunas, 0.5 * colunas);
+    t = vec2(fract(uv.x), 1.0 - uv.y) * grade;
+    vec2 d = t - uJanelaDaNuvemFina.xy;
+    float dx = d.x - colunas * floor(d.x / colunas + 0.5);
+    // rampas lineares (a casa não usa smoothstep nestes shaders: lei pinada em terra.test.ts)
+    float pena = clamp((${PENA_DA_JANELA.fora.toFixed(1)} - max(abs(dx), abs(d.y))) / ${(PENA_DA_JANELA.fora - PENA_DA_JANELA.inteira).toFixed(1)}, 0.0, 1.0);
+    pegadaFina = max(length(ddx * grade), length(ddy * grade)) * ${NUVEM_FINA.miolo.toFixed(1)};
+    peso = pena * clamp((${PEGADA_FINA.fora.toFixed(1)} - pegadaFina) / ${(PEGADA_FINA.fora - PEGADA_FINA.inteira).toFixed(1)}, 0.0, 1.0);
+    // além dos polos (as tomadas deslocadas passam de v = 0 ou 1) não há ladrilho
+    if (t.y < 0.0 || t.y >= grade.y) peso = 0.0;
+    if (peso > 0.0) {
+      // A validade linear entre as casas, apertada: a casa do ponto pesa ao menos 1/4 na leitura
+      // bilinear, então 4v − 3 é zero sempre que ela é inválida e nunca lê um ladrilho que não chegou.
+      float validade = textureLod(uValidadeDaNuvemFina, t / ${NUVEM_FINA.casas.toFixed(1)}, 0.0).r;
+      peso = peso * clamp(4.0 * validade - 3.0, 0.0, 1.0);
+    }
+  }
+  // peso 0 devolve a leitura do mapa exata; peso 1, a fina exata
+  float alfa = 0.0;
+  if (peso < 1.0) alfa = alfaDoMapa(uv, ddx, ddy);
+  if (peso > 0.0) alfa = mix(alfa, alfaFino(t, pegadaFina), peso);
+  return alfa;
 }
 `;
 

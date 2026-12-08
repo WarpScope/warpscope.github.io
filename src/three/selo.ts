@@ -899,6 +899,10 @@ export const REGISTRO: readonly CaminhoDoSelo[] = [
     volta: 'vivo',
     desvia: (e) => e.relevoDosLadrilhos === true,
   },
+  // `?nuvensFinas=` — a pasta da nuvem fina dos ladrilhos, lida no Director
+  // pela regra de `?alturas=`: não é desvio por si. A nuvem fina só vive com
+  // os ladrilhos ligados, e a linha `ladrilhos` acima já os declara.
+  neutra('nuvensFinas', 'pasta da nuvem fina dos ladrilhos (só vale com os ladrilhos ligados)'),
   /**
    * O RELEVO DA TERRA REALÇADO (item 232, decisão do dono 08/10): modo
    * DECLARADO, como a luz assistida — as alturas da Terra desenhadas k×

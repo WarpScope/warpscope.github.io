@@ -89,6 +89,7 @@ import {
 } from '../../shaders/terraShaders';
 import { LADRILHO_FRAG, LADRILHO_VERT } from '../../shaders/terra/ladrilhoShaders';
 import { LadrilhosDoCorpo } from './ladrilhosDoCorpo';
+import { bytesDoLadrilhoFino, NuvemFinaDoCorpo, uniformsDaNuvemFina } from './nuvemFinaDoCorpo';
 import { orientacaoDoCorpoNaCena } from './orientacaoNaCena';
 import type { OrientacaoNaCena } from './orientacaoNaCena';
 import type { ArTabeladoDaTerra } from './arTabeladoDaTerra';
@@ -316,6 +317,8 @@ interface PortaDosLadrilhos {
   quemSobe: QuemSobe;
   /** a pasta dos ladrilhos de altura (`?alturas=`); `null`, o chão fica no raio 1 */
   alturas: string | null;
+  /** a pasta da nuvem fina (`?nuvensFinas=`); sem ela, ou sem índice, as nuvens leem só o mapa */
+  nuvensFinas?: string | null;
 }
 
 /**
@@ -407,6 +410,9 @@ export class TerraResolvida {
   private nuvensComVolume = false;
   private portaDosLadrilhos: PortaDosLadrilhos | null = null;
   private ladrilhos: LadrilhosDoCorpo | null = null;
+  /** os uniforms da nuvem fina, os MESMOS objetos nos programas que leem `alfaDaNuvem` */
+  private readonly uNuvemFina = uniformsDaNuvemFina();
+  private nuvemFina: NuvemFinaDoCorpo | null = null;
   /** o índice das alturas chegou: só então o Selo diz que o chão sobe */
   alturasDisponiveis = false;
   private quadroDosLadrilhos = 0;
@@ -471,7 +477,8 @@ export class TerraResolvida {
     if (v === this.variante && nuvensComVolume === this.nuvensComVolume &&
         portaDosLadrilhos?.quemSobe === this.portaDosLadrilhos?.quemSobe &&
         portaDosLadrilhos?.telefone === this.portaDosLadrilhos?.telefone &&
-        portaDosLadrilhos?.alturas === this.portaDosLadrilhos?.alturas) return;
+        portaDosLadrilhos?.alturas === this.portaDosLadrilhos?.alturas &&
+        portaDosLadrilhos?.nuvensFinas === this.portaDosLadrilhos?.nuvensFinas) return;
     this.nuvensComVolume = nuvensComVolume;
     this.portaDosLadrilhos = portaDosLadrilhos;
     if (v !== this.variante) {
@@ -482,6 +489,11 @@ export class TerraResolvida {
       if (v === 'profundidade') this.canais.push(CANAL_HORIZONTE, CANAL_HORIZONTE2);
     }
     this.vestirVariante();
+  }
+
+  /** o sinal para quem fotografa a nuvem fina: só se fotografa `assentada` */
+  get estadoDaNuvemFina() {
+    return this.nuvemFina?.estado ?? 'desligada';
   }
 
   get nuvensVolumetricas() {
@@ -602,6 +614,22 @@ export class TerraResolvida {
     // dela. No O'Neil, o limbo desenha depois (9).
     this.atmosfera.renderOrder = funda ? 7.5 : 9;
     if (funda) this.uEspalhamentoMultiplo.value ??= texturaDoEspalhamentoMultiplo();
+    // a nuvem fina só com "Terra de perto" na `profundidade`; ela não copia
+    // uniforms ao nascer (escreve nos objetos compartilhados), então segue viva
+    // quando os ladrilhos renascem com o ar tabelado
+    const pastaFina = funda ? this.portaDosLadrilhos?.nuvensFinas ?? null : null;
+    if (this.nuvemFina?.pasta !== pastaFina) {
+      this.nuvemFina?.descartar();
+      this.nuvemFina = pastaFina
+        ? new NuvemFinaDoCorpo({
+          pasta: pastaFina,
+          uniforms: this.uNuvemFina,
+          quemSobe: this.portaDosLadrilhos!.quemSobe,
+          buscar: (url, opcoes) => fetch(url, opcoes),
+          decodificar: bytesDoLadrilhoFino,
+        })
+        : null;
+    }
     if (funda && this.portaDosLadrilhos) {
       this.ladrilhos ??= new LadrilhosDoCorpo({
         grade: GRADE_GIBS_4326,
@@ -942,6 +970,7 @@ export class TerraResolvida {
       cLy,
       cLx * sinD + cLz * cosD
     );
+    this.nuvemFina?.atualizar(this.matNuvensFunda!.uniforms.uCamNuvens.value as THREE.Vector3);
     const voltas = -derivaRad / (2 * Math.PI);
     this.matSuperficieFunda!.uniforms.uDeslocU.value = voltas - Math.floor(voltas);
 
@@ -996,6 +1025,7 @@ export class TerraResolvida {
       fragmentShader: NUVENS_FRAG,
       uniforms: {
         uMapaNuvens: { value: null },
+        ...this.uNuvemFina,
         uDirSolLocal: { value: new THREE.Vector3(1, 0, 0) },
         uLuzGanho: { value: 1 },
         ...uniformsDeEclipseNeutros(),
@@ -1021,6 +1051,7 @@ export class TerraResolvida {
       uniforms: {
         ...this.matSuperficie.uniforms,
         uMapaNuvens: this.matNuvens.uniforms.uMapaNuvens,
+        ...this.uNuvemFina,
         uDeslocU: { value: 0 },
         // a sombra das montanhas: fechada até uma carga `profundidade`
         uMapaHorizonte: { value: null },
@@ -1097,6 +1128,9 @@ export class TerraResolvida {
   dispose() {
     this.disposto = true;
     this.ladrilhos?.descartar();
+    this.nuvemFina?.descartar();
+    this.uNuvemFina.uNuvemFina.value.dispose();
+    this.uNuvemFina.uValidadeDaNuvemFina.value.dispose();
     this.group.clear();
     this.geometria?.dispose();
     this.matSuperficie?.dispose();

@@ -1210,6 +1210,9 @@ export class Director {
   // existe e o chão fica liso.
   private readonly alturasDosLadrilhos =
     lerPortaAlturas(this.debug.get('alturas')) ?? `${import.meta.env.BASE_URL}data/terra/alturas`;
+  // A nuvem fina no mesmo molde: `?nuvensFinas=` (caminho do próprio site) ou a pasta da publicação.
+  private readonly nuvensFinasDaTerra =
+    lerPortaAlturas(this.debug.get('nuvensFinas')) ?? `${import.meta.env.BASE_URL}data/terra/nuvens`;
   /**
    * O RELEVO DA TERRA (item 232) — `real` ou o realçado declarado. Sem
    * preset: lido no CAMPO, como `terraForcada`, para a Terra que o init
@@ -3515,7 +3518,10 @@ export class Director {
       this.terraForcada ?? this.engine.preset.terra,
       this.nuvensComVolume,
       this.ladrilhosPedidos
-        ? { telefone: this.telefone, quemSobe: this.engine.renderer, alturas: this.alturasDosLadrilhos }
+        ? {
+          telefone: this.telefone, quemSobe: this.engine.renderer, alturas: this.alturasDosLadrilhos,
+          nuvensFinas: this.nuvensFinasDaTerra,
+        }
         : null
     );
     this.terra?.corpo.definirArTabelado(this.arTabelado);
