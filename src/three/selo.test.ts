@@ -681,14 +681,18 @@ describe('3. clicar volta ao real', () => {
   });
 
   it('os ladrilhos e o chão em 3D se desfazem ao vivo, e a volta ao brilho real os tira', () => {
-    const ativo = com({ portas: ['ladrilhos', 'alturas'], ladrilhos: true, relevoDosLadrilhos: true });
-    expect(estadoDoSelo(ativo).desvios.filter((d) => ['ladrilhos', 'alturas'].includes(d.chave)))
+    const ativo = com({
+      portas: ['ladrilhos', 'alturas', 'nuvensFinas'], ladrilhos: true, relevoDosLadrilhos: true, nuvemFinaDosLadrilhos: true,
+    });
+    expect(estadoDoSelo(ativo).desvios.filter((d) => ['ladrilhos', 'alturas', 'nuvensFinas'].includes(d.chave)))
       .toEqual([
         expect.objectContaining({ chave: 'ladrilhos', volta: 'vivo' }),
         expect.objectContaining({ chave: 'alturas', volta: 'vivo' }),
+        expect.objectContaining({ chave: 'nuvensFinas', volta: 'vivo' }),
       ]);
     const limpo = aoClicarEmBrilho(ativo);
-    expect([limpo.ladrilhos, limpo.relevoDosLadrilhos, limpo.portas]).toEqual([false, false, []]);
+    expect([limpo.ladrilhos, limpo.relevoDosLadrilhos, limpo.nuvemFinaDosLadrilhos, limpo.portas])
+      .toEqual([false, false, false, []]);
     expect(estadoDoSelo(limpo).brilho).toBe('real');
   });
 

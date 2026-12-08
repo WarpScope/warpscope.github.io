@@ -421,6 +421,8 @@ export interface EstadoDaVista {
   ladrilhos?: boolean;
   /** Os ladrilhos em uso E o índice das alturas chegou: o chão deles levantado pela altura medida. */
   relevoDosLadrilhos?: boolean;
+  /** Os ladrilhos em uso E o pacote da nuvem fina está sendo desenhado. */
+  nuvemFinaDosLadrilhos?: boolean;
   /**
    * O FATOR DAS ALTURAS que a tela desenha na Terra (item 232) — 1 é o
    * relevo medido; o realçado declarado (`?relevo=realcado`, Ajustes) o
@@ -899,10 +901,13 @@ export const REGISTRO: readonly CaminhoDoSelo[] = [
     volta: 'vivo',
     desvia: (e) => e.relevoDosLadrilhos === true,
   },
-  // `?nuvensFinas=` — a pasta da nuvem fina dos ladrilhos, lida no Director
-  // pela regra de `?alturas=`: não é desvio por si. A nuvem fina só vive com
-  // os ladrilhos ligados, e a linha `ladrilhos` acima já os declara.
-  neutra('nuvensFinas', 'pasta da nuvem fina dos ladrilhos (só vale com os ladrilhos ligados)'),
+  {
+    chave: 'nuvensFinas',
+    eixo: 'brilho',
+    get rotulo() { return t('selo.desvio.terraNuvemFina'); },
+    volta: 'vivo',
+    desvia: (e) => e.nuvemFinaDosLadrilhos === true,
+  },
   /**
    * O RELEVO DA TERRA REALÇADO (item 232, decisão do dono 08/10): modo
    * DECLARADO, como a luz assistida — as alturas da Terra desenhadas k×
@@ -1362,6 +1367,7 @@ export function aoClicarEmBrilho(e: EstadoDaVista): EstadoDaVista {
     arTabelado: e.arTabelado && !chaves.has('ar'),
     ladrilhos: e.ladrilhos && !chaves.has('ladrilhos'),
     relevoDosLadrilhos: e.relevoDosLadrilhos && !chaves.has('alturas'),
+    nuvemFinaDosLadrilhos: e.nuvemFinaDosLadrilhos && !chaves.has('nuvensFinas'),
     camadasEscondidas: e.camadasEscondidas.filter((f) => !chaves.has(f)),
     luz: chaves.has('luz') ? 'real' : e.luz,
   };

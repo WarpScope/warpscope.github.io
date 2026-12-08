@@ -950,6 +950,7 @@ export const EN: Record<keyof typeof PT, string> = {
   'selo.desvio.terraCom': 'Earth set by hand: {variante}',
   'selo.desvio.terraLadrilhos': 'Earth: fine ground detail and night lights taken from NASA tiles (Blue Marble and Black Marble), fetched from the network; the daytime colour stays that of the usual map',
   'selo.desvio.terraRelevoMedido': 'Earth: the tiled ground is raised in 3D by measured height (NOAA ETOPO 2022, ~1 km), at true scale, with no exaggeration',
+  'selo.desvio.terraNuvemFina': 'Earth: the close-up clouds use the NASA 1 km detail (Blue Marble) added to the usual cloud map',
   'selo.desvio.terraNuvensVolume': 'Volumetric Earth clouds. Fine detail is invented only where the map contrast exceeds a chosen threshold. The sculpting preserves the map’s average cloud cover and keeps clear sky clear. Height is inferred from brightness and the cloud base is chosen.',
   'selo.desvio.terraArTabelado': 'Tabled Earth air (Bruneton 2017). Uniform ground in the table; eclipse as one factor per pixel; transmittance at three wavelengths.',
   'selo.desvio.relevo': 'Earth relief enhanced',

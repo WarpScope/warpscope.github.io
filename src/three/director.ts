@@ -4206,6 +4206,9 @@ export class Director {
       // o que a TELA usa: na `classica` a porta ligada não desenha ladrilho
       ladrilhos: this.ladrilhosDaTerra.emUso,
       relevoDosLadrilhos: this.ladrilhosDaTerra.alturas,
+      // o que a TELA desenha: o pacote da nuvem fina baixando ou já assentado
+      nuvemFinaDosLadrilhos:
+        this.terra?.corpo.estadoDaNuvemFina === 'carregando' || this.terra?.corpo.estadoDaNuvemFina === 'assentada',
       particulas: this.particulasForcadas,
       // e se a fração pesa na imagem DESTE quadro (de fora, com a camada
       // WebGPU, não pesa); sem galáxia não há partícula na tela
