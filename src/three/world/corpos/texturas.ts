@@ -371,8 +371,10 @@ export function escolherVariante(
 // corpo no quadro com mais de `LIMIAR_DA_IMAGEM_PX` de diâmetro pede o teto
 // do tier, como antes; fora do quadro, ou menor que isso, o PISO da escada.
 // Destino declarado (o foco do Atlas, o roteiro do filme) pede o teto
-// sempre: a viagem até ele não pode chegar borrada. O teto do tier continua
-// mandando por cima de tudo (`alvoDePixels`).
+// sempre: a viagem até ele não pode chegar borrada. Mas a PRIMEIRA carga de
+// qualquer corpo é o piso, e o teto sobe pela troca logo depois
+// (`TexturasDoCorpo.aoTick`). O teto do tier continua mandando por cima de
+// tudo (`alvoDePixels`).
 
 /** O menor degrau da escada do manifesto: todo canal tem variante ≤ 1024. */
 export const PISO_DA_TELA_PX = 1024;
@@ -993,6 +995,29 @@ export function vezDoCarregador(carregar?: CarregadorDeTextura): VezDaImagem {
   return vez;
 }
 
+/** O manifest do carregador, pelo cache de `buscarManifestUmaVez` — o sinal
+ *  é o da SESSÃO, não o de um lote: o manifest é partilhado. Não é `async`:
+ *  devolve a MESMA promessa do cache, sem um passo a mais de microtask. */
+function manifestDasOpcoes(opcoes: OpcoesDeTextura): Promise<ManifestDeTexturas> {
+  return buscarManifestUmaVez(
+    opcoes.buscarManifest ?? buscarPelaRede,
+    `${opcoes.base}data/atlas/texturas.json`,
+    opcoes.sinal
+  );
+}
+
+/** Onde o DEGRAU vira arquivo: o alvo de um canal num lote (tier, degrau).
+ *  O alvo é por canal — a dose de VRAM mora em `alvoDePixels` — e o degrau
+ *  da tela só o baixa, nunca o sobe. */
+function alvoDoLote(
+  tier: QualityLevel,
+  pedido: CanalPedido,
+  maxTextureSize: number | undefined,
+  degrau: number
+): number {
+  return Math.min(alvoDePixels(tier, pedido.canal, maxTextureSize, pedido.assunto), degrau);
+}
+
 /**
  * A CARGA TRANSACIONAL de um corpo: manifest (uma vez), os canais em
  * paralelo, e a entrega ATÔMICA.
@@ -1028,16 +1053,10 @@ export async function carregarCanaisDoCorpo(
   vez?: VezDaImagem
 ): Promise<Map<string, THREE.Texture> | null> {
   const { base, maxTextureSize } = opcoes;
-  const buscar = opcoes.buscarManifest ?? buscarPelaRede;
   const carregar = opcoes.carregarTextura ?? carregarPelaRede;
   const umaPorVez = vez?.ligada ? vez : null;
 
-  // o sinal da SESSÃO, não o `sinal` do lote: o manifest é partilhado
-  const manifest = await buscarManifestUmaVez(
-    buscar,
-    `${base}data/atlas/texturas.json`,
-    opcoes.sinal
-  );
+  const manifest = await manifestDasOpcoes(opcoes);
 
   const lote = await Promise.allSettled(
     canais.map(async (pedido) => {
@@ -1055,12 +1074,7 @@ export async function carregarCanaisDoCorpo(
             }))
         : undefined;
       try {
-        // o alvo é POR CANAL — a dose de VRAM mora em `alvoDePixels` — e a
-        // tela só o baixa, nunca o sobe
-        const alvo = Math.min(
-          alvoDePixels(tier, pedido.canal, maxTextureSize, pedido.assunto),
-          degrau
-        );
+        const alvo = alvoDoLote(tier, pedido, maxTextureSize, degrau);
         const variante = escolherVariante(manifest.entradas, corpo, pedido.canal, alvo);
         if (!variante) {
           throw new Error(`${corpo} sem variante para '${pedido.canal}' ≤ ${alvo}px`);
@@ -1472,6 +1486,19 @@ export class TexturasDoCorpo {
   private degrauRecusado = 0;
   /** o degrau que a imagem igual exige no último tick (T sem a margem) */
   private degrauPreciso = 0;
+  /** o degrau que a tela pediu no último tick (T com a margem) */
+  private degrauPedido = 0;
+  /**
+   * A PRIMEIRA CARGA POUSOU NO PISO e a tela pede mais: a subida sai no
+   * tick seguinte, e até lá o corpo ainda está carregando — sem isto,
+   * `carregando` cairia a `false` por um instante e a captura fotografaria
+   * o piso. Todo tick o apaga e decide de novo (pede a subida, ou não há
+   * o que subir), então ele nunca fica preso.
+   */
+  private subindoDoPiso = false;
+  /** o manifest do carregador, guardado no primeiro lote: o pouso compara
+   *  os arquivos do piso e do alvo por ele (`mesmosArquivos`) */
+  private manifest: ManifestDeTexturas | null = null;
   /** o pedido que vale; qualquer outro que chegue é descartado */
   private geracao = 0;
   /**
@@ -1537,10 +1564,11 @@ export class TexturasDoCorpo {
    * ainda desenhando). Os dois casos contam pelo mesmo motivo: o
    * `captura` do Director espera por eles para fotografar a imagem em
    * vez da corrida, e o `perturbar` do palco recomeça a contagem de
-   * estabilidade quando o lote novo entra.
+   * estabilidade quando o lote novo entra. E o piso da primeira carga que
+   * pousou com a tela pedindo mais conta também (`subindoDoPiso`).
    */
   get carregando(): boolean {
-    return this.estado === 'buscando' || this.tierEmVoo !== null;
+    return this.estado === 'buscando' || this.tierEmVoo !== null || this.subindoDoPiso;
   }
 
   /** o tier dos pixels na tela — a sonda da troca lê isto. */
@@ -1601,6 +1629,7 @@ export class TexturasDoCorpo {
     vizinho = false
   ): void {
     if (this.disposto) return;
+    this.subindoDoPiso = false;
     const gatilho = seguram.tela || seguram.foco || seguram.filme;
     this.quantosSeguram =
       (seguram.tela ? 1 : 0) + (seguram.foco ? 1 : 0) + (seguram.filme ? 1 : 0);
@@ -1638,19 +1667,25 @@ export class TexturasDoCorpo {
     const tier = rede.tier();
     const degrauDaTela = this.degrauPara(tier, diametroPx, LIMIAR_DA_IMAGEM_PX / MARGEM_DO_LIMIAR);
     this.degrauPreciso = this.degrauPara(tier, diametroPx, LIMIAR_DA_IMAGEM_PX);
+    this.degrauPedido = degrauDaTela;
     const vezDaTela = diametroPx === Number.POSITIVE_INFINITY ? VEZ_DO_DESTINO : VEZ_DA_TELA;
+    // A PRIMEIRA CARGA É SEMPRE O PISO (medido em 08/12): o voo do clique
+    // dura 1,2–1,7 s e não espera imagem, e a Terra no teto pousava 1 a
+    // 1,5 s DEPOIS de a câmera chegar — só o ponto de luz, e o globo
+    // estalava. O piso pousa rápido e põe o globo na tela; a subida ao que
+    // a tela pede sai no tick seguinte pela troca de sempre (o ramo de
+    // 'pronta', abaixo), com a mesma vez. Quando piso e alvo são os mesmos
+    // arquivos o pouso já vale como o alvo (`baixar`): nada desce duas vezes.
     if (this.estado === 'fria') {
-      this.pedir(tier, degrauDaTela, vezDaTela, diametroPx);
+      this.pedir(tier, PISO_DA_TELA_PX, vezDaTela, diametroPx);
       return;
     }
     if (this.estado === 'buscando') {
-      // a PRIMEIRA carga: na fila, segue o pedido de agora; no ar, pousa
-      // antes de qualquer troca — e nos dois casos a vez acompanha a tela
+      // a PRIMEIRA carga: na fila, segue o tier de agora (o degrau é o
+      // piso); no ar, pousa antes de qualquer troca — e nos dois casos a
+      // vez acompanha a tela
       if (!this.lugar) return;
-      if (!this.lugar.descendo) {
-        this.tierEmVoo = tier;
-        this.degrauEmVoo = degrauDaTela;
-      }
+      if (!this.lugar.descendo) this.tierEmVoo = tier;
       this.fila.mudarVez(this.lugar, vezDaTela, diametroPx);
       return;
     }
@@ -1892,6 +1927,16 @@ export class TexturasDoCorpo {
     const degrau = this.degrauEmVoo;
     const daPrimeiraVez = this.estado !== 'pronta';
     const { corpo, canais, rede, publicar } = this.pedido;
+    // o MESMO manifest que a carga lê (o cache): guardado aqui por um ramo
+    // ao lado, para o pouso comparar arquivos sem um passo a mais na carga
+    if (!this.manifest) {
+      manifestDasOpcoes(rede).then(
+        (m) => {
+          this.manifest = m;
+        },
+        () => {}
+      );
+    }
     const aborto = new AbortController();
     this.abortoEmVoo = aborto;
     const minha = ++this.geracao;
@@ -1973,6 +2018,15 @@ export class TexturasDoCorpo {
         // ---- fim da troca -------------------------------------------
         this.tierVivo = tier;
         this.degrauVivo = degrau;
+        // o PISO DA PRIMEIRA CARGA com a tela pedindo mais: se os arquivos
+        // do alvo são os mesmos (o maior do manifest já cabe no piso, como
+        // em Fobos), o pouso já É o alvo e não há subida; senão ela sai no
+        // tick seguinte, e o corpo segue carregando até lá
+        if (daPrimeiraVez && this.degrauPedido > degrau) {
+          if (this.mesmosArquivos(tier, degrau, this.degrauPedido)) {
+            this.degrauVivo = this.degrauPedido;
+          } else this.subindoDoPiso = true;
+        }
         this.tierRecusado = null;
         this.degrauRecusado = 0;
         this.recusadoLiberado = false;
@@ -2021,8 +2075,22 @@ export class TexturasDoCorpo {
       });
   }
 
+  /** os dois degraus dão os MESMOS arquivos em todos os canais neste tier?
+   *  Pelo mesmo caminho da carga (`alvoDoLote` → `escolherVariante`); sem
+   *  manifest em mãos, não — e a subida decide pela troca de sempre. */
+  private mesmosArquivos(tier: QualityLevel, a: number, b: number): boolean {
+    const m = this.manifest;
+    if (!m) return false;
+    const { corpo, canais, rede } = this.pedido;
+    const arquivo = (c: CanalPedido, degrau: number) =>
+      escolherVariante(m.entradas, corpo, c.canal, alvoDoLote(tier, c, rede.maxTextureSize, degrau))
+        ?.arquivo;
+    return canais.every((c) => arquivo(c, a) === arquivo(c, b));
+  }
+
   dispose(): void {
     this.disposto = true;
+    this.subindoDoPiso = false;
     // o que ainda está descendo para uma cena que morreu para de descer,
     // e o que esperava a vez sai da fila
     this.cancelarEmVoo();

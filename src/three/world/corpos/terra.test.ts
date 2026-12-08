@@ -358,6 +358,16 @@ function terraDeTeste() {
   return { terra, chamadas };
 }
 
+/** a Terra fria ASSENTA no teto: o piso da primeira carga pousa, e a
+ *  subida do tick seguinte também; devolve o estado do tick que a vê */
+async function assentar(terra: TerraResolvida, q: ReturnType<typeof quadro>) {
+  terra.atualizar(q);
+  await flush();
+  terra.atualizar(q);
+  await flush();
+  return terra.atualizar(q);
+}
+
 /** centro da Terra em pc na cena, pelo mesmo caminho do módulo. */
 function centroPc(jd: number): THREE.Vector3 {
   const p = posicaoDaTerraUA(jd, motor);
@@ -413,15 +423,30 @@ describe('5. o gatilho da carga preguiçosa (lei 4)', () => {
     terra.atualizar(quadro(perto));
     await flush();
     expect(chamadas[0]).toBe('manifest:data/atlas/texturas.json');
-    const texs = chamadas.filter((c) => c.startsWith('tex:'));
+    // a PRIMEIRA carga é o piso (1024) dos cinco canais — no manifest real
+    // as nuvens 1024 só existem em jpg
+    const piso = chamadas.filter((c) => c.startsWith('tex:'));
+    expect(piso).toHaveLength(CANAIS_DA_TERRA.length);
+    expect([...piso].sort()).toEqual([
+      'tex:textures/atlas/earth/clouds_1024.jpg',
+      'tex:textures/atlas/earth/map_1024.webp',
+      'tex:textures/atlas/earth/night_1024.webp',
+      'tex:textures/atlas/earth/normal_1024.webp',
+      'tex:textures/atlas/earth/roughness_1024.webp',
+    ]);
+    // o tick seguinte sobe ao tier: cinema com sonda folgada, 8k SÓ no map;
+    // o apoio desce na dose de VRAM (4k — as nuvens 4k só existem em jpg)
+    terra.atualizar(quadro(perto));
+    await flush();
+    const texs = chamadas.filter((c) => c.startsWith('tex:')).slice(piso.length);
     expect(texs).toHaveLength(CANAIS_DA_TERRA.length);
-    // cinema com sonda folgada: 8k SÓ no map; o apoio desce na dose de
-    // VRAM (4k — no manifest real as nuvens 4k só existem em jpg)
-    expect(texs).toContain('tex:textures/atlas/earth/map.webp');
-    expect(texs).toContain('tex:textures/atlas/earth/clouds_4096.jpg');
-    expect(texs).toContain('tex:textures/atlas/earth/night_4096.webp');
-    expect(texs).toContain('tex:textures/atlas/earth/normal_4096.webp');
-    expect(texs).toContain('tex:textures/atlas/earth/roughness_4096.webp');
+    expect([...texs].sort()).toEqual([
+      'tex:textures/atlas/earth/clouds_4096.jpg',
+      'tex:textures/atlas/earth/map.webp',
+      'tex:textures/atlas/earth/night_4096.webp',
+      'tex:textures/atlas/earth/normal_4096.webp',
+      'tex:textures/atlas/earth/roughness_4096.webp',
+    ]);
     terra.dispose();
   });
 
@@ -488,16 +513,22 @@ describe('6. o quadro vivo: gate + cessão + o escalar único de luz', () => {
     expect(e.carregando).toBe(true);
     expect(e.cede).toBe(0);
     await flush();
-    // 2º tick: textura pronta, mesh em quadro — a 4 raios o disco passa
-    // de 12 px (régua = 1) e a PRESENÇA do globo anda por rampa
+    // 2º tick: o piso pousou, mesh em quadro — a 4 raios o disco passa
+    // de 12 px (régua = 1) e a PRESENÇA do globo anda por rampa; a subida
+    // ao teto sai neste tick, então o corpo ainda carrega
     e = terra.atualizar(quadro(perto));
     expect(e.emQuadro).toBe(true);
-    expect(e.carregando).toBe(false);
+    expect(e.carregando).toBe(true);
     expect(e.alvoDeCessao).toBe(1);
     expect(e.cede).toBeGreaterThan(0);
     expect(e.cede).toBeLessThan(1);
     expect(e.emRampa).toBe(true);
     expect(terra.group.visible).toBe(true);
+    // o teto pousa: o 3º tick já não carrega
+    await flush();
+    e = terra.atualizar(quadro(perto));
+    expect(e.emQuadro).toBe(true);
+    expect(e.carregando).toBe(false);
     // a rampa ASSENTA em 1 EXATO — o estado das vistas terra/terranb
     for (let i = 0; i < 8 && e.emRampa; i++) e = terra.atualizar(quadro(perto));
     expect(e.cede).toBe(1);
@@ -941,9 +972,18 @@ describe('6c2. trocar de qualidade não tira o globo da tela (item 59)', () => {
     perto.z += RAIO_EQ_TERRA_PC * 4; // a Terra dominando a tela
     b.terra.atualizar(quadro(perto));
     await flush();
+    // a primeira carga pousa no PISO, e a subida à alta sai neste tick
     let e = b.terra.atualizar(quadro(perto));
     expect(e.emQuadro).toBe(true);
+    expect(b.mapaNaTela()).toBe('textures/atlas/earth/map_1024.webp');
+    await flush();
+    e = b.terra.atualizar(quadro(perto));
+    expect(e.emQuadro).toBe(true);
+    expect(e.carregando).toBe(false);
     expect(b.mapaNaTela()).toBe(mapaEm('alta'));
+    // os cinco do piso já voltaram na subida
+    expect(b.urls).toHaveLength(2 * CANAIS_DA_TERRA.length);
+    expect(b.descartadas).toHaveLength(CANAIS_DA_TERRA.length);
     const pedidosDeAlta = b.urls.length;
 
     // o visitante escolhe Cinema. Os ticks abaixo são SÍNCRONOS: nenhum
@@ -968,7 +1008,7 @@ describe('6c2. trocar de qualidade não tira o globo da tela (item 59)', () => {
     expect(b.mapaNaTela()).toBe(mapaEm('cinema'));
     // os CINCO canais vieram no tier novo, e os cinco velhos voltaram
     expect(b.urls.length - pedidosDeAlta).toBe(CANAIS_DA_TERRA.length);
-    expect(b.descartadas).toHaveLength(CANAIS_DA_TERRA.length);
+    expect(b.descartadas).toHaveLength(2 * CANAIS_DA_TERRA.length);
     b.terra.dispose();
   });
 
@@ -1384,9 +1424,8 @@ async function terraNaTela(variante: 'classica' | 'profundidade', jd = JD) {
   const perto = centroPc(jd);
   perto.z += RAIO_EQ_TERRA_PC * 4;
   const q = quadro(perto, { jdTdb: jd });
-  terra.atualizar(q);
-  await flush();
-  expect(terra.atualizar(q).emQuadro).toBe(true);
+  const e = await assentar(terra, q);
+  expect([e.emQuadro, e.carregando]).toEqual([true, false]);
   const [sup, nuv] = terra.group.children as THREE.Mesh[];
   return { terra, chamadas, sup: sup!, nuv: nuv!, q };
 }
@@ -1740,9 +1779,12 @@ describe('9. a variante profundidade (rodada das nuvens, 07/10)', () => {
       null,
     ]);
     viva.terra.dispose();
-    // a profundidade os pede e liga cada um no seu uniform
+    // a profundidade os pede (o piso da primeira carga, depois o teto) e
+    // liga cada um no seu uniform
     const { terra, chamadas, sup } = await terraNaTela('profundidade');
     expect(pedidosDeHorizonte(chamadas)).toEqual([
+      'tex:textures/atlas/earth/horizon_1024.webp',
+      'tex:textures/atlas/earth/horizon2_1024.webp',
       'tex:textures/atlas/earth/horizon.webp',
       'tex:textures/atlas/earth/horizon2.webp',
     ]);

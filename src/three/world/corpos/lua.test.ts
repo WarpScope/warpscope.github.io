@@ -467,10 +467,20 @@ describe('4. gate, carga preguiçosa e o contrato "sem efeméride não há Lua"'
     lua.atualizar(quadro(perto));
     await flush();
     expect(chamadas[0]).toBe('manifest:data/atlas/texturas.json');
-    expect(chamadas).toContain('tex:textures/atlas/moon/map.webp');
-    // DOIS canais desde o item 140: a cor e o mapa de NORMAIS do LDEM
-    expect(chamadas).toContain('tex:textures/atlas/moon/normal.webp');
-    expect(chamadas.filter((c) => c.startsWith('tex:'))).toHaveLength(2);
+    // a PRIMEIRA carga é o piso (1024) dos dois canais; o teto do tier sobe
+    // no tick seguinte, pela troca. DOIS canais desde o item 140: a cor e o
+    // mapa de NORMAIS do LDEM
+    expect(chamadas.slice(1)).toEqual([
+      'tex:textures/atlas/moon/map_1024.webp',
+      'tex:textures/atlas/moon/normal_1024.webp',
+    ]);
+    lua.atualizar(quadro(perto));
+    await flush();
+    expect(chamadas.slice(3)).toEqual([
+      'tex:textures/atlas/moon/map.webp',
+      'tex:textures/atlas/moon/normal.webp',
+    ]);
+    expect(chamadas.filter((c) => c.startsWith('tex:'))).toHaveLength(4);
     lua.dispose();
   });
 

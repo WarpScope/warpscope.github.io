@@ -27,6 +27,7 @@ import {
   LIMIAR_DA_IMAGEM_PX,
   MARGEM_DO_LIMIAR,
   MARGEM_DO_QUADRO_RAD,
+  PISO_DA_TELA_PX,
   TexturasDoCorpo,
   alvoDePixels,
   novaTentativa,
@@ -286,6 +287,17 @@ function bancadaDaTroca(tierInicial: QualityLevel = 'alta', sinalDaSessao?: Abor
   });
   /** o relógio de PAREDE da bancada — quem testa a carência o anda */
   let relogio = 0;
+  const tick = (seguram: Partial<Seguradores> = {}, avancarS = 0) => {
+    relogio += avancarS;
+    casa.aoTick({ tela: false, foco: false, filme: false, ...seguram }, relogio);
+  };
+  const entregar = async () => {
+    await flush();
+    const agora = pendentes;
+    pendentes = [];
+    for (const f of agora) f();
+    await flush();
+  };
   return {
     casa,
     pedidos,
@@ -294,12 +306,13 @@ function bancadaDaTroca(tierInicial: QualityLevel = 'alta', sinalDaSessao?: Abor
     publicados,
     soltas,
     /** os três seguradores, um de cada vez ou juntos */
-    tick: (seguram: Partial<Seguradores> = {}, avancarS = 0) => {
-      relogio += avancarS;
-      casa.aoTick(
-        { tela: false, foco: false, filme: false, ...seguram },
-        relogio
-      );
+    tick,
+    /** o corpo frio ASSENTA no teto: o piso pousa, e a subida também */
+    assentar: async (seguram: Partial<Seguradores>) => {
+      tick(seguram);
+      await entregar();
+      tick(seguram);
+      await entregar();
     },
     escolher: (t: QualityLevel) => {
       tier = t;
@@ -311,28 +324,23 @@ function bancadaDaTroca(tierInicial: QualityLevel = 'alta', sinalDaSessao?: Abor
      *  nenhuma — é assim que o teste fica com o lote em voo na mão */
     respirar: flush,
     /** entrega os lotes pendurados e roda os microtasks */
-    entregar: async () => {
-      await flush();
-      const agora = pendentes;
-      pendentes = [];
-      for (const f of agora) f();
-      await flush();
-    },
+    entregar,
   };
 }
 
 /** a variante que o manifest REAL dá para o `map` da Terra num tier. */
 const mapaDaTerraEm = (tier: QualityLevel) =>
   escolherVariante(MANIFEST.entradas, 'earth', 'map', alvoDePixels(tier, 'map', 16384))!.arquivo;
+/** a do PISO — a primeira carga de todo corpo, em qualquer tier */
+const PISO = escolherVariante(MANIFEST.entradas, 'earth', 'map', PISO_DA_TELA_PX)!.arquivo;
 
 describe('o double-buffer por corpo: trocar de tier não tira o globo da tela', () => {
   it('carregado em alta, o pedido de cinema nasce em SEGUNDO PLANO', async () => {
     const b = bancadaDaTroca('alta');
-    b.tick({ tela: true });
-    await b.entregar();
+    await b.assentar({ tela: true });
     expect(b.casa.pronta).toBe(true);
     expect(b.casa.tierNaTela).toBe('alta');
-    expect(b.pedidos).toEqual([mapaDaTerraEm('alta')]);
+    expect(b.pedidos).toEqual([PISO, mapaDaTerraEm('alta')]);
 
     // o visitante escolhe Cinema: o tick seguinte PEDE, porque o
     // gatilho continua armado — o corpo está NA TELA, e é por isso que
@@ -340,7 +348,7 @@ describe('o double-buffer por corpo: trocar de tier não tira o globo da tela', 
     b.escolher('cinema');
     b.tick({ tela: true });
     await b.respirar();
-    expect(b.pedidos).toEqual([mapaDaTerraEm('alta'), mapaDaTerraEm('cinema')]);
+    expect(b.pedidos).toEqual([PISO, mapaDaTerraEm('alta'), mapaDaTerraEm('cinema')]);
 
     // ---- COM O LOTE EM VOO: o globo continua na tela ----------------
     // é o critério inteiro do item 59. `pronta` é o que faz `emQuadro`
@@ -350,41 +358,41 @@ describe('o double-buffer por corpo: trocar de tier não tira o globo da tela', 
       expect(b.casa.pronta, `tick ${i} sem globo`).toBe(true);
     }
     // e o ponteiro NÃO trocou: quem desenha ainda é o mapa de alta
-    expect(b.publicados).toHaveLength(1);
+    expect(b.publicados).toHaveLength(2);
     expect(b.casa.tierNaTela).toBe('alta');
     // a carga em voo se declara — o `captura` do Director espera por ela
     expect(b.casa.carregando).toBe(true);
     // e cinco ticks com o mesmo tier não abrem cinco pedidos
-    expect(b.pedidos).toHaveLength(2);
+    expect(b.pedidos).toHaveLength(3);
 
     // ---- o lote chega: a troca é de UM passo ------------------------
     await b.entregar();
-    expect(b.publicados).toHaveLength(2);
+    expect(b.publicados).toHaveLength(3);
     expect(b.casa.tierNaTela).toBe('cinema');
     expect(b.casa.carregando).toBe(false);
     expect(b.casa.pronta).toBe(true);
     // e os texels velhos foram devolvidos — trocar de tier não pode
     // empilhar um mapa de 42,7 MiB por clique
-    expect(b.descartadas).toEqual([mapaDaTerraEm('alta')]);
+    expect(b.descartadas).toEqual([PISO, mapaDaTerraEm('alta')]);
   });
 
   it('o caminho de volta também: cinema → performance', async () => {
     const b = bancadaDaTroca('cinema');
-    b.tick({ tela: true });
-    await b.entregar();
+    await b.assentar({ tela: true });
     b.escolher('performance');
     b.tick({ tela: true });
     expect(b.casa.pronta).toBe(true);
     await b.entregar();
     expect(b.casa.tierNaTela).toBe('performance');
-    expect(b.pedidos).toEqual([mapaDaTerraEm('cinema'), mapaDaTerraEm('performance')]);
-    expect(b.descartadas).toEqual([mapaDaTerraEm('cinema')]);
+    // o mapa de performance da Terra É o do piso: descartado na subida,
+    // desce de novo na volta
+    expect(b.pedidos).toEqual([PISO, mapaDaTerraEm('cinema'), mapaDaTerraEm('performance')]);
+    expect(b.descartadas).toEqual([PISO, mapaDaTerraEm('cinema')]);
   });
 
   it('três tiers seguidos: só o ÚLTIMO vira pixel, o do meio é descartado', async () => {
     const b = bancadaDaTroca('alta');
-    b.tick({ tela: true });
-    await b.entregar();
+    await b.assentar({ tela: true });
     // clique 1: cinema (fica em voo)
     b.escolher('cinema');
     b.tick({ tela: true });
@@ -393,15 +401,15 @@ describe('o double-buffer por corpo: trocar de tier não tira o globo da tela', 
     b.escolher('performance');
     b.tick({ tela: true });
     await b.respirar();
-    expect(b.pedidos).toHaveLength(3);
+    expect(b.pedidos).toHaveLength(4);
     // os dois chegam juntos; a GERAÇÃO é quem decide qual vale
     await b.entregar();
-    expect(b.publicados).toHaveLength(2);
+    expect(b.publicados).toHaveLength(3);
     expect(b.casa.tierNaTela).toBe('performance');
     // o lote de cinema não ficou pendurado: veio e foi descartado, com
-    // o de alta que saiu da tela
+    // o de alta que saiu da tela (e o piso, na subida)
     expect(b.descartadas.sort()).toEqual(
-      [mapaDaTerraEm('alta'), mapaDaTerraEm('cinema')].sort()
+      [PISO, mapaDaTerraEm('alta'), mapaDaTerraEm('cinema')].sort()
     );
   });
 
@@ -429,8 +437,7 @@ describe('o double-buffer por corpo: trocar de tier não tira o globo da tela', 
 
   it('o corpo descartado no meio da troca não deixa texel sem dono', async () => {
     const b = bancadaDaTroca('alta');
-    b.tick({ tela: true });
-    await b.entregar();
+    await b.assentar({ tela: true });
     b.escolher('cinema');
     b.tick({ tela: true });
     await b.respirar();
@@ -438,9 +445,9 @@ describe('o double-buffer por corpo: trocar de tier não tira o globo da tela', 
     await b.entregar();
     // o que estava na tela E o que chegou depois: os dois devolvidos
     expect(b.descartadas.sort()).toEqual(
-      [mapaDaTerraEm('alta'), mapaDaTerraEm('cinema')].sort()
+      [PISO, mapaDaTerraEm('alta'), mapaDaTerraEm('cinema')].sort()
     );
-    expect(b.publicados).toHaveLength(1);
+    expect(b.publicados).toHaveLength(2);
   });
 
   it('a troca que CAI deixa o globo no tier de antes, e desiste com aviso', async () => {
@@ -476,9 +483,9 @@ describe('o double-buffer por corpo: trocar de tier não tira o globo da tela', 
 
   it('FORA DA TELA a troca não nasce; e nasce no tick em que o corpo VOLTA', async () => {
     const b = bancadaDaTroca('alta');
-    b.tick({ tela: true }); // visitado: o gatilho armou e o lote de alta desceu
-    await b.entregar();
-    expect(b.pedidos).toEqual([mapaDaTerraEm('alta')]);
+    // visitado: o gatilho armou e o lote de alta desceu (o piso e a subida)
+    await b.assentar({ tela: true });
+    expect(b.pedidos).toEqual([PISO, mapaDaTerraEm('alta')]);
 
     // o visitante foi embora (gate desarmado, o Atlas focando outro
     // corpo) e mexe no seletor. É o estado dos 38 corpos do palco:
@@ -488,7 +495,7 @@ describe('o double-buffer por corpo: trocar de tier não tira o globo da tela', 
     b.escolher('cinema');
     for (let i = 0; i < 5; i++) b.tick();
     await b.respirar();
-    expect(b.pedidos).toEqual([mapaDaTerraEm('alta')]);
+    expect(b.pedidos).toEqual([PISO, mapaDaTerraEm('alta')]);
     expect(b.casa.carregando).toBe(false);
     expect(b.casa.tierNaTela).toBe('alta');
 
@@ -497,7 +504,7 @@ describe('o double-buffer por corpo: trocar de tier não tira o globo da tela', 
     // guardar o clique perdido
     b.tick({ tela: true });
     await b.respirar();
-    expect(b.pedidos).toEqual([mapaDaTerraEm('alta'), mapaDaTerraEm('cinema')]);
+    expect(b.pedidos).toEqual([PISO, mapaDaTerraEm('alta'), mapaDaTerraEm('cinema')]);
     await b.entregar();
     expect(b.casa.tierNaTela).toBe('cinema');
   });
@@ -740,39 +747,37 @@ describe('a descarga adiada: os três que seguram e a carência de 15 s', () => 
 
   it('NINGUÉM segura: a carência corre e SÓ depois dela os texels voltam', async () => {
     const b = bancadaDaTroca('cinema');
-    b.tick({ tela: true });
-    await b.entregar();
+    await b.assentar({ tela: true });
     const arquivo = mapaDaTerraEm('cinema');
 
     // o relógio começa a contar no primeiro tick sem segurador
     b.tick();
     expect(b.casa.segurando).toBe(0);
-    // um cabelo ANTES do prazo: ainda tudo de pé
+    // um cabelo ANTES do prazo: ainda tudo de pé (só o piso saiu, na subida)
     b.tick({}, CARENCIA_DA_DESCARGA_S - 0.01);
     expect(b.casa.pronta, 'descarregou antes da carência').toBe(true);
-    expect(b.descartadas).toEqual([]);
+    expect(b.descartadas).toEqual([PISO]);
     // e no prazo: o corpo solta os uniforms ANTES de os texels sumirem
     b.tick({}, 0.02);
     expect(b.soltas).toHaveLength(1);
-    expect(b.descartadas).toEqual([arquivo]);
+    expect(b.descartadas).toEqual([PISO, arquivo]);
     expect(b.casa.pronta).toBe(false);
     expect(b.casa.tierNaTela).toBe(null);
   });
 
   it('a VOLTA DENTRO da carência não toca a rede — e a volta DEPOIS toca', async () => {
     const b = bancadaDaTroca('cinema');
-    b.tick({ foco: true });
-    await b.entregar();
-    expect(b.pedidos).toHaveLength(1);
+    await b.assentar({ foco: true });
+    expect(b.pedidos).toHaveLength(2);
 
     // saiu do foco por 10 s e voltou: o relógio zera, nada recarrega
     b.tick();
     b.tick({}, 10);
     b.tick({ foco: true });
     await b.entregar();
-    expect(b.pedidos, 'a volta rápida pagou rede').toHaveLength(1);
+    expect(b.pedidos, 'a volta rápida pagou rede').toHaveLength(2);
     expect(b.casa.pronta).toBe(true);
-    expect(b.descartadas).toEqual([]);
+    expect(b.descartadas).toEqual([PISO]);
 
     // ...e a ressurreição zerou MESMO o relógio: outros 10 s soltos
     // (20 s desde a primeira saída) ainda não descarregam
@@ -783,9 +788,8 @@ describe('a descarga adiada: os três que seguram e a carência de 15 s', () => 
     // agora sim, além do prazo — e a volta seguinte recarrega
     b.tick({}, CARENCIA_DA_DESCARGA_S);
     expect(b.casa.pronta).toBe(false);
-    b.tick({ foco: true });
-    await b.entregar();
-    expect(b.pedidos).toHaveLength(2);
+    await b.assentar({ foco: true });
+    expect(b.pedidos).toHaveLength(4);
     expect(b.casa.pronta).toBe(true);
     expect(b.casa.tierNaTela).toBe('cinema');
   });
@@ -804,14 +808,13 @@ describe('a descarga adiada: os três que seguram e a carência de 15 s', () => 
     // e o lote que chega depois não fica sem dono
     await b.entregar();
     expect(b.publicados).toEqual([]);
-    expect(b.descartadas).toEqual([mapaDaTerraEm('cinema')]);
+    expect(b.descartadas).toEqual([PISO]);
     expect(b.casa.pronta).toBe(false);
   });
 
   it('a TROCA de tier em voo perde o dono, e os pixels VELHOS ficam a carência inteira', async () => {
     const b = bancadaDaTroca('alta');
-    b.tick({ tela: true });
-    await b.entregar();
+    await b.assentar({ tela: true });
     b.escolher('cinema');
     b.tick({ tela: true });
     await b.respirar();
@@ -824,10 +827,10 @@ describe('a descarga adiada: os três que seguram e a carência de 15 s', () => 
     await b.entregar();
     expect(b.casa.pronta).toBe(true);
     expect(b.casa.tierNaTela).toBe('alta');
-    expect(b.descartadas).toEqual([mapaDaTerraEm('cinema')]);
+    expect(b.descartadas).toEqual([PISO, mapaDaTerraEm('cinema')]);
 
     b.tick({}, CARENCIA_DA_DESCARGA_S);
-    expect(b.descartadas).toEqual([mapaDaTerraEm('cinema'), mapaDaTerraEm('alta')]);
+    expect(b.descartadas).toEqual([PISO, mapaDaTerraEm('cinema'), mapaDaTerraEm('alta')]);
     expect(b.casa.pronta).toBe(false);
   });
 });
@@ -1335,18 +1338,29 @@ describe('a fila das cargas: o destino primeiro, a tela pelo tamanho, a vizinhan
   it('a tela espera o destino e desce pelo maior disco, dois lotes de cada vez', async () => {
     const f = bancadaDaFila();
     const [lua, marte, venus, mercurio] = ['moon', 'mars', 'venus', 'mercury'].map(f.casa);
-    marte.aoTick(armado, 0, 40);
-    lua.aoTick({ ...armado, foco: true }, 0, Infinity);
-    venus.aoTick(armado, 0, 80);
-    mercurio.aoTick(armado, 0, 10);
+    const ticks = () => {
+      marte.aoTick(armado, 0, 40);
+      lua.aoTick({ ...armado, foco: true }, 0, Infinity);
+      venus.aoTick(armado, 0, 80);
+      mercurio.aoTick(armado, 0, 10);
+    };
+    ticks();
     await f.respirar();
     // o destino desce sozinho — e a espera conta como carga para a captura
-    expect(f.pedidos).toEqual([mapa('moon')]);
+    expect(f.pedidos).toEqual([mapa('moon', '_1024')]);
     expect(marte.carregando).toBe(true);
+    // o piso dele pousa e a fila anda antes do tick da subida: a tela
+    // começa pelo maior disco...
     await f.entregar('moon');
-    expect(f.pedidos.slice(1)).toEqual([mapa('venus'), mapa('mars')]);
+    expect(f.pedidos.slice(1)).toEqual([mapa('venus', '_1024'), mapa('mars', '_1024')]);
+    // ...e a subida do destino, no tick seguinte, volta a segurar o resto
+    ticks();
+    await f.respirar();
+    expect(f.pedidos.at(-1)).toBe(mapa('moon'));
     await f.entregar('venus');
-    expect(f.pedidos.at(-1)).toBe(mapa('mercury'));
+    expect(f.pedidos.at(-1)).toBe(mapa('moon'));
+    await f.entregar('moon');
+    expect(f.pedidos.at(-1)).toBe(mapa('mercury', '_1024'));
     expect(lua.degrauNaTela).toBe(8192);
   });
 
@@ -1361,11 +1375,13 @@ describe('a fila das cargas: o destino primeiro, a tela pelo tamanho, a vizinhan
     ticks(0);
     await f.entregar('earth');
     await f.entregar('moon');
-    expect(f.pedidos).toEqual([mapa('earth'), mapa('moon', '_1024')]);
+    expect(f.pedidos).toEqual([mapa('earth', '_1024'), mapa('moon', '_1024')]);
     expect(lua.degrauNaTela).toBe(1024);
-    // a fila quieta: a vizinha sobe ao teto do tier
+    // o destino sobe ao teto primeiro; com a fila quieta, a vizinha também
     ticks(0);
     await f.respirar();
+    expect(f.pedidos.at(-1)).toBe(mapa('earth'));
+    await f.entregar('earth');
     expect(f.pedidos.at(-1)).toBe(mapa('moon'));
     // um destino novo interrompe o lote dela, que volta a esperar
     marte.aoTick({ ...armado, foco: true }, 0, Infinity);
@@ -1373,11 +1389,11 @@ describe('a fila das cargas: o destino primeiro, a tela pelo tamanho, a vizinhan
     expect(f.abortados).toEqual([mapa('moon')]);
     expect(lua.carregando).toBe(true);
     await f.entregar('mars');
-    expect(f.pedidos.slice(-2)).toEqual([mapa('mars'), mapa('moon')]);
+    expect(f.pedidos.slice(-2)).toEqual([mapa('mars', '_1024'), mapa('moon')]);
     // o visitante clica na Lua com o teto no ar: o mesmo lote, sem pedido novo
     lua.aoTick({ ...armado, foco: true }, 0, Infinity, false);
     await f.respirar();
-    expect(f.pedidos).toHaveLength(5);
+    expect(f.pedidos).toHaveLength(6);
     expect(f.abortados).toHaveLength(1);
     await f.entregar('moon');
     expect(lua.degrauNaTela).toBe(8192);
@@ -1397,11 +1413,11 @@ describe('a fila das cargas: o destino primeiro, a tela pelo tamanho, a vizinhan
     ticks(0);
     ticks(ESPERA_PELO_DESTINO_S - 0.01);
     await f.respirar();
-    expect(f.pedidos).toEqual([mapa('earth')]);
+    expect(f.pedidos).toEqual([mapa('earth', '_1024')]);
     // sem imagem pousada na espera inteira, a tela anda sem ele
     ticks(ESPERA_PELO_DESTINO_S);
     await f.entregar('moon');
-    expect(f.pedidos).toEqual([mapa('earth'), mapa('moon', '_1024')]);
+    expect(f.pedidos).toEqual([mapa('earth', '_1024'), mapa('moon', '_1024')]);
     expect(lua.pronta).toBe(true);
     expect(terra.carregando).toBe(true);
     // sem byte nenhum no prazo, ele cai pelo caminho de toda falha e o
@@ -1411,7 +1427,11 @@ describe('a fila das cargas: o destino primeiro, a tela pelo tamanho, a vizinhan
     expect(terra.carregando).toBe(false);
     ticks(PRAZO_SEM_BYTES_S);
     await f.respirar();
-    expect(f.pedidos).toEqual([mapa('earth'), mapa('moon', '_1024'), mapa('earth')]);
+    expect(f.pedidos).toEqual([
+      mapa('earth', '_1024'),
+      mapa('moon', '_1024'),
+      mapa('earth', '_1024'),
+    ]);
     expect(terra.carregando).toBe(true);
   });
 
@@ -1424,5 +1444,74 @@ describe('a fila das cargas: o destino primeiro, a tela pelo tamanho, a vizinhan
     await f.respirar();
     expect(f.pedidos).toEqual([mapa('moon', '_1024')]);
     expect(lua.carregando).toBe(false);
+  });
+});
+
+// ------------------------------------------------------------
+// A PRIMEIRA CARGA NO PISO (08/12): o globo na tela antes da câmera chegar
+// ------------------------------------------------------------
+
+describe('a primeira carga é o piso, e a subida ao teto vem logo depois', () => {
+  const foco = { tela: true, foco: true, filme: false };
+  const mapa = (corpo: string, sufixo = '') => `textures/atlas/${corpo}/map${sufixo}.webp`;
+
+  it('o destino frio pousa no piso e, sem sair e voltar, termina no teto', async () => {
+    const b = bancadaDaTroca('cinema');
+    b.tick({ foco: true });
+    await b.entregar();
+    expect(b.pedidos).toEqual([PISO]);
+    expect(b.casa.pronta).toBe(true);
+    expect(b.casa.degrauNaTela).toBe(PISO_DA_TELA_PX);
+    b.tick({ foco: true });
+    await b.entregar();
+    expect(b.pedidos).toEqual([PISO, mapaDaTerraEm('cinema')]);
+    expect(b.casa.degrauNaTela).toBe(8192);
+    expect(b.descartadas).toEqual([PISO]);
+  });
+
+  it('`carregando` não cai entre o pouso do piso e a subida — a captura não fotografa o piso', async () => {
+    const b = bancadaDaTroca('cinema');
+    b.tick({ foco: true });
+    expect(b.casa.carregando).toBe(true);
+    await b.entregar();
+    // o piso pousou e o tick da subida ainda não veio
+    expect(b.casa.pronta).toBe(true);
+    expect(b.casa.carregando).toBe(true);
+    b.tick({ foco: true });
+    expect(b.casa.carregando).toBe(true);
+    await b.entregar();
+    expect(b.casa.degrauNaTela).toBe(8192);
+    expect(b.casa.carregando).toBe(false);
+  });
+
+  it('na fila sem descer, a primeira carga segue o piso e não volta ao teto', async () => {
+    const f = bancadaDaFila();
+    const [terra, lua] = ['earth', 'moon'].map(f.casa);
+    terra.aoTick(foco, 0, Infinity);
+    lua.aoTick({ ...foco, foco: false }, 0, 5000);
+    await f.respirar();
+    expect(f.pedidos).toEqual([mapa('earth', '_1024')]);
+    // a Lua grande na tela continua esperando o destino, e pede o teto
+    lua.aoTick({ ...foco, foco: false }, 0, 5000);
+    await f.entregar('earth');
+    expect(f.pedidos).toEqual([mapa('earth', '_1024'), mapa('moon', '_1024')]);
+  });
+
+  it('piso e teto nos MESMOS arquivos (Titã: o maior mapa cabe no piso): um lote só', async () => {
+    const larguras = MANIFEST.entradas
+      .filter((e) => e.corpo === 'titan' && e.canal === 'map')
+      .map((e) => e.larguraPx);
+    expect(Math.max(...larguras)).toBeLessThanOrEqual(PISO_DA_TELA_PX);
+    const f = bancadaDaFila();
+    const tita = f.casa('titan');
+    tita.aoTick(foco, 0, Infinity);
+    await f.entregar('titan');
+    // o pouso já é o teto: nada a subir, nada carregando
+    expect(tita.pronta).toBe(true);
+    expect(tita.degrauNaTela).toBe(8192);
+    expect(tita.carregando).toBe(false);
+    for (let i = 0; i < 5; i++) tita.aoTick(foco, 0, Infinity);
+    await f.respirar();
+    expect(f.pedidos).toHaveLength(1);
   });
 });
