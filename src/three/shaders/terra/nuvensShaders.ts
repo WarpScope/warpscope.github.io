@@ -310,6 +310,9 @@ export const GLSL_RUIDO_DA_NUVEM = /* glsl */ `
 float sorteioDaNuvem(vec3 i) {
   highp uvec3 q = uvec3(ivec3(i) + 1048576) * uvec3(1597334673u, 3812015801u, 2798796415u);
   highp uint h = (q.x ^ q.y ^ q.z) * 1597334673u;
+  h ^= h >> 16u;
+  h *= 2246822507u;
+  h ^= h >> 13u;
   return float(h) / 4294967296.0;
 }
 float ruido(vec3 p) {
@@ -393,8 +396,14 @@ const float FORCA_NA_BORDA = 0.6;
 const float FORCA_NO_TOPO = 0.25;
 // E[(2n − 1)²] medido com GLSL_RUIDO_DA_NUVEM no teste de área.
 // Escolha: k = 1,8 arredonda o topo e mantém o vale acima de zero.
-const float MEDIA_DO_QUADRADO_DO_RUIDO = 0.1360115;
+const float MEDIA_DO_QUADRADO_DO_RUIDO = 0.1356001;
 const float CONTRASTE_DO_LOBULO = 1.8;
+// Escolha: o lóbulo não desce abaixo de −0,5. Sem piso chega a −1,55 perto dos nós de
+// sorteio ~0 ou ~1 e cava furos estreitos que, no banco de força ~0,55, leem como pontinhos
+// escuros (capturas/terra-hero-0212/vol17-pontos-*). A compensação, medida no teste de área,
+// devolve a média a zero.
+const float PISO_DO_LOBULO = 0.5;
+const float COMPENSACAO_DO_PISO = 0.0204452;
 // Escolha do dono: queda reduzida a um quarto, sem compensação de laje,
 // para escurecer a base e o flanco quando o Sol atravessa mais nuvem.
 const float EXTINCAO_DA_MULTIPLA = 0.25;
@@ -433,10 +442,10 @@ float contrasteLocalDoMapa(vec2 uv, float cosLat, out float alfaMedio) {
   return max(max(abs(aL - centro), abs(aO - centro)), max(abs(aN - centro), abs(aS - centro)));
 }
 
-// Desvio de média zero do lóbulo cujo perfil é 1 + k·(E[d²] − d²).
+// Desvio de média zero do lóbulo cujo perfil é 1 + k·(E[d²] − d²), com piso.
 float desvioDoLobulo(float n) {
   float d = 2.0 * n - 1.0;
-  return CONTRASTE_DO_LOBULO * (MEDIA_DO_QUADRADO_DO_RUIDO - d * d);
+  return max(CONTRASTE_DO_LOBULO * (MEDIA_DO_QUADRADO_DO_RUIDO - d * d), -PISO_DO_LOBULO) - COMPENSACAO_DO_PISO;
 }
 
 // O filtro do pixel só reduz amplitude. A soma dos pesos sem filtro
@@ -445,11 +454,12 @@ float ruidoDaBorda(vec3 n, float pixelKm) {
   float acumulado = 0.0;
   float amplitude = 1.0;
   float celula = CELULA_DA_BORDA_KM;
-  // Giro fixo entre oitavas, com seno e cosseno 0,6 e 0,8, e troca de eixos.
+  // Giro fixo entre oitavas: 112,6° em torno de (2, 2, 1)/3 (quatérnio de inteiros, matriz exata em 13 avos),
+  // que mistura os três eixos; um giro em torno de um eixo deixa oitavas vizinhas com um eixo da grade em comum.
   // Por extenso, fora do laço: carregado pelo laço sai errado no D3D11 (riscos verticais; medido em 07/12, capturas/terra-hero-0212/vol15-giro-*).
-  vec3 n1 = vec3(0.8 * n.x - 0.6 * n.z, 0.6 * n.x + 0.8 * n.z, -n.y);
-  vec3 n2 = vec3(0.8 * n1.x - 0.6 * n1.z, 0.6 * n1.x + 0.8 * n1.z, -n1.y);
-  vec3 n3 = vec3(0.8 * n2.x - 0.6 * n2.z, 0.6 * n2.x + 0.8 * n2.z, -n2.y);
+  vec3 n1 = vec3(3.0 * n.x + 4.0 * n.y + 12.0 * n.z, 12.0 * n.x + 3.0 * n.y - 4.0 * n.z, -4.0 * n.x + 12.0 * n.y - 3.0 * n.z) / 13.0;
+  vec3 n2 = vec3(3.0 * n1.x + 4.0 * n1.y + 12.0 * n1.z, 12.0 * n1.x + 3.0 * n1.y - 4.0 * n1.z, -4.0 * n1.x + 12.0 * n1.y - 3.0 * n1.z) / 13.0;
+  vec3 n3 = vec3(3.0 * n2.x + 4.0 * n2.y + 12.0 * n2.z, 12.0 * n2.x + 3.0 * n2.y - 4.0 * n2.z, -4.0 * n2.x + 12.0 * n2.y - 3.0 * n2.z) / 13.0;
   for (int o = 0; o < OITAVAS_DA_BORDA; o++) {
     float peso = linstep(1.0, 2.0, celula / max(pixelKm, 1.0e-3));
     if (peso <= 0.0) break;
@@ -474,10 +484,11 @@ float tauEsculpido(float alfa, vec3 n, float pixelKm, float forcaDoContraste) {
 }
 
 // O teto do τ esculpido sem rodar o ruído: o lóbulo chega no máximo a
-// k·E[d²], os pesos das oitavas somam no máximo 1,875/1,875 e a força é a
+// k·E[d²] menos a compensação do piso, os pesos das oitavas somam no máximo 1,875/1,875 e a força é a
 // do contraste vezes a maior das duas; 0,1% de folga de arredondamento. Testado.
 float tauMaximo(float alfa, float forcaDoContraste) {
-  float fator = 1.0 + forcaDoContraste * max(FORCA_NA_BORDA, FORCA_NO_TOPO) * CONTRASTE_DO_LOBULO * MEDIA_DO_QUADRADO_DO_RUIDO;
+  float fator = 1.0 + forcaDoContraste * max(FORCA_NA_BORDA, FORCA_NO_TOPO)
+    * (CONTRASTE_DO_LOBULO * MEDIA_DO_QUADRADO_DO_RUIDO - COMPENSACAO_DO_PISO);
   return -log(1.0 - clamp(alfa, 0.0, ALFA_TETO)) * fator * 1.001;
 }
 

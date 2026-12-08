@@ -39,7 +39,7 @@ function traduzir(shader: string) {
     .replace(/\b(?:float|u?int|[iu]?vec\d) (?=\w)/g, 'let ')
     .replace(/\bdiscard;/g, 'return;');
   const fonte = ts.createSourceFile('glsl.js', js, ts.ScriptTarget.ESNext, true, ts.ScriptKind.JS);
-  const op: Record<string, string> = { '+': 'soma', '-': 'sub', '*': 'mul', '/': 'div' };
+  const op: Record<string, string> = { '+': 'soma', '-': 'sub', '*': 'mul', '/': 'div', '>>': 'shr' };
   const f = ts.factory;
   const chamada = (nome: string, ...args: ts.Expression[]) => f.createCallExpression(f.createIdentifier(nome), undefined, args);
   const resultado = ts.transform(fonte, [(contexto) => {
@@ -119,6 +119,8 @@ function fragmento(shader: string) {
     cross: (a: number[], b: number[]) => a.map((_, i) => a[(i + 1) % 3]! * b[(i + 2) % 3]! - a[(i + 2) % 3]! * b[(i + 1) % 3]!),
     length: (v: number[]) => Math.hypot(...v),
     float: (x: number | bigint) => typeof x === 'bigint' ? Number(BigInt.asUintN(32, x)) : x,
+    // O deslocamento à direita puxa bits altos: corta em 32 antes.
+    shr: (a: bigint, b: bigint) => BigInt.asUintN(32, a) >> b,
     ivec3: (...a: Valor[]) => vetor(3, a).map(Math.trunc), uvec3: (...a: Valor[]) => vetor(3, a).map((x) => BigInt(x)),
     sqrt: Math.sqrt, abs: Math.abs, log: Math.log, pow: Math.pow, sin: Math.sin, asin: Math.asin, atan: Math.atan2, sign: Math.sign,
     // Céu sem eclipse. Texel constante para medir a própria transferência.
@@ -130,7 +132,7 @@ function fragmento(shader: string) {
   const rodar = new Function(...Object.keys(ambiente), 'uCamNuvens', 'uDirSolLocal', 'textureGrad', 'textureLod', 'dFdx', 'dFdy', `
     let gl_FragColor = [0, 0, 0, 0];
     ${traduzir(shader)}
-    let leiturasDeRuido = 0, quadradosDoRuido = 0;
+    let leiturasDeRuido = 0, quadradosDoRuido = 0, somaDosDesvios = 0;
     if (typeof ruido === 'function') {
       const original = ruido;
       ruido = (p) => {
@@ -140,9 +142,17 @@ function fragmento(shader: string) {
         return n;
       };
     }
+    if (typeof desvioDoLobulo === 'function') {
+      const original = desvioDoLobulo;
+      desvioDoLobulo = (n) => {
+        const d = original(n);
+        somaDosDesvios += d;
+        return d;
+      };
+    }
     main();
-    return { rgba: gl_FragColor, leiturasDeRuido, quadradosDoRuido };
-  `) as (...args: unknown[]) => { rgba: number[]; leiturasDeRuido: number; quadradosDoRuido: number };
+    return { rgba: gl_FragColor, leiturasDeRuido, quadradosDoRuido, somaDosDesvios };
+  `) as (...args: unknown[]) => { rgba: number[]; leiturasDeRuido: number; quadradosDoRuido: number; somaDosDesvios: number };
   return (
     alfa: number | ((uv: number[], dx: number[], dy: number[]) => number), zenite: number,
     camera = [-1.1, 0, 0], sol?: number[], pixel?: number[], gradientes = [[0, 0], [0, 0]],
@@ -316,7 +326,7 @@ it('o lóbulo conserva a média da escultura com e sem oitavas finas e mantém u
   const volume = fragmento(shader);
   const filtrado = fragmento(shader.replace('ruidoDaBorda(n, 0.1)', 'ruidoDaBorda(n, 3.0)'));
   const amostras = 32768;
-  let somaCompleta = 0, somaFiltrada = 0, quadrados = 0, leituras = 0, leiturasFiltradas = 0, mediaNoShader = 0;
+  let somaCompleta = 0, somaFiltrada = 0, quadrados = 0, desvios = 0, leituras = 0, leiturasFiltradas = 0, mediaNoShader = 0;
   for (let i = 0; i < amostras; i++) {
     // Seno da latitude uniforme dá o mesmo peso a áreas iguais na esfera.
     const y = 2 * ((i * 0.7548776662) % 1) - 1;
@@ -329,12 +339,15 @@ it('o lóbulo conserva a média da escultura com e sem oitavas finas e mantém u
     somaFiltrada += parcial.rgba[0]!;
     mediaNoShader = medida.rgba[1]!;
     quadrados += medida.quadradosDoRuido;
+    desvios += medida.somaDosDesvios;
     leituras += medida.leiturasDeRuido;
     leiturasFiltradas += parcial.leiturasDeRuido;
   }
   expect(leituras).toBe(amostras * 4);
   expect(leiturasFiltradas).toBe(amostras * 2);
   expect(Math.abs(quadrados / leituras - mediaNoShader)).toBeLessThanOrEqual(0.00001);
+  // O piso do lóbulo sobe a média; a compensação a devolve a zero.
+  expect(Math.abs(desvios / leituras)).toBeLessThanOrEqual(0.00001);
   expect(Math.abs(somaCompleta / amostras - 1)).toBeLessThanOrEqual(0.01);
   expect(Math.abs(somaFiltrada / amostras - 1)).toBeLessThanOrEqual(0.01);
 
