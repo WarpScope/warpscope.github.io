@@ -414,12 +414,15 @@ float ruidoDaBorda(vec3 n, float pixelKm) {
   float acumulado = 0.0;
   float amplitude = 1.0;
   float celula = CELULA_DA_BORDA_KM;
+  // Giro fixo entre oitavas, com seno e cosseno 0,6 e 0,8, e troca de eixos.
+  // Por extenso, fora do laço: carregado pelo laço sai errado no D3D11 (riscos verticais; medido em 07/12, capturas/terra-hero-0212/vol15-giro-*).
+  vec3 n1 = vec3(0.8 * n.x - 0.6 * n.z, 0.6 * n.x + 0.8 * n.z, -n.y);
+  vec3 n2 = vec3(0.8 * n1.x - 0.6 * n1.z, 0.6 * n1.x + 0.8 * n1.z, -n1.y);
+  vec3 n3 = vec3(0.8 * n2.x - 0.6 * n2.z, 0.6 * n2.x + 0.8 * n2.z, -n2.y);
   for (int o = 0; o < OITAVAS_DA_BORDA; o++) {
     float peso = linstep(1.0, 2.0, celula / max(pixelKm, 1.0e-3));
     if (peso <= 0.0) break;
-    acumulado += amplitude * peso * desvioDoLobulo(ruido(n * (RAIO_DO_AR_KM / celula) + float(o) * 17.0));
-    // Giro fixo entre oitavas, com seno e cosseno 0,6 e 0,8, e troca de eixos.
-    n = vec3(0.8 * n.x - 0.6 * n.z, 0.6 * n.x + 0.8 * n.z, -n.y);
+    acumulado += amplitude * peso * desvioDoLobulo(ruido((o == 0 ? n : o == 1 ? n1 : o == 2 ? n2 : n3) * (RAIO_DO_AR_KM / celula) + float(o) * 17.0));
     amplitude *= 0.5;
     celula *= RAZAO_DAS_CELULAS;
   }
