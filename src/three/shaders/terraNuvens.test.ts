@@ -6,8 +6,7 @@ import {
   ESPALHAMENTO_MULTIPLO, NUVENS_PROFUNDIDADE_FRAG, NUVENS_VOLUME_FRAG, RAZAO_CASCA_NUVENS,
   tabelaDoEspalhamentoMultiplo,
 } from './terraShaders';
-import { GLSL_RUIDO_DE_VALOR } from '../world/corpos/corpos';
-import { GLSL_ALFA_DA_NUVEM } from './terra/nuvensShaders';
+import { GLSL_ALFA_DA_NUVEM, GLSL_RUIDO_DA_NUVEM } from './terra/nuvensShaders';
 
 type Valor = number | number[];
 const vetor = (n: number, args: Valor[]) => {
@@ -16,7 +15,7 @@ const vetor = (n: number, args: Valor[]) => {
 };
 const componente = (v: Valor, i: number) => typeof v === 'number' ? v : v[i]!;
 const binaria = (f: (a: number, b: number) => number) => (a: Valor, b: Valor): Valor => {
-  if (typeof a === 'number' && typeof b === 'number') return f(a, b);
+  if (!Array.isArray(a) && !Array.isArray(b)) return f(a, b);
   const n = Array.isArray(a) ? a.length : (b as number[]).length;
   return Array.from({ length: n }, (_, i) => f(componente(a, i), componente(b, i)));
 };
@@ -35,7 +34,9 @@ function traduzir(shader: string) {
       return `function ${nome}(${args.replace(/\b(?:out )?(?:float|bool|vec\d) /g, '')}) {`;
     })
     .replace(/\bconst (?:float|int|vec\d) /g, 'const ')
-    .replace(/\b(?:float|int|vec\d) (?=\w)/g, 'let ')
+    // Inteiros sem sinal como BigInt: soma, produto e ^ comutam com o módulo 2³², aplicado em float().
+    .replace(/\b(\d+)u\b/g, '$1n').replace(/\bhighp /g, '')
+    .replace(/\b(?:float|u?int|[iu]?vec\d) (?=\w)/g, 'let ')
     .replace(/\bdiscard;/g, 'return;');
   const fonte = ts.createSourceFile('glsl.js', js, ts.ScriptTarget.ESNext, true, ts.ScriptKind.JS);
   const op: Record<string, string> = { '+': 'soma', '-': 'sub', '*': 'mul', '/': 'div' };
@@ -116,7 +117,9 @@ function fragmento(shader: string) {
     floor: (v: Valor) => binaria(Math.floor)(v, 0), fract: (v: Valor) => binaria((x) => x - Math.floor(x))(v, 0),
     clamp: (v: Valor, a: number, b: number) => binaria(Math.min)(binaria(Math.max)(v, a), b),
     cross: (a: number[], b: number[]) => a.map((_, i) => a[(i + 1) % 3]! * b[(i + 2) % 3]! - a[(i + 2) % 3]! * b[(i + 1) % 3]!),
-    length: (v: number[]) => Math.hypot(...v), float: Number,
+    length: (v: number[]) => Math.hypot(...v),
+    float: (x: number | bigint) => typeof x === 'bigint' ? Number(BigInt.asUintN(32, x)) : x,
+    ivec3: (...a: Valor[]) => vetor(3, a).map(Math.trunc), uvec3: (...a: Valor[]) => vetor(3, a).map((x) => BigInt(x)),
     sqrt: Math.sqrt, abs: Math.abs, log: Math.log, pow: Math.pow, sin: Math.sin, asin: Math.asin, atan: Math.atan2, sign: Math.sign,
     // Céu sem eclipse. Texel constante para medir a própria transferência.
     fatorDeEclipse: () => [1, 1, 1], fatorDeEclipseNoAr: () => [1, 1, 1],
@@ -304,7 +307,7 @@ it('o contraste lê cinco pontos com pegada fixa e só esculpe o mapa que varia'
 });
 
 it('o lóbulo conserva a média da escultura com e sem oitavas finas e mantém um piso positivo', () => {
-  expect(NUVENS_VOLUME_FRAG).toContain(GLSL_RUIDO_DE_VALOR);
+  expect(NUVENS_VOLUME_FRAG).toContain(GLSL_RUIDO_DA_NUVEM);
   const shader = NUVENS_VOLUME_FRAG.replace(/void main\(\) \{[^]*$/, `void main() {
   vec3 n = normSeguro(vLocal);
   float fator = fatorDaBorda(FORCA_NA_BORDA, ruidoDaBorda(n, 0.1));
@@ -337,7 +340,7 @@ it('o lóbulo conserva a média da escultura com e sem oitavas finas e mantém u
 
   // No extremo d² = 1, todos os pesos são não negativos. Com as quatro
   // oitavas inteiras a soma normalizada é 1, logo esse é o menor fator possível.
-  const vale = shader.replace(GLSL_RUIDO_DE_VALOR, 'float ruido(vec3 p) { return 0.0; }');
+  const vale = shader.replace(GLSL_RUIDO_DA_NUVEM, 'float ruido(vec3 p) { return 0.0; }');
   const piorVale = fragmento(vale);
   const piso = piorVale(0, 0).rgba[0]!;
   expect(piso).toBeGreaterThan(0);
@@ -354,7 +357,7 @@ it('o teto fechado do τ (tauMaximo) cobre a escultura, sem folga larga', () => 
   vec3 n = normSeguro(vLocal);
   gl_FragColor = vec4(tauEsculpido(0.05, n, 0.1, ${f}), tauMaximo(0.05, ${f}), 0.0, 1.0);
 }`);
-    return fragmento(ruido ? shader.replace(GLSL_RUIDO_DE_VALOR, `float ruido(vec3 p) { return ${ruido}; }`) : shader);
+    return fragmento(ruido ? shader.replace(GLSL_RUIDO_DA_NUVEM, `float ruido(vec3 p) { return ${ruido}; }`) : shader);
   };
   for (const forca of [0.5, 1]) {
     const amostra = montar(forca);

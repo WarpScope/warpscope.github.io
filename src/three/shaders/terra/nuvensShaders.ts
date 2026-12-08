@@ -1,6 +1,5 @@
 import { GLSL_SOMBRA_ECLIPSE } from '../../../lib/atlas/eclipse';
 import { BODY_AXES } from '../../../lib/atlas/iauOrientation';
-import { GLSL_RUIDO_DE_VALOR } from '../../world/corpos/corpos';
 import { GLSL_AR_NO_CAMINHO, GLSL_GUARDAS, GLSL_TRANSMITANCIA_DO_SOL } from './arShaders';
 
 /** Casca das nuvens: +0,15% do raio — alto o bastante para o depth
@@ -302,6 +301,38 @@ export const GLSL_TRANSMITANCIA_DO_SOL_NO_VOLUME = GLSL_TRANSMITANCIA_DO_SOL.rep
 );
 
 /**
+ * O ruído de valor de `GLSL_RUIDO_DE_VALOR` com sorteio inteiro exato. O relevo
+ * da nuvem lê a grade em coordenadas de centenas a milhares (RAIO_DO_AR_KM / célula);
+ * ali o sorteio por seno perde os dígitos e cada placa desenha outro campo (cruzes
+ * no D3D11, blocos no Vulkan). Prova: capturas/terra-hero-0212/vol16-hash-*.
+ */
+export const GLSL_RUIDO_DA_NUVEM = /* glsl */ `
+float sorteioDaNuvem(vec3 i) {
+  highp uvec3 q = uvec3(ivec3(i) + 1048576) * uvec3(1597334673u, 3812015801u, 2798796415u);
+  highp uint h = (q.x ^ q.y ^ q.z) * 1597334673u;
+  return float(h) / 4294967296.0;
+}
+float ruido(vec3 p) {
+  vec3 i = floor(p);
+  vec3 f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  float n000 = sorteioDaNuvem(i);
+  float n100 = sorteioDaNuvem(i + vec3(1.0, 0.0, 0.0));
+  float n010 = sorteioDaNuvem(i + vec3(0.0, 1.0, 0.0));
+  float n110 = sorteioDaNuvem(i + vec3(1.0, 1.0, 0.0));
+  float n001 = sorteioDaNuvem(i + vec3(0.0, 0.0, 1.0));
+  float n101 = sorteioDaNuvem(i + vec3(1.0, 0.0, 1.0));
+  float n011 = sorteioDaNuvem(i + vec3(0.0, 1.0, 1.0));
+  float n111 = sorteioDaNuvem(i + vec3(1.0, 1.0, 1.0));
+  float nx00 = mix(n000, n100, f.x);
+  float nx10 = mix(n010, n110, f.x);
+  float nx01 = mix(n001, n101, f.x);
+  float nx11 = mix(n011, n111, f.x);
+  return mix(mix(nx00, nx10, f.y), mix(nx01, nx11, f.y), f.z);
+}
+`;
+
+/**
  * Volume sob a casca existente. Beer–Lambert (PBRT 4e §11.2) converte
  * a opacidade do mapa em espessura óptica e resolve a extinção nas duas
  * marchas (pbr-book.org/4ed/Volume_Scattering/Transmittance). A coluna
@@ -317,7 +348,7 @@ export const NUVENS_VOLUME_FRAG =
 ${GLSL_ALFA_DA_NUVEM}
 ${GLSL_TRANSMITANCIA_DO_SOL_NO_VOLUME}
 ${GLSL_AR_NO_CAMINHO}
-${GLSL_RUIDO_DE_VALOR}
+${GLSL_RUIDO_DA_NUVEM}
 const float TETO_DO_VOLUME = ${RAZAO_CASCA_NUVENS};
 const float ALFA_TETO = ${NUVEM_QUEBRADA.alfaTeto};
 const float TAU_TETO = ${(-Math.log(1 - NUVEM_QUEBRADA.alfaTeto)).toFixed(7)};
@@ -360,9 +391,9 @@ const float RAZAO_DAS_CELULAS = 0.45;
 const int OITAVAS_DA_BORDA = 4;
 const float FORCA_NA_BORDA = 0.6;
 const float FORCA_NO_TOPO = 0.25;
-// E[(2n − 1)²] medido com GLSL_RUIDO_DE_VALOR no teste de área.
+// E[(2n − 1)²] medido com GLSL_RUIDO_DA_NUVEM no teste de área.
 // Escolha: k = 1,8 arredonda o topo e mantém o vale acima de zero.
-const float MEDIA_DO_QUADRADO_DO_RUIDO = 0.1365878;
+const float MEDIA_DO_QUADRADO_DO_RUIDO = 0.1360115;
 const float CONTRASTE_DO_LOBULO = 1.8;
 // Escolha do dono: queda reduzida a um quarto, sem compensação de laje,
 // para escurecer a base e o flanco quando o Sol atravessa mais nuvem.
