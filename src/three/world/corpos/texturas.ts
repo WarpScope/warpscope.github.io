@@ -46,6 +46,7 @@
 // ============================================================
 import * as THREE from 'three';
 import type { QualityLevel } from '../../core/engine';
+import type { PedidoDeDecodificacao, RespostaDaDecodificacao } from './decodificadorEmWorker';
 
 /**
  * RECARGAS além da primeira tentativa antes de o estado virar `'falhou'`
@@ -699,6 +700,14 @@ const buscarPelaRede: BuscadorDeManifest = async (url, sinal) => {
  * `createImageBitmap` decodifica FORA da thread, que é a mesma escolha
  * de engenharia do Eyes (mergulho 09, §1.2).
  *
+ * MAS A VIRADA NÃO ERA. Medido em 08/12 (`capturas/terra-hero-0212/
+ * vol23-engasgos.json`): chamada da página, a decodificação com `flipY`
+ * de um 8192×4096 prendia a linha principal 118–220 ms (sem `flipY`,
+ * nada passava de 40 ms) — um quadro parado por imagem em toda chegada.
+ * Por isso a MESMA chamada roda no trabalhador (`decodificar`, abaixo),
+ * e o bitmap volta transferido: vão de 8–9 ms e o mesmo byte nas
+ * 33,5 M amostras (`vol23-decodifica-prova.json`).
+ *
  * AS TRÊS OPÇÕES NÃO SÃO ENFEITE, e duas existem para o pixel NÃO mudar:
  *
  *  - `imageOrientation: 'flipY'` COM `tex.flipY = false`. O three IGNORA
@@ -727,11 +736,7 @@ const carregarPelaRede: CarregadorDeTextura = async (url, sinal, aoChegar, aVez)
   // os bytes comprimidos são pequenos; o que pesa é o bitmap — e ele só
   // nasce na vez dele (`VezDaImagem`), quando o anterior já subiu à placa
   if (aVez) await aVez(aoChegar);
-  const bitmap = await createImageBitmap(bytes, {
-    imageOrientation: 'flipY',
-    premultiplyAlpha: 'none',
-    colorSpaceConversion: 'none',
-  });
+  const bitmap = await decodificar(bytes);
   // O CANCELAMENTO PODE CAIR DURANTE A DECODIFICAÇÃO, que é justamente o
   // trecho longo desta função: o bitmap já existe, é memória de CPU, e
   // ninguém mais vai buscá-lo para fechar. É o mesmo guard do
@@ -757,6 +762,72 @@ const carregarPelaRede: CarregadorDeTextura = async (url, sinal, aoChegar, aVez)
   };
   return tex;
 };
+
+const OPCOES_DO_BITMAP: ImageBitmapOptions = {
+  imageOrientation: 'flipY',
+  premultiplyAlpha: 'none',
+  colorSpaceConversion: 'none',
+};
+
+/**
+ * UM trabalhador para a casa, nascido na primeira imagem e vivo pela vida
+ * da página: ocioso não segura nada (o bitmap sai transferido). A vez
+ * (`VezDaImagem`) continua na página, então ele decodifica uma por vez.
+ * `null` = caiu ou não nasceu: daí em diante, a linha principal.
+ */
+let trabalhador: Worker | null | undefined;
+const pendentes = new Map<number, (bitmap: ImageBitmap | null) => void>();
+let ultimoPedido = 0;
+
+function oTrabalhador(): Worker | null {
+  if (trabalhador !== undefined) return trabalhador;
+  // sem Worker (a suíte em Node) não se decide nada: fica na linha
+  if (typeof Worker === 'undefined') return null;
+  try {
+    trabalhador = new Worker(new URL('./decodificadorEmWorker.ts', import.meta.url), {
+      type: 'module',
+    });
+  } catch {
+    trabalhador = null;
+    return null;
+  }
+  const w = trabalhador;
+  w.onmessage = (e: MessageEvent<RespostaDaDecodificacao>) => {
+    const entregar = pendentes.get(e.data.id);
+    pendentes.delete(e.data.id);
+    const bitmap = 'bitmap' in e.data ? e.data.bitmap : null;
+    if (entregar) entregar(bitmap);
+    else bitmap?.close(); // ninguém mais espera: nada de bitmap órfão
+  };
+  // o trabalhador que cai solta TODOS os que esperavam para a linha
+  // principal, e a casa não tenta outro
+  w.onerror = w.onmessageerror = () => {
+    w.terminate();
+    trabalhador = null;
+    const soltos = [...pendentes.values()];
+    pendentes.clear();
+    for (const entregar of soltos) entregar(null);
+  };
+  return w;
+}
+
+/** a decodificação no trabalhador; a linha principal quando ele não há, cai
+ *  ou devolve erro para esta imagem (aí o erro de verdade sai daqui) */
+function decodificar(bytes: Blob): Promise<ImageBitmap> {
+  const naLinha = () => createImageBitmap(bytes, OPCOES_DO_BITMAP);
+  const w = oTrabalhador();
+  if (!w) return naLinha();
+  const id = ++ultimoPedido;
+  return new Promise<ImageBitmap | null>((entregar) => {
+    pendentes.set(id, entregar);
+    try {
+      w.postMessage({ id, bytes, opcoes: OPCOES_DO_BITMAP } satisfies PedidoDeDecodificacao);
+    } catch {
+      pendentes.delete(id);
+      entregar(null);
+    }
+  }).then((bitmap) => bitmap ?? naLinha());
+}
 
 /**
  * A RESPOSTA COM OS BYTES CONTADOS: cada pedaço que desce avisa

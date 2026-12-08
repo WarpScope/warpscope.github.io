@@ -1024,6 +1024,79 @@ describe('a carga sai da thread principal: fetch + createImageBitmap (peça 2)',
       b.restaurar();
     }
   });
+
+  it('o trabalhador: o bitmap que chega depois do aborto fecha; o que cai devolve à linha principal', async () => {
+    const b = bancadaDoBitmap();
+    const falso = globalThis as unknown as Record<string, unknown>;
+    const antesW = falso.Worker;
+    type Pedido = { id: number; opcoes: unknown };
+    const nascidos: TrabalhadorDeTeste[] = [];
+    class TrabalhadorDeTeste {
+      onmessage: ((e: { data: unknown }) => void) | null = null;
+      onerror: (() => void) | null = null;
+      onmessageerror: (() => void) | null = null;
+      pedidos: Pedido[] = [];
+      terminado = false;
+      constructor() {
+        nascidos.push(this);
+      }
+      postMessage(p: Pedido) {
+        this.pedidos.push(p);
+      }
+      terminate() {
+        this.terminado = true;
+      }
+    }
+    falso.Worker = TrabalhadorDeTeste;
+    const ate = async (pronto: () => boolean) => {
+      for (let i = 0; i < 20 && !pronto(); i++) await flush();
+    };
+    const carregar = (sinal?: AbortSignal) =>
+      carregarCanaisDoCorpo(
+        'earth',
+        [CANAL_MAP],
+        { tier: () => 'alta', maxTextureSize: 16384, base: '',
+          buscarManifest: async () => MANIFEST },
+        'alta',
+        nunca,
+        sinal
+      );
+    try {
+      // 1) aborto durante a decodificação: o bitmap que chega tarde fecha
+      const ctl = new AbortController();
+      const primeira = carregar(ctl.signal).catch(() => null);
+      await ate(() => (nascidos[0]?.pedidos.length ?? 0) > 0);
+      const w = nascidos[0]!;
+      expect(w.pedidos[0]!.opcoes).toEqual({
+        imageOrientation: 'flipY',
+        premultiplyAlpha: 'none',
+        colorSpaceConversion: 'none',
+      });
+      expect(b.chamadas, 'decodificou na linha principal').toHaveLength(0);
+      ctl.abort();
+      let fechado = false;
+      w.onmessage!({ data: { id: w.pedidos[0]!.id, bitmap: { close: () => (fechado = true) } } });
+      expect(await primeira).toBeNull();
+      expect(fechado).toBe(true);
+
+      // 2) o trabalhador cai no meio: a mesma imagem sai pela linha
+      // principal, com as mesmas opções, e a casa não cria outro
+      const segunda = carregar();
+      await ate(() => w.pedidos.length > 1);
+      w.onerror!();
+      const lote = await segunda;
+      expect(w.terminado).toBe(true);
+      expect(b.chamadas).toHaveLength(1);
+      expect(b.chamadas[0]!.opcoes).toEqual(w.pedidos[0]!.opcoes);
+      expect(lote!.get('map')!.image).toBeInstanceOf(falso.ImageBitmap as new () => object);
+      await carregar();
+      expect(nascidos).toHaveLength(1);
+      expect(b.chamadas).toHaveLength(2);
+    } finally {
+      falso.Worker = antesW;
+      b.restaurar();
+    }
+  });
 });
 
 describe('o abort: pedido sem dono para de descer (peça 3)', () => {
