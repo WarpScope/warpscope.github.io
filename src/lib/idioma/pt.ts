@@ -249,7 +249,7 @@ export const PT = {
   'ajustes.ladrilhos.desligado': 'Desligado',
   'ajustes.ladrilhos.ligado': 'Ligado',
   // O AR E AS NUVENS DA TERRA — logo abaixo dos ladrilhos, pelo mesmo
-  // motivo; desligados por padrão, e o selo diz quando estão em uso.
+  // motivo; ligados só na qualidade Cinema, e o selo diz quando estão em uso.
   'ajustes.arControle': 'Atmosfera da Terra',
   'ajustes.arNota':
     'Completa desenha o ar da Terra pelas tabelas de Bruneton (2017), com o espalhamento calculado de antemão; é mais pesada para a placa de vídeo. Só vale na Terra com profundidade — na clássica não muda nada. O selo diz quando está em uso.',

@@ -1497,7 +1497,7 @@ it('com alturas=, os ladrilhos ganham o canal da altura e pedem o índice da pas
 });
 
 it('sem ?ar=tabela, a Terra funda usa exatamente os textos de hoje e não gera tabela', async () => {
-  expect([lerPortaAr('tabela'), lerPortaAr(null), lerPortaAr('outro')]).toEqual([true, false, false]);
+  expect([lerPortaAr('tabela'), lerPortaAr('padrao'), lerPortaAr(null), lerPortaAr('outro')]).toEqual([true, false, null, null]);
   const { terra, sup, nuv } = await terraNaTela('profundidade');
   const ar = terra.group.children[2] as THREE.Mesh;
   expect((sup.material as THREE.ShaderMaterial).fragmentShader).toBe(TERRA_PROFUNDIDADE_FRAG);
@@ -1665,7 +1665,7 @@ describe('nuvens com volume', () => {
     const materialDoAr = ar!.material;
     const porta = new URLSearchParams('nuvens=volume');
 
-    terra.definirVariante('profundidade', lerPortaNuvens(porta.get('nuvens')));
+    terra.definirVariante('profundidade', lerPortaNuvens(porta.get('nuvens')) ?? false);
     terra.atualizar(q);
     const volume = nuv.material as THREE.ShaderMaterial;
     expect(volume).not.toBe(antiga);
@@ -1686,7 +1686,7 @@ describe('nuvens com volume', () => {
     terra.definirVariante('classica');
     expect(terra.nuvensVolumetricas).toBe(false);
     expect((nuv.material as THREE.ShaderMaterial).fragmentShader).toBe(NUVENS_FRAG);
-    terra.definirVariante('profundidade', lerPortaNuvens('outro'));
+    terra.definirVariante('profundidade', lerPortaNuvens('outro') ?? false);
     expect(nuv.material).toBe(antiga);
     terra.dispose();
   });

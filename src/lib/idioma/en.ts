@@ -244,7 +244,7 @@ export const EN: Record<keyof typeof PT, string> = {
   'ajustes.ladrilhos.desligado': 'Off',
   'ajustes.ladrilhos.ligado': 'On',
   // THE EARTH'S AIR AND CLOUDS — right below the tiles, for the same
-  // reason; off by default, and the seal says when they are in use.
+  // reason; on only in Cinema quality, and the seal says when they are in use.
   'ajustes.arControle': 'Earth\'s atmosphere',
   'ajustes.arNota':
     'Full draws the Earth\'s air from the Bruneton (2017) tables, with the scattering computed ahead of time; it is heavier on the graphics card. Only applies to the Earth with depth — on classic nothing changes. The seal says when it is in use.',

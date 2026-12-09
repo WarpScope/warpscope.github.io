@@ -27,9 +27,11 @@ import {
   escreverPortaForcaDaLente,
   exposicaoNoRenderer,
   lerPortaExposicao,
-  escolhaDosLadrilhos,
+  escolhaAMao,
+  lerPortaAr,
   lerPortaForcaDaLente,
   lerPortaLadrilhos,
+  lerPortaNuvens,
   lerPortaLente,
   lerPortaPoeira,
   lerPortaProfundidade,
@@ -431,14 +433,47 @@ describe('?ladrilhos= — 1 liga, 0 desliga, ausente segue o preset (só cinema 
   });
 
   it('a escolha igual ao preset vira null; a diferente sobrevive à troca de preset', () => {
-    expect(escolhaDosLadrilhos(true, PRESETS.cinema.ladrilhos)).toBeNull();
-    expect(escolhaDosLadrilhos(false, PRESETS.alta.ladrilhos)).toBeNull();
-    const desligadaNoCinema = escolhaDosLadrilhos(false, PRESETS.cinema.ladrilhos);
+    expect(escolhaAMao(true, PRESETS.cinema.ladrilhos)).toBeNull();
+    expect(escolhaAMao(false, PRESETS.alta.ladrilhos)).toBeNull();
+    const desligadaNoCinema = escolhaAMao(false, PRESETS.cinema.ladrilhos);
     expect(desligadaNoCinema).toBe(false);
     for (const tier of ['alta', 'cinema'] as const) {
       expect(desligadaNoCinema ?? PRESETS[tier].ladrilhos, tier).toBe(false);
     }
-    expect(escolhaDosLadrilhos(true, PRESETS.alta.ladrilhos) ?? PRESETS.performance.ladrilhos).toBe(true);
+    expect(escolhaAMao(true, PRESETS.alta.ladrilhos) ?? PRESETS.performance.ladrilhos).toBe(true);
+  });
+});
+
+describe('?nuvens= e ?ar= — no molde dos ladrilhos: só cinema liga, a escolha à mão vence', () => {
+  it('as portas leem ligar e desligar; ausente ou lixo é null', () => {
+    expect([lerPortaNuvens('volume'), lerPortaNuvens('planas')]).toEqual([true, false]);
+    expect([lerPortaAr('tabela'), lerPortaAr('padrao')]).toEqual([true, false]);
+    for (const ruim of ['', '1', '0', 'outro', null, undefined]) {
+      expect([lerPortaNuvens(ruim), lerPortaAr(ruim)], String(ruim)).toEqual([null, null]);
+    }
+  });
+
+  it('as duas do tier: cinema liga, alta e performance não', () => {
+    for (const opcao of ['nuvensComVolume', 'arTabelado'] as const) {
+      expect([PRESETS.cinema[opcao], PRESETS.alta[opcao], PRESETS.performance[opcao]], opcao)
+        .toEqual([true, false, false]);
+    }
+  });
+
+  it('desligar no cinema e ligar na alta sobrevivem à troca de preset; igual ao preset vira null', () => {
+    for (const opcao of ['nuvensComVolume', 'arTabelado'] as const) {
+      const semEscolha = escolhaAMao(true, PRESETS.cinema[opcao]);
+      expect(semEscolha, opcao).toBeNull();
+      expect(escolhaAMao(false, PRESETS.performance[opcao]), opcao).toBeNull();
+      // sem escolha, trocar de tier troca a opção junto (a chave fica fora da URL)
+      expect([semEscolha ?? PRESETS.cinema[opcao], semEscolha ?? PRESETS.alta[opcao]], opcao).toEqual([true, false]);
+      const desligadaNoCinema = escolhaAMao(false, PRESETS.cinema[opcao]);
+      const ligadaNaAlta = escolhaAMao(true, PRESETS.alta[opcao]);
+      for (const tier of ['cinema', 'alta', 'performance'] as const) {
+        expect(desligadaNoCinema ?? PRESETS[tier][opcao], `${opcao} ${tier}`).toBe(false);
+        expect(ligadaNaAlta ?? PRESETS[tier][opcao], `${opcao} ${tier}`).toBe(true);
+      }
+    }
   });
 });
 

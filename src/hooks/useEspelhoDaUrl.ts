@@ -22,7 +22,7 @@ import type {
   VarianteDaTerra,
 } from '../three/core/engine';
 import {
-  escolhaDosLadrilhos,
+  escolhaAMao,
   escreverPortaForcaDaLente,
   lerPortaExposicao,
   lerPortaForcaDaLente,
@@ -71,9 +71,12 @@ const SOLTAR_DO_DIRECTOR: { readonly [K in ChaveForcada]: (d: Director) => void 
  * na URL; com a gaveta do Atlas e o selo mexendo nos mesmos parâmetros,
  * subiu para o dono do estado.
  */
-/** a chave `?ladrilhos=` que espelha a escolha guardada: `null` = do preset, sem chave */
-function portaDosLadrilhos(escolha: boolean | null): string | null {
-  return escolha === null ? null : escolha ? '1' : '0';
+/**
+ * o valor da chave (`?ladrilhos=`, `?nuvens=`, `?ar=`) que espelha a escolha
+ * guardada (`escolhaAMao`): `null` = do preset, sem chave
+ */
+function portaDaEscolha(escolha: boolean | null, liga: string, desliga: string): string | null {
+  return escolha === null ? null : escolha ? liga : desliga;
 }
 
 function comParam(chave: string, valor: string | null) {
@@ -399,22 +402,24 @@ export function useEspelhoDaUrl(dep: {
   const trocarLadrilhos = (ativo: boolean) => {
     const d = directorRef.current;
     if (!d) return;
-    window.history.replaceState(null, '', comParam('ladrilhos', portaDosLadrilhos(d.definirLadrilhos(ativo))));
+    window.history.replaceState(null, '', comParam('ladrilhos', portaDaEscolha(d.definirLadrilhos(ativo), '1', '0')));
   };
 
   /**
-   * A NUVEM COM VOLUME E O AR TABELADO DA TERRA, AO VIVO — no molde do
-   * relevo: desligado é o padrão e a AUSÊNCIA da chave; ligado escreve a
-   * chave que a porta já lia (`?nuvens=volume`, `?ar=tabela`).
+   * A NUVEM COM VOLUME E O AR TABELADO DA TERRA, AO VIVO — no molde dos
+   * ladrilhos: a chave só aparece quando a escolha difere do preset vivo
+   * (`?nuvens=planas`/`?ar=padrao` no cinema, `volume`/`tabela` nos outros).
    */
   const trocarNuvensComVolume = (ativo: boolean) => {
-    directorRef.current?.definirNuvensComVolume(ativo);
-    window.history.replaceState(null, '', comParam('nuvens', ativo ? 'volume' : null));
+    const d = directorRef.current;
+    if (!d) return;
+    window.history.replaceState(null, '', comParam('nuvens', portaDaEscolha(d.definirNuvensComVolume(ativo), 'volume', 'planas')));
   };
 
   const trocarArTabelado = (ativo: boolean) => {
-    directorRef.current?.definirArTabelado(ativo);
-    window.history.replaceState(null, '', comParam('ar', ativo ? 'tabela' : null));
+    const d = directorRef.current;
+    if (!d) return;
+    window.history.replaceState(null, '', comParam('ar', portaDaEscolha(d.definirArTabelado(ativo), 'tabela', 'padrao')));
   };
 
   /**
@@ -557,9 +562,6 @@ export function useEspelhoDaUrl(dep: {
     // `alturas` é a linha do chão em 3D, mas a chave dela só diz de onde vêm
     // as alturas: quem a desfaz é tirar `ladrilhos`, abaixo
     for (const c of desvios) if (c.chave !== 'alturas') url.searchParams.delete(c.chave);
-    // `arFalhou` é a linha do ar pedido que não pôde ser montado: a chave
-    // que o pede é `ar`, e é ela que sai
-    if (desvios.some((c) => c.chave === 'arFalhou')) url.searchParams.delete('ar');
     // A LUZ (Onda 6, D2): o padrão é `assistida`,
     // então apagar a chave da URL a ressuscitaria na recarga. A volta
     // escreve `?luz=real` — a URL vira espelho do estado escolhido.
@@ -570,10 +572,19 @@ export function useEspelhoDaUrl(dep: {
     // OS LADRILHOS: idem no cinema, que os liga pelo preset — a volta escreve
     // `?ladrilhos=0`; nos outros desligado é o preset e a chave sai. A mesma
     // regra de `trocarLadrilhos(false)`, que o ramo abaixo aplica ao vivo.
-    if (desvios.some((c) => c.chave === 'ladrilhos' || c.chave === 'alturas')) {
-      const porta = portaDosLadrilhos(escolhaDosLadrilhos(false, d.engine.preset.ladrilhos));
-      if (porta === null) url.searchParams.delete('ladrilhos');
-      else url.searchParams.set('ladrilhos', porta);
+    // A NUVEM COM VOLUME E O AR TABELADO: a mesma regra (`?nuvens=planas`,
+    // `?ar=padrao` no cinema). `arFalhou` é a linha do ar pedido que não
+    // pôde ser montado: a chave que o pede é `ar`, e é ela que se escreve.
+    const desligadas: [chave: string, sai: boolean, doPreset: boolean, liga: string, desliga: string][] = [
+      ['ladrilhos', desvios.some((c) => c.chave === 'ladrilhos' || c.chave === 'alturas'), d.engine.preset.ladrilhos, '1', '0'],
+      ['nuvens', desvios.some((c) => c.chave === 'nuvens'), d.engine.preset.nuvensComVolume, 'volume', 'planas'],
+      ['ar', desvios.some((c) => c.chave === 'ar' || c.chave === 'arFalhou'), d.engine.preset.arTabelado, 'tabela', 'padrao'],
+    ];
+    for (const [chave, sai, doPreset, liga, desliga] of desligadas) {
+      if (!sai) continue;
+      const porta = portaDaEscolha(escolhaAMao(false, doPreset), liga, desliga);
+      if (porta === null) url.searchParams.delete(chave);
+      else url.searchParams.set(chave, porta);
     }
     if (desvios.some((c) => c.volta === 'recarregar')) {
       window.location.assign(url.toString());

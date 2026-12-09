@@ -22,7 +22,7 @@ import {
   lerPortaNuvens,
   lerPortaAr,
   lerPortaLadrilhos,
-  escolhaDosLadrilhos,
+  escolhaAMao,
   lerPortaAlturas,
   modoDoToneMapping,
   porCurva,
@@ -1200,9 +1200,9 @@ export class Director {
    * textura (é ela que decide o 8k das nuvens).
    */
   private terraForcada: VarianteDaTerra | null = lerPortaTerra(this.debug.get('terra'));
-  /** a nuvem com volume e o ar tabelado da Terra (Ajustes, desligados por padrão) */
-  private nuvensComVolume = lerPortaNuvens(this.debug.get('nuvens'));
-  private arTabelado = lerPortaAr(this.debug.get('ar'));
+  /** a nuvem com volume e o ar tabelado escolhidos à mão — `null` = os do preset, como os ladrilhos */
+  private nuvensEscolhidas: boolean | null = lerPortaNuvens(this.debug.get('nuvens'));
+  private arEscolhido: boolean | null = lerPortaAr(this.debug.get('ar'));
   /** os ladrilhos escolhidos à mão — `null` = os do preset, como `terraForcada` */
   private ladrilhosEscolhidos: boolean | null = lerPortaLadrilhos(this.debug.get('ladrilhos'));
   // Sem `?alturas=`, a pirâmide que a publicação extrai no próprio site, do pacote
@@ -3393,8 +3393,8 @@ export class Director {
       terra: this.terraForcada,
       relevo: this.relevoDaTerra,
       ladrilhos: this.ladrilhosPedidos,
-      nuvensComVolume: this.nuvensComVolume,
-      arTabelado: this.arTabelado,
+      nuvensComVolume: this.nuvensPedidas,
+      arTabelado: this.arPedido,
       particulas: this.particulasForcadas,
       poeira: this.poeiraForcada,
       galaxia: this.galaxiaForcada,
@@ -3516,7 +3516,7 @@ export class Director {
   private aplicarTerra() {
     this.terra?.corpo.definirVariante(
       this.terraForcada ?? this.engine.preset.terra,
-      this.nuvensComVolume,
+      this.nuvensPedidas,
       this.ladrilhosPedidos
         ? {
           telefone: this.telefone, quemSobe: this.engine.renderer, alturas: this.alturasDosLadrilhos,
@@ -3525,7 +3525,7 @@ export class Director {
         }
         : null
     );
-    this.terra?.corpo.definirArTabelado(this.arTabelado);
+    this.terra?.corpo.definirArTabelado(this.arPedido);
   }
 
   /**
@@ -3563,11 +3563,11 @@ export class Director {
    * Terra por `aplicarTerra`, que os cria na variante com profundidade e
    * os descarta quando ela some; a troca de preset passa pelo mesmo
    * `aplicarTerra` (`onQuality`). Devolve a escolha guardada, que é o que
-   * a URL espelha: igual ao preset vivo, `null` (`escolhaDosLadrilhos`).
+   * a URL espelha: igual ao preset vivo, `null` (`escolhaAMao`).
    */
   definirLadrilhos(ativo: boolean): boolean | null {
     const antes = this.ladrilhosPedidos;
-    this.ladrilhosEscolhidos = escolhaDosLadrilhos(ativo, this.engine.preset.ladrilhos);
+    this.ladrilhosEscolhidos = escolhaAMao(ativo, this.engine.preset.ladrilhos);
     if (this.ladrilhosPedidos !== antes) {
       this.aplicarTerra();
       this.perturbar();
@@ -3576,25 +3576,43 @@ export class Director {
     return this.ladrilhosEscolhidos;
   }
 
-  /**
-   * A NUVEM COM VOLUME E O AR TABELADO DA TERRA, LIGADOS E DESLIGADOS AO
-   * VIVO — no molde dos ladrilhos, sem preset (desligado é o padrão): o
-   * pedido vai à Terra por `aplicarTerra`, e só a Terra funda os desenha.
-   */
-  definirNuvensComVolume(ativo: boolean) {
-    if (ativo === this.nuvensComVolume) return;
-    this.nuvensComVolume = ativo;
-    this.aplicarTerra();
-    this.perturbar();
-    this.publicarQualidade();
+  /** a nuvem com volume pedida: a escolha à mão ou, sem ela, a do preset vivo */
+  private get nuvensPedidas(): boolean {
+    return this.nuvensEscolhidas ?? this.engine.preset.nuvensComVolume;
   }
 
-  definirArTabelado(ativo: boolean) {
-    if (ativo === this.arTabelado) return;
-    this.arTabelado = ativo;
-    this.aplicarTerra();
-    this.perturbar();
-    this.publicarQualidade();
+  /** o ar tabelado pedido: a escolha à mão ou, sem ela, o do preset vivo */
+  private get arPedido(): boolean {
+    return this.arEscolhido ?? this.engine.preset.arTabelado;
+  }
+
+  /**
+   * A NUVEM COM VOLUME E O AR TABELADO DA TERRA, LIGADOS E DESLIGADOS AO
+   * VIVO — no molde dos ladrilhos (só cinema os liga sozinho): o pedido vai
+   * à Terra por `aplicarTerra`, só a Terra funda os desenha, e a troca de
+   * preset passa pelo mesmo `aplicarTerra`. Devolvem a escolha guardada,
+   * que é o que a URL espelha.
+   */
+  definirNuvensComVolume(ativo: boolean): boolean | null {
+    const antes = this.nuvensPedidas;
+    this.nuvensEscolhidas = escolhaAMao(ativo, this.engine.preset.nuvensComVolume);
+    if (this.nuvensPedidas !== antes) {
+      this.aplicarTerra();
+      this.perturbar();
+      this.publicarQualidade();
+    }
+    return this.nuvensEscolhidas;
+  }
+
+  definirArTabelado(ativo: boolean): boolean | null {
+    const antes = this.arPedido;
+    this.arEscolhido = escolhaAMao(ativo, this.engine.preset.arTabelado);
+    if (this.arPedido !== antes) {
+      this.aplicarTerra();
+      this.perturbar();
+      this.publicarQualidade();
+    }
+    return this.arEscolhido;
   }
 
   /**

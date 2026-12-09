@@ -413,9 +413,9 @@ export interface EstadoDaVista {
    * Director, não a porta `?terra=`.
    */
   terra: VarianteDaTerra | null;
-  /** Porta de bancada ativa na variante profundidade. */
+  /** A nuvem com volume EM USO (Ajustes, espelho `?nuvens=`; o cinema a liga sozinho): só na variante profundidade. */
   nuvensComVolume?: boolean;
-  /** O ar tabelado (`?ar=tabela`) em uso: só na variante profundidade. */
+  /** O ar tabelado EM USO (Ajustes, espelho `?ar=`; o cinema o liga sozinho): só na variante profundidade. */
   arTabelado?: boolean;
   /** O ar tabelado foi PEDIDO mas a montagem falhou: a tela desenha o ar padrão. */
   arTabeladoFalhou?: boolean;
@@ -868,7 +868,7 @@ export const REGISTRO: readonly CaminhoDoSelo[] = [
         variante: e.terra === null ? '' : varianteDaTerraEmTexto(e.terra),
       }),
   },
-  /** A NUVEM COM VOLUME (Ajustes · Nuvens da Terra): estado VIVO, só na Terra funda, não é padrão. */
+  /** A NUVEM COM VOLUME (Ajustes · Nuvens da Terra): estado VIVO, só na Terra funda; o cinema a liga sozinho, e desfazer a desliga. */
   {
     chave: 'nuvens',
     eixo: 'brilho',
@@ -876,7 +876,7 @@ export const REGISTRO: readonly CaminhoDoSelo[] = [
     volta: 'vivo',
     desvia: (e) => e.nuvensComVolume === true,
   },
-  /** O AR TABELADO (Bruneton 2017, Ajustes · Atmosfera da Terra): estado VIVO, só na Terra funda, não é padrão. */
+  /** O AR TABELADO (Bruneton 2017, Ajustes · Atmosfera da Terra): estado VIVO, só na Terra funda; o cinema o liga sozinho, e desfazer o desliga. */
   {
     chave: 'ar',
     eixo: 'brilho',

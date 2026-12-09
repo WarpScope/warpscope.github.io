@@ -325,14 +325,21 @@ export function lerPortaTerra(bruto: string | null | undefined): VarianteDaTerra
   return VARIANTES_DA_TERRA.find((v) => v === bruto) ?? null;
 }
 
-/** A porta de bancada `?nuvens=volume` só veste a casca da Terra funda. */
-export function lerPortaNuvens(bruto: string | null | undefined): boolean {
-  return bruto === 'volume';
+/**
+ * A porta `?nuvens=` da nuvem com volume da Terra funda: `volume` liga,
+ * `planas` desliga, ausente ou lixo é `null` (vale o preset), no contrato
+ * de `lerPortaLadrilhos`.
+ */
+export function lerPortaNuvens(bruto: string | null | undefined): boolean | null {
+  return bruto === 'volume' ? true : bruto === 'planas' ? false : null;
 }
 
-/** A porta de bancada `?ar=tabela` (AR 6, P2b): o ar de Bruneton tabelado, só na Terra funda. */
-export function lerPortaAr(bruto: string | null | undefined): boolean {
-  return bruto === 'tabela';
+/**
+ * A porta `?ar=` (AR 6, P2b) do ar de Bruneton tabelado, só na Terra funda:
+ * `tabela` liga, `padrao` desliga, ausente ou lixo é `null` (vale o preset).
+ */
+export function lerPortaAr(bruto: string | null | undefined): boolean | null {
+  return bruto === 'tabela' ? true : bruto === 'padrao' ? false : null;
 }
 
 /**
@@ -344,11 +351,12 @@ export function lerPortaLadrilhos(bruto: string | null | undefined): boolean | n
 }
 
 /**
- * A ESCOLHA À MÃO dos ladrilhos a partir do valor pedido no menu: igual ao
- * preset vivo é `null` (volta a seguir o preset, e a chave sai da URL), para
- * que a recarga reproduza o que a tela mostra.
+ * A ESCOLHA À MÃO de uma opção ligada/desligada do preset (os ladrilhos, a
+ * nuvem com volume, o ar tabelado) a partir do valor pedido no menu: igual
+ * ao preset vivo é `null` (volta a seguir o preset, e a chave sai da URL),
+ * para que a recarga reproduza o que a tela mostra.
  */
-export function escolhaDosLadrilhos(ativo: boolean, doPreset: boolean): boolean | null {
+export function escolhaAMao(ativo: boolean, doPreset: boolean): boolean | null {
   return ativo === doPreset ? null : ativo;
 }
 
@@ -441,6 +449,11 @@ export interface QualityPreset {
    *  `null` é só da porta `?ladrilhos=` e do menu. Só desenham na Terra
    *  `profundidade`. */
   ladrilhos: boolean;
+  /** a nuvem com volume e o ar tabelado da Terra (Ajustes · Nuvens e
+   *  Atmosfera da Terra) — mesma regra dos ladrilhos: `null` é só da porta
+   *  (`?nuvens=`, `?ar=`) e do menu. Só desenham na Terra `profundidade`. */
+  nuvensComVolume: boolean;
+  arTabelado: boolean;
   /** a lente de cinema do visitante neste tier (Atlas e voo livre; no filme
    *  manda a da cena) — mesma regra do gás: todo preset aponta uma, `null`
    *  é só da porta `?lente=` e da fileira de Ajustes. */
@@ -472,6 +485,8 @@ export interface QualityPreset {
 // medição de quadro e o olho do dono decidirem.
 // LADRILHOS (06/12): só cinema os liga sozinho — são baixados da rede; alta
 // e performance abrem sem eles, e a escolha à mão sempre vence.
+// NUVENS COM VOLUME E AR TABELADO (decisão do dono, 08/12): no mesmo molde
+// dos ladrilhos — só cinema os liga sozinho, e a escolha à mão sempre vence.
 // LENTE (lente padrão por tier, 13/10): cinema e alta abrem na `hollywood`;
 // performance abre sem lente (`nenhuma`), a imagem de sempre. `?lente=` e
 // a fileira de Ajustes sempre vencem.
@@ -492,6 +507,8 @@ export const PRESETS: Record<QualityLevel, QualityPreset> = {
     poeira: 'hoje',
     terra: 'profundidade',
     ladrilhos: true,
+    nuvensComVolume: true,
+    arTabelado: true,
     lente: 'hollywood',
     galaxia: 'webgpu',
   },
@@ -504,6 +521,8 @@ export const PRESETS: Record<QualityLevel, QualityPreset> = {
     poeira: 'hoje',
     terra: 'profundidade',
     ladrilhos: false,
+    nuvensComVolume: false,
+    arTabelado: false,
     lente: 'hollywood',
     galaxia: 'webgpu',
   },
@@ -516,6 +535,8 @@ export const PRESETS: Record<QualityLevel, QualityPreset> = {
     poeira: 'hoje',
     terra: 'classica',
     ladrilhos: false,
+    nuvensComVolume: false,
+    arTabelado: false,
     lente: 'nenhuma',
     galaxia: 'particulas',
   },
@@ -804,8 +825,9 @@ export interface EstadoDaQualidade {
   ladrilhos: boolean;
   /**
    * A NUVEM COM VOLUME E O AR TABELADO DA TERRA pedidos (`definirNuvensComVolume`,
-   * `definirArTabelado`) — sem preset, desligados por padrão; o que a tela
-   * usa de fato, só na variante com profundidade, o selo lê da Terra.
+   * `definirArTabelado`) — a escolha à mão ou, sem ela, a do preset (só
+   * cinema liga); o que a tela usa de fato, só na variante com
+   * profundidade, o selo lê da Terra.
    */
   nuvensComVolume: boolean;
   arTabelado: boolean;
