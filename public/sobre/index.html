@@ -56,6 +56,8 @@ p { margin: 0; }
 }
 .topo.solido { background: rgba(4, 6, 10, 0.86); border-color: var(--borda); backdrop-filter: blur(10px); }
 .marca { font-family: var(--fonte-display); font-size: 21px; text-decoration: none; white-space: nowrap; }
+.topo:not(.apos-capa) .marca { opacity: 0; visibility: hidden; }
+.topo .marca { transition: opacity 0.3s, visibility 0.3s; }
 .topo nav { display: flex; gap: 20px; margin-left: auto; }
 .topo nav a { color: var(--texto-2); text-decoration: none; font-size: 14px; white-space: nowrap; }
 .topo nav a:hover { color: var(--texto); }
@@ -90,7 +92,8 @@ p { margin: 0; }
 @keyframes respira { from { transform: scale(1); } to { transform: scale(1.06); } }
 .abertura .envelope { position: relative; z-index: 1; width: 100%; padding-bottom: clamp(48px, 10vh, 120px); }
 .olho { font-size: 13px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--acento); }
-.abertura h1 { font-size: clamp(44px, 7.4vw, 104px); line-height: 1.02; margin: 14px 0 22px; max-width: 13ch; }
+.abertura h1 { font-size: clamp(52px, 8.6vw, 124px); line-height: 1; margin: 14px 0 12px; max-width: 13ch; }
+.abertura .subtitulo { font-family: var(--fonte-display); font-weight: 300; font-size: clamp(24px, 2.8vw, 40px); line-height: 1.15; margin: 0 0 22px; max-width: 24ch; }
 .abertura .vista-capa { position: absolute; z-index: 1; right: clamp(16px, 4vw, 40px); bottom: 16px; font-size: 12px; color: var(--texto-2); text-decoration: none; text-shadow: 0 1px 6px rgba(0, 0, 0, 0.8); }
 .abertura .vista-capa:hover { color: var(--texto); }
 .abertura .lide { font-size: clamp(17px, 1.5vw, 20px); color: var(--texto-2); max-width: 60ch; }
@@ -229,7 +232,8 @@ dialog.lupa::backdrop { background: rgba(2, 3, 6, 0.96); }
     </div>
     <div class="envelope">
       <p class="olho" data-i18n="abertura.olho">O universo medido · ao vivo</p>
-      <h1 data-i18n="abertura.titulo">Do Sol ao coração da Via Láctea.</h1>
+      <h1 data-i18n="marca">Mar de Estrelas</h1>
+      <p class="subtitulo" data-i18n="abertura.titulo">Do Sol ao coração da Via Láctea.</p>
       <p class="lide" data-i18n="abertura.lide">Um voo contínuo da fornalha do Sol ao buraco negro no centro da nossa galáxia. Cada estrela, montanha, nuvem e anel de gelo é desenhado ao vivo na sua tela a partir do que a ciência mediu, com qualidade de programa instalado, numa aba do navegador.</p>
       <div class="acoes">
         <a class="botao primario" data-app="" href="#" data-i18n="cta.embarcar">Começar a viagem</a>
