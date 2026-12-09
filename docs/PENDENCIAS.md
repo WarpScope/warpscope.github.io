@@ -6,11 +6,12 @@ Número é identidade, não posição: item novo entra no fim da sua seção. **
 
 ## O BASTÃO — onde a rodada parou (01/12) — UMA TAREFA POR CONVERSA; A FILA ESTÁ NO TOPO DO `PLAN.md`
 
-**No ar:** `origin/main` = `6518d519` (publicado em 02/12 às 22:03 UTC pelo dono, no terminal dele, depois de "legal, vamos
-publicar": as 70 mudanças desde `7bdafcca`, com a luneta). A corrida do GitHub passou inteira (lint, dados, testes, build).
-Conferido no ar pela roda de verdade: o build novo está servido e a lente do Sol vai de 58° a 28° em 7 estalos e volta
-(`capturas/sol-de-perto-0212/luneta-no-ar-sol-fim.png`); a distância não é legível no ar (não há `window.__director`), e só o
-Sol foi olhado — nada das outras 69 mudanças foi conferido no ar, nem Safari, nem iPhone. A cópia vai por
+**No ar:** `origin/main` = `a66ff321` (publicado em 09/12 às 02:11 UTC pelo dono, no terminal dele: as 147 mudanças desde
+`6518d519`, com a Terra de perto completa — relevo, nuvem fina, atmosfera completa e nuvens com volume ligadas na Cinema). A
+corrida do GitHub passou inteira, incluídos os dois passos de pacote, que rodaram pela primeira vez. Conferido no ar por foto
+(`capturas/terra-hero-0212/vol24-noar-*`): Terra de perto no Himalaia e no Rio, selo e ficha em PT e EN, padrões por
+qualidade, Betelgeuse, o Sol e a abertura; o registro inteiro está no topo da fila do `PLAN.md`. Não conferidos no ar:
+Safari, Firefox, os filmes e o iPhone — o iPhone ele vai testar (as duas opções nunca foram medidas num telefone). A cópia vai por
 `git push origin main:backup`; push no `main` publica o site.
 
 **Diretriz dele (01/12), nas palavras dele:** "Eu não tenho apego a 'visuais aprovados' como se fossem intocáveis.
