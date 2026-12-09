@@ -3598,7 +3598,9 @@ ${glslDoGas(gas, rGas, kAch, true)}
     // `update` com o corpo em quadro: o programa dela compilava ali, no meio
     // do voo (medido em 08/12, perfil frio: quadro de 374–414 ms). Um desenho
     // aqui o compila sob o véu; o `update` refaz a faixa a cada quadro.
-    ctx.coronaPorAngulo.desenhar();
+    // Só quem tem a coroa: a estrela com corpo sem ela não cria a faixa, e
+    // a chamada sem guarda derrubava a montagem dela (visto em Betelgeuse).
+    ctx.coronaPorAngulo?.desenhar();
     renderer.setRenderTarget(prev);
   }
 
