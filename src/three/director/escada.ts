@@ -53,6 +53,7 @@ import { poseDaSonda } from '../world/sondas';
 import {
   PLANETA_DO_PONTO_DO_ANEL,
   escolherPontoDoAnel,
+  longitudeDoPontoDoAnel,
   poseDoPontoDoAnel,
   temVistaDosAneis,
   type EscolhaDoPontoDoAnel,
@@ -65,7 +66,7 @@ import { SONDAS, estadoDaSonda, sondaPorId } from '../../lib/sondas';
 import { COMETAS, cometaPorId, estadoDoCometa, nomeConhecido } from '../../lib/cometas';
 import type { MaquinaDoTempo } from './maquinaDoTempo';
 import type { Rotulos } from './rotulos';
-import type { AtlasRig } from '../cinematic/atlasRig';
+import type { AtlasRig, PoseDoLink } from '../cinematic/atlasRig';
 import {
   K_PISO_DO_CORPO,
   orbitaMaisExterna,
@@ -326,6 +327,13 @@ export class Escada {
    */
   private pinoDeBoot: number | null = null;
   /**
+   * O `?cam=` QUE CHEGOU PELO LINK — o gêmeo do `pinoDeBoot`, e pelo
+   * mesmo motivo: `focar` devolve o giro ao repouso, e a efeméride que
+   * chega tarde refoca o degrau (no `?foco=` de uma lua é ALI que o foco
+   * acontece de verdade). Morre com o pino, e também no primeiro giro.
+   */
+  private camDoBoot: PoseDoLink | null = null;
+  /**
    * O `?ver=corpo` QUE CHEGOU PELO LINK PARA UM DOS OITO HELIOCÊNTRICOS
    * SEM PONTO — o gêmeo exato do `pinoDeBoot`, e pelo mesmo motivo
    * (item 92, 25/08).
@@ -544,6 +552,7 @@ export class Escada {
     this.focoSonda = null;
     this.ver = r.ver;
     this.pinoDeBoot = null;
+    this.camDoBoot = null;
     this.emitirEscada();
     this.teletransportou();
   }
@@ -565,6 +574,7 @@ export class Escada {
     this.lugarFocado = lugar ? poseDoLugar(lugar) : null;
     this.ver = 'orbita';
     this.pinoDeBoot = null;
+    this.camDoBoot = null;
     this.emitirEscada();
     this.teletransportou();
   }
@@ -718,6 +728,7 @@ export class Escada {
     this.noCeu = false;
     this.ver = 'orbita';
     this.pinoDeBoot = null;
+    this.camDoBoot = null;
     this.pequeno = { tipo, id };
     this.emitirEscada();
     this.teletransportou();
@@ -1850,6 +1861,7 @@ export class Escada {
     if (this.atlas.distanciaEstaPinada) {
       this.atlas.pinarDistancia(null);
       this.pinoDeBoot = null;
+      this.camDoBoot = null;
       this.enquadrarAgora();
       this.teletransportou();
       return true;
@@ -1984,6 +1996,8 @@ export class Escada {
     }
     // o `?d=` do link sobrevive ao reenquadramento — ver `pinoDeBoot`
     if (this.pinoDeBoot !== null) this.pinarEmRaios(this.pinoDeBoot);
+    // ...e o `?cam=` também, depois do pino (ver `aplicarCamDoLink`)
+    if (this.camDoBoot) this.aplicarCamDoLink(this.camDoBoot);
   }
 
   /**
@@ -2011,6 +2025,47 @@ export class Escada {
   /** o visitante mexeu na roda: o `?d=` do link deixa de mandar. */
   esquecerPinoDoLink() {
     this.pinoDeBoot = null;
+    this.camDoBoot = null;
+  }
+
+  /**
+   * A PORTA `?cam=` do boot: a pose do visitante sobre o foco e a
+   * distância já feitos — por isso vem DEPOIS do `?d=` (ver
+   * `AtlasRig.aplicarPoseDoLink`). Guardada para a efeméride que chega
+   * tarde (`camDoBoot`).
+   */
+  aplicarCamDoLink(cam: PoseDoLink) {
+    if (this.phase !== 'atlas') return;
+    this.camDoBoot = cam;
+    this.atlas.aplicarPoseDoLink(cam);
+    this.enquadrarAgora();
+  }
+
+  /** o visitante girou ou inclinou: o `?cam=` do link deixa de mandar. */
+  esquecerCamDoLink() {
+    this.camDoBoot = null;
+  }
+
+  /**
+   * A LONGITUDE DA VISTA DOS ANÉIS no instante vivo, em graus — o que a
+   * porta `?anel=` escreve (com o `?jd=` do mesmo instante). `null` fora
+   * da vista dos anéis.
+   */
+  get anelDoLink(): number | null {
+    if (this.ver !== 'aneis' || !this.escolhaDoAnel) return null;
+    return longitudeDoPontoDoAnel(this.escolhaDoAnel, this.maquinaDoTempo.jdVivo) * THREE.MathUtils.RAD2DEG;
+  }
+
+  /** a porta `?anel=` do boot: o ponto do anel na longitude do link, no instante vivo */
+  aplicarAnelDoLink(graus: number) {
+    if (this.phase !== 'atlas' || this.ver !== 'aneis' || !this.escolhaDoAnel) return;
+    this.escolhaDoAnel = {
+      ...this.escolhaDoAnel,
+      lon: graus * THREE.MathUtils.DEG2RAD,
+      jd: this.maquinaDoTempo.jdVivo,
+    };
+    this.recomporAlvo();
+    this.enquadrarAgora();
   }
 
   /**

@@ -28,7 +28,7 @@ import { construirIndice, resolverFoco } from '../lib/buscaEstrelas';
 import type { EntradaDaBusca } from '../lib/buscaEstrelas';
 import { LUGARES_DA_BUSCA } from '../three/world/lugaresDoCeu';
 import { ID_DO_PONTO_DO_ANEL, PLANETA_DO_PONTO_DO_ANEL } from '../three/world/pontoDoAnel';
-import { lerPortaVer } from '../three/selo';
+import { lerPortaAnel, lerPortaCam, lerPortaVer } from '../three/selo';
 import { chegadaDaVisita } from '../three/director/abertura';
 import type { EstadoDaPoeira, VerDaEscada } from '../three/selo';
 
@@ -313,6 +313,11 @@ export function useDirector(fios: FiosDoDirector) {
             if (achado) {
               const ver = atalhoDosAneis ? 'aneis' : (lerPortaVer(query.get('ver')) ?? 'orbita');
               escolherAlvo(achado.entrada, d, ver);
+              // `?anel=` — o ponto da vista dos anéis (08/12), antes do
+              // `?d=`: o alvo do pino é esse ponto
+              const anel = lerPortaAnel(query.get('anel'));
+              if (ver === 'aneis' && anel !== null) d.aplicarAnelDoLink(anel);
+              else if (query.get('anel')) console.warn('?anel= inválido:', query.get('anel'));
             }
             // sem palpite: a linha de contexto vai mostrar o sistema, que
             // é o que ficou de fato em quadro (precedente do `?pos=`)
@@ -329,6 +334,13 @@ export function useDirector(fios: FiosDoDirector) {
           if (query.has('d') && Number.isFinite(raios) && raios > 0) {
             d.pinarEmRaios(raios);
           } else if (query.get('d')) console.warn('?d= inválido:', query.get('d'));
+          // `?cam=` — DE QUE LADO se olha o alvo (08/12): o giro, a
+          // inclinação e a lente do visitante, sobre o foco e a distância
+          // já feitos (a lente e o teto da inclinação dependem do pino).
+          // Ausente = o repouso de sempre, bit a bit.
+          const cam = lerPortaCam(query.get('cam'));
+          if (cam) d.aplicarCamDoLink(cam);
+          else if (query.get('cam')) console.warn('?cam= inválido:', query.get('cam'));
         } else if (!pos && (hasTime || query.get('play'))) {
           d.play();
           if (momento !== undefined) d.seek(momento);

@@ -85,7 +85,7 @@ export function escolherPontoDoAnel(centroDeSaturno: THREE.Vector3, jd: number):
 }
 
 /** a longitude do ponto no instante `jd`: a da entrada mais a órbita do material no raio dele */
-function longitudeDoPontoDoAnel(escolha: EscolhaDoPontoDoAnel, jd: number): number {
+export function longitudeDoPontoDoAnel(escolha: EscolhaDoPontoDoAnel, jd: number): number {
   return escolha.lon + omegaDoAnelCpu(RAIO_DO_PONTO_KM) * (jd - escolha.jd) * 86400;
 }
 

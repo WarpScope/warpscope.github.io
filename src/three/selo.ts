@@ -58,6 +58,7 @@ import type {
 import { TOM_PADRAO } from './core/engine';
 import { CONTROLES_DO_LABORATORIO } from './world/laboratorioDaGalaxia';
 import type { Laboratorio } from './world/laboratorioDaGalaxia';
+import type { PoseDoLink } from './cinematic/atlasRig';
 import type { PoliticaDeLuz } from '../lib/atlas/luz';
 import { LANTERNA_DE_LEITURA, PASSOS_DA_EXPOSICAO_REAL } from '../lib/atlas/luzDaVisita';
 
@@ -359,6 +360,50 @@ export type VerDaEscada = 'orbita' | 'corpo' | 'aneis';
  */
 export function lerPortaVer(bruto: string | null | undefined): VerDaEscada | null {
   return bruto === 'corpo' || bruto === 'orbita' || bruto === 'aneis' ? bruto : null;
+}
+
+/** os números de uma porta separada por vírgulas; `null` se faltar ou sobrar um, ou se um não for número */
+function numerosDaPorta(bruto: string, quantos: number): number[] | null {
+  const partes = bruto.split(',');
+  if (partes.length !== quantos || partes.some((p) => p.trim() === '')) return null;
+  const v = partes.map(Number);
+  return v.every(Number.isFinite) ? v : null;
+}
+
+/**
+ * A LEI da porta `?cam=` (08/12) — `gx,gy,gz,gw,incl,k`, a pose do
+ * visitante em volta do alvo (`PoseDoLink`): o giro unitário, a
+ * inclinação em [0, π] e a lente em (0, 1]. Devolve a pose ou `null`
+ * para "nada de válido" (quem chama avisa, como no `?d=`).
+ */
+export function lerPortaCam(bruto: string | null | undefined): PoseDoLink | null {
+  if (!bruto) return null;
+  const v = numerosDaPorta(bruto, 6);
+  if (!v) return null;
+  const [gx, gy, gz, gw, incl, k] = v;
+  const norma = Math.hypot(gx, gy, gz, gw);
+  if (Math.abs(norma - 1) > 1e-3 || !(incl >= 0 && incl <= Math.PI) || !(k > 0 && k <= 1)) return null;
+  return { giro: [gx / norma, gy / norma, gz / norma, gw / norma], incl, k };
+}
+
+/** o texto da porta `?cam=`, 7 algarismos significativos (a régua do `?d=` com mais três) */
+export function formatarPortaCam(p: PoseDoLink): string {
+  return [...p.giro, p.incl, p.k].map((x) => String(Number(x.toPrecision(7)))).join(',');
+}
+
+/**
+ * A LEI da porta `?anel=` (08/12) — a longitude do ponto da vista dos
+ * anéis, em graus, no instante do `?jd=` (só vale com `?ver=aneis`).
+ */
+export function lerPortaAnel(bruto: string | null | undefined): number | null {
+  if (!bruto) return null;
+  const v = numerosDaPorta(bruto, 1);
+  return v ? v[0] : null;
+}
+
+/** o texto da porta `?anel=`: graus em [0, 360), 7 casas — o metro, a 1,5 km do ponto */
+export function formatarPortaAnel(graus: number): string {
+  return String(Number((((graus % 360) + 360) % 360).toFixed(7)));
 }
 
 /** O que o selo precisa saber da vista para se decidir. */
@@ -1180,6 +1225,14 @@ export const REGISTRO: readonly CaminhoDoSelo[] = [
    * como move o clique num nome, que não tem porta nenhuma.
    */
   neutra('d', 'distância ao alvo, em raios dele'),
+  /**
+   * `?cam=` e `?anel=` (08/12) — DE QUE LADO se olha o alvo (o giro, a
+   * inclinação e a lente do visitante) e em que ponto do anel A mora a
+   * vista dos anéis. Fecham a regra do link: ele reproduz o que o
+   * visitante vê. Mesma família de `?d=`: geometria, nunca luz.
+   */
+  neutra('cam', 'lado de onde se olha o alvo (giro, inclinação, lente)'),
+  neutra('anel', 'longitude do ponto da vista dos anéis, em graus'),
   neutra('t', 'instante da viagem'),
   neutra('filme', 'qual filme toca (escolha, não ajuste de imagem)'),
   neutra('play', 'retomar a viagem andando'),

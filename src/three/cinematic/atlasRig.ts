@@ -343,6 +343,19 @@ const _chegadaDoAnel = new THREE.Vector3();
 const _upDoAnel = new THREE.Vector3();
 
 /**
+ * A POSE DO VISITANTE EM VOLTA DO ALVO, como o link a leva (`?cam=`,
+ * 08/12): o `giro` (x, y, z, w, no frame da pose de repouso), a
+ * inclinação θ em radianos e o fator da lente. Alvo, degrau e distância
+ * já viajam em `?foco=`/`?ver=`/`?d=`; isto é o que faltava para o link
+ * abrir olhando do mesmo lado, roll incluído.
+ */
+export interface PoseDoLink {
+  giro: readonly [number, number, number, number];
+  incl: number;
+  k: number;
+}
+
+/**
  * A SOLEIRA DO EQUINÓCIO (12/11/2026): com o Sol a menos de 1° do plano do
  * anel as duas faces estão quase igualmente no escuro, e a chegada fica no
  * lado de sempre.
@@ -1277,6 +1290,36 @@ export class AtlasRig {
   /** a inclinação da vista, em radianos (0 = olhando o alvo) — ver `incl` */
   get inclinacao(): number {
     return this.incl;
+  }
+
+  /**
+   * A POSE DO VISITANTE para o link (`?cam=`) — `null` quando ninguém
+   * mexeu: a chegada pela face iluminada ainda é a pose (ela se refaz
+   * sozinha no instante do link) ou o giro é o repouso, sem inclinação e
+   * com a lente da casa.
+   */
+  get poseDoLink(): PoseDoLink | null {
+    const repouso = this.anelDaChegada !== null || this.anguloDoGiro < 1e-9;
+    if (repouso && this.incl === 0 && this.kLente === 1) return null;
+    const g = this.giro;
+    // w ≥ 0: q e −q são a mesma rotação, e o link escreve uma só
+    const s = g.w < 0 ? -1 : 1;
+    return { giro: [s * g.x, s * g.y, s * g.z, s * g.w], incl: this.incl, k: this.kLente };
+  }
+
+  /**
+   * APLICA A POSE DO LINK (`?cam=`) sobre o foco já feito — DEPOIS do
+   * `?d=`, porque `pinarDistancia` devolve a lente à casa e o teto da
+   * inclinação se mede na distância. Mexe só no estado de destino, então
+   * uma rampa em voo pousa nela. Solta a chegada pela face iluminada (o
+   * giro do link já é a pose inteira) e a inércia de qualquer gesto.
+   */
+  aplicarPoseDoLink(p: PoseDoLink) {
+    this.esquecerOGiro();
+    this.anelDaChegada = null;
+    this.giro.set(p.giro[0], p.giro[1], p.giro[2], p.giro[3]).normalize();
+    this.incl = Math.max(0, p.incl);
+    this.kLente = this.aceitaLuneta ? THREE.MathUtils.clamp(p.k, K_MIN_DA_LUNETA, 1) : 1;
   }
 
   /**

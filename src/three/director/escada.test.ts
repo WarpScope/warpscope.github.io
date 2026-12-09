@@ -43,6 +43,7 @@ import { RAIO_EQ_TERRA_PC, posicaoDaTerraUA } from '../world/corpos/terra';
 import { posicaoDoGiganteUA, raiosDoGigantePc } from '../world/corpos/gigante';
 import { ANEL_DE_SATURNO, omegaDoAnelCpu } from '../world/corpos/descricaoDoAnel';
 import { AtlasRig, K_MIN_RAIOS, K_PISO_DO_CORPO } from '../cinematic/atlasRig';
+import { formatarPortaCam, lerPortaCam } from '../selo';
 import { IDS_ESCULPIDOS, criaGeometriaEsculpida } from '../world/corpos/esculpido';
 import { LUGARES_DA_BUSCA, poseDePertoDaEstrelaS, poseDoLugar } from '../world/lugaresDoCeu';
 import { posicaoDoCometaNaCena, poseDoCometaDePerto } from '../world/cometas';
@@ -1082,5 +1083,68 @@ describe('o alvo vivo: classe e id do que a escada anuncia (fase 3.1, 01/12/2026
     const gestos = (alvo: string) => ({ girou: false, alvo, busca: false });
     expect(conviteDoAtlasSome(gestos(emPt.chave), gestos(emEn.chave))).toBe(false);
     definirIdioma(antes);
+  });
+});
+
+// ============================================================
+// A PORTA `?cam=` (08/12) — o lado de onde se olha. `?foco=`, `?ver=` e
+// `?d=` já levavam alvo, degrau e distância; o link reabria o corpo
+// certo visto de outro lado. A ida e volta passa pelo TEXTO da porta.
+// ============================================================
+describe('a porta `?cam=` — o lado de onde se olha', () => {
+  it('o link reproduz a vista da lua, e a efeméride que chega tarde não a desfaz', () => {
+    // quem copiou: na lua, a 2,4 raios, girado e inclinado
+    const a = bancada({ comEfemeride: true });
+    a.escada.focarNaLua('titan');
+    a.escada.pinarEmRaios(2.4);
+    a.atlas.addOrbitDelta(140, -90);
+    a.atlas.addTiltDelta(-40);
+    a.aplicar();
+    a.aplicar();
+    expect(a.atlas.inclinacao).toBeGreaterThan(0);
+    const lido = lerPortaCam(formatarPortaCam(a.atlas.poseDoLink!))!;
+    // quem abre: o boot do app (abertura, foco, `?d=`, `?cam=`) chega
+    // ANTES da efeméride, e o foco da lua só acontece quando ela chega
+    const b = bancada();
+    b.escada.focarNoSistema();
+    b.escada.focarNaLua('titan');
+    b.escada.pinarEmRaios(2.4);
+    b.escada.aplicarCamDoLink(lido);
+    b.maquinaDoTempo.efemeride = efemerideDeMentira();
+    b.escada.reenquadrarAposEfemeride();
+    b.aplicar();
+    const R = raiosDoRochosoPc('titan').a;
+    expect(b.camera.position.distanceTo(a.camera.position) / R).toBeLessThan(1e-5);
+    expect(b.camera.quaternion.angleTo(a.camera.quaternion)).toBeLessThan(1e-5);
+  });
+
+  it('em Saturno o `?cam=` solta a chegada pela face iluminada — o tique do relógio não o desfaz', () => {
+    const { escada, atlas, camera, aplicar } = bancada({ comSaturno: true });
+    escada.focarNoCorpo('saturn', 'corpo');
+    aplicar();
+    const antes = camera.quaternion.clone();
+    escada.aplicarCamDoLink({ giro: [0, Math.sin(0.4), 0, Math.cos(0.4)], incl: 0, k: 1 });
+    aplicar();
+    const pose = camera.quaternion.clone();
+    expect(pose.angleTo(antes)).toBeGreaterThan(0.1);
+    escada.recomporAlvo();
+    aplicar();
+    expect(camera.quaternion.angleTo(pose)).toBeLessThan(1e-9);
+    expect(atlas.poseDoLink).not.toBeNull();
+  });
+
+  it('em repouso não há `?cam=` — nem com a chegada pela face iluminada, que não é gesto', () => {
+    const { escada, atlas, aplicar } = bancada({ comSaturno: true });
+    escada.focarNoCorpo('saturn', 'corpo');
+    aplicar();
+    expect(atlas.poseDoLink).toBeNull();
+    escada.focarNoCorpo('jupiter', 'corpo');
+    aplicar();
+    expect(atlas.anguloDoGiro).toBe(0);
+    expect(atlas.poseDoLink).toBeNull();
+    // o primeiro arrasto é o que a porta passa a levar
+    atlas.addOrbitDelta(30, 0);
+    aplicar();
+    expect(atlas.poseDoLink).not.toBeNull();
   });
 });

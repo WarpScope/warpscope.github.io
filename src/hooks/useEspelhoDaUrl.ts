@@ -36,7 +36,7 @@ import { chaveDeLinkDoAlvo, construirIndice } from '../lib/buscaEstrelas';
 import type { AlvoEmFoco } from '../lib/alvoEmFoco';
 import { CAMADAS } from '../three/atlasConfig';
 import { FILME_PADRAO } from '../three/cinematic/filme';
-import { estadoDoSelo } from '../three/selo';
+import { estadoDoSelo, formatarPortaAnel, formatarPortaCam } from '../three/selo';
 import type { ChaveForcada } from '../three/selo';
 import { ESCALA_PADRAO, aplicarEscalaDaUi, lerEscalaDaUi } from '../lib/uiScale';
 import {
@@ -254,6 +254,16 @@ export function useEspelhoDaUrl(dep: {
     if (emRaios !== null && emRaios !== undefined && Number.isFinite(emRaios)) {
       url.searchParams.set('d', String(Number(emRaios.toPrecision(4))));
     } else url.searchParams.delete('d');
+    // DE QUE LADO se olha (08/12): o giro, a inclinação e a lente — só no
+    // Atlas e só fora do repouso (sem eles o link reabria o alvo certo
+    // visto de outro lado). Na vista dos anéis, o ponto do anel A no
+    // instante do `?jd=` logo abaixo.
+    const cam = phase === 'atlas' ? d.camDoLink : null;
+    if (cam) url.searchParams.set('cam', formatarPortaCam(cam));
+    else url.searchParams.delete('cam');
+    const anel = ver === 'aneis' ? d.anelDoLink : null;
+    if (anel !== null) url.searchParams.set('anel', formatarPortaAnel(anel));
+    else url.searchParams.delete('anel');
     // O INSTANTE DO CÉU (F4) viaja junto — pelo mesmo motivo do `t=`: o
     // "voltar ao brilho real" ainda pode RECARREGAR a página por esta
     // URL (e o F5 de quem trocou de tier a relê), e sem esta linha o

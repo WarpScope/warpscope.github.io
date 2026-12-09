@@ -171,7 +171,7 @@ import {
 import type { PostoNoPalco } from './director/palco';
 import type { GalacticAssets, ManifestVolume, VolumeDePoeira } from './cartography/galacticAssets';
 import { AtlasRig, retanguloUtilDoAtlas } from './cinematic/atlasRig';
-import type { EstadoDaBussola } from './cinematic/atlasRig';
+import type { EstadoDaBussola, PoseDoLink } from './cinematic/atlasRig';
 import type { ReservaDaFicha } from './cinematic/retanguloDoAtlas';
 import { ORIGEM } from './cinematic/enquadramento';
 import { LARGURA_DO_CELULAR_PX, escalaDaUi, larguraDeCss } from '../lib/uiScale';
@@ -1613,6 +1613,7 @@ export class Director {
       noAtlas: () => this.phase === 'atlas',
       orbitar: (dx, dy) => {
         this.atlas.addOrbitDelta(dx, dy);
+        this.escada.esquecerCamDoLink();
         this.perturbar();
         // o primeiro arrasto apaga a dica dos gestos (item 73) — uma vez
         // por sessão, nunca por quadro: do outro lado do fio há setState
@@ -1625,6 +1626,7 @@ export class Director {
       // juntos, Shift + arrastar, botão direito; só o vertical
       inclinar: (dy) => {
         this.atlas.addTiltDelta(dy);
+        this.escada.esquecerCamDoLink();
         this.perturbar();
       },
       olhar: (dx, dy) => this.rig.addLookDelta(dx, dy),
@@ -2970,6 +2972,28 @@ export class Director {
   /** a porta `?d=` do boot — ver `Escada.pinarEmRaios`. */
   pinarEmRaios(raios: number | null) {
     this.escada.pinarEmRaios(raios);
+    this.perturbar();
+  }
+
+  /** a pose do visitante que a porta `?cam=` escreve; `null` em repouso ou fora do Atlas */
+  get camDoLink(): PoseDoLink | null {
+    return this.phase === 'atlas' ? this.atlas.poseDoLink : null;
+  }
+
+  /** a porta `?cam=` do boot — ver `Escada.aplicarCamDoLink`. */
+  aplicarCamDoLink(cam: PoseDoLink) {
+    this.escada.aplicarCamDoLink(cam);
+    this.perturbar();
+  }
+
+  /** a longitude da vista dos anéis que a porta `?anel=` escreve, em graus */
+  get anelDoLink(): number | null {
+    return this.phase === 'atlas' ? this.escada.anelDoLink : null;
+  }
+
+  /** a porta `?anel=` do boot — ver `Escada.aplicarAnelDoLink`. */
+  aplicarAnelDoLink(graus: number) {
+    this.escada.aplicarAnelDoLink(graus);
     this.perturbar();
   }
 

@@ -33,6 +33,7 @@ import {
 import * as THREE from 'three';
 import { AtlasRig, orbitaMaisExterna } from './cinematic/atlasRig';
 import { RAIO_DO_SOL_NA_CENA } from './escala';
+import { formatarPortaAnel, formatarPortaCam, lerPortaAnel, lerPortaCam } from './selo';
 
 const pixel = (deltaY: number, ctrlKey = false) => ({ deltaY, deltaMode: 0, ctrlKey });
 const linha = (deltaY: number) => ({ deltaY, deltaMode: 1, ctrlKey: false });
@@ -561,5 +562,35 @@ describe('?d= entra no espelho; ?ver= diz o degrau dele', () => {
     expect(tarde).toContain('if (this.pinoDeBoot !== null) this.pinarEmRaios(this.pinoDeBoot);');
     // ...e morre no primeiro gesto: a partir dali quem manda é a mão
     expect(DIRECTOR).toContain('this.escada.esquecerPinoDoLink();');
+  });
+});
+
+// ============================================================
+// AS PORTAS `?cam=` e `?anel=` (08/12) — o texto que o espelho escreve e
+// o boot lê. Lixo não vira câmera: a leitura devolve `null` e o boot avisa.
+// ============================================================
+describe('?cam= e ?anel= — o texto da porta', () => {
+  it('ida e volta em 7 algarismos, e lixo vira null', () => {
+    const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(0.7, -1.9, 0.3));
+    const pose = { giro: [q.x, q.y, q.z, q.w] as const, incl: 0.4123456789, k: 0.5 };
+    const lido = lerPortaCam(formatarPortaCam(pose))!;
+    lido.giro.forEach((g, i) => expect(g).toBeCloseTo(pose.giro[i], 6));
+    expect(lido.incl).toBeCloseTo(pose.incl, 6);
+    expect(lido.k).toBe(0.5);
+    for (const lixo of [null, '', '1,2,3', 'a,b,c,d,e,f', '0,0,0,0,0,1', '0,0,0,1,-0.1,1', '0,0,0,1,0,1.5', '0,0,0,1,0,', '0,0,0,1,0,0']) {
+      expect(lerPortaCam(lixo), String(lixo)).toBeNull();
+    }
+    expect(formatarPortaAnel(-30)).toBe('330');
+    expect(lerPortaAnel(formatarPortaAnel(123.456789012))).toBeCloseTo(123.456789, 6);
+    for (const lixo of [null, '', 'x', '1,2']) expect(lerPortaAnel(lixo), String(lixo)).toBeNull();
+    // as duas se declaram no registro do selo, como toda porta da casa
+    expect(SELO).toContain("neutra('cam',");
+    expect(SELO).toContain("neutra('anel',");
+    // o espelho as escreve, e o boot as lê na ordem: alvo, anel, `?d=`, `?cam=`
+    expect(ESPELHO).toContain("url.searchParams.set('cam', formatarPortaCam(cam));");
+    expect(ESPELHO).toContain("url.searchParams.set('anel', formatarPortaAnel(anel));");
+    const boot = BOOT.slice(BOOT.indexOf("const foco = query.get('foco');"));
+    expect(boot.indexOf('d.aplicarAnelDoLink(')).toBeLessThan(boot.indexOf('d.pinarEmRaios('));
+    expect(boot.indexOf('d.pinarEmRaios(')).toBeLessThan(boot.indexOf('d.aplicarCamDoLink('));
   });
 });
