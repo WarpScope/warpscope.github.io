@@ -26,6 +26,7 @@ import {
   lerPortaAlturas,
   modoDoToneMapping,
   porCurva,
+  FORCA_DA_LENTE,
 } from './core/engine';
 // `t` entra APELIDADO porque neste arquivo `t` já é o TEMPO (o segundo
 // argumento de todo tick e de toda curva). Um `t` de texto aqui dentro
@@ -1170,7 +1171,7 @@ export class Director {
   /** rascunho da projeção da fonte da lente (o véu do clarão) */
   private readonly ndcDaFonte = new THREE.Vector3();
   /** a força da lente de Ajustes, em % (o passe a guarda; aqui para o clarão ceder a ela) */
-  private forcaDaLente = 100;
+  private forcaDaLente = FORCA_DA_LENTE.padrao;
   /**
    * O NÍVEL DA NEBULOSA ESCOLHIDO À MÃO (item 145) — `null` = o do
    * preset. O override mora AQUI e não na `Nebula` porque é o Director
@@ -3450,6 +3451,11 @@ export class Director {
   definirForcaDaLente(forca: number) {
     this.forcaDaLente = forca;
     this.post.definirForcaDaLente(forca);
+  }
+
+  /** a sujeira da lente de cinema (Ajustes · Lente), em %: mora no passe, daqui só sai o pedido */
+  definirSujeiraDaLente(sujeira: number) {
+    this.post.definirSujeiraDaLente(sujeira);
   }
 
   /**

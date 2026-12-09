@@ -85,7 +85,7 @@ import type {
   ToneMapMode,
   VarianteDaTerra,
 } from '../three/core/engine';
-import { FORCA_DA_LENTE, MODOS_DA_LENTE } from '../three/core/engine';
+import { FORCA_DA_LENTE, MODOS_DA_LENTE, SUJEIRA_DA_LENTE } from '../three/core/engine';
 import { AMOSTRAS_POR_TIER } from '../three/core/post';
 import {
   CONTROLES_DO_LABORATORIO,
@@ -320,6 +320,8 @@ export function Ajustes({
   onLente,
   forcaDaLente,
   onForcaDaLente,
+  sujeiraDaLente,
+  onSujeiraDaLente,
   exposicao,
   onExposicao,
   escalaUi,
@@ -373,9 +375,12 @@ export function Ajustes({
    *  céu; `null` = a do tier vivo (`PRESETS[tier].lente`) */
   lente: ModoDaLente | null;
   onLente: (m: ModoDaLente) => void;
-  /** a força da lente (`?forcadalente=`), em % — 100 é a lente aprovada */
+  /** a força da lente (`?forcadalente=`), em % — 100 é ×1 da receita, o padrão é 45 */
   forcaDaLente: number;
   onForcaDaLente: (v: number) => void;
+  /** a sujeira da lente (`?sujeiradalente=`), em % da sujeira da receita — o padrão é 15, 0 a desliga */
+  sujeiraDaLente: number;
+  onSujeiraDaLente: (v: number) => void;
   exposicao: number;
   onExposicao: (v: number) => void;
   /** fator do tamanho do texto do HUD (`?ui=`) — 1 é o de sempre */
@@ -564,27 +569,47 @@ export function Ajustes({
             classeExtra="ajustes-seg--lente"
           />
         </LinhaDeAjuste>
-        {/* A FORÇA DA LENTE (o dono, 09/10: "os estilos mais uma barra de força"):
-            com "Nenhuma" não há reflexo a fortalecer, e o painel não tem controle
-            desabilitado em lugar nenhum — então a linha some, e o valor fica guardado */}
+        {/* A FORÇA DA LENTE (o dono, 09/10: "os estilos mais uma barra de força") e
+            a SUJEIRA (08/12): com "Nenhuma" não há reflexo a fortalecer, e o painel não
+            tem controle desabilitado em lugar nenhum — então as linhas somem, e os
+            valores ficam guardados */}
         {lenteAtual !== 'nenhuma' && (
-          <LinhaDeAjuste
-            id="forcaDaLente"
-            rotulo={t('ajustes.forcaDaLente')}
-            dicaPresa={dicaPresa}
-            onAlternarDica={alternarDica}
-          >
-            <input
-              type="range"
-              min={FORCA_DA_LENTE.minima}
-              max={FORCA_DA_LENTE.maxima}
-              step={FORCA_DA_LENTE.passo}
-              value={forcaDaLente}
-              aria-label={t('ajustes.forcaDaLente')}
-              onChange={(e) => onForcaDaLente(Number(e.target.value))}
-            />
-            <span className="ajustes-valor">{forcaDaLente}%</span>
-          </LinhaDeAjuste>
+          <>
+            <LinhaDeAjuste
+              id="forcaDaLente"
+              rotulo={t('ajustes.forcaDaLente')}
+              dicaPresa={dicaPresa}
+              onAlternarDica={alternarDica}
+            >
+              <input
+                type="range"
+                min={FORCA_DA_LENTE.minima}
+                max={FORCA_DA_LENTE.maxima}
+                step={FORCA_DA_LENTE.passo}
+                value={forcaDaLente}
+                aria-label={t('ajustes.forcaDaLente')}
+                onChange={(e) => onForcaDaLente(Number(e.target.value))}
+              />
+              <span className="ajustes-valor">{forcaDaLente}%</span>
+            </LinhaDeAjuste>
+            <LinhaDeAjuste
+              id="sujeiraDaLente"
+              rotulo={t('ajustes.sujeiraDaLente')}
+              dicaPresa={dicaPresa}
+              onAlternarDica={alternarDica}
+            >
+              <input
+                type="range"
+                min={SUJEIRA_DA_LENTE.minima}
+                max={SUJEIRA_DA_LENTE.maxima}
+                step={SUJEIRA_DA_LENTE.passo}
+                value={sujeiraDaLente}
+                aria-label={t('ajustes.sujeiraDaLente')}
+                onChange={(e) => onSujeiraDaLente(Number(e.target.value))}
+              />
+              <span className="ajustes-valor">{sujeiraDaLente}%</span>
+            </LinhaDeAjuste>
+          </>
         )}
       </section>
 

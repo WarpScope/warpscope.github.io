@@ -23,11 +23,13 @@ import type {
 } from '../three/core/engine';
 import {
   escolhaAMao,
-  escreverPortaForcaDaLente,
+  escreverPortaDaBarra,
+  FORCA_DA_LENTE,
+  lerPortaDaBarra,
   lerPortaExposicao,
-  lerPortaForcaDaLente,
   lerPortaLente,
   lerPortaTom,
+  SUJEIRA_DA_LENTE,
   TOM_PADRAO,
 } from '../three/core/engine';
 import { chaveDeLinkDoAlvo, construirIndice } from '../lib/buscaEstrelas';
@@ -125,7 +127,10 @@ export function useEspelhoDaUrl(dep: {
     lerPortaLente(new URLSearchParams(window.location.search).get('lente'))
   );
   const [forcaDaLente, setForcaDaLente] = useState(() =>
-    lerPortaForcaDaLente(new URLSearchParams(window.location.search).get('forcadalente'))
+    lerPortaDaBarra(FORCA_DA_LENTE, new URLSearchParams(window.location.search).get('forcadalente'))
+  );
+  const [sujeiraDaLente, setSujeiraDaLente] = useState(() =>
+    lerPortaDaBarra(SUJEIRA_DA_LENTE, new URLSearchParams(window.location.search).get('sujeiradalente'))
   );
   const [exposicao, setExposicao] = useState(
     () =>
@@ -483,11 +488,18 @@ export function useEspelhoDaUrl(dep: {
     window.history.replaceState(null, '', comParam('lente', modo));
   };
 
-  /** a força da lente (decisão do dono, 09/10): no molde da lente, a URL espelha só fora de 100 */
+  /** a força da lente (decisão do dono, 09/10): no molde da lente, a URL espelha só fora do padrão (45) */
   const trocarForcaDaLente = (forca: number) => {
     setForcaDaLente(forca);
     directorRef.current?.definirForcaDaLente(forca);
-    window.history.replaceState(null, '', comParam('forcadalente', escreverPortaForcaDaLente(forca)));
+    window.history.replaceState(null, '', comParam('forcadalente', escreverPortaDaBarra(FORCA_DA_LENTE, forca)));
+  };
+
+  /** a sujeira da lente (decisão do dono, 08/12): no molde da força, a URL espelha só fora do padrão (15) */
+  const trocarSujeiraDaLente = (sujeira: number) => {
+    setSujeiraDaLente(sujeira);
+    directorRef.current?.definirSujeiraDaLente(sujeira);
+    window.history.replaceState(null, '', comParam('sujeiradalente', escreverPortaDaBarra(SUJEIRA_DA_LENTE, sujeira)));
   };
 
   /**
@@ -715,6 +727,7 @@ export function useEspelhoDaUrl(dep: {
     tom,
     lente,
     forcaDaLente,
+    sujeiraDaLente,
     exposicao,
     escondidas,
     escalaUi,
@@ -739,6 +752,7 @@ export function useEspelhoDaUrl(dep: {
     trocarTom,
     trocarLente,
     trocarForcaDaLente,
+    trocarSujeiraDaLente,
     trocarExposicao,
     voltarAoBrilhoReal,
     trocarEscalaUi,

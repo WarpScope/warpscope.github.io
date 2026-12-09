@@ -1374,6 +1374,11 @@ export class Post {
     this.passeDaLente.definirForca(forca);
   }
 
+  /** a sujeira da lente escolhida em Ajustes, em % (o passe a multiplica na sujeira da receita) */
+  definirSujeiraDaLente(sujeira: number) {
+    this.passeDaLente.definirSujeira(sujeira);
+  }
+
   /** A luz do Sol que a lente recebe neste quadro (o Director, ao lado de `setWarp`). */
   atualizarLente(
     dUA: number,

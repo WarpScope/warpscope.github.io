@@ -1011,6 +1011,7 @@ export default function App() {
     // de fotografia do filme, lá em cima, é outra coisa)
     lente: modoDaLente,
     forcaDaLente,
+    sujeiraDaLente,
     exposicao,
     escondidas,
     escalaUi,
@@ -1034,6 +1035,7 @@ export default function App() {
     trocarTom,
     trocarLente,
     trocarForcaDaLente,
+    trocarSujeiraDaLente,
     trocarExposicao,
     voltarAoBrilhoReal,
     trocarEscalaUi,
@@ -1660,6 +1662,8 @@ export default function App() {
         onLente={trocarLente}
         forcaDaLente={forcaDaLente}
         onForcaDaLente={trocarForcaDaLente}
+        sujeiraDaLente={sujeiraDaLente}
+        onSujeiraDaLente={trocarSujeiraDaLente}
         exposicao={exposicao}
         onExposicao={trocarExposicao}
         escalaUi={escalaUi}

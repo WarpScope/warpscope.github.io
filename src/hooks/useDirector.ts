@@ -12,11 +12,13 @@ import type { EstadoDaEscada, EstadoDaQualidade, LoadStage, Phase } from '../thr
 import type { NamedStar } from '../three/config';
 import { lerPortaRotulos3d } from '../lib/beta';
 import {
+  FORCA_DA_LENTE,
+  lerPortaDaBarra,
   lerPortaExposicao,
-  lerPortaForcaDaLente,
   lerPortaLente,
   lerPortaQualidade,
   lerPortaTom,
+  SUJEIRA_DA_LENTE,
 } from '../three/core/engine';
 import { assinarIdioma, t } from '../lib/idioma';
 import { LabelCanvas } from '../components/LabelCanvas';
@@ -246,7 +248,8 @@ export function useDirector(fios: FiosDoDirector) {
         const exposure = lerPortaExposicao(query.get('exp'));
         if (exposure !== null) d.setExposure(exposure);
         d.definirLente(lerPortaLente(query.get('lente')));
-        d.definirForcaDaLente(lerPortaForcaDaLente(query.get('forcadalente')));
+        d.definirForcaDaLente(lerPortaDaBarra(FORCA_DA_LENTE, query.get('forcadalente')));
+        d.definirSujeiraDaLente(lerPortaDaBarra(SUJEIRA_DA_LENTE, query.get('sujeiradalente')));
 
         // ?r3d=1 — a beta dos rótulos 3D (item 109; porta catalogada em
         // lib/beta.ts, fora do selo por doutrina dele)

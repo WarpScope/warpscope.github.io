@@ -659,6 +659,8 @@ export const REGISTRO: readonly CaminhoDoSelo[] = [
   // lente ligada a linha `lente` acima já declara o reflexo, e com `nenhuma`
   // ela não desenha nada. O clique em BRILHO desliga a lente e a força fica.
   neutra('forcadalente', 'força da lente de cinema (só vale com a lente ligada)'),
+  // `?sujeiradalente=` — a sujeira da lente (08/12), pelo mesmo motivo da força
+  neutra('sujeiradalente', 'sujeira da lente de cinema (só vale com a lente ligada)'),
   // `?estrelaslente=` — as estrelas seguindo a lente (09/10), lida em
   // `shaders/estrelasDaLente.ts`: pelo mesmo motivo da força, não é desvio
   // por si. Com a lente ligada a linha `lente` já declara; com `nenhuma` a

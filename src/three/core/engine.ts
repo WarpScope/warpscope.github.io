@@ -117,28 +117,44 @@ export function lerPortaLente(bruto: string | null | undefined): ModoDaLente | n
   return MODOS_DA_LENTE.find((m) => m === bruto) ?? null;
 }
 
-/**
- * A FORÇA DA LENTE DE CINEMA (Ajustes · Lente; o dono, 09/10: "os estilos
- * mais uma barra de força"), em % inteiro: 100 é a receita aprovada, a barra
- * vai de 25 a 200 em passos de 5. Um número só — o passe da lente o aplica
- * ao reflexo inteiro do estilo escolhido (`multiplicadorDaForca`).
- */
-export const FORCA_DA_LENTE = { padrao: 100, minima: 25, maxima: 200, passo: 5 } as const;
+/** Uma barra de % dos Ajustes da lente: o padrão, a faixa e o passo. */
+export interface FaixaDaBarra {
+  readonly padrao: number;
+  readonly minima: number;
+  readonly maxima: number;
+  readonly passo: number;
+}
 
 /**
- * A porta `?forcadalente=`: % no passo da barra, preso à faixa; ausente,
- * vazia ou lixo é 100 (a lente aprovada).
+ * A FORÇA DA LENTE DE CINEMA (Ajustes · Lente; o dono, 09/10: "os estilos
+ * mais uma barra de força"), em % inteiro: 100 é ×1 da receita, o padrão é
+ * 45 (o dono, 08/12: mais limpo, "documentário IMAX/BBC"), a barra vai de 10
+ * a 200 em passos de 5. Um número só — o passe da lente o aplica ao reflexo
+ * inteiro do estilo escolhido (`multiplicadorDaForca`).
  */
-export function lerPortaForcaDaLente(bruto: string | null | undefined): number {
+export const FORCA_DA_LENTE: FaixaDaBarra = { padrao: 45, minima: 10, maxima: 200, passo: 5 };
+
+/**
+ * A SUJEIRA DA LENTE (Ajustes · Lente; o dono, 08/12), em %: 100 é a
+ * sujeira da receita, 0 a desliga (o passe nem desenha a luz dela). Ela anda
+ * por cima da força: a sujeira na tela é receita × força × esta fração.
+ */
+export const SUJEIRA_DA_LENTE: FaixaDaBarra = { padrao: 15, minima: 0, maxima: 100, passo: 5 };
+
+/**
+ * A porta de uma barra (`?forcadalente=`, `?sujeiradalente=`): % no passo
+ * da barra, preso à faixa; ausente, vazia ou lixo é o padrão dela.
+ */
+export function lerPortaDaBarra(faixa: FaixaDaBarra, bruto: string | null | undefined): number {
   const v = bruto == null || bruto.trim() === '' ? NaN : Number(bruto);
-  if (!Number.isFinite(v)) return FORCA_DA_LENTE.padrao;
-  const { minima, maxima, passo } = FORCA_DA_LENTE;
+  if (!Number.isFinite(v)) return faixa.padrao;
+  const { minima, maxima, passo } = faixa;
   return Math.min(maxima, Math.max(minima, Math.round(v / passo) * passo));
 }
 
-/** O espelho de `?forcadalente=`: escrito só fora de 100, como `?lente=` só enquanto a lente é forçada. */
-export function escreverPortaForcaDaLente(forca: number): string | null {
-  return forca === FORCA_DA_LENTE.padrao ? null : String(forca);
+/** O espelho da porta de uma barra: escrito só fora do padrão, como `?lente=` só enquanto a lente é forçada. */
+export function escreverPortaDaBarra(faixa: FaixaDaBarra, valor: number): string | null {
+  return valor === faixa.padrao ? null : String(valor);
 }
 
 /**

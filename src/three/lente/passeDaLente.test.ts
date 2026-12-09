@@ -7,6 +7,7 @@ import {
   G_DA_LENTE,
   PasseDaLente,
   amplitudeDaLente,
+  fracaoDaSujeira,
   lenteComOSolDeRaio,
   multiplicadorDaForca,
 } from './passeDaLente';
@@ -21,14 +22,48 @@ describe('o passe da lente', () => {
     expect(amplitudeDaLente(1, 'assistida', 0, 0)).toBe(0);
   });
 
-  it('a força: 100 % é ×1 exato, linear na faixa da barra, presa nas pontas, e lixo é ×1', () => {
+  it('a força: 100 % é ×1 exato da receita, linear na faixa da barra, presa nas pontas, e lixo é o padrão (45 %)', () => {
     expect(Object.is(multiplicadorDaForca(100), 1)).toBe(true);
-    expect(multiplicadorDaForca(25)).toBe(0.25);
+    expect(multiplicadorDaForca(45)).toBe(0.45);
+    expect(multiplicadorDaForca(10)).toBe(0.1);
     expect(multiplicadorDaForca(150)).toBe(1.5);
     expect(multiplicadorDaForca(200)).toBe(2);
-    expect(multiplicadorDaForca(5)).toBe(0.25);
+    expect(multiplicadorDaForca(5)).toBe(0.1);
     expect(multiplicadorDaForca(900)).toBe(2);
-    for (const ruim of [NaN, Infinity, -Infinity]) expect(multiplicadorDaForca(ruim)).toBe(1);
+    for (const ruim of [NaN, Infinity, -Infinity]) expect(multiplicadorDaForca(ruim)).toBe(0.45);
+  });
+
+  it('a sujeira: 100 % é ×1 da receita, 0 % desliga as passadas dela, e trocar de estilo não perde a fração', () => {
+    expect(Object.is(fracaoDaSujeira(100), 1)).toBe(true);
+    expect(fracaoDaSujeira(15)).toBe(0.15);
+    expect(fracaoDaSujeira(-5)).toBe(0);
+    expect(fracaoDaSujeira(900)).toBe(1);
+    for (const ruim of [NaN, Infinity, -Infinity]) expect(fracaoDaSujeira(ruim)).toBe(0.15);
+    const passe = new PasseDaLente(new THREE.PerspectiveCamera(50, 16 / 9));
+    const u = (passe as unknown as { u: Record<string, { value: unknown }> }).u;
+    const cor = () => (u.uSujeiraCor.value as THREE.Vector3).x;
+    passe.definirLente('hollywood');
+    expect(u.uTemSujeira.value).toBe(true);
+    const padrao = cor();
+    passe.definirSujeira(100);
+    expect(cor()).toBeCloseTo(padrao / 0.15, 12);
+    passe.definirSujeira(0);
+    expect(u.uTemSujeira.value).toBe(false);
+    passe.definirLente('redonda');
+    expect(u.uTemSujeira.value).toBe(false);
+    passe.definirSujeira(15);
+    passe.definirLente('hollywood');
+    expect(u.uTemSujeira.value).toBe(true);
+    expect(cor()).toBe(padrao);
+    passe.dispose();
+  });
+
+  it('a sujeira é linear na luz: o gatilho de borda já vem em tLuz e não entra de novo no quadro final', () => {
+    const passe = new PasseDaLente(new THREE.PerspectiveCamera(50, 16 / 9));
+    const final = (passe as unknown as { quadFinal: { material: THREE.ShaderMaterial } }).quadFinal.material;
+    expect(final.fragmentShader).toContain('c += min(t * texture(tLuz, vUv).rgb * uSujeiraCor, vec3(1.0e3)) * limpo;');
+    expect(final.fragmentShader).not.toContain('uBorda');
+    passe.dispose();
   });
 
   it('o Sol assunto do quadro: lente inteira com o disco pequeno, nenhuma com ele grande, sem degrau no meio', () => {

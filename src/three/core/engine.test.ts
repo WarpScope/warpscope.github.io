@@ -24,13 +24,15 @@ import {
   TONE_MAPPINGS,
   TravaDoVaivem,
   farPlanePc,
-  escreverPortaForcaDaLente,
+  escreverPortaDaBarra,
   exposicaoNoRenderer,
+  FORCA_DA_LENTE,
   lerPortaExposicao,
   escolhaAMao,
   lerPortaAr,
-  lerPortaForcaDaLente,
+  lerPortaDaBarra,
   lerPortaLadrilhos,
+  SUJEIRA_DA_LENTE,
   lerPortaNuvens,
   lerPortaLente,
   lerPortaPoeira,
@@ -477,20 +479,41 @@ describe('?nuvens= e ?ar= — no molde dos ladrilhos: só cinema liga, a escolha
   });
 });
 
-describe('?forcadalente= — % no passo de 5, de 25 a 200, escrito só fora de 100', () => {
+describe('?forcadalente= — % no passo de 5, de 10 a 200, escrito só fora de 45', () => {
   it('lê o que a barra escreve, prende e arredonda o resto, e o padrão não vai à URL', () => {
-    for (const f of [25, 30, 95, 105, 150, 200]) {
-      expect(escreverPortaForcaDaLente(f)).toBe(String(f));
-      expect(lerPortaForcaDaLente(escreverPortaForcaDaLente(f))).toBe(f);
+    const ler = (b: string | null | undefined) => lerPortaDaBarra(FORCA_DA_LENTE, b);
+    const escrever = (f: number) => escreverPortaDaBarra(FORCA_DA_LENTE, f);
+    for (const f of [10, 15, 40, 50, 100, 150, 200]) {
+      expect(escrever(f)).toBe(String(f));
+      expect(ler(escrever(f))).toBe(f);
     }
-    expect(escreverPortaForcaDaLente(100)).toBeNull();
-    expect(lerPortaForcaDaLente(escreverPortaForcaDaLente(100))).toBe(100);
-    expect(lerPortaForcaDaLente('37')).toBe(35);
-    expect(lerPortaForcaDaLente('0')).toBe(25);
-    expect(lerPortaForcaDaLente('-50')).toBe(25);
-    expect(lerPortaForcaDaLente('1e6')).toBe(200);
+    expect(escrever(45)).toBeNull();
+    expect(ler(escrever(45))).toBe(45);
+    expect(ler('37')).toBe(35);
+    expect(ler('0')).toBe(10);
+    expect(ler('-50')).toBe(10);
+    expect(ler('1e6')).toBe(200);
     for (const ruim of ['', ' ', 'abc', 'NaN', 'Infinity', null, undefined]) {
-      expect(lerPortaForcaDaLente(ruim), String(ruim)).toBe(100);
+      expect(ler(ruim), String(ruim)).toBe(45);
+    }
+  });
+});
+
+describe('?sujeiradalente= — % no passo de 5, de 0 a 100, escrito só fora de 15', () => {
+  it('lê o que a barra escreve, prende e arredonda o resto, e o padrão não vai à URL', () => {
+    const ler = (b: string | null | undefined) => lerPortaDaBarra(SUJEIRA_DA_LENTE, b);
+    const escrever = (s: number) => escreverPortaDaBarra(SUJEIRA_DA_LENTE, s);
+    for (const s of [0, 5, 10, 20, 50, 100]) {
+      expect(escrever(s)).toBe(String(s));
+      expect(ler(escrever(s))).toBe(s);
+    }
+    expect(escrever(15)).toBeNull();
+    expect(ler(escrever(15))).toBe(15);
+    expect(ler('37')).toBe(35);
+    expect(ler('-50')).toBe(0);
+    expect(ler('1e6')).toBe(100);
+    for (const ruim of ['', ' ', 'abc', 'NaN', 'Infinity', null, undefined]) {
+      expect(ler(ruim), String(ruim)).toBe(15);
     }
   });
 });

@@ -43,7 +43,7 @@ import * as THREE from 'three';
 import { Pass, FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 import { ganhoDoGlobo } from '../../lib/atlas/luzDaVisita';
 import type { PoliticaDeLuz } from '../../lib/atlas/luz';
-import { FORCA_DA_LENTE, porCurva, type ModoDaLente } from '../core/engine';
+import { FORCA_DA_LENTE, SUJEIRA_DA_LENTE, porCurva, type ModoDaLente } from '../core/engine';
 import { RAIO_DO_SOL_NA_CENA } from '../escala';
 import {
   presetDaLente,
@@ -164,12 +164,22 @@ export function amplitudeDaLente(
  * reflexo: ele entra em `g`, que acende brilho, raios, risco, fantasmas e
  * anel e, pela luz borrada, a sujeira — o estilo inteiro anda junto, na
  * mesma proporção, sem mexer em tamanho, cor nem posição. 100 % é ×1 exato
- * (a lente aprovada, bit a bit); fora da faixa da barra, preso a ela; não
- * finito, ×1.
+ * (a receita, bit a bit); fora da faixa da barra, preso a ela; não finito, o
+ * padrão da barra.
  */
 export function multiplicadorDaForca(forca: number): number {
-  if (!Number.isFinite(forca)) return 1;
+  if (!Number.isFinite(forca)) return FORCA_DA_LENTE.padrao / 100;
   return Math.min(FORCA_DA_LENTE.maxima, Math.max(FORCA_DA_LENTE.minima, forca)) / 100;
+}
+
+/**
+ * A SUJEIRA DA LENTE (Ajustes · Lente), de % para a fração da sujeira da
+ * receita: 100 % é ×1, 0 % a desliga; fora da faixa, presa a ela; não
+ * finita, o padrão da barra.
+ */
+export function fracaoDaSujeira(sujeira: number): number {
+  if (!Number.isFinite(sujeira)) return SUJEIRA_DA_LENTE.padrao / 100;
+  return Math.min(SUJEIRA_DA_LENTE.maxima, Math.max(SUJEIRA_DA_LENTE.minima, sujeira)) / 100;
 }
 
 /** Ladrilho da poeira de cada fantasma: lado em texels, e o alcance em a/tamanho (≥ croma máximo 1,12). */
@@ -514,12 +524,11 @@ const FRAGMENTO_FINOS = /* glsl */ `
   uniform vec3 uRiscoCorPerto;
   uniform vec3 uRiscoCorLonge;
 #ifndef LUZ
-  uniform float uBorda; // o gatilho de borda sozinho, sem a amplitude (que já vem em tLuz)
   uniform sampler2D tMacio;
   uniform sampler2D tLuz;
   uniform sampler2D tSujeira;
   uniform bool uTemSujeira;
-  uniform vec3 uSujeiraCor; // cor × intensidade
+  uniform vec3 uSujeiraCor; // cor × intensidade × fração da barra
   uniform vec3 uTransmitancia; // a luz do Sol através do ar da Terra, por canal
   uniform float uCroma; // a fração da cor que o reflexo guarda (CROMA_DA_RECEITA, pela curva)
 #endif
@@ -621,7 +630,8 @@ const FRAGMENTO_FINOS = /* glsl */ `
     c += texture(tMacio, vUv).rgb * limpo;
     if (uTemSujeira) {
       float t = 2.0 * texture(tSujeira, vec2(uv.x / ${(2 * SUJEIRA_U_MAX).toFixed(1)} + 0.5, uv.y + 0.5)).r;
-      c += min(uBorda * t * texture(tLuz, vUv).rgb * uSujeiraCor, vec3(1.0e3)) * limpo;
+      // linear na luz: o gatilho de borda já vem em tLuz (pelo uG), e a sujeira só a espalha
+      c += min(t * texture(tLuz, vUv).rgb * uSujeiraCor, vec3(1.0e3)) * limpo;
     }
     // só aqui: a luz da sujeira (tLuz) já entra nesta soma, e passaria duas vezes pelo ar
     c *= uTransmitancia;
@@ -758,7 +768,9 @@ export class PasseDaLente extends Pass {
   private modo: ModoDaLente = 'nenhuma';
   private amplitude = 0;
   /** a força da lente, já em multiplicador (`multiplicadorDaForca`) */
-  private multiplicador = 1;
+  private multiplicador = multiplicadorDaForca(FORCA_DA_LENTE.padrao);
+  /** a sujeira da lente, já em fração da receita (`fracaoDaSujeira`) */
+  private fracaoDaSujeira = fracaoDaSujeira(SUJEIRA_DA_LENTE.padrao);
   private readonly naGpu = new Map<NomeDoPreset, NaGpu>();
   /** os uniformes de todos os materiais, compartilhados (um lugar só por quadro) */
   private readonly u: Uniformes;
@@ -794,7 +806,6 @@ export class PasseDaLente extends Pass {
       uL: v2(),
       uKTam: { value: 1 },
       uG: { value: 0 },
-      uBorda: { value: 0 },
       uRaioDisco: { value: 0 },
       uAlfaDisco: { value: 0 },
       uForcaDisco: { value: 0 },
@@ -898,6 +909,32 @@ export class PasseDaLente extends Pass {
     this.multiplicador = multiplicadorDaForca(forca);
   }
 
+  /** A sujeira da lente (Ajustes · Lente), em %: como a força, vale para qualquer estilo e fica guardada com `nenhuma`. */
+  definirSujeira(sujeira: number) {
+    this.fracaoDaSujeira = fracaoDaSujeira(sujeira);
+    const gpu = this.naGpu.get(this.modo);
+    if (gpu) this.uniformesDaSujeira(gpu);
+  }
+
+  /**
+   * O estado da sujeira, num lugar só (o estilo aplicado e a barra): com a
+   * receita sem sujeira, ou a barra em 0, `uTemSujeira` é falso e as três
+   * passadas da luz dela nem rodam.
+   */
+  private uniformesDaSujeira(gpu: NaGpu) {
+    const u = this.u;
+    const sj: Sujeira | undefined = unico(gpu.preset, 'sujeira');
+    u.uTemSujeira.value = !!sj && !!gpu.sujeira && this.fracaoDaSujeira > 0;
+    u.tSujeira.value = gpu.sujeira;
+    if (sj) {
+      const k = sj.intensidade * this.fracaoDaSujeira;
+      (u.uSujeiraCor.value as THREE.Vector3).set(sj.cor[0] * k, sj.cor[1] * k, sj.cor[2] * k);
+      for (const q of [this.quadBorraoH, this.quadBorraoV]) {
+        (q.material as THREE.ShaderMaterial).uniforms.uSigma.value = sj.borrao * LINHAS_DA_LUZ;
+      }
+    }
+  }
+
   /** Os uniformes fixos de uma receita: um elemento de cada tipo, no máximo, além dos fantasmas. */
   private uniformesDaReceita(gpu: NaGpu) {
     const u = this.u;
@@ -941,15 +978,7 @@ export class PasseDaLente extends Pass {
       v3('uRiscoCorPerto', s.corPerto);
       v3('uRiscoCorLonge', s.corLonge);
     }
-    const sj: Sujeira | undefined = unico(p, 'sujeira');
-    u.uTemSujeira.value = !!sj && !!gpu.sujeira;
-    u.tSujeira.value = gpu.sujeira;
-    if (sj) {
-      v3('uSujeiraCor', sj.cor.map((c) => c * sj.intensidade));
-      for (const q of [this.quadBorraoH, this.quadBorraoV]) {
-        (q.material as THREE.ShaderMaterial).uniforms.uSigma.value = sj.borrao * LINHAS_DA_LUZ;
-      }
-    }
+    this.uniformesDaSujeira(gpu);
   }
 
   /**
@@ -1045,7 +1074,6 @@ export class PasseDaLente extends Pass {
     (u.uTanPorUnidade.value as THREE.Vector2).set((2 * T * cam.aspect) / aspecto, 2 * T);
     u.uKTam.value = 1 + (b.ganhoTamanho - 1) * perto;
     u.uG.value = g;
-    u.uBorda.value = borda;
     u.uAlfaDisco.value = alfa;
     u.uForcaDisco.value = forca;
     u.uRaioDisco.value = raio * forca;
