@@ -31,7 +31,13 @@ import {
   type TabelasEmMeia,
 } from '../../../lib/atlas/arTabelado';
 import { fetchBinary } from '../../config';
-import { ATMOSFERA_CABECALHO, ATMOSFERA_PROFUNDIDADE_FRAG, GLSL_AR_NO_CAMINHO, GLSL_TRANSMITANCIA_DO_SOL } from '../../shaders/terra/arShaders';
+import {
+  ATMOSFERA_CABECALHO,
+  ATMOSFERA_PROFUNDIDADE_FRAG,
+  GLSL_AR_NO_CAMINHO,
+  GLSL_DENTRO_DO_DISCO_DO_SOL,
+  GLSL_TRANSMITANCIA_DO_SOL,
+} from '../../shaders/terra/arShaders';
 import { LADRILHO_FRAG } from '../../shaders/terra/ladrilhoShaders';
 import {
   GLSL_TRANSMITANCIA_DO_SOL_NO_VOLUME,
@@ -128,8 +134,9 @@ vec3 arAtePonto(vec3 camera, vec3 ponto, float raioDoFim, vec3 solLocal, out vec
 // esticado: a mesma divisao de trabalho da casca de hoje — raio que erra o
 // ar, zero; raio que bate no chao, o ar ate o chao; camera dentro do ar,
 // dela em diante. O eclipse e um fator so, no ponto do raio mais perto do
-// centro.
-vec3 luzDaCascaTabelada(vec3 camera, vec3 noAr, vec3 solLocal) {
+// centro. Em vista, a transmitancia da visada (1 fora do ar, 0 com o chao
+// atras: GetSkyRadiance ja da 0 quando o raio bate no chao).
+vec3 luzDaCascaTabelada(vec3 camera, vec3 noAr, vec3 solLocal, out vec3 vista) {
   vec3 paraOFragmento = noAr - camera;
   float distancia = length(paraOFragmento);
   vec3 raio = paraOFragmento / max(distancia, 1.0e-6);
@@ -138,6 +145,7 @@ vec3 luzDaCascaTabelada(vec3 camera, vec3 noAr, vec3 solLocal) {
   float perto2 = dot(perto, perto);
   float tCamera = tFragmento - distancia;
   float topo2 = TOPO_DA_FONTE * TOPO_DA_FONTE;
+  vista = vec3(1.0);
   if (perto2 >= topo2) return vec3(0.0);
   float meiaCorda = sqrt(topo2 - perto2);
   float tInicio = max(-meiaCorda, tCamera);
@@ -151,6 +159,7 @@ vec3 luzDaCascaTabelada(vec3 camera, vec3 noAr, vec3 solLocal) {
   vec3 transmitancia;
   vec3 luz = GetSkyRadiance(ATMOSPHERE, uTransmitanciaDoAr, uEspalhamentoDoAr, uEspalhamentoDoAr,
       presoNoArDaFonte((perto + tInicio * raio) * CHAO_DA_FONTE_KM), raio, 0.0, sol, transmitancia);
+  vista = clamp(transmitancia, 0.0, 1.0);
   vec3 pertoReal = perto / ESTICA;
   vec3 sombra = fatorDeEclipseNoAr(pertoReal, normSeguro(pertoReal), dot(normSeguro(perto), sol));
   return max(luz * sombra, vec3(0.0));
@@ -324,9 +333,16 @@ export function trocasDaLuzDoVolume(): [string, string][] {
 }
 
 const MAIN_DA_CASCA = /* glsl */ `
+// a composicao da casca de hoje (saida = ar + T.fundo, alfa = 1 - T escalar,
+// os limites ditos la): T e a desta tabela, com aerossol e ozonio; o disco
+// do Sol fica fora do alfa (a extincao dele e a da CPU)
 void main() {
-  vec3 ar = luzDaCascaTabelada(uCamLocal * ESTICA, vPosRaios * ESTICA, uDirSolLocal);
-  gl_FragColor = vec4(ar * uLuzGanho, 1.0);
+  float foraDoDisco = 1.0 - dentroDoDiscoDoSol(normalize(vPosRaios - uCamLocal), uDirSolLocal);
+  vec3 vista;
+  vec3 ar = luzDaCascaTabelada(uCamLocal * ESTICA, vPosRaios * ESTICA, uDirSolLocal, vista);
+  float opaco = clamp(1.0 - (vista.r + vista.g + vista.b) / 3.0, 0.0, 1.0);
+  opaco *= foraDoDisco;
+  gl_FragColor = vec4(ar * uLuzGanho, opaco);
 }
 `;
 
@@ -351,7 +367,7 @@ export function fragsDoArTabelado(p: PedidoDoAr): FragsDoArTabelado {
       trocasDaLuzDoVolume(),
       'a luz do volume de hoje',
     ),
-    atmosfera: comArTabelado(cascaDeHoje, p) + MAIN_DA_CASCA,
+    atmosfera: comArTabelado(cascaDeHoje, p) + GLSL_DENTRO_DO_DISCO_DO_SOL + MAIN_DA_CASCA,
   };
 }
 

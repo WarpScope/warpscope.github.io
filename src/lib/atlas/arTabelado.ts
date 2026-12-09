@@ -13,7 +13,7 @@ import {
   UNIDADE_DOBSON,
   XYZ_PARA_SRGB,
 } from '../../three/shaders/terra/bruneton/dadosEspectrais';
-import { ALTURA_DE_ESCALA_KM, tauRayleighAoNivelDoMar } from './arMedido';
+import { ALTURA_DE_ESCALA_KM, RAIO_ANGULAR_DO_SOL_NA_TERRA, tauRayleighAoNivelDoMar } from './arMedido';
 
 export type Trio = readonly [number, number, number];
 
@@ -167,7 +167,7 @@ export function pedidoDoArDaTerra(): PedidoDoAr {
   return {
     raioDoChaoM: RAIO_DO_CHAO_M,
     raioDoTopoM: RAIO_DO_TOPO_M,
-    raioAngularDoSol: 0.00935 / 2,
+    raioAngularDoSol: RAIO_ANGULAR_DO_SOL_NA_TERRA,
     // demo.cc: 102° com meia precisão (o caminho escolhido no gerador)
     zenitalMaximoDoSol: (102 / 180) * Math.PI,
     densidadeRayleigh: [[0, 1, -1 / (ALTURA_DE_ESCALA_KM * 1000), 0, 0]],

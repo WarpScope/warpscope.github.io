@@ -86,7 +86,8 @@ import {
 import { cessaoPorDisco } from '../lodStellar';
 import { FATOR_DO_RELEVO_REALCADO } from '../../core/engine';
 import { LADRILHO_VERT } from '../../shaders/terra/ladrilhoShaders';
-import { montarArTabeladoDaTerra } from './arTabeladoDaTerra';
+import { fragsDoArTabelado, montarArTabeladoDaTerra } from './arTabeladoDaTerra';
+import { pedidoDoArDaTerra } from '../../../lib/atlas/arTabelado';
 import { TexturasDoCorpo } from './texturas';
 
 // o ar tabelado de verdade (a não ser no teste que troca a resposta de uma chamada)
@@ -1564,6 +1565,47 @@ it('o ar tabelado só veste depois de os programas dele compilarem', async () =>
   }
 });
 
+it('a casca do ar tabelado compõe como a funda (ar + T·fundo); chão e nuvens seguem com a mistura de sempre', async () => {
+  const { terra, sup, nuv } = await terraNaTela('profundidade');
+  const atm = terra.group.children[2] as THREE.Mesh;
+  const funda = atm.material as THREE.ShaderMaterial;
+  const [supFunda, nuvFunda] = [sup.material, nuv.material] as THREE.ShaderMaterial[];
+  const aquecer = vi.spyOn(TexturasDoCorpo.prototype, 'aquecer').mockReturnValue(null);
+  const ar = {
+    uniformes: {},
+    frags: { superficie: 'S', nuvens: 'N', volume: 'V', atmosfera: 'A', ladrilho: 'L' },
+    ms: 1,
+    origem: 'arquivo',
+    minimoDoEspalhamento: [1, 1, 1],
+    dispose: vi.fn(),
+  };
+  vi.mocked(montarArTabeladoDaTerra).mockResolvedValueOnce(
+    ar as unknown as Awaited<ReturnType<typeof montarArTabeladoDaTerra>>
+  );
+  const info = vi.spyOn(console, 'info').mockImplementation(() => {});
+  const mistura = (m: THREE.Material) => [m.blending, m.blendSrc, m.blendDst, m.blendEquation];
+  try {
+    terra.definirArTabelado(true);
+    await vi.waitFor(() => expect(terra.estadoDoArTabelado).toBe('pronto'));
+    const mA = atm.material as THREE.ShaderMaterial;
+    expect(mA.fragmentShader).toBe('A');
+    expect(mistura(mA)).toEqual([THREE.CustomBlending, THREE.OneFactor, THREE.OneMinusSrcAlphaFactor, THREE.AddEquation]);
+    expect(mistura(mA)).toEqual(mistura(funda));
+    expect((sup.material as THREE.ShaderMaterial).fragmentShader).toBe('S');
+    expect(mistura(sup.material as THREE.Material)).toEqual(mistura(supFunda));
+    expect(mistura(nuv.material as THREE.Material)).toEqual(mistura(nuvFunda));
+    expect(mistura(supFunda)).toEqual([THREE.NormalBlending, THREE.SrcAlphaFactor, THREE.OneMinusSrcAlphaFactor, THREE.AddEquation]);
+    // o disco do Sol fica fora do alfa nas duas cascas (a extinção dele é a da CPU)
+    const semODisco = 'float foraDoDisco = 1.0 - dentroDoDiscoDoSol(normalize(vPosRaios - uCamLocal), uDirSolLocal);';
+    expect(funda.fragmentShader).toContain(semODisco);
+    expect(fragsDoArTabelado(pedidoDoArDaTerra()).atmosfera).toContain(semODisco);
+  } finally {
+    aquecer.mockRestore();
+    info.mockRestore();
+    terra.dispose();
+  }
+});
+
 /** a primeira entrega presa na espera dos programas: guarda o que a Terra pediu para aquecer */
 function prenderAEspera() {
   const espera = { objeto: null as THREE.Object3D | null, soltar: () => {} };
@@ -1844,14 +1886,19 @@ describe('9. a variante profundidade (rodada das nuvens, 07/10)', () => {
       true,
     ]);
     expect(nuv.renderOrder).toBe(8);
-    // o ar do limbo troca de shader e de ordem (antes das nuvens: a nuvem
-    // na borda tapa o ar de trás); a composição e os objetos de uniform
-    // são os do O'Neil
+    // o ar do limbo troca de shader, de ordem (antes das nuvens: a nuvem
+    // na borda tapa o ar de trás) e de composição (ar + T·fundo); os
+    // objetos de uniform são os do O'Neil
     expect(atm.renderOrder).toBe(7.5);
     const mA = atm.material as THREE.ShaderMaterial;
     expect(mA.fragmentShader).toBe(ATMOSFERA_PROFUNDIDADE_FRAG);
-    expect([mA.blending, mA.side, mA.depthWrite, mA.depthTest, mA.transparent]).toEqual([
-      arClassico.blending,
+    expect([mA.blending, mA.blendSrc, mA.blendDst, mA.blendEquation]).toEqual([
+      THREE.CustomBlending,
+      THREE.OneFactor,
+      THREE.OneMinusSrcAlphaFactor,
+      THREE.AddEquation,
+    ]);
+    expect([mA.side, mA.depthWrite, mA.depthTest, mA.transparent]).toEqual([
       arClassico.side,
       arClassico.depthWrite,
       arClassico.depthTest,
@@ -2231,7 +2278,7 @@ describe('9. a variante profundidade (rodada das nuvens, 07/10)', () => {
     );
     expect(ar).toContain('luz += fonte * sombraDoAr * vista * (1.0 - atravessa);');
     // nas unidades do chão (π·L/E), sem ganho inventado
-    expect(ar).toContain('gl_FragColor = vec4(ar * uLuzGanho, 1.0);');
+    expect(ar).toContain('gl_FragColor = vec4(ar * uLuzGanho, opaco);');
     expect(ar).not.toMatch(/\b(E_SUN|KR|KM)\b/);
     // o MESMO trecho é o véu do chão e das nuvens (a perspectiva aérea):
     // o chão chega atravessado e o ar acende por cima, com o ganho do Sol

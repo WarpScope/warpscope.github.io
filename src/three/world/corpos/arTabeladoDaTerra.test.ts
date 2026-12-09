@@ -82,7 +82,8 @@ describe('o ar tabelado na Terra funda (AR 6, P2b)', () => {
 
   it('a casca lê GetSkyRadiance num main novo sobre o mesmo cabeçalho, com o ganho de hoje', () => {
     expect(frags.atmosfera).toContain('GetSkyRadiance(ATMOSPHERE, uTransmitanciaDoAr, uEspalhamentoDoAr, uEspalhamentoDoAr,');
-    expect(frags.atmosfera).toContain('gl_FragColor = vec4(ar * uLuzGanho, 1.0);');
+    expect(frags.atmosfera).toContain('float opaco = clamp(1.0 - (vista.r + vista.g + vista.b) / 3.0, 0.0, 1.0);');
+    expect(frags.atmosfera).toContain('gl_FragColor = vec4(ar * uLuzGanho, opaco);');
     expect(vezes(frags.atmosfera, 'void main()')).toBe(1);
   });
 

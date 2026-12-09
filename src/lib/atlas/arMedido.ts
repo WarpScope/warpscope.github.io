@@ -17,6 +17,11 @@ export const tauRayleighAoNivelDoMar = (lambdaUm: number) =>
 /** Altura de escala do Rayleigh (km). */
 export const ALTURA_DE_ESCALA_KM = 8;
 
+/** Raio angular do Sol visto da Terra (rad), o médio — o do pedido das
+ *  tabelas do ar (demo.cc de Bruneton) e o da borda do disco nas cascas
+ *  do limbo; ao longo do ano ele varia ±1,7 %. */
+export const RAIO_ANGULAR_DO_SOL_NA_TERRA = 0.00935 / 2;
+
 /** Raio do ar (km): o equatorial da Terra. */
 export const RAIO_DO_AR_KM = BODY_AXES.earth[0];
 

@@ -573,6 +573,9 @@ export class TerraResolvida {
             fragmentShader: frag,
             uniforms: { ...base.uniforms, ...ar.uniformes },
             blending: base.blending,
+            blendSrc: base.blendSrc,
+            blendDst: base.blendDst,
+            blendEquation: base.blendEquation,
             depthWrite: base.depthWrite,
             depthTest: base.depthTest,
             transparent: base.transparent,
@@ -1189,13 +1192,18 @@ export class TerraResolvida {
     });
     // o limbo do ar MEDIDO usa os MESMOS objetos de uniform do
     // O'Neil (o cabeçalho é o mesmo) mais a tabela do espalhamento
-    // múltiplo, e a MESMA composição — as duas variantes do ar diferem no
-    // shader e na ordem (`vestirVariante`)
+    // múltiplo; as duas variantes do ar diferem no shader, na ordem
+    // (`vestirVariante`) e na composição: aqui saída = ar + T·fundo, com
+    // o alfa = 1 − T da visada (a soma pura deixava o ar baixo da noite,
+    // que não emite, transparente — a fresta entre o chão e o arco)
     this.matAtmosferaFunda = new THREE.ShaderMaterial({
       vertexShader: ATMOSFERA_VERT,
       fragmentShader: ATMOSFERA_PROFUNDIDADE_FRAG,
       uniforms: { ...this.matAtmosfera.uniforms, uEspalhamentoMultiplo: this.uEspalhamentoMultiplo },
-      blending: THREE.AdditiveBlending,
+      blending: THREE.CustomBlending,
+      blendSrc: THREE.OneFactor,
+      blendDst: THREE.OneMinusSrcAlphaFactor,
+      blendEquation: THREE.AddEquation,
       depthWrite: false,
       depthTest: true,
       transparent: true,

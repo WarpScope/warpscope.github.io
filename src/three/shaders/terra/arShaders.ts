@@ -3,6 +3,7 @@ import {
   ALTURA_DO_TOPO_DO_AR_KM,
   COMPRIMENTOS_DE_ONDA_UM,
   ESPALHAMENTO_MULTIPLO,
+  RAIO_ANGULAR_DO_SOL_NA_TERRA,
   RAIO_DO_AR_KM,
   tauRayleighAoNivelDoMar,
 } from '../../../lib/atlas/arMedido';
@@ -421,12 +422,36 @@ void main() {
  * ponto de máxima aproximação calculado a partir do fragmento (perto do
  * ar) e não da câmera distante — sem perda de float a 60 raios.
  */
+/**
+ * O DISCO DO SOL FICA FORA DO ALFA DAS DUAS CASCAS DO LIMBO: a extinção
+ * dele já é a medida por cor na CPU (`transmitanciaDoSolVisto`), e
+ * esmaecer de novo aqui daria T². 1 dentro do raio angular do Sol, 0
+ * fora, com uma rampa de um pixel na borda; o ângulo pelo produto
+ * vetorial, no frame não esticado (em float32 o 1 − cos some nesse
+ * tamanho). O raio é o médio (`RAIO_ANGULAR_DO_SOL_NA_TERRA`, ±1,7 % no
+ * ano). O ponto do Sol e o clarão desenhados na cena fora do disco seguem
+ * esmaecidos: a casca não os separa.
+ */
+export const GLSL_DENTRO_DO_DISCO_DO_SOL = /* glsl */ `
+const float SEN_RAIO_DO_SOL = ${Math.sin(RAIO_ANGULAR_DO_SOL_NA_TERRA).toExponential(6)};
+float dentroDoDiscoDoSol(vec3 direcao, vec3 sol) {
+  float senAngulo = length(cross(direcao, sol));
+  float borda = max(fwidth(senAngulo), 1.0e-7);
+  float dentro = clamp((SEN_RAIO_DO_SOL + 0.5 * borda - senAngulo) / borda, 0.0, 1.0);
+  return dot(direcao, sol) > 0.0 ? dentro : 0.0;
+}
+`;
+
 export const ATMOSFERA_PROFUNDIDADE_FRAG =
   ATMOSFERA_CABECALHO +
   GLSL_TRANSMITANCIA_DO_SOL +
   GLSL_AR_NO_CAMINHO +
+  GLSL_DENTRO_DO_DISCO_DO_SOL +
   /* glsl */ `
 void main() {
+  // antes de qualquer saída antecipada: a derivada da borda (fwidth) só é
+  // definida fora de desvio que muda de pixel para pixel
+  float foraDoDisco = 1.0 - dentroDoDiscoDoSol(normalize(vPosRaios - uCamLocal), uDirSolLocal);
   // o raio no frame esticado, a partir do fragmento (perto do ar)
   vec3 noAr = vPosRaios * ESTICA;
   vec3 paraOFragmento = noAr - uCamLocal * ESTICA;
@@ -437,24 +462,38 @@ void main() {
   float m2 = dot(m, m);
   float tCamera = tFragmento - distancia;
   float topo2 = TOPO_DO_AR * TOPO_DO_AR;
+  // raio que erra o ar: T = 1, nada soma e o fundo passa inteiro
   if (m2 >= topo2) {
-    gl_FragColor = vec4(0.0, 0.0, 0.0, 1.0);
+    gl_FragColor = vec4(0.0);
     return;
   }
   float meiaCorda = sqrt(topo2 - m2);
   float tInicio = max(-meiaCorda, tCamera);
   float tFim = meiaCorda;
+  bool paradoNoChao = false;
   if (m2 < 1.0) {
     // o chão para o raio — só se a câmera está antes da saída do globo
     float meiaCordaDoChao = sqrt(1.0 - m2);
-    if (tCamera < meiaCordaDoChao) tFim = min(tFim, -meiaCordaDoChao);
+    if (tCamera < meiaCordaDoChao) {
+      tFim = min(tFim, -meiaCordaDoChao);
+      paradoNoChao = true;
+    }
   }
   if (tFim <= tInicio) {
-    gl_FragColor = vec4(0.0, 0.0, 0.0, 1.0);
+    gl_FragColor = vec4(0.0);
     return;
   }
   vec3 vista;
   vec3 ar = arNoCaminho(m, raio, tInicio, tFim, uDirSolLocal, vista);
-  gl_FragColor = vec4(ar * uLuzGanho, 1.0);
+  // A COMPOSIÇÃO (material com fatores 1 e 1 − alfa): saída = ar + T·fundo,
+  // T a transmitância da visada; atrás do chão analítico, T = 0. O alfa é
+  // escalar (a média dos três canais): o que está atrás do limbo esmaece sem
+  // avermelhar — a transmitância por cor pediria dois passes ou a mistura de
+  // duas fontes, que o WebGL2 não tem em todo navegador. E o halo das
+  // estrelas fortes (o ClaraoDoCampo) soma depois da cena, fora deste alfa:
+  // atrás do ar baixo a estrela perde o ponto e guarda o halo.
+  float opaco = paradoNoChao ? 1.0 : clamp(1.0 - (vista.r + vista.g + vista.b) / 3.0, 0.0, 1.0);
+  opaco *= foraDoDisco;
+  gl_FragColor = vec4(ar * uLuzGanho, opaco);
 }
 `;
