@@ -156,6 +156,7 @@ export const EN: Record<keyof typeof PT, string> = {
   // ---- the brand and the context line (Lote 4, item 2) ----------------
   // "Sea of Stars", the same name `app.titulo` already uses in English.
   'marca.nome': 'Sea of Stars',
+  'marca.sobre': 'About the project (opens in a new tab)',
   'contexto.viaLactea': 'The Milky Way',
   'contexto.grupoLocal': 'Local Group',
   'contexto.sistemaSolar': 'Solar System',
@@ -348,6 +349,7 @@ export const EN: Record<keyof typeof PT, string> = {
   'ajustes.reverConvite': 'See the walkthrough again',
   'ajustes.copiado': 'Copied ✓',
   'ajustes.copiarLink': 'Copy a link to this moment',
+  'ajustes.sobre': 'About Sea of Stars ↗',
   'ajustes.copiaFalhou': "Couldn't copy automatically. Copy the address:",
 
   // ---- the layer drawer and the seal -------------------------------

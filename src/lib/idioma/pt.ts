@@ -155,6 +155,7 @@ export const PT = {
   // "Mar de Estrelas" — chave nova: até aqui o nome só existia no
   // `<title>` do documento (`app.titulo`), nunca escrito na tela.
   'marca.nome': 'Mar de Estrelas',
+  'marca.sobre': 'Sobre o projeto (abre em nova aba)',
   'contexto.viaLactea': 'Via Láctea',
   'contexto.grupoLocal': 'Grupo Local',
   'contexto.sistemaSolar': 'Sistema Solar',
@@ -363,6 +364,7 @@ export const PT = {
   'ajustes.reverConvite': 'Rever o convite',
   'ajustes.copiado': 'Copiado ✓',
   'ajustes.copiarLink': 'Copiar link deste instante',
+  'ajustes.sobre': 'Sobre o projeto ↗',
   'ajustes.copiaFalhou': 'Não deu para copiar automaticamente. Copie o endereço:',
 
   // ---- a gaveta de camadas e o selo (`components/HudDoAtlas.tsx`) ---

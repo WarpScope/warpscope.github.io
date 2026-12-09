@@ -571,6 +571,14 @@
 .ajustes-acoes .ajustes-copiar {
   width: 100%;
 }
+/* "Sobre o projeto" é um link, não um botão: centraliza como o botão faz
+   sozinho e perde o sublinhado. */
+a.ajustes-copiar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+}
 /* "Rever o convite" leva o "?" ao lado (a nota do convite continua
    acessível — nada some); a linha é um `.ajustes-item` só para a dica
    virar bloco embaixo, sem o filete nem a altura mínima da fileira. */

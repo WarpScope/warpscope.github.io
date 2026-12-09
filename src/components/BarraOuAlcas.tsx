@@ -321,7 +321,7 @@ export function BarraOuAlcas({
   focarNoCorpo,
   visitarViaLactea,
 }: BarraOuAlcasProps) {
-  useIdioma();
+  const idioma = useIdioma();
   /** o nome do alvo em foco, publicado pela escada (null = sem alvo) */
   const foco = escada.nome;
   /**
@@ -542,9 +542,17 @@ export function BarraOuAlcas({
   // overlay da casa — `.bare-mode` a apaga no `?shot=2` do mesmo jeito.
   const marcaEContexto = hud.saidasDoAtlas && !alcas && (
     <div className={`atlas-topo-esquerda${chromeSumido}`}>
-      <span className="atlas-marca" aria-hidden="true">
+      {/* A MARCA LEVA À PÁGINA DE APRESENTAÇÃO (09/12, pedido do dono) —
+          aba nova, para não perder o voo. */}
+      <a
+        className="atlas-marca"
+        href={`sobre/?lang=${idioma}`}
+        target="_blank"
+        rel="noopener"
+        title={t('marca.sobre')}
+      >
         {t('marca.nome')}
-      </span>
+      </a>
       <ContextoDoAlvo
         escada={escada}
         foco={foco}

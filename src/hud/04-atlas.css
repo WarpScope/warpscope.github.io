@@ -35,15 +35,36 @@
   pointer-events: none;
   transition: opacity 0.45s ease;
 }
-/* A MARCA: Fraunces 300, 18 px (item 2) — não interativa (`aria-hidden`,
-   no componente): é identidade, não navegação. */
+/* A MARCA: Fraunces 300, 18 px (item 2) — e, desde 09/12, o link para a
+   página de apresentação: o dedinho e uma mexidinha no hover dizem que
+   ela é clicável. `align-self` para a área do clique ser só o nome, e
+   `pointer-events` volta a `auto` como nos botões da linha de contexto. */
 .atlas-marca {
+  align-self: flex-start;
   font-family: var(--fonte-display);
   font-weight: 300;
   font-size: 1.125rem;
   letter-spacing: 0;
   color: var(--texto);
+  text-decoration: none;
   text-shadow: 0 0 10px rgba(0, 0, 0, 0.9);
+  pointer-events: auto;
+  cursor: pointer;
+}
+.atlas-marca:hover {
+  animation: marca-mexe 0.45s var(--curva);
+}
+.atlas-marca:focus-visible {
+  outline: 2px solid var(--foco);
+  outline-offset: 2px;
+}
+@keyframes marca-mexe {
+  30% { transform: translateX(3px); }
+  60% { transform: translateX(-2px); }
+  100% { transform: translateX(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .atlas-marca:hover { animation: none; }
 }
 /* A LINHA DE CONTEXTO: Inter 13 px (item 2) — "Via Láctea › Sistema
    Solar › Terra › Lua". Os trechos SEM ação (Via Láctea, o alvo atual)

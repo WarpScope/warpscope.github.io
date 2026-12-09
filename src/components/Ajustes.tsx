@@ -1134,6 +1134,11 @@ export function Ajustes({
               <span className="realce-anel" aria-hidden="true" key={sucessosDeCopia} />
             )}
           </button>
+          {/* O caminho de volta à página de apresentação: quem entrou por um
+              link direto nunca passou por ela. Aba nova, para não perder o voo. */}
+          <a className="ajustes-copiar" href={`sobre/?lang=${idioma}`} target="_blank" rel="noopener">
+            <span>{t('ajustes.sobre')}</span>
+          </a>
         </div>
         {/* ESTADO SEMPRE PRESENTE (§9) — vazio fora do sucesso, só para o
             leitor de tela anunciar a troca quando "Copiado ✓" aparece. */}
