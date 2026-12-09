@@ -912,6 +912,7 @@ export class PasseDaLente extends Pass {
   /** A sujeira da lente (Ajustes · Lente), em %: como a força, vale para qualquer estilo e fica guardada com `nenhuma`. */
   definirSujeira(sujeira: number) {
     this.fracaoDaSujeira = fracaoDaSujeira(sujeira);
+    if (this.modo === 'nenhuma') return;
     const gpu = this.naGpu.get(this.modo);
     if (gpu) this.uniformesDaSujeira(gpu);
   }
