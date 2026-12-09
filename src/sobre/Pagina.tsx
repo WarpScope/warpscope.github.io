@@ -37,6 +37,14 @@ export default function Pagina({ linguaInicial }: { linguaInicial: Lingua }) {
     guardarLingua(lingua);
     document.documentElement.lang = lingua === 'en' ? 'en' : 'pt-BR';
     document.title = textosDe(lingua)['doc.titulo'];
+    // No site montado cada língua tem o seu arquivo: a barra de endereço acompanha a escolha, para
+    // quem copia o link levar a língua aberta (no dev só existe `index.html`).
+    if (import.meta.env.PROD) {
+      const busca = new URLSearchParams(location.search);
+      if (busca.has('lang')) busca.set('lang', lingua);
+      const consulta = busca.toString();
+      history.replaceState(history.state, '', `${lingua === 'en' ? 'en.html' : './'}${consulta ? `?${consulta}` : ''}${location.hash}`);
+    }
   }, [lingua]);
 
   useEffect(() => {

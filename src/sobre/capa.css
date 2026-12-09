@@ -16,6 +16,14 @@ section.abertura { overflow: visible; } /* o pulso do selo passa da borda; quem 
 @media (max-width: 759px) {
   .abertura { --selo-baixo: 18px; --selo-reserva: calc(var(--selo-baixo) + var(--selo) + 39px); }
   .abertura a.vista-capa { bottom: calc(var(--selo-baixo) + var(--selo) + 8px); }
+  /* Em pé, o texto da capa desce sobre o limbo e as nuvens acesas da Terra, onde o véu do computador
+     é transparente: aqui ele escurece a faixa do texto e deixa o alto (o céu e o Sol) quase limpo. */
+  section.abertura::after {
+    background: linear-gradient(180deg, rgba(4,6,10,0.55) 0%, rgba(4,6,10,0.18) 15%, rgba(4,6,10,0.6) 33%,
+                                rgba(4,6,10,0.66) 62%, rgba(4,6,10,0.94) 100%),
+                linear-gradient(90deg, rgba(4,6,10,0.45) 0%, rgba(4,6,10,0) 75%);
+  }
+  section.abertura .lide { text-shadow: 0 1px 12px rgba(4, 6, 10, 0.9), 0 0 2px rgba(4, 6, 10, 0.7); }
 }
 /* Onde o conteúdo não cabe e a capa cresce, o olho nunca sobe para baixo do topo (PT|EN). */
 section.abertura .envelope { padding-top: 72px; }

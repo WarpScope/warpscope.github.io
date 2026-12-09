@@ -48,7 +48,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { gatilhoDoDialogo, useDialogFocus } from '../lib/dialogFocus';
-import { IDIOMAS, definirIdioma, t } from '../lib/idioma';
+import { IDIOMAS, definirIdioma, enderecoDaApresentacao, t } from '../lib/idioma';
 import type { ChaveDeTexto } from '../lib/idioma';
 import { useIdioma } from '../hooks/useIdioma';
 import { useDicaPresa } from '../hooks/useDicaPresa';
@@ -1139,7 +1139,7 @@ export function Ajustes({
           </button>
           {/* O caminho de volta à página de apresentação: quem entrou por um
               link direto nunca passou por ela. Aba nova, para não perder o voo. */}
-          <a className="ajustes-copiar" href={`sobre/index.html?lang=${idioma}`} target="_blank" rel="noopener">
+          <a className="ajustes-copiar" href={enderecoDaApresentacao(idioma)} target="_blank" rel="noopener">
             <span>{t('ajustes.sobre')}</span>
           </a>
           {/* Os Créditos trocam este painel pela folha deles (uma gaveta só

@@ -37,7 +37,7 @@ export const CREDITOS: { fonte: string; texto: Chave }[] = [
   { fonte: 'NASA', texto: 'rod.c1' },
   { fonte: 'NOAA', texto: 'rod.c2' },
   { fonte: 'ESA / Gaia / DPAC', texto: 'rod.c3' },
-  { fonte: 'AT-HYG v4.0 e HYG v4.4', texto: 'rod.c4' },
+  { fonte: 'AT-HYG v4.0 + HYG v4.4', texto: 'rod.c4' },
   { fonte: 'Rezaei Kh. et al. 2024', texto: 'rod.c5' },
   { fonte: 'Miville-Deschênes et al. 2017', texto: 'rod.c6' },
   { fonte: 'Reid et al. 2019 (BeSSeL)', texto: 'rod.c7' },

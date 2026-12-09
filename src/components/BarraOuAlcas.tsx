@@ -23,7 +23,7 @@ import type { HudDaFase } from '../three/fases';
 import type { EstadoDoTempo } from '../three/tempoDoAtlas';
 import type { Gaveta } from '../hooks/useGavetas';
 import { gatilhoDoDialogo } from '../lib/dialogFocus';
-import { t } from '../lib/idioma';
+import { enderecoDaApresentacao, t } from '../lib/idioma';
 import { useIdioma } from '../hooks/useIdioma';
 import { useRealce } from '../hooks/useRealce';
 import { usePresenca } from '../hooks/usePresenca';
@@ -546,7 +546,7 @@ export function BarraOuAlcas({
           aba nova, para não perder o voo. */}
       <a
         className="atlas-marca"
-        href={`sobre/index.html?lang=${idioma}`}
+        href={enderecoDaApresentacao(idioma)}
         target="_blank"
         rel="noopener"
         title={t('marca.sobre')}
