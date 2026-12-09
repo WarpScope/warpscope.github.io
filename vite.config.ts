@@ -1,5 +1,6 @@
 import { existsSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import react from '@vitejs/plugin-react';
 import { defineConfig, type Plugin } from 'vite';
 
@@ -79,6 +80,11 @@ export default defineConfig({
     // o tempo até o primeiro frame. O chunk dedicado fica ~537 kB.
     chunkSizeWarningLimit: 600,
     rollupOptions: {
+      // Duas páginas: o app e a de apresentação (sobre/). `index` mantém o nome do chunk do app.
+      input: {
+        index: fileURLToPath(new URL('./index.html', import.meta.url)),
+        sobre: fileURLToPath(new URL('./sobre/index.html', import.meta.url)),
+      },
       output: {
         manualChunks(id) {
           if (id.includes('node_modules/three')) return 'three';
