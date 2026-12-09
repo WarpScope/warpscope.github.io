@@ -6,7 +6,9 @@ Número é identidade, não posição: item novo entra no fim da sua seção. **
 
 ## O BASTÃO — onde a rodada parou (01/12) — UMA TAREFA POR CONVERSA; A FILA ESTÁ NO TOPO DO `PLAN.md`
 
-**No ar:** `origin/main` = `a66ff321` (publicado em 09/12 às 02:11 UTC pelo dono, no terminal dele: as 147 mudanças desde
+**No ar:** `origin/main` = `fe3d4009` (publicado em 09/12 às 04:50 UTC pelo dono: a fresta do limbo noturno e a lente de
+cinema a 45 % com a barra "Sujeira da lente"; conferido no ar por foto, `vol27-noar-*` — registro e o que ficou para ele ver
+na primeira linha da fila do `PLAN.md`). Antes dele, `a66ff321` (09/12 às 02:11 UTC, no terminal dele: as 147 mudanças desde
 `6518d519`, com a Terra de perto completa — relevo, nuvem fina, atmosfera completa e nuvens com volume ligadas na Cinema). A
 corrida do GitHub passou inteira, incluídos os dois passos de pacote, que rodaram pela primeira vez. Conferido no ar por foto
 (`capturas/terra-hero-0212/vol24-noar-*`): Terra de perto no Himalaia e no Rio, selo e ficha em PT e EN, padrões por
@@ -14,13 +16,11 @@ qualidade, Betelgeuse, o Sol e a abertura; o registro inteiro está no topo da f
 Safari, Firefox, os filmes e o iPhone — o iPhone ele vai testar (as duas opções nunca foram medidas num telefone). A cópia vai por
 `git push origin main:backup`; push no `main` publica o site.
 
-**Publicação de 09/12 barrada na montagem — falta ele enviar de novo:** ele deu o "sim" e enviou `8d57a207` (a fresta entre a
-borda noturna da Terra e o arco azul, `b7a982aa`, e a lente de cinema com força padrão 45 % e a barra "Sujeira da lente",
-`9331bc35`), mas a corrida do GitHub parou em `npm run build` com um erro de tipos na lente e NÃO publicou: o site no ar segue
-`a66ff321`, embora `origin/main` já aponte para `8d57a207`. O conserto está no `main` local e no backup; falta ele rodar
-`git push origin main` outra vez, e depois a conferência no ar (pedido pronto: fresta com relevo e nuvem fina, lente, painel em
-PT e EN, um quadro de cada filme). A checagem de tipos de verdade é `npm run typecheck`; `npx tsc --noEmit -p .` não olha
-arquivo nenhum neste projeto. Provas, limites ditos a ele e o que não foi olhado: primeira linha da fila do `PLAN.md`.
+**Da publicação de 09/12, para quem pegar o bastão:** o primeiro envio (`8d57a207`) parou no GitHub em `npm run build` por um
+erro de tipos na lente e não publicou; o segundo (`fe3d4009`) saiu. A checagem de tipos de verdade é `npm run typecheck`;
+`npx tsc --noEmit -p .` não olha arquivo nenhum neste projeto. Ficou com ele, por gosto: a lente a 45 % no filme solar ainda
+desenha o anel de cor grande (`vol27-noar-filme-solar.png`). Visto e não consertado, já era assim: na Alta o lado noturno da
+Terra de perto fica marrom-oliva com as nuvens acesas.
 
 **Diretriz dele (01/12), nas palavras dele:** "Eu não tenho apego a 'visuais aprovados' como se fossem intocáveis.
 [...] Eu quero que o visual evolua sempre que ficar mais bonito, mais claro ou com melhor iluminação e observabilidade
