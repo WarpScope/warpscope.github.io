@@ -65,7 +65,7 @@ p { margin: 0; }
 .topo .botao { padding: 9px 16px; font-size: 14px; }
 
 /* ---- abertura ---- */
-.abertura { position: relative; min-height: 100svh; display: flex; align-items: flex-end; overflow: hidden; }
+.abertura { position: relative; min-height: 91.5svh; display: flex; align-items: flex-end; overflow: hidden; }
 .abertura .fundo { position: absolute; inset: 0; }
 .abertura .fundo img { width: 100%; height: 100%; object-fit: cover; animation: respira 28s ease-in-out infinite alternate; }
 .abertura::after {
@@ -74,19 +74,12 @@ p { margin: 0; }
               linear-gradient(90deg, rgba(4,6,10,0.6) 0%, rgba(4,6,10,0) 60%);
 }
 @keyframes respira { from { transform: scale(1); } to { transform: scale(1.06); } }
-.abertura .envelope { position: relative; z-index: 1; width: 100%; padding-bottom: clamp(96px, 12vh, 140px); }
+.abertura .envelope { position: relative; z-index: 1; width: 100%; padding-bottom: max(clamp(96px, 12vh, 140px), var(--selo-reserva, 0px)); }
 .olho { font-size: 13px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--acento); }
 .abertura h1 { font-size: clamp(52px, 8.6vw, 124px); line-height: 1; margin: 14px 0 12px; max-width: 13ch; }
 .abertura .subtitulo { font-family: var(--fonte-display); font-weight: 300; font-size: clamp(24px, 2.8vw, 40px); line-height: 1.15; margin: 0 0 22px; max-width: 24ch; }
 .abertura .vista-capa { position: absolute; z-index: 1; right: clamp(16px, 4vw, 40px); bottom: 16px; font-size: 12px; color: var(--texto-2); text-decoration: none; text-shadow: 0 1px 6px rgba(0, 0, 0, 0.8); }
 .abertura .vista-capa:hover { color: var(--texto); }
-.abertura .rolar { position: absolute; z-index: 1; left: 50%; bottom: 24px; transform: translateX(-50%); color: var(--texto); opacity: 0.8; pointer-events: none; filter: drop-shadow(0 1px 4px rgba(0, 0, 0, 0.8)); }
-.rolar svg { display: block; width: 30px; height: 30px; }
-.rolar .roda { transform-box: fill-box; animation: rodinha 1.8s ease-in-out infinite; }
-.rolar .dedo { display: none; animation: desliza 2.2s ease-in-out infinite; }
-@keyframes rodinha { 0% { transform: translateY(0); opacity: 1; } 60% { transform: translateY(5px); opacity: 0; } 100% { transform: translateY(0); opacity: 0; } }
-@keyframes desliza { 0% { transform: translateY(12px); opacity: 0; } 25% { opacity: 1; } 70% { transform: translateY(-10px); opacity: 1; } 100% { transform: translateY(-14px); opacity: 0; } }
-@media (hover: none) and (pointer: coarse) { .rolar .mouse { display: none; } .rolar .dedo { display: block; } }
 .abertura .lide { font-size: clamp(17px, 1.5vw, 20px); color: var(--texto-2); max-width: 60ch; }
 .acoes { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 32px; }
 
@@ -182,8 +175,6 @@ dialog.lupa::backdrop { background: rgba(2, 3, 6, 0.96); }
 }
 @media (max-width: 520px) {
   .topo:not(.apos-capa) .botao { display: none; }
-  .abertura .rolar { bottom: 46px; }
-  .abertura .envelope { padding-bottom: 112px; }
   .topo { gap: 8px; }
   .marca { font-size: 18px; }
   .topo .botao { padding: 7px 10px; font-size: 13px; }
@@ -192,7 +183,15 @@ dialog.lupa::backdrop { background: rgba(2, 3, 6, 0.96); }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   .abertura .fundo img { animation: none; }
-  .rolar .roda, .rolar .dedo { animation: none; }
   .surge { opacity: 1; transform: none; transition: none; }
   .foto img { transition: none; }
 }
+
+/* rodapé: a marca da Pipo Studio Labs e o convite para apoiar */
+.rodape .pipo { margin-top: 56px; padding-top: 48px; border-top: 1px solid var(--borda); display: grid; justify-items: center; text-align: center; gap: 14px; }
+.rodape .pipo-palco { min-height: 84px; display: grid; place-items: center; --marca-pipo-fundo: #04060a; }
+.rodape .pipo-autoria { font-family: var(--fonte-display); font-size: 18px; color: var(--texto-2); margin: 0; }
+.rodape .pipo-apoio { max-width: 52ch; margin-top: 18px; }
+.rodape .pipo-apoio h3 { color: var(--acento); margin-bottom: 10px; }
+.rodape .pipo-apoio p { margin: 0 0 10px; line-height: 1.55; }
+.rodape .pipo-apoio a { color: var(--acento); }

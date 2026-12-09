@@ -1,7 +1,9 @@
-import type { ReactNode } from 'react';
+import { useRef, type ReactNode } from 'react';
 import { FOTOS, type Foto as DadosDaFoto } from './listas';
 import type { Chave, Lingua, Textos } from './textos';
+import { usePonteiro } from './usePonteiro';
 import { linkDoApp, VISTAS } from './vistas';
+import './fundo.css';
 
 /** O que cada foto precisa da página: os textos, a língua dos links e a lupa. */
 export type Fotos = {
@@ -19,12 +21,15 @@ type PropsDoCapitulo = {
   titulo: Chave;
   paragrafos: Chave[];
   fichas?: Chave[];
+  /** Raios de luz e a carta celeste atrás do texto (só "Por que é diferente" e "Por dentro"). */
+  ceu?: boolean;
   children: ReactNode;
 };
 
-export function Capitulo({ id, t, olho, titulo, paragrafos, fichas, children }: PropsDoCapitulo) {
+export function Capitulo({ id, t, olho, titulo, paragrafos, fichas, ceu, children }: PropsDoCapitulo) {
   return (
-    <section className="capitulo" id={id}>
+    <section className={ceu ? 'capitulo com-ceu' : 'capitulo'} id={id}>
+      {ceu && <Ceu />}
       <div className="envelope">
         <header className="surge">
           <div>
@@ -46,15 +51,54 @@ export function Capitulo({ id, t, olho, titulo, paragrafos, fichas, children }: 
   );
 }
 
+// A carta celeste: órbitas e um anel de graduação, traço de 1 px que não engrossa com a escala.
+const CENTRO_DA_CARTA = [300, 1900] as const;
+const GRADUACAO = Array.from({ length: 13 }, (_, i) => ((-128 + i * 7.5) * Math.PI) / 180)
+  .map((a) => {
+    const [cx, cy] = CENTRO_DA_CARTA;
+    const ponto = (r: number) => `${(cx + r * Math.cos(a)).toFixed(1)} ${(cy + r * Math.sin(a)).toFixed(1)}`;
+    return `M${ponto(1350)}L${ponto(1650)}`;
+  })
+  .join('');
+
+/** Raios de luz oblíquos vindos do alto e a carta celeste, atrás do texto do capítulo. */
+function Ceu() {
+  return (
+    <div className="ceu" aria-hidden="true">
+      <div className="raios" />
+      <svg viewBox="0 0 1200 800" preserveAspectRatio="xMidYMid slice" fill="none" stroke="currentColor" strokeWidth="1">
+        <g transform="rotate(-14 1010 130)">
+          {[150, 290, 450, 640, 860].map((r, i) => (
+            <ellipse key={r} cx="1010" cy="130" rx={r} ry={r * 0.36} vectorEffect="non-scaling-stroke" strokeDasharray={i % 2 ? '2 7' : undefined} />
+          ))}
+          <circle cx="1300" cy="130" r="3" fill="currentColor" stroke="none" />
+          <circle cx="1010" cy="292" r="2" fill="currentColor" stroke="none" />
+        </g>
+        {[1350, 1500, 1650].map((r) => (
+          <circle key={r} cx={CENTRO_DA_CARTA[0]} cy={CENTRO_DA_CARTA[1]} r={r} vectorEffect="non-scaling-stroke" />
+        ))}
+        <path d={GRADUACAO} vectorEffect="non-scaling-stroke" />
+      </svg>
+    </div>
+  );
+}
+
 /** Os seis cartões de texto de "Por que é diferente" e de "Por dentro". */
 export function Artigos({ t, prefixo }: { t: Textos; prefixo: 'dif' | 'tec' }) {
   return (
     <div className="tecnica">
       {([1, 2, 3, 4, 5, 6] as const).map((n) => (
-        <article key={n} className="surge"><h3>{t[`${prefixo}.t${n}` as const]}</h3><p>{t[`${prefixo}.d${n}` as const]}</p></article>
+        <Cartao key={n} titulo={t[`${prefixo}.t${n}` as const]} texto={t[`${prefixo}.d${n}` as const]} />
       ))}
     </div>
   );
+}
+
+/** Um cartão com holofote: a luz segue o ponteiro (variáveis de `usePonteiro`, desenhadas no CSS). */
+function Cartao({ titulo, texto }: { titulo: string; texto: string }) {
+  const cartao = useRef<HTMLElement>(null);
+  usePonteiro(cartao);
+  return <article ref={cartao} className="surge"><h3>{titulo}</h3><p>{texto}</p></article>;
 }
 
 export function Quadro({ capitulo, ...fotos }: Fotos & { capitulo: string }) {
@@ -66,11 +110,14 @@ export function Quadro({ capitulo, ...fotos }: Fotos & { capitulo: string }) {
 }
 
 // As fotos: duas larguras, carregadas só perto da tela; a que não carrega some com a legenda.
+// A moldura se inclina de leve para o ponteiro (variáveis de `usePonteiro`, desenhadas no CSS).
 function Foto({ foto, t, lingua, quebradas, aoAbrir, aoQuebrar }: Fotos & { foto: DadosDaFoto }) {
+  const quadro = useRef<HTMLElement>(null);
+  usePonteiro(quadro);
   const vista = VISTAS[foto.id];
   const grande = foto.classe.split(' ').includes('grande');
   return (
-    <figure className={foto.classe} data-id={foto.id} hidden={quebradas.has(foto.id)}>
+    <figure ref={quadro} className={foto.classe} data-id={foto.id} hidden={quebradas.has(foto.id)}>
       <button type="button" onClick={() => aoAbrir(foto.id)}>
         <img
           loading="lazy"

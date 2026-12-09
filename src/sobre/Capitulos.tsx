@@ -5,7 +5,7 @@ export function Capitulos(fotos: Fotos) {
   const { t } = fotos;
   return (
     <>
-      <Capitulo id="diferente" t={t} olho="dif.olho" titulo="dif.titulo" paragrafos={['dif.p1']}>
+      <Capitulo id="diferente" t={t} olho="dif.olho" titulo="dif.titulo" paragrafos={['dif.p1']} ceu>
         <Artigos t={t} prefixo="dif" />
       </Capitulo>
 
@@ -51,7 +51,7 @@ export function CapitulosDoFim(fotos: Fotos) {
         <Quadro capitulo="honestidade" {...fotos} />
       </Capitulo>
 
-      <Capitulo id="tecnica" t={t} olho="tec.olho" titulo="tec.titulo" paragrafos={['tec.p1']}>
+      <Capitulo id="tecnica" t={t} olho="tec.olho" titulo="tec.titulo" paragrafos={['tec.p1']} ceu>
         <Artigos t={t} prefixo="tec" />
       </Capitulo>
     </>

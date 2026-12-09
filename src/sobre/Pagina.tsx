@@ -2,11 +2,13 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { Abertura, Numeros } from './Abertura';
 import { Capitulos, CapitulosDoFim } from './Capitulos';
 import { FOTOS } from './listas';
+import Fundo from './Fundo';
 import Lupa from './Lupa';
 import Movimento from './Movimento';
 import { Convite, Rodape } from './Rodape';
 import { textosDe, type Lingua } from './textos';
 import Topo from './Topo';
+import { useCapituloAtual } from './useCapituloAtual';
 
 const CHAVE_DA_LINGUA = 'mde-landing-lingua';
 
@@ -32,6 +34,7 @@ export default function Pagina() {
   const acoes = useRef<HTMLDivElement>(null);
   const dialogo = useRef<HTMLDialogElement>(null);
   const t = textosDe(lingua);
+  const capitulo = useCapituloAtual();
 
   useLayoutEffect(() => {
     const inicial = linguaInicial();
@@ -120,7 +123,8 @@ export default function Pagina() {
 
   return (
     <>
-      <Topo t={t} lingua={lingua} solido={solido} aposCapa={aposCapa} aoEscolher={escolherLingua} />
+      <Fundo capitulo={capitulo} />
+      <Topo t={t} lingua={lingua} solido={solido} aposCapa={aposCapa} capitulo={capitulo} aoEscolher={escolherLingua} />
       <main id="inicio">
         <Abertura t={t} lingua={lingua} acoes={acoes} />
         <Numeros t={t} />

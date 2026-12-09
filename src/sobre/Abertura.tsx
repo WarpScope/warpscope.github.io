@@ -1,10 +1,33 @@
-import type { RefObject } from 'react';
+import { Fragment, useEffect, useLayoutEffect, useRef, type RefObject } from 'react';
+import Botao from './Botao';
+import Fita from './Fita';
+import Selo from './Selo';
 import type { Lingua, Textos } from './textos';
 import { linkDoApp, VISTAS } from './vistas';
+import './capa.css';
 
 type Props = { t: Textos; lingua: Lingua; acoes: RefObject<HTMLDivElement | null> };
 
+const PASSO_TITULO = 0.12; // s entre uma palavra e a seguinte
+const PASSO_SUBTITULO = 0.05;
+const INICIO = 0.1;
+
+/**
+ * Cada palavra surge do desfoque, uma depois da outra, só em CSS: o atraso de cada uma sai da
+ * posição dela, igual em qualquer render. Os espaços ficam entre as palavras, então o texto e o
+ * nome lido pelo leitor de tela continuam exatamente a frase.
+ */
+function Palavras({ texto, inicio, passo }: { texto: string; inicio: number; passo: number }) {
+  return texto.split(' ').map((palavra, i) => (
+    <Fragment key={`${i}-${palavra}`}>
+      {i > 0 && ' '}
+      <span className="palavra" style={{ animationDelay: `${(inicio + i * passo).toFixed(2)}s` }}>{palavra}</span>
+    </Fragment>
+  ));
+}
+
 export function Abertura({ t, lingua, acoes }: Props) {
+  const palavrasDoTitulo = t.marca.split(' ').length;
   return (
     <section className="abertura">
       <div className="fundo">
@@ -18,32 +41,91 @@ export function Abertura({ t, lingua, acoes }: Props) {
       </div>
       <div className="envelope">
         <p className="olho">{t['abertura.olho']}</p>
-        <h1>{t.marca}</h1>
-        <p className="subtitulo">{t['abertura.titulo']}</p>
+        <h1><Palavras texto={t.marca} inicio={INICIO} passo={PASSO_TITULO} /></h1>
+        <p className="subtitulo">
+          <Palavras texto={t['abertura.titulo']} inicio={INICIO + palavrasDoTitulo * PASSO_TITULO + 0.1} passo={PASSO_SUBTITULO} />
+        </p>
         <p className="lide">{t['abertura.lide']}</p>
         <div className="acoes" ref={acoes}>
-          <a className="botao primario" href={linkDoApp('', lingua)}>{t['cta.embarcar']}</a>
-          <a className="botao secundario" href={linkDoApp('?filme=solar&play=1', lingua)}>{t['cta.filme']}</a>
+          <Botao tipo="primario" href={linkDoApp('', lingua)}>{t['cta.embarcar']}</Botao>
+          <Botao tipo="secundario" href={linkDoApp('?filme=solar&play=1', lingua)}>{t['cta.filme']}</Botao>
         </div>
       </div>
       <a className="vista-capa" href={linkDoApp(VISTAS['S01-terra-alvorecer'], lingua)}>{t['abertura.vista']}</a>
-      {/* convite para rolar: ícones "mouse" e "pointer" do Lucide (ISC, ver LICENSE-lucide.txt) */}
-      <div className="rolar" aria-hidden="true">
-        <svg className="mouse" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><rect x="5" y="2" width="14" height="20" rx="7" /><path className="roda" d="M12 6v4" /></svg>
-        <svg className="dedo" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path d="M22 14a8 8 0 0 1-8 8" /><path d="M18 11v-1a2 2 0 0 0-2-2a2 2 0 0 0-2 2" /><path d="M14 10V9a2 2 0 0 0-2-2a2 2 0 0 0-2 2v1" /><path d="M10 9.5V4a2 2 0 0 0-2-2a2 2 0 0 0-2 2v10" /><path d="M18 11a2 2 0 1 1 4 0v3a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15" /></svg>
-      </div>
+      <Selo t={t} />
     </section>
   );
 }
 
+const DURACAO_DA_CONTAGEM = 1100; // ms
+
+/**
+ * O número escrito com os separadores do texto final, numa fração `f` do valor: `casas` diz
+ * quantos dígitos vêm depois da vírgula (ou do ponto), e o outro sinal, se houver, separa milhares.
+ */
+function escrever(final: string, casas: number, f: number): string {
+  const achado = /\d[\d.,]*/.exec(final);
+  if (!achado) return final;
+  const bruto = achado[0];
+  const inteiro = casas ? bruto.slice(0, -casas - 1) : bruto;
+  const decimal = casas ? bruto[bruto.length - casas - 1] : '';
+  const milhar = /[.,]/.exec(inteiro)?.[0] ?? '';
+  const valor = Number(inteiro.replace(/[.,]/g, '') + (casas ? `.${bruto.slice(-casas)}` : ''));
+  const [i, d] = (valor * f).toFixed(casas).split('.');
+  const numero = (milhar ? i.replace(/\B(?=(\d{3})+(?!\d))/g, milhar) : i) + (d ? decimal + d : '');
+  return final.slice(0, achado.index) + numero + final.slice(achado.index + bruto.length);
+}
+
+/**
+ * Um número que conta de zero até o valor (saída exponencial) quando o item aparece, uma vez.
+ * O HTML já traz o valor final, legível sem JavaScript. A volta a zero acontece no mesmo quadro
+ * em que o `.surge` do item começa a surgir da transparência, então não se vê; com menos
+ * movimento não há contagem. Os quadros mexem só no texto do nó, nunca no estado do React.
+ */
+function Contagem({ valor, casas = 0 }: { valor: string; casas?: number }) {
+  const ref = useRef<HTMLElement>(null);
+  const alvo = useRef(valor);
+
+  useLayoutEffect(() => {
+    alvo.current = valor;
+  }, [valor]);
+
+  useEffect(() => {
+    const el = ref.current;
+    const no = el?.firstChild;
+    if (!el || !(no instanceof Text) || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    let quadro = 0;
+    // A mesma margem do `.surge` da página: a contagem começa quando o item começa a aparecer.
+    const olho = new IntersectionObserver(([e]) => {
+      if (!e.isIntersecting) return;
+      olho.disconnect();
+      const inicio = performance.now();
+      const passo = (agora: number) => {
+        const p = Math.min(1, (agora - inicio) / DURACAO_DA_CONTAGEM);
+        no.nodeValue = p < 1 ? escrever(alvo.current, casas, 1 - 2 ** (-10 * p)) : alvo.current;
+        if (p < 1) quadro = requestAnimationFrame(passo);
+      };
+      passo(inicio);
+    }, { rootMargin: '0px 0px -8% 0px' });
+    olho.observe(el);
+    return () => {
+      olho.disconnect();
+      cancelAnimationFrame(quadro);
+    };
+  }, [casas]);
+
+  return <strong ref={ref}>{valor}</strong>;
+}
+
 export function Numeros({ t }: { t: Textos }) {
   return (
-    <section className="numeros" aria-label={t['numeros.rotulo']}>
+    <section className="numeros" id="numeros" aria-label={t['numeros.rotulo']}>
+      <Fita texto={t['abertura.fita']} />
       <ul>
-        <li className="surge"><strong>328.749</strong><span>{t['numeros.estrelas']}</span></li>
-        <li className="surge"><strong>{t['numeros.particulas.n']}</strong><span>{t['numeros.particulas']}</span></li>
-        <li className="surge"><strong>54</strong><span>{t['numeros.corpos']}</span></li>
-        <li className="surge"><strong>408 km</strong><span>{t['numeros.terra']}</span></li>
+        <li className="surge"><Contagem valor={t['numeros.estrelas.n']} /><span>{t['numeros.estrelas']}</span></li>
+        <li className="surge"><Contagem valor={t['numeros.particulas.n']} casas={1} /><span>{t['numeros.particulas']}</span></li>
+        <li className="surge"><Contagem valor="54" /><span>{t['numeros.corpos']}</span></li>
+        <li className="surge"><Contagem valor="408 km" /><span>{t['numeros.terra']}</span></li>
         <li className="surge"><strong>{t['numeros.precisao.n']}</strong><span>{t['numeros.precisao']}</span></li>
       </ul>
     </section>
