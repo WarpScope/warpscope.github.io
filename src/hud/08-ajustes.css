@@ -9,7 +9,10 @@
    painel, comendo o "✕" de fechar junto com o clique dele.
    Aqui ficam a largura e as DUAS EXCEÇÕES deste painel — os únicos dois
    pontos em que ele não é a gaveta, a paleta nem a ficha. */
-.ajustes {
+/* Os Créditos (`Creditos.tsx`) trocam este painel pela folha deles no
+   mesmo lugar, e por isso herdam a mesma caixa: largura, teto e rodapé. */
+.ajustes,
+.creditos {
   /* 440 px / 34vw (Lote 4, item 4: "ajustes 440") — era 27rem (432 px).
      PISO DE 23,5rem (376 px), medido em 01/10/2026: a fileira mais larga
      do painel é a Poeira perto de casa (5 botões) — 303 px em pt, 321 px
@@ -699,4 +702,75 @@ a.ajustes-copiar {
 .ajustes-copiar:disabled:hover {
   background: transparent;
   border-color: var(--borda);
+}
+
+/* ---- OS CRÉDITOS (`Creditos.tsx`) ------------------------------------
+   A marca no topo, quem fez, o apoio e as fontes. A marca pula acima da
+   própria caixa durante a cena (cerca de um décimo da altura): o respiro
+   de cima a mantém fora do cabeçalho preso. O miolo do robô é o fundo do
+   painel, para não virar uma mancha mais escura. */
+.creditos-marca {
+  display: flex;
+  justify-content: center;
+  padding-top: 1.5rem;
+  --marca-pipo-fundo: var(--fundo-painel);
+}
+.creditos-autoria {
+  margin: 0.6rem 0 0;
+  text-align: center;
+  font: 300 1.0625rem/1.4 var(--fonte-display);
+  color: var(--texto);
+}
+/* O APOIO — o quadro âmbar dos Créditos do jogo irmão, na pele B. Recebe
+   o foco quando a folha abre pelo "♥ Apoiar". */
+.creditos-apoio {
+  margin: 1.25rem 0;
+  padding: 0.9rem 1rem;
+  border: 1px solid color-mix(in srgb, var(--acento) 45%, transparent);
+  border-radius: var(--raio-controle);
+  background: color-mix(in srgb, var(--acento) 7%, transparent);
+  outline: none;
+}
+.creditos-apoio:focus-visible {
+  outline: 2px solid var(--foco);
+  outline-offset: 2px;
+}
+.creditos-apoio-titulo {
+  margin: 0 0 0.4rem;
+  font: 400 1.0625rem/1.3 var(--fonte-display);
+  color: var(--acento);
+}
+.creditos-apoio p {
+  margin: 0 0 0.6rem;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: var(--texto-2);
+}
+.creditos-apoio-link {
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--acento);
+  overflow-wrap: anywhere;
+}
+.creditos-apoio-link:focus-visible {
+  outline: 2px solid var(--foco);
+  outline-offset: 2px;
+}
+.creditos-grupo + .creditos-grupo {
+  margin-top: 1rem;
+}
+.creditos-lista {
+  margin: 0.35rem 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  color: var(--texto-2);
+}
+.creditos-lista li + li {
+  margin-top: 0.4rem;
+}
+.creditos-lista b {
+  font-weight: 500;
+  color: var(--texto);
 }

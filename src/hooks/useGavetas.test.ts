@@ -40,7 +40,7 @@ const APP = readFileSync(new URL('../App.tsx', import.meta.url), 'utf8');
 const HOOK = readFileSync(new URL('./useGavetas.ts', import.meta.url), 'utf8');
 
 /** as quatro do enum, escritas uma vez para os laços abaixo */
-const TODAS: Gaveta[] = ['camadas', 'busca', 'ajustes', 'ficha', 'tempo'];
+const TODAS: Gaveta[] = ['camadas', 'busca', 'ajustes', 'ficha', 'tempo', 'creditos'];
 
 describe('1. abrir é ESCOLHER — uma de cada vez, por construção', () => {
   it('a alça abre a dela e fecha a que estiver aberta', () => {
@@ -110,6 +110,8 @@ describe('4. há seleção ⇒ há ficha (item 74)', () => {
     // painel no instante em que o foco chegava
     expect(aoFocar('ajustes', 'hd48915')).toBe('ajustes');
     expect(aoFocar('ajustes', null)).toBe('ajustes');
+    // os Créditos, abertos de dentro dele, resistem pela mesma razão
+    expect(aoFocar('creditos', 'hd48915')).toBe('creditos');
   });
 });
 

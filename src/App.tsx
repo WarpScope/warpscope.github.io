@@ -49,6 +49,7 @@ import {
   type GestosDoAtlas,
 } from './components/passosDoConvite';
 import { Ajustes } from './components/Ajustes';
+import { Creditos } from './components/Creditos';
 import { gravarPreferencia, lerPreferencias } from './lib/preferencias';
 import { LUGARES_DO_FILME } from './lib/lugaresDoFilme';
 import { sondaPorId } from './lib/sondas';
@@ -375,6 +376,8 @@ export default function App() {
   const [convite, setConvite] = useState<{ onde: 'voo' | 'atlas'; passo: number } | null>(
     null
   );
+  /** os Créditos abertos pelo "♥ Apoiar" (já no apoio) ou pelo "Créditos" (do topo) */
+  const [creditosNoApoio, setCreditosNoApoio] = useState(false);
   /** o ponteiro está capturado AGORA? (F5 — o opt-in do voo livre) */
   const [capturado, setCapturado] = useState(false);
   /** o navegador negou a captura vezes demais e ela parou de se oferecer */
@@ -1683,6 +1686,20 @@ export default function App() {
               }
             : undefined
         }
+        onCreditos={(apoio) => {
+          setCreditosNoApoio(apoio);
+          alternarGaveta('creditos');
+        }}
+        celular={celular}
+      />
+
+      {/* OS CRÉDITOS — a sexta gaveta, aberta de Ajustes › Sessão (troca o
+          painel pela folha deles, no mesmo lugar). */}
+      <Creditos
+        aberto={montada === 'creditos'}
+        ativo={gaveta === 'creditos'}
+        onFechar={() => fecharGaveta('creditos')}
+        apoio={creditosNoApoio}
         celular={celular}
       />
 

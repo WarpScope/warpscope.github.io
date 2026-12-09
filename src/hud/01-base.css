@@ -456,7 +456,7 @@
 /* O NOME (com `eyebrow`) é maior — 24 px na mesa, a régua da ficha
    (§3.5); 22 px no celular é o `.hud-dialogo` virando folha (fatia 9),
    ver a regra ali. `margin-top` separa da linha do eyebrow. */
-.hud-dialogo:is(.atlas-busca, .ajustes, [data-dialogo='camadas']) .hud-cabecalho-titulo {
+.hud-dialogo:is(.atlas-busca, .ajustes, .creditos, [data-dialogo='camadas']) .hud-cabecalho-titulo {
   font-size: 1.65rem;
   font-weight: 300;
   letter-spacing: -0.025em;

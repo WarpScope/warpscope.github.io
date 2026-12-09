@@ -47,7 +47,7 @@
 // ============================================================
 import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
-import { useDialogFocus } from '../lib/dialogFocus';
+import { gatilhoDoDialogo, useDialogFocus } from '../lib/dialogFocus';
 import { IDIOMAS, definirIdioma, t } from '../lib/idioma';
 import type { ChaveDeTexto } from '../lib/idioma';
 import { useIdioma } from '../hooks/useIdioma';
@@ -330,6 +330,7 @@ export function Ajustes({
   onRotulos3d,
   urlParaCopiar,
   onReverConvite,
+  onCreditos,
   celular = false,
 }: {
   aberto: boolean;
@@ -397,6 +398,8 @@ export function Ajustes({
    * voar seria um botão que não faz nada.
    */
   onReverConvite?: () => void;
+  /** abre a gaveta dos Créditos — `true` pelo "♥ Apoiar", já no apoio */
+  onCreditos: (apoio: boolean) => void;
   /** alça de arrasto no cabeçalho (`CabecalhoDoPainel`) — só na folha do celular */
   celular?: boolean;
 }) {
@@ -1139,6 +1142,20 @@ export function Ajustes({
           <a className="ajustes-copiar" href={`sobre/index.html?lang=${idioma}`} target="_blank" rel="noopener">
             <span>{t('ajustes.sobre')}</span>
           </a>
+          {/* Os Créditos trocam este painel pela folha deles (uma gaveta só
+              por vez). "Créditos" é o gatilho declarado; "♥ Apoiar" abre a
+              mesma folha já no apoio, e por isso não declara um segundo. */}
+          <button
+            type="button"
+            className="ajustes-copiar"
+            onClick={() => onCreditos(false)}
+            {...gatilhoDoDialogo('creditos', false)}
+          >
+            <span>{t('ajustes.creditos')}</span>
+          </button>
+          <button type="button" className="ajustes-copiar" aria-haspopup="dialog" onClick={() => onCreditos(true)}>
+            <span>{t('ajustes.apoiar')}</span>
+          </button>
         </div>
         {/* ESTADO SEMPRE PRESENTE (§9) — vazio fora do sucesso, só para o
             leitor de tela anunciar a troca quando "Copiado ✓" aparece. */}

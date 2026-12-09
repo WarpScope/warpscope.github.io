@@ -35,8 +35,12 @@ import {
  * — "uma aberta por vez" tem de valer entre as cinco, não entre quatro e
  * mais uma. Quem a gateia por largura é o App (`useCelular`); aqui ela é
  * uma gaveta como as outras.
+ *
+ * A SEXTA SÃO OS CRÉDITOS (09/12/2026): abrem de Ajustes › Sessão e trocam
+ * o painel pela folha deles no mesmo lugar — pelo enum, para "uma aberta
+ * por vez" valer entre as seis.
  */
-export type Gaveta = 'camadas' | 'busca' | 'ajustes' | 'ficha' | 'tempo';
+export type Gaveta = 'camadas' | 'busca' | 'ajustes' | 'ficha' | 'tempo' | 'creditos';
 
 /**
  * ABRIR É ESCOLHER: o gatilho de uma gaveta abre a dela e fecha a que
@@ -94,9 +98,12 @@ export const aoTravessar = (atual: Gaveta | null): Gaveta | null =>
  * configuração inteira num endereço, com o painel aberto para conferência
  * — perdia o painel no instante em que o foco chegava. O nome do alvo
  * continua na barra, no gatilho da ficha.
+ *
+ * OS CRÉDITOS RESISTEM PELA MESMA RAZÃO: são da casa, abertos de dentro do
+ * Ajustes, e um alvo que o filme troca sozinho os fecharia no meio da leitura.
  */
 export const aoFocar = (atual: Gaveta | null, alvo: string | null): Gaveta | null =>
-  atual === 'ajustes' ? atual : alvo ? 'ficha' : atual === 'ficha' ? null : atual;
+  atual === 'ajustes' || atual === 'creditos' ? atual : alvo ? 'ficha' : atual === 'ficha' ? null : atual;
 
 /**
  * A FICHA NO CELULAR — MÁQUINA DE ESTADOS (Lote 3, PLAN-UI.md §7, item
