@@ -14,6 +14,11 @@ qualidade, Betelgeuse, o Sol e a abertura; o registro inteiro está no topo da f
 Safari, Firefox, os filmes e o iPhone — o iPhone ele vai testar (as duas opções nunca foram medidas num telefone). A cópia vai por
 `git push origin main:backup`; push no `main` publica o site.
 
+**À espera do "sim" dele para publicar (08/12):** dois commits no `main` local e no backup, fora do ar — `b7a982aa` (a fresta
+entre a borda noturna da Terra e o arco azul, que ele viu no site) e `9331bc35` (a lente de cinema: força padrão 45 %, mínima
+10 %, e a barra nova "Sujeira da lente"). Ele pediu os dois juntos. Provas, limites ditos a ele e o que não foi olhado: primeira
+linha da fila do `PLAN.md`.
+
 **Diretriz dele (01/12), nas palavras dele:** "Eu não tenho apego a 'visuais aprovados' como se fossem intocáveis.
 [...] Eu quero que o visual evolua sempre que ficar mais bonito, mais claro ou com melhor iluminação e observabilidade
 para a proposta do app — mantendo o nosso rigor científico. É exatamente para isso que criamos o Selo de Honestidade.
