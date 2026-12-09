@@ -546,7 +546,7 @@ export function BarraOuAlcas({
           aba nova, para não perder o voo. */}
       <a
         className="atlas-marca"
-        href={`sobre/?lang=${idioma}`}
+        href={`sobre/index.html?lang=${idioma}`}
         target="_blank"
         rel="noopener"
         title={t('marca.sobre')}

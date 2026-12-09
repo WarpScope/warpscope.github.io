@@ -1136,7 +1136,7 @@ export function Ajustes({
           </button>
           {/* O caminho de volta à página de apresentação: quem entrou por um
               link direto nunca passou por ela. Aba nova, para não perder o voo. */}
-          <a className="ajustes-copiar" href={`sobre/?lang=${idioma}`} target="_blank" rel="noopener">
+          <a className="ajustes-copiar" href={`sobre/index.html?lang=${idioma}`} target="_blank" rel="noopener">
             <span>{t('ajustes.sobre')}</span>
           </a>
         </div>
