@@ -18,8 +18,8 @@ Safari, Firefox, os filmes e o iPhone — o iPhone ele vai testar (as duas opç�
 
 **Da publicação de 09/12, para quem pegar o bastão:** o primeiro envio (`8d57a207`) parou no GitHub em `npm run build` por um
 erro de tipos na lente e não publicou; o segundo (`fe3d4009`) saiu. A checagem de tipos de verdade é `npm run typecheck`;
-`npx tsc --noEmit -p .` não olha arquivo nenhum neste projeto. Ficou com ele, por gosto: a lente a 45 % no filme solar ainda
-desenha o anel de cor grande (`vol27-noar-filme-solar.png`). Visto e não consertado, já era assim: na Alta o lado noturno da
+`npx tsc --noEmit -p .` não olha arquivo nenhum neste projeto. Decidido por ele: a lente fica a 45 % também nos dois filmes ("Fica a 45%",
+vendo o anel de cor grande no quadro do filme solar, `vol27-noar-filme-solar.png`). Visto e não consertado, já era assim: na Alta o lado noturno da
 Terra de perto fica marrom-oliva com as nuvens acesas.
 
 **Diretriz dele (01/12), nas palavras dele:** "Eu não tenho apego a 'visuais aprovados' como se fossem intocáveis.
