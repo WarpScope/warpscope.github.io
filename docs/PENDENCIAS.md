@@ -22,6 +22,13 @@ erro de tipos na lente e não publicou; o segundo (`fe3d4009`) saiu. A checagem 
 vendo o anel de cor grande no quadro do filme solar, `vol27-noar-filme-solar.png`). Visto e não consertado, já era assim: na Alta o lado noturno da
 Terra de perto fica marrom-oliva com as nuvens acesas.
 
+**Pronto para publicar, à espera da palavra dele (09/12):** a página de apresentação (`bdb0359a`: o endereço puro do site
+cai em `sobre/`), os links do Atlas que guardam o lado e o ponto do anel (`13a0873a`, `?cam=` e `?anel=`) e o caminho de volta
+do app (`c2415c63`: o nome no canto do Atlas e "Sobre o projeto" nos Ajustes) estão no `main` local e no backup, com
+`npm run done` verde. Ele chegou a dizer "Vamos publicar", mas a segunda revisão do Gemini que colou depois pedia parar antes;
+publicar é `git push origin main` no terminal dele. Da revisão ficou de fora: refazer a foto S22 com as fontes abertas na ficha
+e dar link a ela (o app não tem endereço que abra a ficha).
+
 **Diretriz dele (01/12), nas palavras dele:** "Eu não tenho apego a 'visuais aprovados' como se fossem intocáveis.
 [...] Eu quero que o visual evolua sempre que ficar mais bonito, mais claro ou com melhor iluminação e observabilidade
 para a proposta do app — mantendo o nosso rigor científico. É exatamente para isso que criamos o Selo de Honestidade.
@@ -524,3 +531,5 @@ contar, o item entra aqui, com as palavras dele.
 
 Primeira entrega, 2026-08-16: a sequência do afastamento com 10 fotos —
 virou o **item 44**. A caixa segue aberta para o resto da lista.
+
+2026-12-09, ideia para versões futuras (não para a página de apresentação): *"a gente pode, para próximas versões, a gente até criar narração, som, para aumentar a dramaticidade desses vídeos"* — narração e som nos filmes.
