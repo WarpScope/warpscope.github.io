@@ -129,6 +129,30 @@ jobs:
           tar -xf "$RUNNER_TEMP/$PACOTE" -C dist/data/terra/alturas
           test -f dist/data/terra/alturas/indice.json
 
+      # A NUVEM FINA DA TERRA (decisão do dono em 08/12): no mesmo molde do
+      # relevo acima. Os ladrilhos de nuvem (NASA Blue Marble: Clouds, as duas
+      # metades de 21600 px, somadas ao mapa de nuvens de sempre) são gerados e
+      # fotografados na bancada, e o pacote fica como anexo do repositório
+      # (release `nuvens-terra-v1`), fora do histórico. Aqui só se baixa,
+      # confere o sha256 e extrai em `dist/`: vai ao ar byte a byte o que foi
+      # visto. O pacote é opcional para o app — sem a pasta, as nuvens leem só
+      # o mapa de sempre — mas, uma vez decidido que vai, a falta dele derruba
+      # a publicação em vez de publicar outra coisa calado. Para trocar: gerar,
+      # olhar, anexar com outra etiqueta e trocar as linhas do `env`. Medido na
+      # bancada: níveis 5–6, 4.000 ladrilhos, 108 MiB.
+      - name: Nuvem fina da Terra (pacote anexado ao repositório)
+        env:
+          ETIQUETA: nuvens-terra-v1
+          PACOTE: nuvens-terra-bluemarble-n5-6.tar
+          SHA256: 5dfc292c95ca965072b039caaa4c97ed6c92ab41b514009ab625b074c5d2099c
+        run: |
+          curl -fL --retry 5 --retry-delay 15 -o "$RUNNER_TEMP/$PACOTE" \
+            "https://github.com/${{ github.repository }}/releases/download/$ETIQUETA/$PACOTE"
+          echo "$SHA256  $RUNNER_TEMP/$PACOTE" | sha256sum -c -
+          mkdir -p dist/data/terra/nuvens
+          tar -xf "$RUNNER_TEMP/$PACOTE" -C dist/data/terra/nuvens
+          test -f dist/data/terra/nuvens/indice.json
+
       - uses: actions/upload-pages-artifact@v5
         with:
           path: dist
