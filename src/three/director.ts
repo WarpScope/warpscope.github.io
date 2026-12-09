@@ -4204,6 +4204,7 @@ export class Director {
       nuvensComVolume: this.terra?.corpo.nuvensVolumetricas,
       // o que a TELA usa: só depois da troca única de material
       arTabelado: this.terra?.corpo.arTabeladoEmUso,
+      arTabeladoFalhou: this.terra?.corpo.arTabeladoFalhou,
       // o que a TELA usa: na `classica` a porta ligada não desenha ladrilho
       ladrilhos: this.ladrilhosDaTerra.emUso,
       relevoDosLadrilhos: this.ladrilhosDaTerra.alturas,

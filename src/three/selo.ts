@@ -417,6 +417,8 @@ export interface EstadoDaVista {
   nuvensComVolume?: boolean;
   /** O ar tabelado (`?ar=tabela`) em uso: só na variante profundidade. */
   arTabelado?: boolean;
+  /** O ar tabelado foi PEDIDO mas a montagem falhou: a tela desenha o ar padrão. */
+  arTabeladoFalhou?: boolean;
   /** Os ladrilhos baixados EM USO na Terra (Ajustes, espelho `?ladrilhos=`; o cinema os liga sozinho): nunca na `classica`. */
   ladrilhos?: boolean;
   /** Os ladrilhos em uso E o índice das alturas chegou: o chão deles levantado pela altura medida. */
@@ -881,6 +883,13 @@ export const REGISTRO: readonly CaminhoDoSelo[] = [
     get rotulo() { return t('selo.desvio.terraArTabelado'); },
     volta: 'vivo',
     desvia: (e) => e.arTabelado === true,
+  },
+  {
+    chave: 'arFalhou',
+    eixo: 'brilho',
+    get rotulo() { return t('selo.desvio.terraArTabeladoFalhou'); },
+    volta: 'vivo',
+    desvia: (e) => e.arTabeladoFalhou === true,
   },
   /**
    * OS LADRILHOS DA TERRA (Ajustes · Terra de perto): estado VIVO — o que a
@@ -1365,6 +1374,7 @@ export function aoClicarEmBrilho(e: EstadoDaVista): EstadoDaVista {
     realceDoRelevo: chaves.has('relevo') ? 1 : e.realceDoRelevo,
     nuvensComVolume: e.nuvensComVolume && !chaves.has('nuvens'),
     arTabelado: e.arTabelado && !chaves.has('ar'),
+    arTabeladoFalhou: e.arTabeladoFalhou && !chaves.has('arFalhou'),
     ladrilhos: e.ladrilhos && !chaves.has('ladrilhos'),
     relevoDosLadrilhos: e.relevoDosLadrilhos && !chaves.has('alturas'),
     nuvemFinaDosLadrilhos: e.nuvemFinaDosLadrilhos && !chaves.has('nuvensFinas'),

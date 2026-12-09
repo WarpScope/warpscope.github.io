@@ -991,6 +991,7 @@ export const PT = {
   'selo.desvio.terraNuvemFina': 'Terra: as nuvens de perto usam o detalhe de 1 km da NASA (Blue Marble) somado ao mapa de nuvens de sempre',
   'selo.desvio.terraNuvensVolume': 'Nuvens da Terra em volume. O detalhe fino é inventado só onde o contraste do mapa passa do limiar escolhido. A escultura preserva a cobertura média do mapa e respeita o céu limpo. A altura é deduzida do brilho e a base é escolhida.',
   'selo.desvio.terraArTabelado': 'Ar da Terra tabelado (Bruneton 2017). Chão uniforme na tabela; eclipse num fator por pixel; transmitância em três comprimentos de onda.',
+  'selo.desvio.terraArTabeladoFalhou': 'Atmosfera completa da Terra pedida, mas não pôde ser montada neste aparelho: a tela mostra a atmosfera padrão.',
   'selo.desvio.relevo': 'relevo da Terra realçado',
   'selo.desvio.relevoCom': 'relevo da Terra realçado {fator}×',
   'selo.desvio.particulas': 'partículas da galáxia escolhidas à mão',

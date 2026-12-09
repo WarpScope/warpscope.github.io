@@ -680,6 +680,16 @@ describe('3. clicar volta ao real', () => {
     expect(estadoDoSelo(limpo).brilho).toBe('real');
   });
 
+  it('o ar pedido que falhou aparece como linha viva e o clique a apaga', () => {
+    const ativo = com({ arTabeladoFalhou: true });
+    expect(estadoDoSelo(com({ arTabeladoFalhou: false })).desvios.map((d) => d.chave)).not.toContain('arFalhou');
+    expect(estadoDoSelo(com({})).desvios.map((d) => d.chave)).not.toContain('arFalhou');
+    expect(estadoDoSelo(ativo).desvios).toContainEqual(expect.objectContaining({ chave: 'arFalhou', volta: 'vivo' }));
+    const limpo = aoClicarEmBrilho(ativo);
+    expect(limpo.arTabeladoFalhou).toBe(false);
+    expect(estadoDoSelo(limpo).desvios.map((d) => d.chave)).not.toContain('arFalhou');
+  });
+
   it('os ladrilhos e o chão em 3D se desfazem ao vivo, e a volta ao brilho real os tira', () => {
     const ativo = com({
       portas: ['ladrilhos', 'alturas', 'nuvensFinas'], ladrilhos: true, relevoDosLadrilhos: true, nuvemFinaDosLadrilhos: true,

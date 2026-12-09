@@ -543,6 +543,11 @@ export class TerraResolvida {
     return this.querArTabelado && this.estadoDoArTabelado === 'pronto' && this.variante === 'profundidade';
   }
 
+  /** o ar tabelado foi PEDIDO (na `profundidade`) mas a montagem falhou: a tela fica com o ar padrão */
+  get arTabeladoFalhou() {
+    return this.querArTabelado && this.estadoDoArTabelado === 'falhou' && this.variante === 'profundidade';
+  }
+
   /** os materiais com o ar tabelado, ou null enquanto a tabela não existe (e
    *  então pede a carga, uma vez, e só com a Terra pronta: nada opcional
    *  compila dentro da espera da primeira entrega) */

@@ -557,6 +557,9 @@ export function useEspelhoDaUrl(dep: {
     // `alturas` é a linha do chão em 3D, mas a chave dela só diz de onde vêm
     // as alturas: quem a desfaz é tirar `ladrilhos`, abaixo
     for (const c of desvios) if (c.chave !== 'alturas') url.searchParams.delete(c.chave);
+    // `arFalhou` é a linha do ar pedido que não pôde ser montado: a chave
+    // que o pede é `ar`, e é ela que sai
+    if (desvios.some((c) => c.chave === 'arFalhou')) url.searchParams.delete('ar');
     // A LUZ (Onda 6, D2): o padrão é `assistida`,
     // então apagar a chave da URL a ressuscitaria na recarga. A volta
     // escreve `?luz=real` — a URL vira espelho do estado escolhido.
@@ -600,7 +603,7 @@ export function useEspelhoDaUrl(dep: {
         d.definirLadrilhos(false);
       } else if (c.chave === 'nuvens') {
         d.definirNuvensComVolume(false);
-      } else if (c.chave === 'ar') {
+      } else if (c.chave === 'ar' || c.chave === 'arFalhou') {
         d.definirArTabelado(false);
       } else if (CONTROLES_DO_LABORATORIO.some((l) => l.id === c.chave)) {
         d.forcarLaboratorio(c.chave as IdDoLaboratorio, null);

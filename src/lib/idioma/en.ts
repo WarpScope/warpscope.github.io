@@ -953,6 +953,7 @@ export const EN: Record<keyof typeof PT, string> = {
   'selo.desvio.terraNuvemFina': 'Earth: the close-up clouds use the NASA 1 km detail (Blue Marble) added to the usual cloud map',
   'selo.desvio.terraNuvensVolume': 'Volumetric Earth clouds. Fine detail is invented only where the map contrast exceeds a chosen threshold. The sculpting preserves the map’s average cloud cover and keeps clear sky clear. Height is inferred from brightness and the cloud base is chosen.',
   'selo.desvio.terraArTabelado': 'Tabled Earth air (Bruneton 2017). Uniform ground in the table; eclipse as one factor per pixel; transmittance at three wavelengths.',
+  'selo.desvio.terraArTabeladoFalhou': 'Complete Earth atmosphere requested, but it could not be built on this device: the screen shows the standard atmosphere.',
   'selo.desvio.relevo': 'Earth relief enhanced',
   'selo.desvio.relevoCom': 'Earth relief enhanced {fator}×',
   'selo.desvio.particulas': 'galaxy particles set by hand',
