@@ -14,10 +14,13 @@ qualidade, Betelgeuse, o Sol e a abertura; o registro inteiro está no topo da f
 Safari, Firefox, os filmes e o iPhone — o iPhone ele vai testar (as duas opções nunca foram medidas num telefone). A cópia vai por
 `git push origin main:backup`; push no `main` publica o site.
 
-**À espera do "sim" dele para publicar (08/12):** dois commits no `main` local e no backup, fora do ar — `b7a982aa` (a fresta
-entre a borda noturna da Terra e o arco azul, que ele viu no site) e `9331bc35` (a lente de cinema: força padrão 45 %, mínima
-10 %, e a barra nova "Sujeira da lente"). Ele pediu os dois juntos. Provas, limites ditos a ele e o que não foi olhado: primeira
-linha da fila do `PLAN.md`.
+**Publicação de 09/12 barrada na montagem — falta ele enviar de novo:** ele deu o "sim" e enviou `8d57a207` (a fresta entre a
+borda noturna da Terra e o arco azul, `b7a982aa`, e a lente de cinema com força padrão 45 % e a barra "Sujeira da lente",
+`9331bc35`), mas a corrida do GitHub parou em `npm run build` com um erro de tipos na lente e NÃO publicou: o site no ar segue
+`a66ff321`, embora `origin/main` já aponte para `8d57a207`. O conserto está no `main` local e no backup; falta ele rodar
+`git push origin main` outra vez, e depois a conferência no ar (pedido pronto: fresta com relevo e nuvem fina, lente, painel em
+PT e EN, um quadro de cada filme). A checagem de tipos de verdade é `npm run typecheck`; `npx tsc --noEmit -p .` não olha
+arquivo nenhum neste projeto. Provas, limites ditos a ele e o que não foi olhado: primeira linha da fila do `PLAN.md`.
 
 **Diretriz dele (01/12), nas palavras dele:** "Eu não tenho apego a 'visuais aprovados' como se fossem intocáveis.
 [...] Eu quero que o visual evolua sempre que ficar mais bonito, mais claro ou com melhor iluminação e observabilidade
