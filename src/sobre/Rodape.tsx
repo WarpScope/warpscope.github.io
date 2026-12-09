@@ -51,11 +51,23 @@ function Pipo({ t }: { t: Textos }) {
   useEffect(() => {
     const el = palco.current;
     if (!el) return;
-    const olho = new IntersectionObserver(([e]) => {
-      if (e.isIntersecting) { setVisto(true); olho.disconnect(); }
-    }, { threshold: 0.6 });
-    olho.observe(el);
-    return () => olho.disconnect();
+    // A cena dura 7 s: entrar pelo pé da tela enquanto a pessoa ainda lê os créditos a gastava sem ninguém ver.
+    // Ela começa com a rolagem parada e a marca inteira na tela, acima do quarto de baixo dela — ou no fim
+    // da página, que em tela alta não deixa a marca subir tanto.
+    let espera = 0;
+    const olhar = () => {
+      const { top, bottom } = el.getBoundingClientRect();
+      const noFim = scrollY + innerHeight >= document.documentElement.scrollHeight - 2;
+      if (top < 0 || bottom > innerHeight || (bottom > innerHeight * 0.75 && !noFim)) return;
+      setVisto(true);
+      parar();
+    };
+    const armar = () => { clearTimeout(espera); espera = window.setTimeout(olhar, 400); };
+    const parar = () => { removeEventListener('scroll', armar); removeEventListener('resize', armar); clearTimeout(espera); };
+    addEventListener('scroll', armar, { passive: true });
+    addEventListener('resize', armar);
+    armar();
+    return parar;
   }, []);
   const email = `mailto:${EMAIL_DE_APOIO}?subject=${encodeURIComponent(t['rod.apoio.assunto'])}`;
   return (
