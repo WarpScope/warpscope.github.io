@@ -90,12 +90,19 @@ p { margin: 0; }
               linear-gradient(90deg, rgba(4,6,10,0.6) 0%, rgba(4,6,10,0) 60%);
 }
 @keyframes respira { from { transform: scale(1); } to { transform: scale(1.06); } }
-.abertura .envelope { position: relative; z-index: 1; width: 100%; padding-bottom: clamp(48px, 10vh, 120px); }
+.abertura .envelope { position: relative; z-index: 1; width: 100%; padding-bottom: clamp(96px, 12vh, 140px); }
 .olho { font-size: 13px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--acento); }
 .abertura h1 { font-size: clamp(52px, 8.6vw, 124px); line-height: 1; margin: 14px 0 12px; max-width: 13ch; }
 .abertura .subtitulo { font-family: var(--fonte-display); font-weight: 300; font-size: clamp(24px, 2.8vw, 40px); line-height: 1.15; margin: 0 0 22px; max-width: 24ch; }
 .abertura .vista-capa { position: absolute; z-index: 1; right: clamp(16px, 4vw, 40px); bottom: 16px; font-size: 12px; color: var(--texto-2); text-decoration: none; text-shadow: 0 1px 6px rgba(0, 0, 0, 0.8); }
 .abertura .vista-capa:hover { color: var(--texto); }
+.abertura .rolar { position: absolute; z-index: 1; left: 50%; bottom: 24px; transform: translateX(-50%); color: var(--texto); opacity: 0.8; pointer-events: none; filter: drop-shadow(0 1px 4px rgba(0, 0, 0, 0.8)); }
+.rolar svg { display: block; width: 30px; height: 30px; }
+.rolar .roda { transform-box: fill-box; animation: rodinha 1.8s ease-in-out infinite; }
+.rolar .dedo { display: none; animation: desliza 2.2s ease-in-out infinite; }
+@keyframes rodinha { 0% { transform: translateY(0); opacity: 1; } 60% { transform: translateY(5px); opacity: 0; } 100% { transform: translateY(0); opacity: 0; } }
+@keyframes desliza { 0% { transform: translateY(12px); opacity: 0; } 25% { opacity: 1; } 70% { transform: translateY(-10px); opacity: 1; } 100% { transform: translateY(-14px); opacity: 0; } }
+@media (hover: none) and (pointer: coarse) { .rolar .mouse { display: none; } .rolar .dedo { display: block; } }
 .abertura .lide { font-size: clamp(17px, 1.5vw, 20px); color: var(--texto-2); max-width: 60ch; }
 .acoes { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 32px; }
 
@@ -191,6 +198,8 @@ dialog.lupa::backdrop { background: rgba(2, 3, 6, 0.96); }
 }
 @media (max-width: 520px) {
   .topo:not(.apos-capa) .botao { display: none; }
+  .abertura .rolar { bottom: 46px; }
+  .abertura .envelope { padding-bottom: 112px; }
   .topo { gap: 8px; }
   .marca { font-size: 18px; }
   .topo .botao { padding: 7px 10px; font-size: 13px; }
@@ -199,6 +208,7 @@ dialog.lupa::backdrop { background: rgba(2, 3, 6, 0.96); }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   .abertura .fundo img { animation: none; }
+  .rolar .roda, .rolar .dedo { animation: none; }
   .surge { opacity: 1; transform: none; transition: none; }
   .foto img { transition: none; }
 }
@@ -241,6 +251,11 @@ dialog.lupa::backdrop { background: rgba(2, 3, 6, 0.96); }
       </div>
     </div>
     <a class="vista-capa" data-app="" href="#" data-i18n="abertura.vista">Capturado ao vivo a 408 km · Abrir esta vista ↗</a>
+    <!-- convite para rolar: ícones "mouse" e "pointer" do Lucide (ISC, ver LICENSE-lucide.txt) -->
+    <div class="rolar" aria-hidden="true">
+      <svg class="mouse" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="7"/><path class="roda" d="M12 6v4"/></svg>
+      <svg class="dedo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 14a8 8 0 0 1-8 8"/><path d="M18 11v-1a2 2 0 0 0-2-2a2 2 0 0 0-2 2"/><path d="M14 10V9a2 2 0 0 0-2-2a2 2 0 0 0-2 2v1"/><path d="M10 9.5V4a2 2 0 0 0-2-2a2 2 0 0 0-2 2v10"/><path d="M18 11a2 2 0 1 1 4 0v3a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></svg>
+    </div>
   </section>
 
   <section class="numeros" aria-label="Em números" data-i18n-aria="numeros.rotulo">
