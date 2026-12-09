@@ -133,7 +133,7 @@ try {
   // devolveu números plausíveis para uma imagem que não era a galáxia. Um
   // ledger só vale se ele grita quando a medida é lixo.
   const ping = await fetch(APP).then((r) => r.text()).catch(() => '');
-  if (!/Mar de Estrelas|<div id="root"/.test(ping)) {
+  if (!/WarpScope|<div id="root"/.test(ping)) {
     throw new Error(`o app não respondeu em ${APP} — suba o dev server antes`);
   }
 

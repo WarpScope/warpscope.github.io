@@ -8,7 +8,7 @@
       (function () {
         // só no site montado: no servidor de desenvolvimento o endereço nu continua sendo o app
         if (%PROD%) {
-          var chave = 'mar-de-estrelas:embarcou';
+          var chave = 'warpscope:embarcou';
           try {
             if (location.search === '' && location.hash === '' && !sessionStorage.getItem(chave)) {
               location.replace('sobre/');
@@ -47,9 +47,9 @@
         });
       })();
     </script>
-    <meta property="og:title" content="Mar de Estrelas" />
+    <meta property="og:title" content="WarpScope" />
     <meta property="og:description" content="Um voo contínuo pelo universo que a ciência mediu, desenhado ao vivo no seu navegador." />
-    <meta property="og:image" content="https://fgferre.github.io/Viagem-Sol-pela-Milky-Way/sobre/img/og.jpg" />
+    <meta property="og:image" content="https://warpscope.github.io/sobre/img/og.jpg" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta
@@ -65,7 +65,7 @@
       }
     </style>
     <link rel="icon" href="data:," />
-    <title>Mar de Estrelas — Viagem pela Via Láctea</title>
+    <title>WarpScope — Viagem pela Via Láctea</title>
   </head>
   <body>
     <div id="root"></div>

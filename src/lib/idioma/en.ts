@@ -30,8 +30,8 @@ import type { PT } from './pt';
 
 export const EN: Record<keyof typeof PT, string> = {
   // ---- the app -----------------------------------------------------
-  'app.titulo': 'Sea of Stars — A Journey through the Milky Way',
-  'hud.nome': 'Sea of Stars',
+  'app.titulo': 'WarpScope — A Journey through the Milky Way',
+  'hud.nome': 'WarpScope',
   'app.descricao':
     'A cinematic journey through 18,543 stars of the HYG catalog and the whole Milky Way.',
 
@@ -154,8 +154,8 @@ export const EN: Record<keyof typeof PT, string> = {
   'barra.reguaAria': 'Atlas tools',
 
   // ---- the brand and the context line (Lote 4, item 2) ----------------
-  // "Sea of Stars", the same name `app.titulo` already uses in English.
-  'marca.nome': 'Sea of Stars',
+  // "WarpScope": the name is the same in both languages (as `app.titulo` already is).
+  'marca.nome': 'WarpScope',
   'marca.sobre': 'About the project (opens in a new tab)',
   'contexto.viaLactea': 'The Milky Way',
   'contexto.grupoLocal': 'Local Group',
@@ -349,7 +349,7 @@ export const EN: Record<keyof typeof PT, string> = {
   'ajustes.reverConvite': 'See the walkthrough again',
   'ajustes.copiado': 'Copied ✓',
   'ajustes.copiarLink': 'Copy a link to this moment',
-  'ajustes.sobre': 'About Sea of Stars ↗',
+  'ajustes.sobre': 'About WarpScope ↗',
   'ajustes.creditos': 'Credits',
   'ajustes.apoiar': '♥ Support',
   'ajustes.copiaFalhou': "Couldn't copy automatically. Copy the address:",
@@ -358,10 +358,10 @@ export const EN: Record<keyof typeof PT, string> = {
   'creditos.titulo': 'Credits',
   'creditos.fechar': 'Close credits',
   'creditos.autoria': 'An app by Felipe Ferreira and a crew of AI agents',
-  'creditos.apoio.titulo': '♥ Support Sea of Stars',
+  'creditos.apoio.titulo': '♥ Support WarpScope',
   'creditos.apoio.texto':
     'Free, no ads, nothing locked. If the journey was worth it and you would like to chip in, write to Pipo Studio Labs and ask how. It unlocks nothing; it only helps the next update happen.',
-  'creditos.apoio.assunto': 'Supporting Sea of Stars',
+  'creditos.apoio.assunto': 'Supporting WarpScope',
   'creditos.dados': 'Data',
   'creditos.fonte1.nome': 'NASA',
   'creditos.fonte1': 'Blue Marble, Black Marble & MODIS clouds (GIBS/VIIRS); Voyager, Galileo & Cassini missions',

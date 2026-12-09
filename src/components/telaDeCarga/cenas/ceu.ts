@@ -15,8 +15,8 @@
 // constelações. O protótipo punha o texto por cima, e o hospedeiro o refaz em
 // HTML assim.
 //
-// 1) O BLOCO DE TEXTO. Três linhas empilhadas, na ordem: título "Mar de
-//    Estrelas" (h1: Fraunces 300, 0,01 em, #f3eee4, linha 1,02, sem quebra,
+// 1) O BLOCO DE TEXTO. Três linhas empilhadas, na ordem: título
+//    "WarpScope" (h1: Fraunces 300, 0,01 em, #f3eee4, linha 1,02, sem quebra,
 //    sombra 0 0 28px rgba(2,3,8,.9) e 0 0 3px rgba(2,3,8,.7)); a frase da
 //    etapa, 4 px abaixo do vão (Inter 0,8125 rem = 13 px, 0,02 em, #b9b2a6,
 //    sombra 0 0 10px rgba(2,3,8,.9); quando a frase troca, as duas ficam

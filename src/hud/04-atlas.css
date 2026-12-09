@@ -7,8 +7,8 @@
    NADA aqui pisca, pulsa ou anima: o modo é silencioso como o filme. */
 
 /* A MARCA + A LINHA DE CONTEXTO (Lote 4, item 2/§3.2) — canto oposto ao
-   da barra de controles, no MESMO topo: a marca não-interativa ("Mar de
-   Estrelas", Fraunces 300) e, abaixo, o breadcrumb do alvo ("Via Láctea
+   da barra de controles, no MESMO topo: a marca não-interativa ("WarpScope",
+   Fraunces 300) e, abaixo, o breadcrumb do alvo ("Via Láctea
    › Sistema Solar › Terra › Lua"). É `position: fixed` PRÓPRIA — não um
    filho flex de `.controls-bar` (que é o filme e o voo livre também, sem
    marca nem contexto) — e por isso as duas caixas convivem no topo do

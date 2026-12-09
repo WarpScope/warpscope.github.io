@@ -393,7 +393,7 @@ export function TelaDeCarga({
 
       {comCena && !falhou && (
         <div className="tc-texto">
-          {/* O NOME do app segue a língua (Mar de Estrelas / Sea of Stars) */}
+          {/* O NOME do app, o mesmo nas duas línguas (WarpScope) */}
           <div className="tc-titulo">{t('hud.nome')}</div>
           {/* a régua do progressbar é a ETAPA, como sempre foi: a
               porcentagem é desenho, e o rótulo vai no aria-valuetext */}

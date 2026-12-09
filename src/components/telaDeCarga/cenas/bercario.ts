@@ -17,14 +17,14 @@
 //
 // O TEXTO NÃO É DESTA CENA. Esta cena só desenha no canvas (cena.ts); o
 // protótipo punha o texto por cima, e o hospedeiro o refaz em HTML assim:
-//   TÍTULO "Mar de Estrelas" (Fraunces 300, espaçamento 0,01 em, linha 1,0,
+//   TÍTULO "WarpScope" (Fraunces 300, espaçamento 0,01 em, linha 1,0,
 //   text-wrap balance, sombra 0 0 34px rgba(2,4,10,.75) + 0 1px 3px
 //   rgba(2,4,10,.6)). A cena escurece a nuvem atrás dele (`uTit`), então ele
 //   precisa cair onde o protótipo o pôs:
 //   PAISAGEM (largura/altura ≥ 0,8): à esquerda, left 7,5 vw, top 15 vh,
 //   corpo clamp(3 rem, 6 vw, 6,2 rem), max-width 6,2 em — a 1440×900, y = 135
-//   px. A sombra da cena cobre a caixa de 6,2 em × 2 linhas (o protótipo a
-//   media com a fonte reserva, que sempre quebra em duas).
+//   px. A sombra da cena cobre a caixa do título numa linha, da largura do
+//   texto na fonte reserva (ver `caixaDoTitulo`).
 //   RETRATO (largura/altura < 0,8): centrado na largura toda (left 0,
 //   right 0), top 11 vh + safe-area de cima, corpo clamp(2,5 rem, 12,5 vw,
 //   3,4 rem), uma linha — a 390×844, y ≈ 93 px.
@@ -563,19 +563,21 @@ function catalogo(): Estrela[] {
  * uv da altura da tela, que a cena usa para escurecer a nuvem atrás dele e
  * para desviar as estrelas). Sem DOM, o retângulo vem da mesma CSS, em px.
  * O protótipo media a caixa no primeiro quadro, antes da fonte chegar, com
- * a fonte reserva (Georgia): "Mar de Estrelas" mede ~7,08 × corpo, então em
- * paisagem sempre quebra na caixa de 6,2 em (duas linhas) e em retrato
- * (corpo = 12,5 vw) sempre cabe numa linha. O layout do navegador mede em
- * 1/64 de px (cai para baixo; a linha, arredondada): igual aqui, a sombra sai
- * pixel a pixel a mesma.
+ * a fonte reserva (Georgia): "WarpScope" mede 5,1595 × corpo (medido no
+ * Chrome em 09/12, na própria `.tc-titulo` a 1280, 1440 e 1920 de largura;
+ * em Fraunces 300 mede 5,304), então cabe numa linha nos dois formatos: em
+ * paisagem a caixa encolhe até o texto (só `left`, dentro do teto de 6,2
+ * em), em retrato ocupa a largura toda. O layout do navegador mede em 1/64
+ * de px (cai para baixo; a linha, arredondada): igual aqui, a caixa sai a
+ * mesma do DOM em Georgia nas três larguras medidas.
  */
 function caixaDoTitulo(w: number, h: number, celular: boolean): Quatro {
   const medida = (v: number): number => Math.floor(v * 64) / 64;
   const corpo = celular ? clamp(0.125 * w, 40, 54.4) : clamp(0.06 * w, 48, 99.2);
   const esq = celular ? 0 : medida(0.075 * w);
   const topo = medida((celular ? 0.11 : 0.15) * h);
-  const larg = celular ? w : medida(6.2 * corpo);
-  const alt = (celular ? 1 : 2) * (Math.round(corpo * 64) / 64);
+  const larg = celular ? w : medida(5.15951 * corpo);
+  const alt = Math.round(corpo * 64) / 64;
   return [(esq + larg / 2 - w / 2) / h, (h / 2 - (topo + alt / 2)) / h, Math.max(0.05, (larg / h) * 0.65), Math.max(0.04, (alt / h) * 0.9)];
 }
 

@@ -148,7 +148,7 @@ const AREAS_RESERVADAS = [
   // agora como `.atlas-topo-esquerda` — um `fixed` PRÓPRIO fora de
   // `.controls-bar` (04-atlas.css), então o seletor da barra acima não a
   // alcança sozinho. Sem esta linha os nomes de estrela nasciam por cima
-  // da marca "Mar de Estrelas" e do breadcrumb, no canto oposto da barra.
+  // da marca "WarpScope" e do breadcrumb, no canto oposto da barra.
   '.atlas-topo-esquerda',
   // A RÉGUA DE ABAS (Lote 4½): outro `fixed` PRÓPRIO fora de
   // `.controls-bar`, pelas mesmas duas razões da marca + contexto

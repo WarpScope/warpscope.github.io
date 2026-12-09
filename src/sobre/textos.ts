@@ -3,10 +3,10 @@
 export type Lingua = 'pt' | 'en';
 
 export const PT = {
-  'doc.titulo': 'Mar de Estrelas — do Sol ao coração da Via Láctea',
+  'doc.titulo': 'WarpScope — do Sol ao coração da Via Láctea',
   'doc.descricao': 'Um voo contínuo da superfície do Sol ao buraco negro no centro da Via Láctea: 328.749 estrelas reais, 2,6 milhões de partículas na galáxia e 54 corpos construídos a partir de medições científicas. Direto no navegador.',
   'doc.og': 'Um voo contínuo pelo universo que a ciência mediu, desenhado ao vivo no seu navegador.',
-  'marca': 'Mar de Estrelas',
+  'marca': 'WarpScope',
   'nav.rotulo': 'Seções',
   'nav.sol': 'O Sol',
   'nav.terra': 'A Terra',
@@ -181,9 +181,9 @@ export const PT = {
   'rod.c12': 'modelo de brilho dos anéis de Saturno',
   'rod.c13': 'série histórica de manchas e ciclo solar',
   'rod.autoria': 'Um app de Felipe Ferreira e uma tripulação de agentes de IA',
-  'rod.apoio.t': '♥ Apoie o Mar de Estrelas',
+  'rod.apoio.t': '♥ Apoie o WarpScope',
   'rod.apoio': 'Gratuito, sem anúncios, nada bloqueado. Se a viagem valeu e você quiser ajudar, escreva para a Pipo Studio Labs e pergunte como. Não desbloqueia nada; só ajuda a próxima versão a existir.',
-  'rod.apoio.assunto': 'Apoiando o Mar de Estrelas',
+  'rod.apoio.assunto': 'Apoiando o WarpScope',
   'lupa.rotulo': 'Imagem ampliada',
   'lupa.fechar': 'Fechar',
   'lupa.antes': 'Anterior',
@@ -194,10 +194,10 @@ export type Chave = keyof typeof PT;
 export type Textos = Record<Chave, string>;
 
 export const EN: Textos = {
-  'doc.titulo': 'Sea of Stars — From the Sun to the heart of the Milky Way',
+  'doc.titulo': 'WarpScope — From the Sun to the heart of the Milky Way',
   'doc.descricao': 'A continuous flight from the surface of the Sun to the black hole at the center of the Milky Way: 328,749 real stars, 2.6 million particles in the galaxy, and 54 bodies built from scientific measurements. Right in your browser.',
   'doc.og': 'A continuous flight through the universe that science has measured, drawn live in your browser.',
-  'marca': 'Sea of Stars',
+  'marca': 'WarpScope',
   'nav.rotulo': 'Sections', 'nav.sol': 'The Sun', 'nav.terra': 'Earth', 'nav.saturno': 'Saturn', 'nav.mundos': 'Worlds',
   'nav.estrelas': 'Stars', 'nav.galaxia': 'The Galaxy', 'nav.honestidade': 'The Seal',
   'cta.abrir': 'Explore now', 'cta.embarcar': 'Start the journey', 'cta.filme': 'Watch the Solar journey', 'cta.atlas': 'Explore the Solar System',
@@ -315,9 +315,9 @@ export const EN: Textos = {
   'rod.c12': 'Saturn ring brightness model',
   'rod.c13': 'sunspot record and solar cycle',
   'rod.autoria': 'An app by Felipe Ferreira and a crew of AI agents',
-  'rod.apoio.t': '♥ Support Sea of Stars',
+  'rod.apoio.t': '♥ Support WarpScope',
   'rod.apoio': 'Free, no ads, nothing locked. If the journey was worth it and you would like to chip in, write to Pipo Studio Labs and ask how. It unlocks nothing; it only helps the next update happen.',
-  'rod.apoio.assunto': 'Supporting Sea of Stars',
+  'rod.apoio.assunto': 'Supporting WarpScope',
   'lupa.rotulo': 'Enlarged image', 'lupa.fechar': 'Close', 'lupa.antes': 'Previous', 'lupa.depois': 'Next',
 };
 

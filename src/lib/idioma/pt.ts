@@ -21,8 +21,8 @@
 
 export const PT = {
   // ---- o app -------------------------------------------------------
-  'app.titulo': 'Mar de Estrelas — Viagem pela Via Láctea',
-  'hud.nome': 'Mar de Estrelas',
+  'app.titulo': 'WarpScope — Viagem pela Via Láctea',
+  'hud.nome': 'WarpScope',
   // a `<meta name="description">` do `index.html` — estática em pt-BR
   // para quem lê a página sem JS (buscador, prévia de link); o
   // `main.tsx` a reescreve quando a língua se resolve.
@@ -152,9 +152,9 @@ export const PT = {
   'barra.reguaAria': 'Ferramentas do Atlas',
 
   // ---- a marca e a linha de contexto (Lote 4, item 2) ----------------
-  // "Mar de Estrelas" — chave nova: até aqui o nome só existia no
+  // "WarpScope" (o mesmo nome nas duas línguas) — chave nova: até aqui o nome só existia no
   // `<title>` do documento (`app.titulo`), nunca escrito na tela.
-  'marca.nome': 'Mar de Estrelas',
+  'marca.nome': 'WarpScope',
   'marca.sobre': 'Sobre o projeto (abre em nova aba)',
   'contexto.viaLactea': 'Via Láctea',
   'contexto.grupoLocal': 'Grupo Local',
@@ -373,11 +373,11 @@ export const PT = {
   'creditos.titulo': 'Créditos',
   'creditos.fechar': 'Fechar créditos',
   'creditos.autoria': 'Um app de Felipe Ferreira e uma tripulação de agentes de IA',
-  'creditos.apoio.titulo': '♥ Apoie o Mar de Estrelas',
+  'creditos.apoio.titulo': '♥ Apoie o WarpScope',
   'creditos.apoio.texto':
     'Gratuito, sem anúncios, nada bloqueado. Se a viagem valeu e você quiser ajudar, escreva para a Pipo Studio Labs e pergunte como. Não desbloqueia nada; só ajuda a próxima versão a existir.',
   // o assunto do e-mail de apoio (`mailto:…?subject=`)
-  'creditos.apoio.assunto': 'Apoiando o Mar de Estrelas',
+  'creditos.apoio.assunto': 'Apoiando o WarpScope',
   'creditos.dados': 'Dados',
   // as 13 fontes científicas, copiadas por script do rodapé da página de
   // apresentação (c5739c77, `rod.c1`–`rod.c13`); o nome é o mesmo nas duas línguas

@@ -16,7 +16,7 @@
 // protótipo punha o texto por cima, e o hospedeiro o refaz em HTML assim:
 //   um bloco só, centrado na horizontal (largura toda, margem de 20 px), com
 //   o pé a `baixo` px da base da tela (mais a área segura do aparelho):
-//   título "Mar de Estrelas" (Fraunces 300, 0,01 em, linha 1,04, #f3eee4,
+//   título "WarpScope" (Fraunces 300, 0,01 em, linha 1,04, #f3eee4,
 //   sombra 0 0 30px rgba(2,3,6,.9) e 0 0 3px rgba(2,3,6,.6)) e, abaixo, a
 //   linha da etapa: frase (Inter 13 px, 0,02 em, #b9b2a6, troca em fusão de
 //   0,8 s), "·" (#85807a) e porcentagem (min(100, ⌊suave × 100⌋) %, 11 px,

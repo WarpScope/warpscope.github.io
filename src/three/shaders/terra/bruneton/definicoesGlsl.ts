@@ -33,7 +33,7 @@
  */
 
 /** O aviso de origem que abre cada texto GLSL vendorizado (a licença inteira vem logo depois, da fonte). */
-export const PREFIXO_DA_FONTE = `/* Mar de Estrelas: vendorizado de ebruneton/precomputed_atmospheric_scattering,
+export const PREFIXO_DA_FONTE = `/* WarpScope: vendorizado de ebruneton/precomputed_atmospheric_scattering,
  * commit 34f14e745cff948f4ca3157d1b62a445ffa7286f, licen\u{e7}a BSD de 3 cl\u{e1}usulas (Copyright (c) 2017 Eric Bruneton;
  * o aviso inteiro segue logo abaixo, no texto da pr\u{f3}pria fonte). Duas trocas no
  * conjunto, ambas em functions.glsl: MiePhaseFunction ganhou #ifdef FASE_HG

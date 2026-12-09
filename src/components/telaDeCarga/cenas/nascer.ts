@@ -13,7 +13,7 @@
 // O TEXTO NÃO É DESTA CENA. Esta cena só desenha no canvas (cena.ts); o
 // protótipo punha o texto por cima, e o hospedeiro o refaz em HTML assim:
 //   um bloco só, centrado na horizontal (largura toda, margem de 20 px):
-//   título "Mar de Estrelas" (clamp(2,6 rem; 5,4 vw; 5,4 rem), linha 1,02),
+//   título "WarpScope" (clamp(2,6 rem; 5,4 vw; 5,4 rem), linha 1,02),
 //   a frase da etapa 1,35 rem abaixo e a porcentagem 0,55 rem abaixo dela.
 //   PAISAGEM (largura/altura ≥ 1,3): topo do bloco a 20 % da altura da
 //   tela (no mínimo 76 px) — a 1440×900, o título começa em y = 180 px.

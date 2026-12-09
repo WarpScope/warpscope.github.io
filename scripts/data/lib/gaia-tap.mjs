@@ -30,7 +30,7 @@ async function tapRequest(url, options = {}) {
   const response = await fetch(url, {
     ...options,
     headers: {
-      'user-agent': 'mar-de-estrelas-data-pipeline/1.0',
+      'user-agent': 'warpscope-data-pipeline/1.0',
       ...options.headers,
     },
     signal: AbortSignal.timeout(60_000),

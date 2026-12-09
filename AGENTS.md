@@ -1,5 +1,5 @@
 # AGENTS.md
-Mar de Estrelas: a WebGL2/Three.js journey from the Sun, through the real star catalogue, to a 3D Milky Way, with an explorable solar-system Atlas near home. Built for its owner, who does not program and judges by screenshots; published on GitHub Pages for anyone.
+WarpScope: a WebGL2/Three.js journey from the Sun, through the real star catalogue, to a 3D Milky Way, with an explorable solar-system Atlas near home. Built for its owner, who does not program and judges by screenshots; published on GitHub Pages for anyone.
 Keep this file under 50 lines; every agent reads every line, every session. Add a line only after the same mistake happens twice; when a line can become a check (lint rule, test, hook), do that and delete the line.
 Commands
 

@@ -441,8 +441,8 @@
   transition: opacity 1.6s ease;
 }
 /* O TÍTULO NÃO PODE ESTAR ESCRITO EM DUAS CAMADAS AO MESMO TEMPO. A tela
-   de carregamento também assina "HYG · VIA LÁCTEA · TEMPO REAL / MAR DE
-   ESTRELAS" (a 62% da altura), e ela sai num fade de 0,8 s — o mesmo
+   de carregamento também assina "HYG · VIA LÁCTEA · TEMPO REAL / WARPSCOPE"
+   (a 62% da altura), e ela sai num fade de 0,8 s — o mesmo
    0,8 s em que este véu já estava entrando, no centro. Resultado medido:
    o título aparecia DUAS VEZES, em duas alturas, por 0,8 s a cada
    arranque. O atraso aqui é exatamente a saída do outro: quando este

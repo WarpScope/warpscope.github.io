@@ -1,4 +1,4 @@
-# Mar de Estrelas
+# WarpScope
 
 Viagem cinematográfica em WebGL2/Three.js: do Sol, pelo sistema solar, através
 de gás e poeira volumétricos e das estrelas reais do catálogo, até revelar a

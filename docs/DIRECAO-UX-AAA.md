@@ -8,7 +8,7 @@ Revisão de direção: 14/09/2026. Base examinada nesta revisão: `a9520d6`. O d
 
 A aba Busca existente é a entrada comum. Manter seu nome por enquanto; não criar outra home, uma galeria concorrente, uma categoria separada de filmes ou novo onboarding. Manter Sistema Solar, Estrelas e Galáxia como categorias de assuntos. O filme é uma maneira de conhecer um destino, disponível apenas quando existe um roteiro pronto.
 
-O Mar de Estrelas mantém identidade, Atlas, voo livre e um único motor cinematográfico. O conceito Observatório vivo passa a descrever essa integração. O primeiro trabalho deixa de ser redesenhar a ficha: passa a ser cumprir as duas intenções na busca e tornar o filme galáctico um item desse catálogo.
+O WarpScope mantém identidade, Atlas, voo livre e um único motor cinematográfico. O conceito Observatório vivo passa a descrever essa integração. O primeiro trabalho deixa de ser redesenhar a ficha: passa a ser cumprir as duas intenções na busca e tornar o filme galáctico um item desse catálogo.
 
 ## 2. O que existe e o que precisa mudar
 

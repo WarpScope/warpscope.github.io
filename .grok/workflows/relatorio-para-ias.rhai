@@ -84,7 +84,7 @@ fn no_escopo(f) {
 
 fn regra_comum() {
     let s = "";
-    s += "Voce esta no repositorio Viagem-Sol-pela-Milky-Way (Mar de Estrelas). ";
+    s += "Voce esta no repositorio Viagem-Sol-pela-Milky-Way (WarpScope). ";
     s += "Use SOMENTE ferramentas de leitura: read_file, grep, list_dir e run_terminal_command ";
     s += "(so para wc -l, find, git status, git log, git diff --stat). ";
     s += "Nao responda de memoria. Uma lista vazia so e valida depois de ter lido o codigo de verdade. ";

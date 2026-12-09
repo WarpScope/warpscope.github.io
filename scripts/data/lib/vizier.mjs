@@ -57,7 +57,7 @@ export async function fetchVizierTable({
   url.searchParams.set('-out.max', 'unlimited');
 
   const response = await fetch(url, {
-    headers: { 'user-agent': 'mar-de-estrelas-data-pipeline/1.0' },
+    headers: { 'user-agent': 'warpscope-data-pipeline/1.0' },
     signal: AbortSignal.timeout(120_000),
   });
   if (!response.ok) {
