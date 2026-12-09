@@ -2,10 +2,59 @@
 <html lang="pt-BR">
   <head>
     <meta charset="UTF-8" />
+    <script>
+      // Portão: o endereço nu do site cai na página de apresentação (sobre/); qualquer link com
+      // parâmetros, hash, ou recarga dentro do app abre o app. A marca na aba evita o salto no F5.
+      (function () {
+        // só no site montado: no servidor de desenvolvimento o endereço nu continua sendo o app
+        if (%PROD%) {
+          var chave = 'mar-de-estrelas:embarcou';
+          try {
+            if (location.search === '' && location.hash === '' && !sessionStorage.getItem(chave)) {
+              location.replace('sobre/');
+              return;
+            }
+            sessionStorage.setItem(chave, '1');
+          } catch (e) {
+            /* modo privado: sem marca, sem desvio */
+          }
+        }
+        /*
+          Os 13 MB de dados só nasciam quando o bundle terminava de baixar,
+          parsear e executar — e os .bin da galáxia ainda esperavam a viagem do
+          manifesto. Os nomes são fixos, então a rede pode começar junto com o JS.
+          O crossorigin é OBRIGATÓRIO: o código usa fetch() puro (modo cors) e,
+          sem ele, o preload não casa com a requisição e o browser baixa TUDO
+          duas vezes. Nada muda no que é renderizado — só quando os bytes chegam.
+          Os .bin viajam como .gz (o Pages não comprime octet-stream; o app
+          descomprime no cliente — fetchBinary em config.ts). O preload tem de
+          apontar para o MESMO arquivo que o fetch pede, senão vira download
+          dobrado. JSON fica cru: a borda já o comprime.
+        */
+        [
+          './data/stars.bin.gz',
+          './data/stars_meta.json',
+          './data/galaxy/manifest.json',
+          './data/galaxy/dust-density.bin.gz',
+          './data/galaxy/gaia-ob-proxy-stars.bin.gz',
+        ].forEach(function (href) {
+          var l = document.createElement('link');
+          l.rel = 'preload';
+          l.as = 'fetch';
+          l.crossOrigin = 'anonymous';
+          l.href = href;
+          document.head.appendChild(l);
+        });
+      })();
+    </script>
+    <meta property="og:title" content="Mar de Estrelas" />
+    <meta property="og:description" content="Um voo contínuo pelo universo que a ciência mediu, desenhado ao vivo no seu navegador." />
+    <meta property="og:image" content="https://fgferre.github.io/Viagem-Sol-pela-Milky-Way/sobre/img/og.jpg" />
+    <meta name="twitter:card" content="summary_large_image" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta
       name="description"
-      content="Uma viagem cinematográfica por 18.543 estrelas do catálogo HYG e pela Via Láctea completa."
+      content="Um voo contínuo da superfície do Sol ao buraco negro no centro da Via Láctea: 328.749 estrelas reais, 2,6 milhões de partículas na galáxia e 54 corpos construídos a partir de medições científicas. Direto no navegador."
     />
     <meta name="theme-color" content="#010208" />
     <!-- o fundo antes de o CSS do app chegar: sem ele a página piscava branco antes da tela de carga -->
@@ -16,23 +65,6 @@
       }
     </style>
     <link rel="icon" href="data:," />
-    <!--
-      Os 13 MB de dados só nasciam quando o bundle terminava de baixar,
-      parsear e executar — e os .bin da galáxia ainda esperavam a viagem do
-      manifesto. Os nomes são fixos, então a rede pode começar junto com o JS.
-      O crossorigin é OBRIGATÓRIO: o código usa fetch() puro (modo cors) e,
-      sem ele, o preload não casa com a requisição e o browser baixa TUDO
-      duas vezes. Nada muda no que é renderizado — só quando os bytes chegam.
-    -->
-    <!-- Os .bin viajam como .gz (o Pages não comprime octet-stream; o app
-         descomprime no cliente — fetchBinary em config.ts). O preload tem de
-         apontar para o MESMO arquivo que o fetch pede, senão vira download
-         dobrado. JSON fica cru: a borda já o comprime. -->
-    <link rel="preload" as="fetch" crossorigin href="./data/stars.bin.gz" />
-    <link rel="preload" as="fetch" crossorigin href="./data/stars_meta.json" />
-    <link rel="preload" as="fetch" crossorigin href="./data/galaxy/manifest.json" />
-    <link rel="preload" as="fetch" crossorigin href="./data/galaxy/dust-density.bin.gz" />
-    <link rel="preload" as="fetch" crossorigin href="./data/galaxy/gaia-ob-proxy-stars.bin.gz" />
     <title>Mar de Estrelas — Viagem pela Via Láctea</title>
   </head>
   <body>

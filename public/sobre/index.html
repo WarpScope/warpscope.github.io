@@ -1,0 +1,806 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mar de Estrelas — do Sol ao coração da Via Láctea</title>
+<meta name="description" content="Um voo contínuo da superfície do Sol ao buraco negro no centro da Via Láctea: 328.749 estrelas reais, 2,6 milhões de partículas na galáxia e 54 corpos construídos a partir de medições científicas. Direto no navegador.">
+<meta property="og:title" content="Mar de Estrelas">
+<meta property="og:description" content="Um voo contínuo pelo universo que a ciência mediu, desenhado ao vivo no seu navegador.">
+<meta property="og:image" content="https://fgferre.github.io/Viagem-Sol-pela-Milky-Way/sobre/img/og.jpg">
+<meta property="og:url" content="https://fgferre.github.io/Viagem-Sol-pela-Milky-Way/sobre/">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#04060a">
+<link rel="icon" href="data:,">
+<link rel="preload" href="fonts/fraunces-300.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face { font-family: 'Inter'; font-weight: 400; font-display: swap; src: url('fonts/inter-400.woff2') format('woff2'); }
+@font-face { font-family: 'Inter'; font-weight: 500; font-display: swap; src: url('fonts/inter-500.woff2') format('woff2'); }
+@font-face { font-family: 'Fraunces'; font-weight: 300; font-display: swap; src: url('fonts/fraunces-300.woff2') format('woff2'); }
+@font-face { font-family: 'Fraunces'; font-weight: 400; font-display: swap; src: url('fonts/fraunces-400.woff2') format('woff2'); }
+
+:root {
+  --fonte-ui: 'Inter', system-ui, sans-serif;
+  --fonte-display: 'Fraunces', Georgia, serif;
+  --fundo: #04060a;
+  --fundo-painel: #0c0f15;
+  --borda: rgba(255, 246, 232, 0.12);
+  --borda-forte: rgba(255, 246, 232, 0.28);
+  --texto: #f3eee4;
+  --texto-2: #b9b2a6;
+  --texto-3: #85807a;
+  --acento: #e2b872;
+  --acento-texto: #1b1407;
+  --acento-fundo: rgba(226, 184, 114, 0.14);
+  --curva: cubic-bezier(0.2, 0, 0, 1);
+  --largura: 1240px;
+  --margem: clamp(20px, 5vw, 64px);
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0; background: var(--fundo); color: var(--texto);
+  font: 400 17px/1.6 var(--fonte-ui); -webkit-font-smoothing: antialiased;
+}
+img, video { display: block; max-width: 100%; }
+a { color: inherit; }
+h1, h2, h3 { font-family: var(--fonte-display); font-weight: 300; margin: 0; letter-spacing: -0.01em; }
+p { margin: 0; }
+.envelope { max-width: var(--largura); margin: 0 auto; padding: 0 var(--margem); }
+
+/* ---- topo ---- */
+.topo {
+  position: fixed; inset: 0 0 auto 0; z-index: 20; display: flex; align-items: center; gap: 24px;
+  padding: 14px var(--margem); transition: background 260ms var(--curva), border-color 260ms var(--curva);
+  border-bottom: 1px solid transparent;
+}
+.topo.solido { background: rgba(4, 6, 10, 0.86); border-color: var(--borda); backdrop-filter: blur(10px); }
+.marca { font-family: var(--fonte-display); font-size: 21px; text-decoration: none; white-space: nowrap; }
+.topo nav { display: flex; gap: 20px; margin-left: auto; }
+.topo nav a { color: var(--texto-2); text-decoration: none; font-size: 14px; white-space: nowrap; }
+.topo nav a:hover { color: var(--texto); }
+.idioma {
+  display: inline-flex; border: 1px solid var(--borda-forte); border-radius: 8px; overflow: hidden; flex: none;
+}
+.idioma button {
+  all: unset; cursor: pointer; padding: 5px 10px; font-size: 13px; color: var(--texto-2);
+}
+.idioma button[aria-pressed="true"] { background: var(--acento-fundo); color: var(--acento); }
+.idioma button:focus-visible, .botao:focus-visible, .foto button:focus-visible { outline: 2px solid #9cc4f0; outline-offset: 2px; }
+.botao {
+  display: inline-flex; align-items: center; gap: 8px; padding: 12px 22px; border-radius: 8px;
+  font: 500 15px/1 var(--fonte-ui); text-decoration: none; white-space: nowrap;
+  transition: transform 200ms var(--curva), background 200ms var(--curva);
+}
+.botao.primario { background: var(--acento); color: var(--acento-texto); }
+.botao.primario:hover { transform: translateY(-1px); background: #ecc78a; }
+.botao.secundario { border: 1px solid var(--borda-forte); color: var(--texto); }
+.botao.secundario:hover { background: rgba(255, 246, 232, 0.06); }
+.topo .botao { padding: 9px 16px; font-size: 14px; }
+
+/* ---- abertura ---- */
+.abertura { position: relative; min-height: 100svh; display: flex; align-items: flex-end; overflow: hidden; }
+.abertura .fundo { position: absolute; inset: 0; }
+.abertura .fundo img { width: 100%; height: 100%; object-fit: cover; animation: respira 28s ease-in-out infinite alternate; }
+.abertura::after {
+  content: ''; position: absolute; inset: 0;
+  background: linear-gradient(180deg, rgba(4,6,10,0.55) 0%, rgba(4,6,10,0) 28%, rgba(4,6,10,0) 50%, rgba(4,6,10,0.92) 100%),
+              linear-gradient(90deg, rgba(4,6,10,0.6) 0%, rgba(4,6,10,0) 60%);
+}
+@keyframes respira { from { transform: scale(1); } to { transform: scale(1.06); } }
+.abertura .envelope { position: relative; z-index: 1; width: 100%; padding-bottom: clamp(48px, 10vh, 120px); }
+.olho { font-size: 13px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--acento); }
+.abertura h1 { font-size: clamp(44px, 7.4vw, 104px); line-height: 1.02; margin: 14px 0 22px; max-width: 13ch; }
+.abertura .vista-capa { position: absolute; z-index: 1; right: clamp(16px, 4vw, 40px); bottom: 16px; font-size: 12px; color: var(--texto-2); text-decoration: none; text-shadow: 0 1px 6px rgba(0, 0, 0, 0.8); }
+.abertura .vista-capa:hover { color: var(--texto); }
+.abertura .lide { font-size: clamp(17px, 1.5vw, 20px); color: var(--texto-2); max-width: 60ch; }
+.acoes { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 32px; }
+
+/* ---- números ---- */
+.numeros { border-block: 1px solid var(--borda); background: var(--fundo-painel); }
+.numeros ul { list-style: none; margin: 0 auto; padding: 36px var(--margem); max-width: var(--largura);
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 28px 32px; }
+.numeros strong { display: block; font: 300 clamp(34px, 3.6vw, 46px)/1.05 var(--fonte-display); color: var(--acento); }
+.numeros span { display: block; margin-top: 8px; font-size: 14px; color: var(--texto-2); line-height: 1.45; }
+
+/* ---- capítulos ---- */
+.capitulo { padding: clamp(80px, 12vw, 150px) 0 0; }
+.capitulo header { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 24px 64px; align-items: end; }
+.capitulo h2 { font-size: clamp(34px, 4.6vw, 62px); line-height: 1.06; margin-top: 12px; }
+.capitulo header p { color: var(--texto-2); }
+.capitulo header p + p { margin-top: 14px; }
+.fichas { list-style: none; padding: 0; margin: 28px 0 0; display: flex; flex-wrap: wrap; gap: 8px; grid-column: 2; }
+.fichas li { font-size: 13px; padding: 6px 12px; border: 1px solid var(--borda); border-radius: 999px; color: var(--texto-2); }
+
+.quadro { margin-top: 44px; display: grid; gap: 14px; grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.foto { position: relative; margin: 0; grid-column: span 3; }
+.foto.grande { grid-column: 1 / -1; }
+.foto.terco { grid-column: span 2; }
+.foto button { all: unset; display: block; width: 100%; cursor: zoom-in; border-radius: 10px; overflow: hidden; background: #0a0d12; }
+.foto img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; transition: transform 900ms var(--curva), opacity 600ms; }
+.foto.panoramica img { aspect-ratio: 21 / 9; }
+.foto[data-id="S07-aneis-contraluz"] img { object-position: 50% 0; }
+.foto button:hover img { transform: scale(1.025); }
+.foto figcaption { display: flex; gap: 16px; justify-content: space-between; align-items: baseline;
+  margin-top: 10px; font-size: 13.5px; color: var(--texto-3); line-height: 1.5; }
+.foto figcaption a { color: var(--acento); text-decoration: none; white-space: nowrap; font-size: 13px; }
+.foto figcaption a:hover { text-decoration: underline; }
+
+/* ---- movimento ---- */
+.movimento { padding: clamp(80px, 12vw, 150px) 0 0; }
+.videos { margin-top: 44px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.videos figure { margin: 0; }
+.videos video { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 10px; background: #0a0d12; }
+.videos figcaption { display: flex; gap: 16px; justify-content: space-between; align-items: baseline; margin-top: 10px; font-size: 13.5px; color: var(--texto-3); line-height: 1.5; }
+.videos figcaption a { color: var(--acento); text-decoration: none; white-space: nowrap; font-size: 13px; }
+.videos figcaption a:hover { text-decoration: underline; }
+.videos figcaption b { color: var(--texto); font-weight: 500; }
+
+/* ---- por dentro ---- */
+.tecnica { margin-top: 44px; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr)); gap: 14px; }
+.tecnica article { padding: 26px; border: 1px solid var(--borda); border-radius: 12px; background: var(--fundo-painel); }
+.tecnica h3 { font-size: 22px; margin-bottom: 10px; }
+.tecnica p { font-size: 15px; color: var(--texto-2); line-height: 1.55; }
+
+/* ---- fim ---- */
+.convite { position: relative; margin-top: clamp(100px, 14vw, 180px); min-height: 70vh; display: grid; place-items: center; text-align: center; overflow: hidden; }
+.convite img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0.55; }
+.convite::after { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse at center, rgba(4,6,10,0.2), rgba(4,6,10,0.9) 75%); }
+.convite > div { position: relative; z-index: 1; padding: 0 var(--margem); }
+.convite h2 { font-size: clamp(40px, 6vw, 84px); line-height: 1.05; }
+.convite p { color: var(--texto-2); margin: 18px auto 0; max-width: 52ch; }
+.convite .acoes { justify-content: center; }
+
+.rodape { border-top: 1px solid var(--borda); padding: 56px 0 72px; font-size: 13.5px; color: var(--texto-3); }
+.rodape h3 { font: 500 13px/1 var(--fonte-ui); letter-spacing: 0.14em; text-transform: uppercase; color: var(--texto-2); margin-bottom: 16px; }
+.rodape .colunas { display: grid; grid-template-columns: 1fr 2fr; gap: 40px; }
+.rodape ul { list-style: none; padding: 0; margin: 0; columns: 2 260px; column-gap: 40px; }
+.rodape li { break-inside: avoid; margin-bottom: 8px; line-height: 1.5; }
+.rodape li b { color: var(--texto-2); font-weight: 500; }
+
+/* ---- lightbox ---- */
+dialog.lupa { padding: 0; border: 0; background: transparent; max-width: 100vw; max-height: 100vh; width: 100vw; height: 100vh; color: var(--texto); }
+dialog.lupa::backdrop { background: rgba(2, 3, 6, 0.96); }
+.lupa .palco { position: absolute; inset: 0; display: grid; grid-template-rows: 1fr auto auto; padding: 56px 24px 24px; }
+.lupa img { width: 100%; height: 100%; object-fit: contain; min-height: 0; }
+.lupa p { text-align: center; color: var(--texto-2); font-size: 14px; padding-top: 14px; max-width: 90ch; margin: 0 auto; }
+.lupa .vista { justify-self: center; padding-top: 8px; color: var(--acento); text-decoration: none; font-size: 14px; }
+.lupa .vista:hover { text-decoration: underline; }
+.lupa button { all: unset; position: absolute; cursor: pointer; color: var(--texto-2); font-size: 28px; line-height: 1; padding: 14px; }
+.lupa button:hover { color: var(--texto); }
+.lupa .fechar { top: 6px; right: 12px; }
+.lupa .antes { left: 8px; top: 50%; transform: translateY(-50%); }
+.lupa .depois { right: 8px; top: 50%; transform: translateY(-50%); }
+
+/* ---- surgir ao rolar ---- */
+.surge { opacity: 0; transform: translateY(24px); transition: opacity 900ms var(--curva), transform 900ms var(--curva); }
+.surge.visto { opacity: 1; transform: none; }
+
+@media (max-width: 960px) {
+  .topo nav { display: none; }
+  .topo .idioma { margin-left: auto; }
+  .capitulo header { grid-template-columns: 1fr; }
+  .fichas { grid-column: 1; }
+  .foto, .foto.terco { grid-column: 1 / -1; }
+  .foto.panoramica img { aspect-ratio: 16 / 9; }
+  .videos { grid-template-columns: 1fr; }
+  .rodape .colunas { grid-template-columns: 1fr; }
+}
+@media (max-width: 520px) {
+  .topo:not(.apos-capa) .botao { display: none; }
+  .topo { gap: 8px; }
+  .marca { font-size: 18px; }
+  .topo .botao { padding: 7px 10px; font-size: 13px; }
+  .foto figcaption { flex-direction: column; gap: 4px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .abertura .fundo img { animation: none; }
+  .surge { opacity: 1; transform: none; transition: none; }
+  .foto img { transition: none; }
+}
+</style>
+</head>
+<body>
+
+<header class="topo" id="topo">
+  <a class="marca" href="#inicio" data-i18n="marca">Mar de Estrelas</a>
+  <nav aria-label="Seções" data-i18n-aria="nav.rotulo">
+    <a href="#sol" data-i18n="nav.sol">O Sol</a>
+    <a href="#terra" data-i18n="nav.terra">A Terra</a>
+    <a href="#saturno" data-i18n="nav.saturno">Saturno</a>
+    <a href="#mundos" data-i18n="nav.mundos">Mundos</a>
+    <a href="#estrelas" data-i18n="nav.estrelas">Estrelas</a>
+    <a href="#galaxia" data-i18n="nav.galaxia">A Galáxia</a>
+    <a href="#honestidade" data-i18n="nav.honestidade">O Selo</a>
+  </nav>
+  <div class="idioma" role="group" aria-label="Idioma / Language">
+    <button type="button" data-lingua="pt" aria-pressed="true">PT</button>
+    <button type="button" data-lingua="en" aria-pressed="false">EN</button>
+  </div>
+  <a class="botao primario" data-app="" href="#" data-i18n="cta.abrir">Explorar agora</a>
+</header>
+
+<main id="inicio">
+  <section class="abertura">
+    <div class="fundo">
+      <img src="img/S00-abertura-2560.webp" srcset="img/S00-abertura-1280.webp 1280w, img/S00-abertura-2560.webp 2560w" sizes="100vw"
+           alt="O Sol sobre a curva da Terra, com as nuvens acesas pela luz rasante, a 408 km de altura" data-i18n-alt="abertura.alt" fetchpriority="high">
+    </div>
+    <div class="envelope">
+      <p class="olho" data-i18n="abertura.olho">O universo medido · ao vivo</p>
+      <h1 data-i18n="abertura.titulo">Do Sol ao coração da Via Láctea.</h1>
+      <p class="lide" data-i18n="abertura.lide">Um voo contínuo da fornalha do Sol ao buraco negro no centro da nossa galáxia. Cada estrela, montanha, nuvem e anel de gelo é desenhado ao vivo na sua tela a partir do que a ciência mediu, com qualidade de programa instalado, numa aba do navegador.</p>
+      <div class="acoes">
+        <a class="botao primario" data-app="" href="#" data-i18n="cta.embarcar">Começar a viagem</a>
+        <a class="botao secundario" data-app="?filme=solar&play=1" href="#" data-i18n="cta.filme">Assistir à Viagem solar</a>
+      </div>
+    </div>
+    <a class="vista-capa" data-app="" href="#" data-i18n="abertura.vista">Capturado ao vivo a 408 km · Abrir esta vista ↗</a>
+  </section>
+
+  <section class="numeros" aria-label="Em números" data-i18n-aria="numeros.rotulo">
+    <ul>
+      <li class="surge"><strong>328.749</strong><span data-i18n="numeros.estrelas">estrelas reais de catálogo, posicionadas com as distâncias do Gaia</span></li>
+      <li class="surge"><strong data-i18n="numeros.particulas.n">2,6 mi</strong><span data-i18n="numeros.particulas">de partículas desenhando a estrutura da Via Láctea</span></li>
+      <li class="surge"><strong>54</strong><span data-i18n="numeros.corpos">corpos no Atlas: o Sol, 8 planetas, 32 luas, 10 planetas anões e 3 asteroides</span></li>
+      <li class="surge"><strong>408 km</strong><span data-i18n="numeros.terra">a altitude da Estação Espacial, e a Terra continua nítida lá embaixo</span></li>
+      <li class="surge"><strong data-i18n="numeros.precisao.n">1 selo</strong><span data-i18n="numeros.precisao">em cada cena, separando o que foi medido do que foi completado</span></li>
+    </ul>
+  </section>
+
+  <!-- POR QUE É DIFERENTE -->
+  <section class="capitulo" id="diferente">
+    <div class="envelope">
+      <header class="surge">
+        <div>
+          <p class="olho" data-i18n="dif.olho">Por que é diferente</p>
+          <h2 data-i18n="dif.titulo">Vá aonde nenhuma câmera chegou.</h2>
+        </div>
+        <div>
+          <p data-i18n="dif.p1">Nenhuma sonda jamais saiu da Via Láctea para fotografá-la de fora, passou entre os blocos de gelo dos anéis de Saturno ou chegou perto de Betelgeuse. Aqui você faz essa travessia, e o que aparece na tela é calculado na hora a partir de medições astronômicas. Onde as missões estiveram, entram os mapas delas; onde o dado termina, o selo avisa sem rodeios.</p>
+        </div>
+      </header>
+      <div class="tecnica">
+        <article class="surge"><h3 data-i18n="dif.t1">O Sol responde ao calendário.</h3><p data-i18n="dif.d1">Nada de textura repetida: um modelo magnético preso ao ciclo solar real. Em 2024 ele ferve de manchas; em 2019, repousa.</p></article>
+        <article class="surge"><h3 data-i18n="dif.t2">De perto, os anéis de Saturno viram blocos de gelo.</h3><p data-i18n="dif.d2">Mergulhe no plano dos anéis e a faixa se abre em blocos de meio centímetro a dez metros, na proporção medida pelas sondas, cada um na velocidade da própria órbita.</p></article>
+        <article class="surge"><h3 data-i18n="dif.t3">Toda estrela com nome tem superfície.</h3><p data-i18n="dif.d3">São 1.726 para visitar de perto. Aproxime-se de Betelgeuse e veja as células de convecção, cada uma maior que o Sol inteiro.</p></article>
+        <article class="surge"><h3 data-i18n="dif.t4">Nossa própria galáxia, não um retrato emprestado.</h3><p data-i18n="dif.d4">2,6 milhões de partículas guiadas pela poeira 3D do APOGEE, por 8.107 nuvens moleculares e por braços ancorados em 199 masers. Não é a foto de outra espiral fingindo ser a nossa.</p></article>
+        <article class="surge"><h3 data-i18n="dif.t5">Os filmes não são vídeos gravados.</h3><p data-i18n="dif.d5">As três viagens guiadas são desenhadas quadro a quadro na sua placa de vídeo, com a mesma física do voo livre. Pause em qualquer cena e olhe com calma.</p></article>
+        <article class="surge"><h3 data-i18n="dif.t6">Tudo isso, sem instalar nada.</h3><p data-i18n="dif.d6">Gráficos de programa instalado, direto numa aba do navegador. Sem criar conta, sem anúncios, sem cobrar nada.</p></article>
+      </div>
+    </div>
+  </section>
+
+  <!-- 01 · O SOL -->
+  <section class="capitulo" id="sol">
+    <div class="envelope">
+      <header class="surge">
+        <div>
+          <p class="olho" data-i18n="sol.olho">01 · Nossa estrela</p>
+          <h2 data-i18n="sol.titulo">Um Sol vivo, sincronizado com a data.</h2>
+        </div>
+        <div>
+          <p data-i18n="sol.p1">Este Sol não é uma esfera embrulhada numa foto. A fotosfera nasce de um modelo magnético contínuo: as regiões ativas respeitam a lei de polaridade de Hale, migram em latitude pelo diagrama de borboleta de Spörer e acompanham o ciclo de 11 anos calibrado pela série histórica do SILSO.</p>
+          <p data-i18n="sol.p2">Ponha o relógio no pico de outubro de 2024 e o disco aparece tomado por manchas, filamentos escuros e proeminências na borda. Volte a 2019 e a superfície se acalma. A mesma data reconstrói sempre o mesmo Sol, avançando ou voltando no tempo.</p>
+        </div>
+        <ul class="fichas">
+          <li data-i18n="sol.f1">Granulação, fibrilas e manchas num só campo</li>
+          <li data-i18n="sol.f2">Proeminências e coroa</li>
+          <li data-i18n="sol.f3">Ciclo solar real de 11 anos</li>
+        </ul>
+      </header>
+      <div class="quadro">
+        <figure class="foto grande panoramica surge" data-id="S04-sol-limbo"><button type="button"><img alt="Proeminências erguendo-se na borda do Sol, perto do máximo solar" data-i18n-alt="sol.a1"></button>
+          <figcaption><span data-i18n="sol.c1">O limbo do Sol em outubro de 2024, no auge do ciclo 25.</span><a data-vista="" href="#" data-i18n="ver">Abrir esta vista ao vivo ↗</a></figcaption></figure>
+        <figure class="foto surge" data-id="S05-sol-superficie"><button type="button"><img alt="A fotosfera vista de perto, com as células de granulação" data-i18n-alt="sol.a2"></button>
+          <figcaption><span data-i18n="sol.c2">Voo rasante sobre a fotosfera: o fervilhar da granulação, moldado pelo campo magnético.</span><a data-vista="" href="#" data-i18n="ver">Abrir esta vista ao vivo ↗</a></figcaption></figure>
+        <figure class="foto surge" data-id="S06-sol-inteiro"><button type="button"><img alt="O disco inteiro do Sol, cercado pela coroa" data-i18n-alt="sol.a3"></button>
+          <figcaption><span data-i18n="sol.c3">O disco inteiro, com a coroa reagindo à atividade da época.</span><a data-vista="" href="#" data-i18n="ver">Abrir esta vista ao vivo ↗</a></figcaption></figure>
+      </div>
+    </div>
+  </section>
+
+  <!-- 02 · A TERRA -->
+  <section class="capitulo" id="terra">
+    <div class="envelope">
+      <header class="surge">
+        <div>
+          <p class="olho" data-i18n="terra.olho">02 · Em casa</p>
+          <h2 data-i18n="terra.titulo">A Terra vista da estação espacial.</h2>
+        </div>
+        <div>
+          <p data-i18n="terra.p1">A 408 km de altitude, a topografia é a do levantamento ETOPO 2022 da NOAA, em escala 1:1, sem exagero vertical. As cordilheiras projetam sombras calculadas por mapas de horizonte, e os bancos de nuvens ganham espessura e desenham a própria sombra sobre continentes e oceanos.</p>
+          <p data-i18n="terra.p2">A luz atravessa uma atmosfera pré-calculada pelo método de Bruneton: o azul intenso do meio-dia, o cobre do crepúsculo, a linha fina do limbo. Quando escurece, as cidades acendem com os dados de satélite do VIIRS e, na qualidade Cinema, chão, luzes e nuvens carregam ladrilhos da NASA de 500 m a 1 km por ponto conforme você se aproxima.</p>
+        </div>
+        <ul class="fichas">
+          <li data-i18n="terra.f1">Relevo ETOPO 2022 em escala 1:1</li>
+          <li data-i18n="terra.f2">Sombras do relevo e das nuvens</li>
+          <li data-i18n="terra.f3">Nuvens com volume</li>
+          <li data-i18n="terra.f4">Atmosfera de Bruneton</li>
+        </ul>
+      </header>
+      <div class="quadro">
+        <figure class="foto grande panoramica surge" data-id="S01-terra-alvorecer"><button type="button"><img alt="Alvorada na borda da Terra: faixas de luz no ar acima de cidades acesas na noite" data-i18n-alt="terra.a2"></button>
+          <figcaption><span data-i18n="terra.c2">Alvorada a 408 km: a luz do Sol acende as camadas do ar enquanto o chão lá embaixo ainda dorme, com as cidades acesas.</span><a data-vista="" href="#" data-i18n="ver">Abrir esta vista ao vivo ↗</a></figcaption></figure>
+        <figure class="foto surge" data-id="S03-terra-noite"><button type="button"><img alt="As luzes do Nilo e do Mediterrâneo à noite, com o Sol logo acima do horizonte e a Via Láctea ao fundo" data-i18n-alt="terra.a3"></button>
+          <figcaption><span data-i18n="terra.c3">Noite sobre o Nilo e o Mediterrâneo, com o Sol rente ao horizonte e a Via Láctea aberta no céu.</span><a data-vista="" href="#" data-i18n="ver">Abrir esta vista ao vivo ↗</a></figcaption></figure>
+        <figure class="foto surge" data-id="S02-terra-montanhas"><button type="button"><img alt="A cordilheira dos Andes vista a 408 km de altitude" data-i18n-alt="terra.a1"></button>
+          <figcaption><span data-i18n="terra.c1">Os Andes vistos a 408 km: relevo real em 3D sob nuvens com volume.</span><a data-vista="" href="#" data-i18n="ver">Abrir esta vista ao vivo ↗</a></figcaption></figure>
+      </div>
+    </div>
+  </section>
+
+  <!-- 03 · SATURNO -->
+  <section class="capitulo" id="saturno">
+    <div class="envelope">
+      <header class="surge">
+        <div>
+          <p class="olho" data-i18n="saturno.olho">03 · Os anéis</p>
+          <h2 data-i18n="saturno.titulo">Por dentro dos anéis de Saturno.</h2>
+        </div>
+        <div>
+          <p data-i18n="saturno.p1">Vistos de longe, os anéis seguem o perfil medido pelas sondas Voyager e Cassini, com brilho próprio para a luz refletida, a luz que atravessa em contraluz e a face escura.</p>
+          <p data-i18n="saturno.p2">Chegue perto e o disco se desfaz num enxame tridimensional de gelo: blocos de meio centímetro a dez metros, fiéis à distribuição medida pelas missões, espalhados numa lâmina de poucos metros de espessura e organizados pelas esteiras de autogravidade que as observações mostram. Você pode atravessar a camada.</p>
+        </div>
+        <ul class="fichas">
+          <li data-i18n="saturno.f1">Perfil radial Voyager + Cassini</li>
+          <li data-i18n="saturno.f2">Gelo 3D de 0,5 cm a 10 m</li>
+          <li data-i18n="saturno.f3">Esteiras de autogravidade</li>
+        </ul>
+      </header>
+      <div class="quadro">
+        <figure class="foto grande panoramica surge" data-id="S07-aneis-contraluz"><button type="button"><img alt="Dentro dos anéis de Saturno, contra o Sol, que brilha entre blocos de gelo sob a silhueta escura do planeta" data-i18n-alt="saturno.a1"></button>
+          <figcaption><span data-i18n="saturno.c1">Imerso no anel, contra o Sol: a luz fura os vãos entre os blocos de gelo, sob a silhueta noturna de Saturno.</span><a data-vista="" href="#" data-i18n="ver">Abrir esta vista ao vivo ↗</a></figcaption></figure>
+        <figure class="foto surge" data-id="S08-saturno"><button type="button"><img alt="Saturno com os anéis abertos e a sombra do globo projetada sobre eles" data-i18n-alt="saturno.a2"></button>
+          <figcaption><span data-i18n="saturno.c2">Saturno em 2017, perto do solstício: anéis bem abertos, cortados pela sombra do planeta.</span><a data-vista="" href="#" data-i18n="ver">Abrir esta vista ao vivo ↗</a></figcaption></figure>
+        <figure class="foto surge" data-id="S09-hiperion"><button type="button"><img alt="A lua irregular Hipérion em primeiro plano, com Saturno ao fundo" data-i18n-alt="saturno.a3"></button>
+          <figcaption><span data-i18n="saturno.c3">Hipérion com Saturno ao fundo: a forma irregular medida pela Cassini, longe de qualquer esfera.</span><a data-vista="" href="#" data-i18n="ver">Abrir esta vista ao vivo ↗</a></figcaption></figure>
+      </div>
+    </div>
+  </section>
+
+  <!-- 04 · MUNDOS -->
+  <section class="capitulo" id="mundos">
+    <div class="envelope">
+      <header class="surge">
+        <div>
+          <p class="olho" data-i18n="mundos.olho">04 · Planetas e luas</p>
+          <h2 data-i18n="mundos.titulo">Cada mundo com a forma e a cor que tem.</h2>
+        </div>
+        <div>
+          <p data-i18n="mundos.p1">As formas e os mapas vêm direto dos arquivos das missões: os modelos 3D da Cassini para as pequenas luas irregulares, os mosaicos globais de Paul Schenk no sistema de Saturno e a altimetria da LRO na Lua, da MESSENGER em Mercúrio, da Mars Global Surveyor em Marte, da Dawn em Ceres e Vesta e da New Horizons em Plutão e Caronte.</p>
+          <p data-i18n="mundos.p2">Onde a cobertura tem lacunas (um polo que nenhuma sonda fotografou, um relevo menor que o pixel da câmera), o que falta é completado a partir das estatísticas do próprio corpo, e a ficha aponta exatamente onde, mapa por mapa.</p>
+        </div>
+        <ul class="fichas">
+          <li data-i18n="mundos.f1">Modelos 3D de forma da Cassini</li>
+          <li data-i18n="mundos.f2">Mosaicos Voyager, Galileo e Cassini</li>
+          <li data-i18n="mundos.f3">Fonte citada em cada mapa</li>
+          <li data-i18n="mundos.f4">Plumas de gelo de Encélado</li>
+          <li data-i18n="mundos.f5">Anéis de Haumea e Quaoar</li>
+          <li data-i18n="mundos.f6">8 cometas, um deles interestelar</li>
+        </ul>
+      </header>
+      <div class="quadro">
+        <figure class="foto grande surge" data-id="S10-jupiter"><button type="button"><img alt="Júpiter visto de perto, com as faixas de nuvens e as tempestades" data-i18n-alt="mundos.a1"></button>
+          <figcaption><span data-i18n="mundos.c1">Júpiter de perto: cinturões, zonas claras e vórtices.</span><a data-vista="" href="#" data-i18n="ver">Abrir esta vista ao vivo ↗</a></figcaption></figure>
+        <figure class="foto terco surge" data-id="S13-lua-saturno"><button type="button"><img alt="A lua Mimas diante dos anéis de Saturno" data-i18n-alt="mundos.a2"></button>
+          <figcaption><span data-i18n="mundos.c2">Mimas recortada contra os anéis de Saturno.</span><a data-vista="" href="#" data-i18n="ver.curto">Abrir ao vivo ↗</a></figcaption></figure>
+        <figure class="foto terco surge" data-id="S11-lua"><button type="button"><img alt="Crateras da Lua na luz rasante do terminador" data-i18n-alt="mundos.a3"></button>
+          <figcaption><span data-i18n="mundos.c3">O relevo da Lua na luz oblíqua do terminador.</span><a data-vista="" href="#" data-i18n="ver.curto">Abrir ao vivo ↗</a></figcaption></figure>
+        <figure class="foto terco surge" data-id="S12-marte"><button type="button"><img alt="O globo avermelhado de Marte visto de perto" data-i18n-alt="mundos.a4"></button>
+          <figcaption><span data-i18n="mundos.c4">Marte de perto.</span><a data-vista="" href="#" data-i18n="ver.curto">Abrir ao vivo ↗</a></figcaption></figure>
+      </div>
+    </div>
+  </section>
+
+  <!-- 05 · ESTRELAS -->
+  <section class="capitulo" id="estrelas">
+    <div class="envelope">
+      <header class="surge">
+        <div>
+          <p class="olho" data-i18n="estrelas.olho">05 · A vizinhança</p>
+          <h2 data-i18n="estrelas.titulo">328.749 sóis, cada um no seu lugar.</h2>
+        </div>
+        <div>
+          <p data-i18n="estrelas.p1">O céu vem do catálogo AT-HYG, com as distâncias do telescópio espacial Gaia: cada estrela ocupa a sua posição em 3D e brilha na cor da sua temperatura. Voe até qualquer uma e as constelações se desfazem, porque elas só existem do nosso ponto de vista.</p>
+          <p data-i18n="estrelas.p2">Chegue perto de qualquer uma das 1.726 estrelas com nome e o ponto de luz vira uma estrela inteira, desenhada pelo Solar Forge Engine, o mesmo motor que dá vida ao nosso Sol, a partir da temperatura, do raio e da rotação de cada uma. Leve o relógio a janeiro de 2020 e a metade sul de Betelgeuse escurece, como no Grande Escurecimento registrado pelos telescópios.</p>
+        </div>
+        <ul class="fichas">
+          <li data-i18n="estrelas.f1">Catálogo AT-HYG + Gaia DR3</li>
+          <li data-i18n="estrelas.f2">1.726 estrelas para visitar de perto</li>
+          <li data-i18n="estrelas.f3">Solar Forge Engine em toda estrela</li>
+          <li data-i18n="estrelas.f4">10 sistemas de exoplanetas</li>
+        </ul>
+      </header>
+      <div class="quadro">
+        <figure class="foto surge" data-id="S14-betelgeuse"><button type="button"><img alt="A supergigante vermelha Betelgeuse, com imensas células de convecção" data-i18n-alt="estrelas.a1"></button>
+          <figcaption><span data-i18n="estrelas.c1">Betelgeuse, a supergigante vermelha de Órion, com células de convecção colossais.</span><a data-vista="" href="#" data-i18n="ver">Abrir esta vista ao vivo ↗</a></figcaption></figure>
+        <figure class="foto surge" data-id="S20-orion"><button type="button"><img alt="Dentro do gás iluminado da Nebulosa de Órion" data-i18n-alt="estrelas.a3"></button>
+          <figcaption><span data-i18n="estrelas.c3">Dentro do berçário de estrelas da Nebulosa de Órion.</span><a data-vista="" href="#" data-i18n="ver">Abrir esta vista ao vivo ↗</a></figcaption></figure>
+      </div>
+    </div>
+  </section>
+
+  <!-- 06 · A GALÁXIA -->
+  <section class="capitulo" id="galaxia">
+    <div class="envelope">
+      <header class="surge">
+        <div>
+          <p class="olho" data-i18n="galaxia.olho">06 · A Via Láctea</p>
+          <h2 data-i18n="galaxia.titulo">A nossa galáxia, reconstruída pelos dados.</h2>
+        </div>
+        <div>
+          <p data-i18n="galaxia.p1">Suba acima do disco e a Via Láctea inteira aparece: 2,6 milhões de partículas moldadas pelo mapa 3D de poeira do APOGEE, 8.107 nuvens moleculares mapeadas em CO, braços espirais presos a 199 masers do levantamento BeSSeL, 1.413 berçários de estrelas e 2.806 cefeidas.</p>
+          <p data-i18n="galaxia.p2">O Sol fica onde a radioastronomia o coloca, a 8,15 kiloparsecs do centro. No coração do bojo espera Sagitário A*, o buraco negro supermassivo, com 18 estrelas S nas órbitas medidas. E, além da borda, brilham as Nuvens de Magalhães e Andrômeda.</p>
+        </div>
+        <ul class="fichas">
+          <li data-i18n="galaxia.f1">WebGPU, com volta automática ao WebGL2</li>
+          <li data-i18n="galaxia.f2">Mapa 3D de poeira do APOGEE</li>
+          <li data-i18n="galaxia.f3">Sagitário A* e as órbitas das estrelas S</li>
+        </ul>
+      </header>
+      <div class="quadro">
+        <figure class="foto grande panoramica surge" data-id="S16-via-lactea-angulo"><button type="button"><img alt="A espiral inteira da Via Láctea vista de fora, em ângulo" data-i18n-alt="galaxia.a1"></button>
+          <figcaption><span data-i18n="galaxia.c1">A Via Láctea vista de fora: braços espirais, faixas escuras de poeira e o bojo central.</span><a data-vista="" href="#" data-i18n="ver">Abrir esta vista ao vivo ↗</a></figcaption></figure>
+        <figure class="foto grande surge" data-id="S18-buraco-negro"><button type="button"><img alt="O buraco negro Sagitário A*, com a luz do disco curvada em volta da sombra" data-i18n-alt="galaxia.a2"></button>
+          <figcaption><span data-i18n="galaxia.c2">Sagitário A*: o disco e a sombra, curvados pela gravidade.</span><a data-vista="" href="#" data-i18n="ver">Abrir esta vista ao vivo ↗</a></figcaption></figure>
+      </div>
+    </div>
+  </section>
+
+  <!-- MOVIMENTO -->
+  <section class="movimento" id="movimento">
+    <div class="envelope">
+      <header class="surge">
+        <p class="olho" data-i18n="mov.olho">Em movimento</p>
+        <h2 class="titulo-mov" data-i18n="mov.titulo" style="font-size: clamp(34px, 4.6vw, 62px); line-height: 1.06; margin-top: 12px;">Cenas dos filmes, gravadas ao vivo.</h2>
+      </header>
+      <div class="videos">
+        <figure class="surge"><video muted loop playsinline preload="none" poster="video/V1-sol.webp" src="video/V1-sol.mp4"></video>
+          <figcaption><span data-i18n="mov.c1">Prólogo da Viagem solar: as manchas, o arco de plasma na borda e o disco inteiro.</span><a data-app="?filme=solar&t=9&play=1" href="#" data-i18n="mov.ver">Entrar nesta cena ao vivo ↗</a></figcaption></figure>
+        <figure class="surge"><video muted loop playsinline preload="none" poster="video/V2-terra.webp" src="video/V2-terra.mp4"></video>
+          <figcaption><span data-i18n="mov.c2">Rasante pela Terra, entre as nuvens e o arco azul do ar.</span><a data-app="?filme=solar&t=75&play=1" href="#" data-i18n="mov.ver">Entrar nesta cena ao vivo ↗</a></figcaption></figure>
+        <figure class="surge"><video muted loop playsinline preload="none" poster="video/V3-saturno.webp" src="video/V3-saturno.mp4"></video>
+          <figcaption><span data-i18n="mov.c3">Chegada a Saturno, rasando os anéis quase de perfil.</span><a data-app="?filme=solar&t=222&play=1" href="#" data-i18n="mov.ver">Entrar nesta cena ao vivo ↗</a></figcaption></figure>
+        <figure class="surge"><video muted loop playsinline preload="none" poster="video/V4-galaxia.webp" src="video/V4-galaxia.mp4"></video>
+          <figcaption><span data-i18n="mov.c4">Da Viagem galáctica: a espiral inteira vista do alto e depois de perfil.</span><a data-app="?t=144&play=1" href="#" data-i18n="mov.ver">Entrar nesta cena ao vivo ↗</a></figcaption></figure>
+      </div>
+    </div>
+  </section>
+
+  <!-- O SELO -->
+  <section class="capitulo" id="honestidade">
+    <div class="envelope">
+      <header class="surge">
+        <div>
+          <p class="olho" data-i18n="selo.olho">O Selo de Honestidade</p>
+          <h2 data-i18n="selo.titulo">Deslumbrante, e transparente em cada detalhe.</h2>
+        </div>
+        <div>
+          <p data-i18n="selo.p1">Toda cena traz um selo que presta contas do que está na tela: o que foi medido, o que foi derivado pela física e onde houve preenchimento, com o motivo às claras. Abra a ficha de qualquer astro e cada raio, massa, gravidade e mapa traz a sua fonte científica.</p>
+          <p data-i18n="selo.p2">Quando a escala precisa crescer para um objeto extremo aparecer de longe, como a sombra do buraco negro central, o selo diz na hora por quanto.</p>
+        </div>
+      </header>
+      <div class="quadro">
+        <figure class="foto grande surge" data-id="S22-produto"><button type="button"><img alt="A ficha da Terra aberta sobre a cena, com a fonte de cada dado" data-i18n-alt="selo.a1"></button>
+          <figcaption><span data-i18n="selo.c1">A ficha da Terra aberta sobre a cena: cada número e cada mapa com a sua fonte.</span><a data-vista="" href="#" data-i18n="ver">Abrir esta vista ao vivo ↗</a></figcaption></figure>
+      </div>
+    </div>
+  </section>
+
+  <!-- POR DENTRO -->
+  <section class="capitulo" id="tecnica">
+    <div class="envelope">
+      <header class="surge">
+        <div>
+          <p class="olho" data-i18n="tec.olho">Por dentro</p>
+          <h2 data-i18n="tec.titulo">Uma câmera só, do centímetro ao ano-luz.</h2>
+        </div>
+        <div>
+          <p data-i18n="tec.p1">A mesma câmera que paira a poucos metros dos blocos de gelo de Saturno sobe a dezenas de milhares de anos-luz acima da Via Láctea, num motor só, no navegador.</p>
+        </div>
+      </header>
+      <div class="tecnica">
+        <article class="surge"><h3 data-i18n="tec.t1">WebGL2 e WebGPU</h3><p data-i18n="tec.d1">Three.js sobre WebGL2 para tudo, com shaders de computação em WebGPU para os milhões de partículas da galáxia, e volta automática ao WebGL2 quando o navegador não tem WebGPU.</p></article>
+        <article class="surge"><h3 data-i18n="tec.t2">Três níveis de qualidade</h3><p data-i18n="tec.d2">Cinema, Alta e Performance. Um medidor acompanha a fluidez em tempo real e sugere um degrau mais leve se o quadro pesar; no modo Auto, ele troca sozinho. A palavra final é sempre sua.</p></article>
+        <article class="surge"><h3 data-i18n="tec.t3">Três filmes desenhados na hora</h3><p data-i18n="tec.d3">A Viagem solar, a Viagem galáctica e a Viagem estelar (a vida de uma estrela contada pelas vizinhas do Sol) rodam dentro do próprio motor, com câmera de diretor, legendas e nomes. Pause quando quiser.</p></article>
+        <article class="surge"><h3 data-i18n="tec.t4">Volte ou avance no tempo</h3><p data-i18n="tec.d4">Planetas e luas seguem efemérides conferidas contra o Horizons, do JPL da NASA, e o Sol segue o ciclo solar. Escolha um instante e o Sistema Solar inteiro se arruma nele.</p></article>
+        <article class="surge"><h3 data-i18n="tec.t5">Óptica de cinema</h3><p data-i18n="tec.d5">Três estilos de lente (Hollywood, redonda e anamórfica) que nascem só da luz do Sol, acompanham o ar e saem de cena quando o próprio Sol vira o assunto.</p></article>
+        <article class="surge"><h3 data-i18n="tec.t6">Cada vista tem seu link</h3><p data-i18n="tec.d6">Posição, ângulo, data e ajustes cabem inteiros no endereço. Toque em “Abrir esta vista ao vivo” embaixo de uma foto e você chega naquele enquadramento.</p></article>
+      </div>
+    </div>
+  </section>
+
+  <section class="convite">
+    <img src="img/S16-via-lactea-angulo-1280.webp" alt="" loading="lazy">
+    <div class="surge">
+      <h2 data-i18n="fim.titulo">O universo inteiro cabe numa aba.</h2>
+      <p data-i18n="fim.p">Em português e em inglês, no computador ou no celular. Sem baixar nada, sem cadastro, sem anúncios, de graça.</p>
+      <div class="acoes">
+        <a class="botao primario" data-app="" href="#" data-i18n="cta.embarcar">Começar a viagem</a>
+        <a class="botao secundario" data-app="?atlas=1" href="#" data-i18n="cta.atlas">Explorar o Sistema Solar</a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="rodape">
+  <div class="envelope colunas">
+    <div>
+      <h3 data-i18n="rod.imagens.t">Sobre as capturas</h3>
+      <p data-i18n="rod.imagens">Todas as imagens e vídeos desta página foram gravados direto da tela, sem retoque, na qualidade Cinema. Os créditos completos de cada mapa estão na ficha de cada astro.</p>
+    </div>
+    <div>
+      <h3 data-i18n="rod.dados.t">Fontes científicas e créditos</h3>
+      <ul>
+        <li><b>NASA</b> — <span data-i18n="rod.c1">Blue Marble, Black Marble e nuvens MODIS (GIBS/VIIRS); missões Voyager, Galileo e Cassini</span></li>
+        <li><b>NOAA</b> — <span data-i18n="rod.c2">ETOPO 2022, modelo global de relevo da Terra</span></li>
+        <li><b>ESA / Gaia / DPAC</b> — <span data-i18n="rod.c3">catálogo astrométrico Gaia DR3</span></li>
+        <li><b>AT-HYG v4.0 e HYG v4.4</b> — <span data-i18n="rod.c4">catálogo estelar unificado</span></li>
+        <li><b>Rezaei Kh. et al. 2024</b> — <span data-i18n="rod.c5">mapa 3D de poeira do APOGEE</span></li>
+        <li><b>Miville-Deschênes et al. 2017</b> — <span data-i18n="rod.c6">catálogo de nuvens moleculares de CO</span></li>
+        <li><b>Reid et al. 2019 (BeSSeL)</b> — <span data-i18n="rod.c7">paralaxes de masers dos braços espirais</span></li>
+        <li><b>Anderson et al. 2014 (WISE)</b> — <span data-i18n="rod.c8">catálogo de regiões H II</span></li>
+        <li><b>Edenhofer et al. 2024</b> — <span data-i18n="rod.c9">mapa 3D da poeira local (CC BY 4.0)</span></li>
+        <li><b>Thomas, Joseph &amp; Ansty 2018</b> — <span data-i18n="rod.c10">modelos de forma das luas de Saturno (NASA PDS)</span></li>
+        <li><b>Paul Schenk (LPI)</b> — <span data-i18n="rod.c11">mosaicos globais das luas geladas</span></li>
+        <li><b>Björn Jónsson</b> — <span data-i18n="rod.c12">modelo de brilho dos anéis de Saturno</span></li>
+        <li><b>SILSO / SIDC</b> — <span data-i18n="rod.c13">série histórica de manchas e ciclo solar</span></li>
+      </ul>
+    </div>
+  </div>
+</footer>
+
+<dialog class="lupa" id="lupa" aria-label="Imagem ampliada" data-i18n-aria="lupa.rotulo">
+  <div class="palco"><img alt=""><p></p><a class="vista" href="#" data-i18n="ver">Abrir esta vista ao vivo ↗</a></div>
+  <button class="fechar" type="button" aria-label="Fechar" data-i18n-aria="lupa.fechar" autofocus>✕</button>
+  <button class="antes" type="button" aria-label="Anterior" data-i18n-aria="lupa.antes">‹</button>
+  <button class="depois" type="button" aria-label="Próxima" data-i18n-aria="lupa.depois">›</button>
+</dialog>
+
+<script>
+// Endereço do app: na publicação a página mora numa subpasta do site e o app é a pasta de cima.
+const APP = '../';
+// Receita de cada foto: o link que abre a mesma vista no app (sem `shot`, com o HUD).
+const VISTAS = {
+  'S01-terra-alvorecer': 'atlas=1&foco=terra&ver=corpo&d=1.064&q=cinema&noorbitas=1&lente=redonda&cam=0.3295965,-0.6266055,-0.6314882,0.3161554,1.117011,1&jd=2461382.548',
+  'S02-terra-montanhas': 'atlas=1&foco=terra&ver=corpo&q=cinema&noorbitas=1&d=1.064&cam=0.493269,-0.5366807,-0.2367971,0.642329,0.9075712,1&jd=2461382.9375',
+  'S03-terra-noite': 'atlas=1&foco=terra&ver=corpo&q=cinema&noorbitas=1&d=1.3&cam=0.4862817,0.5585122,0.6499996,0.1705715,1.052169,1&jd=2461383.16',
+  'S04-sol-limbo': 'atlas=1&foco=sol&ver=corpo&q=cinema&noorbitas=1&d=2&cam=7.632783e-17,-4.163336e-17,-0.9025498,0.4305855,0.5061455,0.4497996&jd=2460585.0',
+  'S05-sol-superficie': 'atlas=1&foco=sol&ver=corpo&q=cinema&noorbitas=1&d=2&cam=-5.551115e-17,-2.775558e-17,0.6495134,0.7603501,0.1745329,0.4497996&jd=2460585.0',
+  'S06-sol-inteiro': 'atlas=1&foco=sun&ver=corpo&q=cinema&noorbitas=1&d=4&jd=2460585.0',
+  'S07-aneis-contraluz': 'atlas=1&foco=saturno&ver=aneis&q=cinema&noorbitas=1&lente=redonda&d=0.2283&cam=-0.04786954,0.3265049,-0.9439374,0.009235257,0,1&anel=115.2760468&jd=2457920.0',
+  'S08-saturno': 'atlas=1&foco=saturn&ver=corpo&q=cinema&noorbitas=1&d=4&jd=2457920.0&cam=0.1568018,0.6194842,0.5359565,0.5517274,0,1',
+  'S09-hiperion': 'atlas=1&foco=hiperion&ver=corpo&d=2.4&q=cinema&noorbitas=1&cam=0.06959791,-0.01070852,0.0002879065,0.9975176,0,1&jd=2461388.95',
+  'S10-jupiter': 'atlas=1&foco=jupiter&ver=corpo&d=1.8&q=cinema&noorbitas=1&jd=2461041.5008692136',
+  'S11-lua': 'atlas=1&foco=lua&ver=corpo&d=1.8&q=cinema&noorbitas=1&cam=0.1395813,0.1024788,0.02378854,0.9846061,0,1&jd=2461041.5008692136',
+  'S12-marte': 'atlas=1&foco=mars&ver=corpo&d=1.9&q=cinema&noorbitas=1&jd=2461041.5008692136',
+  'S13-lua-saturno': 'atlas=1&foco=mimas&ver=corpo&d=2&q=cinema&noorbitas=1&jd=2461041.5008692136',
+  'S14-betelgeuse': 'atlas=1&foco=betelgeuse&ver=corpo&q=cinema&noorbitas=1&jd=2461041.5008692136',
+  'S16-via-lactea-angulo': 'pos=-1846.3,-8283.2,14969.4&look=-447.2,-7118.5,-3943.2&fov=60&q=cinema',
+  'S18-buraco-negro': 'atlas=1&foco=sagittarius-a&ver=corpo&q=cinema&noorbitas=1&jd=2461041.5008692136',
+  'S20-orion': 'pos=44.055,406.77,-38.60&look=44.378,409.74,-38.884&q=cinema&noorbitas=1&jd=2460409.26395835',
+};
+
+document.querySelector('.vista-capa').dataset.app = VISTAS['S01-terra-alvorecer'];
+
+const EN = {
+  'doc.titulo': 'Sea of Stars — From the Sun to the heart of the Milky Way',
+  'marca': 'Sea of Stars',
+  'nav.rotulo': 'Sections', 'nav.sol': 'The Sun', 'nav.terra': 'Earth', 'nav.saturno': 'Saturn', 'nav.mundos': 'Worlds',
+  'nav.estrelas': 'Stars', 'nav.galaxia': 'The Galaxy', 'nav.honestidade': 'The Seal',
+  'cta.abrir': 'Explore now', 'cta.embarcar': 'Start the journey', 'cta.filme': 'Watch the Solar journey', 'cta.atlas': 'Explore the Solar System',
+  'ver': 'Open this live view ↗', 'ver.curto': 'Open live ↗', 'mov.ver': 'Jump into this live scene ↗',
+
+  'abertura.alt': 'The Sun above the curve of Earth from 408 km up, lighting the clouds at a grazing angle',
+  'abertura.vista': 'Captured live at 408 km · Open this view ↗',
+  'abertura.olho': 'The measured universe · live',
+  'abertura.titulo': 'From the Sun to the heart of the Milky Way.',
+  'abertura.lide': 'Fly in one continuous journey from the boiling surface of our Sun to the supermassive black hole at the galaxy’s core. Every star, mountain shadow, cloud deck, and ring of ice is computed live on your screen from real scientific measurements, with desktop-class graphics, right inside a browser tab.',
+
+  'numeros.rotulo': 'By the numbers',
+  'numeros.estrelas': 'real catalog stars, placed in 3D with Gaia distances',
+  'numeros.particulas.n': '2.6M', 'numeros.particulas': 'particles shaping our Milky Way',
+  'numeros.corpos': 'bodies in the Atlas: the Sun, 8 planets, 32 moons, 10 dwarf planets, and 3 asteroids',
+  'numeros.terra': 'space-station altitude, and Earth below stays sharp',
+  'numeros.precisao.n': '1 seal', 'numeros.precisao': 'on every view, separating what was measured from what was filled in',
+
+  'dif.olho': 'What sets it apart', 'dif.titulo': 'Go where no camera has ever been.',
+  'dif.p1': 'No spacecraft has ever left the Milky Way to photograph it from outside, drifted among the ice of Saturn’s rings, or come anywhere near Betelgeuse. Here, you make that crossing, and every frame is computed live from astronomical measurements. Where probes have been, you see their actual maps; where the data runs out, the seal tells you upfront.',
+  'dif.t1': 'A Sun wired to the real calendar.', 'dif.d1': 'No looping texture: a magnetic model driven by the real solar cycle. Dial up 2024 and it bristles with sunspots; rewind to 2019 and it falls quiet.',
+  'dif.t2': 'Up close, Saturn’s rings break into ice.', 'dif.d2': 'Dive into the ring plane and the band opens into chunks of ice from half a centimeter to ten meters across, in the size mix the probes measured, each moving at its own orbital speed.',
+  'dif.t3': 'Every named star is a place, not a dot.', 'dif.d3': 'All 1,726 of them become full spheres up close. Approach Betelgeuse and see its convection cells, each one larger than our entire Sun.',
+  'dif.t4': 'Our own Milky Way, not a stand-in photo.', 'dif.d4': '2.6 million particles guided by APOGEE’s 3D dust map, 8,107 molecular clouds, and spiral arms pinned to 199 radio masers. Not a picture of some other spiral posing as ours.',
+  'dif.t5': 'The films aren’t pre-recorded videos.', 'dif.d5': 'All three guided films are rendered frame by frame on your graphics card, with the same physics as free flight. Pause any scene and take a closer look.',
+  'dif.t6': 'Zero install. Zero friction.', 'dif.d6': 'Desktop-class 3D in a single browser tab. No download, no account, no ads, completely free.',
+
+  'sol.olho': '01 · Our star', 'sol.titulo': 'A living Sun that keeps real time.',
+  'sol.p1': 'This Sun isn’t a sphere wrapped in a photo. Its photosphere grows out of a continuous magnetic model: active regions obey Hale’s polarity law, drift in latitude along Spörer’s butterfly diagram, and follow the 11-year cycle calibrated to SILSO’s historical sunspot record.',
+  'sol.p2': 'Pick a date near the October 2024 peak and the disk is covered in sunspot groups, dark filaments, and prominences on the limb. Step back to 2019 and the surface goes calm. The same date always rebuilds the same Sun, whether you move forward or backward in time.',
+  'sol.f1': 'Granulation, fibrils & sunspots in one field', 'sol.f2': 'Prominences & corona', 'sol.f3': 'The real 11-year solar cycle',
+  'sol.a1': 'Prominences rising from the limb of the Sun near solar maximum', 'sol.c1': 'The solar limb in October 2024, at the height of Cycle 25.',
+  'sol.a2': 'Close-up of the solar photosphere and its granulation cells', 'sol.c2': 'Skimming the photosphere: boiling granulation, shaped by the magnetic field.',
+  'sol.a3': 'The full disk of the Sun, wrapped in its corona', 'sol.c3': 'The full disk, its corona responding to the activity of the day.',
+
+  'terra.olho': '02 · Home', 'terra.titulo': 'Earth from the space station’s altitude.',
+  'terra.p1': 'At 408 km up, the terrain is NOAA’s ETOPO 2022 elevation data at true 1:1 scale, never exaggerated. Mountain ranges cast shadows computed from horizon maps, and 3D cloud decks throw their own shadows across oceans and continents.',
+  'terra.p2': 'Sunlight scatters through precomputed tables (Bruneton’s method): deep noon blue, copper twilight, the thin line of the limb. After dark, cities glow with VIIRS satellite data, and in Cinema quality, ground, lights, and clouds stream NASA detail at 500 m to 1 km per point as you close in.',
+  'terra.f1': 'True-scale ETOPO 2022 relief', 'terra.f2': 'Mountain & cloud shadows', 'terra.f3': 'Volumetric clouds', 'terra.f4': 'Bruneton atmosphere',
+  'terra.a1': 'The Andes seen from 408 km up', 'terra.c1': 'The Andes from 408 km: true-scale 3D relief beneath volumetric clouds.',
+  'terra.a2': 'Orbital sunrise on Earth’s limb, with glowing bands of air above city lights on the night side', 'terra.c2': 'Dawn at 408 km: sunlight ignites the layers of the air while the ground below still sleeps, its cities lit.',
+  'terra.a3': 'City lights along the Nile and the Mediterranean at night, with the Sun just above the limb and the Milky Way behind', 'terra.c3': 'Night over the Nile and the Mediterranean, with the Sun skimming the horizon and the Milky Way wide across the sky.',
+
+  'saturno.olho': '03 · The rings', 'saturno.titulo': 'Drifting inside Saturn’s rings.',
+  'saturno.p1': 'From afar, the rings follow the radial profile measured by Voyager and Cassini, with their own brightness for reflected light, backlit glow, and the dim unlit face.',
+  'saturno.p2': 'Fly close and the smooth sheet resolves into a 3D swarm of ice: chunks from half a centimeter to ten meters across, following the measured size distribution inside a layer just meters thick, braided by the self-gravity wakes observations reveal. Fly straight through the plane.',
+  'saturno.f1': 'Voyager + Cassini radial profile', 'saturno.f2': '3D ice from 0.5 cm to 10 m', 'saturno.f3': 'Self-gravity wakes',
+  'saturno.a1': 'Inside Saturn’s rings looking toward the Sun, light glinting between ice chunks below the planet’s dark night side', 'saturno.c1': 'Inside the ring, against the Sun: light pierces the gaps between the ice beneath Saturn’s night-side silhouette.',
+  'saturno.a2': 'Saturn with its rings wide open and the planet’s shadow cast across them', 'saturno.c2': 'Saturn in 2017, near solstice: rings wide open, crossed by the planet’s shadow.',
+  'saturno.a3': 'The irregular moon Hyperion in the foreground, with Saturn behind', 'saturno.c3': 'Hyperion with Saturn beyond: the irregular shape Cassini measured, nothing like a sphere.',
+
+  'mundos.olho': '04 · Planets & moons', 'mundos.titulo': 'Every world in its true shape and color.',
+  'mundos.p1': 'Shapes and maps come straight from mission archives: Cassini’s 3D shape models for the small irregular moons, Paul Schenk’s global mosaics of the Saturnian system, and altimetry from LRO at the Moon, MESSENGER at Mercury, Mars Global Surveyor at Mars, Dawn at Ceres and Vesta, and New Horizons at Pluto and Charon.',
+  'mundos.p2': 'Where coverage has gaps (a pole no probe ever photographed, relief finer than a camera pixel), what is missing is filled in from that world’s own statistics, and the info card says exactly where, map by map.',
+  'mundos.f1': 'Cassini 3D shape models', 'mundos.f2': 'Voyager, Galileo & Cassini mosaics', 'mundos.f3': 'Every map source cited',
+  'mundos.f4': 'Enceladus’s ice plumes', 'mundos.f5': 'Rings of Haumea & Quaoar', 'mundos.f6': '8 comets, one of them interstellar',
+  'mundos.a1': 'Jupiter up close, with its cloud belts and storms', 'mundos.c1': 'Jupiter up close: belts, bright zones, and vortices.',
+  'mundos.a2': 'The moon Mimas in front of Saturn’s rings', 'mundos.c2': 'Mimas framed against the rings of Saturn.',
+  'mundos.a3': 'Lunar craters in the low sunlight of the terminator', 'mundos.c3': 'The Moon’s relief in the slanting light of the terminator.',
+  'mundos.a4': 'The reddish globe of Mars up close', 'mundos.c4': 'Mars up close.',
+
+  'estrelas.olho': '05 · The neighborhood', 'estrelas.titulo': '328,749 real suns, each in its place.',
+  'estrelas.p1': 'The sky is built from the AT-HYG catalog with distances from ESA’s Gaia: every star sits at its place in 3D and shines in the color of its temperature. Fly out to any of them and the familiar constellations come apart, because they only exist from where we stand.',
+  'estrelas.p2': 'Approach any of the 1,726 named stars and the point of light becomes a full 3D star, built by the Solar Forge Engine, the very system that brings our Sun to life, from each star’s temperature, radius, and spin. Set the clock to January 2020 and Betelgeuse’s southern half darkens, as in the Great Dimming telescopes recorded.',
+  'estrelas.f1': 'AT-HYG catalog + Gaia DR3', 'estrelas.f2': '1,726 named stars to visit', 'estrelas.f3': 'Solar Forge Engine in every star', 'estrelas.f4': '10 exoplanet systems',
+  'estrelas.a1': 'The red supergiant Betelgeuse, with immense convection cells', 'estrelas.c1': 'Betelgeuse, Orion’s red supergiant, with colossal convection cells.',
+  'estrelas.a3': 'Inside the glowing gas of the Orion Nebula', 'estrelas.c3': 'Deep inside the stellar nursery of the Orion Nebula.',
+
+  'galaxia.olho': '06 · The Milky Way', 'galaxia.titulo': 'Our galaxy, rebuilt from the data.',
+  'galaxia.p1': 'Climb out of the disk and the whole Milky Way unfolds: 2.6 million particles shaped by APOGEE’s 3D dust map, 8,107 molecular clouds mapped in CO, spiral arms anchored to 199 masers from the BeSSeL survey, 1,413 star-forming regions, and 2,806 Cepheids.',
+  'galaxia.p2': 'Our Sun sits where radio astronomy places it, 8.15 kiloparsecs from the center. At the heart of the bulge waits Sagittarius A*, the supermassive black hole, with 18 S stars on their measured orbits. Beyond the rim lie the Magellanic Clouds and Andromeda.',
+  'galaxia.f1': 'WebGPU, with automatic WebGL2 fallback', 'galaxia.f2': 'APOGEE 3D dust map', 'galaxia.f3': 'Sagittarius A* & the S-star orbits',
+  'galaxia.a1': 'The whole spiral of the Milky Way seen from outside, at an angle', 'galaxia.c1': 'The Milky Way from outside: spiral arms, dark dust lanes, and the central bulge.',
+  'galaxia.a2': 'The black hole Sagittarius A*, with the light of its disk bent around the shadow', 'galaxia.c2': 'Sagittarius A*: the disk and the shadow, bent by gravity.',
+
+  'mov.olho': 'In motion', 'mov.titulo': 'Film scenes, captured live.',
+  'mov.c1': 'Prologue of the Solar journey: sunspots, a prominence on the limb, and the full blazing disk.',
+  'mov.c2': 'Skimming Earth’s cloud tops and the blue arc of the air.',
+  'mov.c3': 'Arriving at Saturn, its rings almost edge-on.',
+  'mov.c4': 'From the Galactic journey: the whole spiral seen from above, then edge-on.',
+
+  'selo.olho': 'The Honesty Seal', 'selo.titulo': 'Breathtaking, and upfront about every pixel.',
+  'selo.p1': 'Every view carries a seal that accounts for what you see: what was measured, what was derived from physics, and what was filled in, and why. Open any body’s info card and every radius, mass, gravity, and map cites its scientific source.',
+  'selo.p2': 'Whenever scale has to stretch so an extreme object shows up from afar, like the black hole’s shadow, the seal tells you by exactly how much.',
+  'selo.a1': 'Earth’s info card open over the scene, with the source of every number', 'selo.c1': 'Earth’s info card open over the scene: every number and every map tied to its source.',
+
+  'tec.olho': 'Under the hood', 'tec.titulo': 'One camera, from centimeters to light-years.',
+  'tec.p1': 'The same camera that hovers meters from Saturn’s ice pulls back tens of thousands of light-years above the Milky Way: one engine, in the browser.',
+  'tec.t1': 'WebGL2 & WebGPU', 'tec.d1': 'Three.js on WebGL2 for everything, with WebGPU compute shaders driving the galaxy’s millions of particles, and an automatic fallback to WebGL2 when the browser lacks WebGPU.',
+  'tec.t2': 'Three quality tiers', 'tec.d2': 'Cinema, High, and Performance. A live meter watches the frame rate and suggests a lighter tier if things get heavy; in Auto, it switches on its own. The final call is always yours.',
+  'tec.t3': 'Three films, rendered live', 'tec.d3': 'The Solar journey, the Galactic journey, and the Stellar journey (a star’s life told through the Sun’s neighbors) run inside the engine itself, with a director’s camera, captions, and names. Pause anytime.',
+  'tec.t4': 'Travel in time', 'tec.d4': 'Planets and moons follow ephemerides checked against NASA JPL’s Horizons system, and the Sun follows the solar cycle. Pick a moment and the whole Solar System lines up for it.',
+  'tec.t5': 'Cinema optics', 'tec.d5': 'Three lens styles (Hollywood, spherical, and anamorphic) triggered only by sunlight, following the air, and bowing out when the Sun itself becomes the subject.',
+  'tec.t6': 'Every view is a link', 'tec.d6': 'Position, angle, date, and settings all fit in the address. Tap “Open this live view” under a photo and you land in that same frame.',
+
+  'fim.titulo': 'The whole universe, in a single tab.', 'fim.p': 'In English and Portuguese, on desktop and mobile. No install, no sign-up, no ads, completely free.',
+  'rod.imagens.t': 'About these captures', 'rod.imagens': 'Every image and video on this page was captured straight from the screen at Cinema quality, unretouched. Full map credits live in each body’s info card.',
+  'rod.dados.t': 'Scientific data & credits',
+  'rod.c1': 'Blue Marble, Black Marble & MODIS clouds (GIBS/VIIRS); Voyager, Galileo & Cassini missions',
+  'rod.c2': 'ETOPO 2022 global relief model',
+  'rod.c3': 'Gaia DR3 astrometric catalog',
+  'rod.c4': 'unified star catalog',
+  'rod.c5': 'APOGEE 3D dust map',
+  'rod.c6': 'CO molecular cloud catalog',
+  'rod.c7': 'maser parallaxes of the spiral arms',
+  'rod.c8': 'H II region catalog',
+  'rod.c9': '3D map of local dust (CC BY 4.0)',
+  'rod.c10': 'shape models of Saturn’s moons (NASA PDS)',
+  'rod.c11': 'global mosaics of the icy moons',
+  'rod.c12': 'Saturn ring brightness model',
+  'rod.c13': 'sunspot record and solar cycle',
+  'lupa.rotulo': 'Enlarged image', 'lupa.fechar': 'Close', 'lupa.antes': 'Previous', 'lupa.depois': 'Next',
+};
+
+const PT = { 'doc.titulo': document.title };
+document.querySelectorAll('[data-i18n]').forEach((el) => { PT[el.dataset.i18n] = el.textContent; });
+document.querySelectorAll('[data-i18n-alt]').forEach((el) => { PT[el.dataset.i18nAlt] = el.alt; });
+document.querySelectorAll('[data-i18n-aria]').forEach((el) => { PT[el.dataset.i18nAria] = el.getAttribute('aria-label'); });
+
+function linkDoApp(consulta, lingua) {
+  const u = new URL(APP, location.href);
+  if (consulta) new URLSearchParams(consulta.replace(/^\?/, '')).forEach((v, k) => u.searchParams.set(k, v));
+  u.searchParams.set('lang', lingua === 'en' ? 'en' : 'pt-BR');
+  return u.toString();
+}
+
+function aplicarLingua(lingua) {
+  const d = lingua === 'en' ? EN : PT;
+  document.documentElement.lang = lingua === 'en' ? 'en' : 'pt-BR';
+  document.title = d['doc.titulo'];
+  document.querySelectorAll('[data-i18n]').forEach((el) => { const t = d[el.dataset.i18n]; if (t) el.textContent = t; });
+  document.querySelectorAll('[data-i18n-alt]').forEach((el) => { const t = d[el.dataset.i18nAlt]; if (t) el.alt = t; });
+  document.querySelectorAll('[data-i18n-aria]').forEach((el) => { const t = d[el.dataset.i18nAria]; if (t) el.setAttribute('aria-label', t); });
+  document.querySelectorAll('.idioma button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.lingua === lingua)));
+  document.querySelectorAll('[data-app]').forEach((a) => { a.href = linkDoApp(a.dataset.app, lingua); });
+  document.querySelectorAll('figure[data-id]').forEach((f) => {
+    const a = f.querySelector('[data-vista]');
+    const v = VISTAS[f.dataset.id];
+    if (a) { if (v) a.href = linkDoApp(v, lingua); else a.hidden = true; }
+  });
+  try { localStorage.setItem('mde-landing-lingua', lingua); } catch { /* sem armazenamento */ }
+}
+
+// As fotos: duas larguras, carregadas só perto da tela.
+document.querySelectorAll('figure[data-id]').forEach((f) => {
+  const img = f.querySelector('img');
+  const id = f.dataset.id;
+  img.loading = 'lazy';
+  img.decoding = 'async';
+  img.src = `img/${id}-1280.webp`;
+  img.srcset = `img/${id}-1280.webp 1280w, img/${id}-2560.webp 2560w`;
+  img.sizes = f.classList.contains('grande') ? '(max-width: 1240px) 100vw, 1240px' : '(max-width: 960px) 100vw, 620px';
+  img.addEventListener('error', () => { f.hidden = true; }, { once: true });
+});
+
+// Lupa: clique numa foto abre em tela cheia; setas e Esc navegam.
+const lupa = document.getElementById('lupa');
+const figuras = () => [...document.querySelectorAll('figure[data-id]:not([hidden])')];
+let atual = 0;
+function mostrar(i) {
+  const fs = figuras();
+  atual = (i + fs.length) % fs.length;
+  const f = fs[atual];
+  lupa.querySelector('img').src = `img/${f.dataset.id}-2560.webp`;
+  lupa.querySelector('img').alt = f.querySelector('img').alt;
+  lupa.querySelector('p').textContent = f.querySelector('figcaption span').textContent;
+  const ao = f.querySelector('[data-vista]');
+  const vista = lupa.querySelector('.vista');
+  vista.hidden = !ao || ao.hidden;
+  if (ao) vista.href = ao.href;
+}
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('figure[data-id] button');
+  if (!b) return;
+  mostrar(figuras().indexOf(b.closest('figure')));
+  lupa.showModal();
+});
+lupa.querySelector('.fechar').addEventListener('click', () => lupa.close());
+lupa.querySelector('.antes').addEventListener('click', () => mostrar(atual - 1));
+lupa.querySelector('.depois').addEventListener('click', () => mostrar(atual + 1));
+lupa.addEventListener('click', (e) => { if (e.target === lupa || e.target.classList.contains('palco')) lupa.close(); });
+document.addEventListener('keydown', (e) => {
+  if (!lupa.open) return;
+  if (e.key === 'ArrowLeft') mostrar(atual - 1);
+  if (e.key === 'ArrowRight') mostrar(atual + 1);
+});
+
+// Vídeos: tocam só quando aparecem na tela (e nunca com movimento reduzido).
+const calmo = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const olhoVideo = new IntersectionObserver((es) => es.forEach((e) => {
+  const v = e.target;
+  if (e.isIntersecting && !calmo) v.play().catch(() => {}); else v.pause();
+}), { threshold: 0.35 });
+document.querySelectorAll('.videos video').forEach((v) => { if (calmo) v.controls = true; olhoVideo.observe(v); });
+
+// Surgir ao rolar.
+const olho = new IntersectionObserver((es) => es.forEach((e) => {
+  if (e.isIntersecting) { e.target.classList.add('visto'); olho.unobserve(e.target); }
+}), { rootMargin: '0px 0px -8% 0px' });
+document.querySelectorAll('.surge').forEach((el) => olho.observe(el));
+
+// Topo fica sólido depois da abertura.
+const topo = document.getElementById('topo');
+addEventListener('scroll', () => topo.classList.toggle('solido', scrollY > 40), { passive: true });
+new IntersectionObserver(([e]) => topo.classList.toggle('apos-capa', !e.isIntersecting && e.boundingClientRect.top < 0))
+  .observe(document.querySelector('.abertura .acoes'));
+
+document.querySelectorAll('.idioma button').forEach((b) => b.addEventListener('click', () => aplicarLingua(b.dataset.lingua)));
+const pedida = new URLSearchParams(location.search).get('lang');
+let salva = null;
+try { salva = localStorage.getItem('mde-landing-lingua'); } catch { /* sem armazenamento */ }
+const inicial = pedida ? (pedida.startsWith('en') ? 'en' : 'pt') : salva || (navigator.language.startsWith('pt') ? 'pt' : 'en');
+aplicarLingua(inicial);
+</script>
+</body>
+</html>
