@@ -4,6 +4,8 @@ export type Lingua = 'pt' | 'en';
 
 export const PT = {
   'doc.titulo': 'Mar de Estrelas — do Sol ao coração da Via Láctea',
+  'doc.descricao': 'Um voo contínuo da superfície do Sol ao buraco negro no centro da Via Láctea: 328.749 estrelas reais, 2,6 milhões de partículas na galáxia e 54 corpos construídos a partir de medições científicas. Direto no navegador.',
+  'doc.og': 'Um voo contínuo pelo universo que a ciência mediu, desenhado ao vivo no seu navegador.',
   'marca': 'Mar de Estrelas',
   'nav.rotulo': 'Seções',
   'nav.sol': 'O Sol',
@@ -193,6 +195,8 @@ export type Textos = Record<Chave, string>;
 
 export const EN: Textos = {
   'doc.titulo': 'Sea of Stars — From the Sun to the heart of the Milky Way',
+  'doc.descricao': 'A continuous flight from the surface of the Sun to the black hole at the center of the Milky Way: 328,749 real stars, 2.6 million particles in the galaxy, and 54 bodies built from scientific measurements. Right in your browser.',
+  'doc.og': 'A continuous flight through the universe that science has measured, drawn live in your browser.',
   'marca': 'Sea of Stars',
   'nav.rotulo': 'Sections', 'nav.sol': 'The Sun', 'nav.terra': 'Earth', 'nav.saturno': 'Saturn', 'nav.mundos': 'Worlds',
   'nav.estrelas': 'Stars', 'nav.galaxia': 'The Galaxy', 'nav.honestidade': 'The Seal',

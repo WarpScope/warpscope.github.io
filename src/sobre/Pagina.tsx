@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Abertura, Numeros } from './Abertura';
 import { Capitulos, CapitulosDoFim } from './Capitulos';
 import { FOTOS } from './listas';
@@ -10,23 +10,19 @@ import { textosDe, type Lingua } from './textos';
 import Topo from './Topo';
 import { useCapituloAtual } from './useCapituloAtual';
 
+// A escada do <head> de `sobre/index.html` lê a mesma chave.
 const CHAVE_DA_LINGUA = 'mde-landing-lingua';
-
-/** A escada da própria página (não a do app): `?lang=`, a escolha guardada, a língua do navegador. */
-function linguaInicial(): Lingua {
-  const pedida = new URLSearchParams(window.location.search).get('lang');
-  let salva = null;
-  try { salva = window.localStorage.getItem(CHAVE_DA_LINGUA); } catch { /* sem armazenamento */ }
-  return pedida ? (pedida.startsWith('en') ? 'en' : 'pt') : (salva as Lingua | null) || (navigator.language.startsWith('pt') ? 'pt' : 'en');
-}
 
 function guardarLingua(lingua: Lingua) {
   try { window.localStorage.setItem(CHAVE_DA_LINGUA, lingua); } catch { /* sem armazenamento */ }
 }
 
-export default function Pagina() {
-  // O HTML nasce em português; a língua de verdade só se lê no navegador, depois de montar.
-  const [lingua, setLingua] = useState<Lingua>('pt');
+/**
+ * `linguaInicial` vem de fora: no build, da língua do arquivo (`index.html` em português,
+ * `en.html` em inglês, os dois já desenhados); no dev, da escada do `<head>` de `sobre/index.html`.
+ */
+export default function Pagina({ linguaInicial }: { linguaInicial: Lingua }) {
+  const [lingua, setLingua] = useState<Lingua>(linguaInicial);
   const [solido, setSolido] = useState(false);
   const [aposCapa, setAposCapa] = useState(false);
   const [quebradas, setQuebradas] = useState<ReadonlySet<string>>(() => new Set());
@@ -36,22 +32,9 @@ export default function Pagina() {
   const t = textosDe(lingua);
   const capitulo = useCapituloAtual();
 
-  useLayoutEffect(() => {
-    const inicial = linguaInicial();
-    guardarLingua(inicial);
-    // Antes de pintar, para o visitante em inglês nunca ver o português piscar. A língua mora
-    // em `location`, `localStorage` e `navigator`, que o render não pode ler (a página vai ser
-    // montada também fora do navegador), então o acerto tem de ser aqui.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setLingua(inicial);
-  }, []);
-
-  const escolherLingua = (nova: Lingua) => {
-    guardarLingua(nova);
-    setLingua(nova);
-  };
-
   useEffect(() => {
+    // A língua que vale fica guardada: a de entrada e cada escolha no PT|EN.
+    guardarLingua(lingua);
     document.documentElement.lang = lingua === 'en' ? 'en' : 'pt-BR';
     document.title = textosDe(lingua)['doc.titulo'];
   }, [lingua]);
@@ -124,7 +107,7 @@ export default function Pagina() {
   return (
     <>
       <Fundo capitulo={capitulo} />
-      <Topo t={t} lingua={lingua} solido={solido} aposCapa={aposCapa} capitulo={capitulo} aoEscolher={escolherLingua} />
+      <Topo t={t} lingua={lingua} solido={solido} aposCapa={aposCapa} capitulo={capitulo} aoEscolher={setLingua} />
       <main id="inicio">
         <Abertura t={t} lingua={lingua} acoes={acoes} />
         <Numeros t={t} />

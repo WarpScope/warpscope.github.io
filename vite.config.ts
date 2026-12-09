@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import react from '@vitejs/plugin-react';
 import { defineConfig, type Plugin } from 'vite';
+import { sobrePreRenderizada } from './scripts/sobre-pre-renderizada.ts';
 
 /**
  * Tira de `pasta` (recursivo) todo `.png`/`.jpg` que tem `.webp` gêmeo de
@@ -60,7 +61,7 @@ const semGemeosDoWebp: Plugin = {
 
 export default defineConfig({
   base: './',
-  plugins: [react(), semGemeosDoWebp],
+  plugins: [react(), semGemeosDoWebp, sobrePreRenderizada()],
   // O worker da carga (cargaEmWorker) usa import DINÂMICO — é o que
   // deixa o `window` falso valer antes da avaliação da cadeia (os
   // knobs ?tune/?warpamp da página). Import dinâmico dentro de worker

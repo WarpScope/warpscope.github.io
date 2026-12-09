@@ -3,6 +3,34 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<script>
+  // A escada da língua da página (não a do app): `?lang=`, a escolha guardada, a língua do navegador.
+  // O build desenha a página em dois arquivos, este em português e `en.html` em inglês; o visitante
+  // da outra língua troca de arquivo antes de qualquer pintura. No dev só fica `data-lingua`.
+  (function () {
+    var raiz = document.documentElement;
+    var pedida = new URLSearchParams(location.search).get('lang');
+    var salva = null;
+    try {
+      salva = localStorage.getItem('mde-landing-lingua');
+    } catch (e) {
+      /* sem armazenamento */
+    }
+    var lingua = pedida
+      ? (pedida.indexOf('en') === 0 ? 'en' : 'pt')
+      : salva === 'pt' || salva === 'en'
+        ? salva
+        : (navigator.language || '').indexOf('pt') === 0 ? 'pt' : 'en';
+    raiz.dataset.lingua = lingua;
+    if (%PROD%) {
+      var doArquivo = raiz.lang.indexOf('en') === 0 ? 'en' : 'pt';
+      if (lingua !== doArquivo) {
+        raiz.style.visibility = 'hidden';
+        location.replace((lingua === 'en' ? 'en.html' : './') + location.search + location.hash);
+      }
+    }
+  })();
+</script>
 <title>Mar de Estrelas — do Sol ao coração da Via Láctea</title>
 <meta name="description" content="Um voo contínuo da superfície do Sol ao buraco negro no centro da Via Láctea: 328.749 estrelas reais, 2,6 milhões de partículas na galáxia e 54 corpos construídos a partir de medições científicas. Direto no navegador.">
 <meta property="og:title" content="Mar de Estrelas">
