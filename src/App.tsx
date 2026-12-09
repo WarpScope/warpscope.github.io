@@ -1598,6 +1598,7 @@ export default function App() {
         // os ladrilhos que a tela usa na Terra: a ficha dela credita as fontes
         ladrilhosEmUso={corpoEmFoco === 'earth' && (directorRef.current?.ladrilhosDaTerra.emUso ?? false)}
         relevoDosLadrilhos={corpoEmFoco === 'earth' && (directorRef.current?.ladrilhosDaTerra.alturas ?? false)}
+        nuvemFinaDosLadrilhos={corpoEmFoco === 'earth' && (directorRef.current?.ladrilhosDaTerra.nuvemFina ?? false)}
         onRelevoDaCor={(ligado) => {
           if (!corpoEmFoco) return;
           directorRef.current?.definirRelevoDaCor(corpoEmFoco, ligado);

@@ -999,6 +999,44 @@ marcha e o que cada lago virou) — por sha256, e os três canais são gravados
 juntos. O `parametros.json` dos candidatos em `capturas/efeitos-timidos/relevo/`
 lista cada escolha.
 
+## A nuvem fina da Terra (08/12/2026)
+
+De perto (opção "Terra de perto"), as nuvens somam ao mapa de sempre o
+detalhe de 1 km da **NASA Blue Marble: Clouds**: as duas metades de
+21600 × 21600 px, `cloud.E.2001210.21600x21600.png` e
+`cloud.W.2001210.21600x21600.png`, da antiga Visible Earth (imagem 57747),
+em `https://eoimages.gsfc.nasa.gov/images/imagerecords/57000/57747/`.
+
+**Crédito** (linha da página da imagem): NASA Goddard Space Flight Center
+Image by Reto Stöckli (land surface, shallow water, clouds). Enhancements by
+Robert Simmon (ocean color, compositing, 3D globes, animation). Data and
+technical support: MODIS Land Group; MODIS Science Data Support Team; MODIS
+Atmosphere Group; MODIS Ocean Group.
+
+**Licença, como foi lida em 08/12/2026**: a página da imagem não existe mais
+(`visibleearth.nasa.gov/images/57747/blue-marble-clouds` redireciona para a
+capa do Earth Observatory desde fevereiro de 2026). Foram lidas as últimas
+cópias arquivadas: a da página (Wayback, 09/12/2025), que lista as duas
+metades e diz "These images are freely available to educators, scientists,
+museums, and the public"; e a da política de uso da Visible Earth (Wayback,
+06/12/2025): "Most images published in Visible Earth are freely available
+for re-publication or re-use, including commercial purposes, except for
+where copyright is indicated" e "We ask that you use the credit statement
+attached with each image or else credit Visible Earth; the only mandatory
+credit is NASA". As diretrizes gerais da NASA
+(`nasa.gov/nasa-brand-center/images-and-media/`) pedem a NASA como fonte e
+que o uso não sugira endosso.
+
+**O que vai ao ar**: 4.000 ladrilhos WebP (níveis 5 e 6 do mundo, 516 px com
+borda de 2) mais o `indice.json`, 108 MiB. No nível 6 cada ponto é a imagem
+da NASA limpa por média de área somada ao mapa de hoje ampliado; o nível 5 é
+a média 2×2 do 6. O pacote não entra no git: fica anexado ao repositório
+(release `nuvens-terra-v1`, `nuvens-terra-bluemarble-n5-6.tar`, sha256
+`5dfc292c95ca965072b039caaa4c97ed6c92ab41b514009ab625b074c5d2099c`), e a
+publicação o baixa, confere e extrai em `data/terra/nuvens`. Sem a pasta, as
+nuvens leem só o mapa de sempre. A ficha da Terra credita a fonte enquanto a
+tela a usa, e o selo confessa a soma.
+
 ## Pã — a forma medida e o relevo das fotos (08/10)
 
 Pã sai da família esculpida para a dos rochosos com relevo medido, pelo

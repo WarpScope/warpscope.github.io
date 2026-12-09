@@ -616,6 +616,9 @@ export const PT = {
   'ficha.campo.ladrilhosRelevo': 'relevo em 3D',
   'ficha.ladrilhos.relevo':
     'NOAA NCEI, ETOPO 2022, grade de 30″ — citação: NOAA National Centers for Environmental Information. 2022: ETOPO 2022 15 Arc-Second Global Relief Model. DOI: 10.25921/fd45-gt74',
+  'ficha.campo.ladrilhosNuvens': 'nuvens de perto',
+  'ficha.ladrilhos.nuvens':
+    'NASA Blue Marble: Clouds (MODIS): imagem do NASA Goddard Space Flight Center, por Reto Stöckli; o detalhe de 1 km é somado ao mapa de nuvens de sempre',
   'ficha.ladrilhos.gibs':
     'Usamos imagens fornecidas pelos serviços do Global Imagery Browse Services (GIBS) da NASA, parte do Earth Science Data and Information System (ESDIS) da NASA.',
   'ficha.relevoRealcado':

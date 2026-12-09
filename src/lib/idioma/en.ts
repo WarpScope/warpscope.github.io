@@ -583,6 +583,9 @@ export const EN: Record<keyof typeof PT, string> = {
   'ficha.campo.ladrilhosRelevo': '3D relief',
   'ficha.ladrilhos.relevo':
     'NOAA NCEI, ETOPO 2022, 30″ grid — cite as: NOAA National Centers for Environmental Information. 2022: ETOPO 2022 15 Arc-Second Global Relief Model. DOI: 10.25921/fd45-gt74',
+  'ficha.campo.ladrilhosNuvens': 'close-up clouds',
+  'ficha.ladrilhos.nuvens':
+    'NASA Blue Marble: Clouds (MODIS): NASA Goddard Space Flight Center image by Reto Stöckli; the 1 km detail is added to the usual cloud map',
   'ficha.ladrilhos.gibs':
     "We acknowledge the use of imagery provided by services from NASA's Global Imagery Browse Services (GIBS), part of NASA's Earth Science Data and Information System (ESDIS).",
   'ficha.relevoRealcado':

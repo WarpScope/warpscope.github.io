@@ -135,6 +135,7 @@ export function FichaDoObjeto({
   realceDoRelevo,
   ladrilhosEmUso,
   relevoDosLadrilhos,
+  nuvemFinaDosLadrilhos,
   celular = false,
   fichaExpandida = false,
   onAlternarFichaExpandida,
@@ -190,6 +191,7 @@ export function FichaDoObjeto({
    *  a ficha dela credita as fontes baixadas */
   ladrilhosEmUso: boolean;
   relevoDosLadrilhos: boolean;
+  nuvemFinaDosLadrilhos: boolean;
   /** alça de arrasto no cabeçalho (`CabecalhoDoPainel`) — só na folha do celular */
   celular?: boolean;
   /** compacta (`false`) ou expandida (`true`) — no celular sempre, e na
@@ -317,6 +319,7 @@ export function FichaDoObjeto({
             realceDoRelevo,
             ladrilhosEmUso,
             relevoDosLadrilhos,
+            nuvemFinaDosLadrilhos,
           })
         : sonda
           ? montarFichaDeSonda(sonda, jd)
@@ -334,7 +337,7 @@ export function FichaDoObjeto({
     // memo devolveria a ficha da língua anterior (item 130). O lint não
     // vê a dependência porque ela chega pelo dicionário, não pelo nome.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [corpoId, estrelaEmFoco, estrela, lugar, sonda, cometa, exoplaneta, jd, fonte, corpos, texturas, camaraUa, realceDoRelevo, ladrilhosEmUso, relevoDosLadrilhos, idioma]
+    [corpoId, estrelaEmFoco, estrela, lugar, sonda, cometa, exoplaneta, jd, fonte, corpos, texturas, camaraUa, realceDoRelevo, ladrilhosEmUso, relevoDosLadrilhos, nuvemFinaDosLadrilhos, idioma]
   );
 
   // A primeira descrição aparece uma única vez, acima das seções de dados.

@@ -269,6 +269,8 @@ export interface EntradaDaFicha {
    *  imagem credita as fontes; `relevoDosLadrilhos`, o chão já em 3D */
   ladrilhosEmUso?: boolean;
   relevoDosLadrilhos?: boolean;
+  /** a nuvem fina da Terra (pacote baixando ou assentado) que a tela usa */
+  nuvemFinaDosLadrilhos?: boolean;
 }
 
 // ------------------------------------------------------------ formatação
@@ -920,7 +922,8 @@ function secaoImagem(
   manifest: ManifestDeTexturas | null | undefined,
   realceDoRelevo = 1,
   ladrilhosEmUso = false,
-  relevoDosLadrilhos = false
+  relevoDosLadrilhos = false,
+  nuvemFinaDosLadrilhos = false
 ): LinhaDaFicha[] {
   if (!manifest || id === 'sun') return [];
   const mapa = fonteDoCanal(manifest.entradas, id, 'map');
@@ -981,6 +984,7 @@ function secaoImagem(
       linha(t('ficha.campo.ladrilhosDetalhe'), t('ficha.ladrilhos.detalhe'), null),
       linha(t('ficha.campo.ladrilhosNoite'), t('ficha.ladrilhos.noite'), null),
       relevoDosLadrilhos ? linha(t('ficha.campo.ladrilhosRelevo'), t('ficha.ladrilhos.relevo'), null) : null,
+      nuvemFinaDosLadrilhos ? linha(t('ficha.campo.ladrilhosNuvens'), t('ficha.ladrilhos.nuvens'), null) : null,
       linha(t('ficha.campo.atribuicao'), t('ficha.ladrilhos.gibs'), null)
     );
   }
@@ -2183,7 +2187,8 @@ export function montarFicha(entrada: EntradaDaFicha): Ficha | null {
         entrada.texturas,
         entrada.realceDoRelevo,
         entrada.ladrilhosEmUso,
-        entrada.relevoDosLadrilhos
+        entrada.relevoDosLadrilhos,
+        entrada.nuvemFinaDosLadrilhos
       ),
     },
   ];

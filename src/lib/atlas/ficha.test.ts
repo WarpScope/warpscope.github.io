@@ -712,6 +712,17 @@ describe('a imagem confessa — quatro linhas com selo e o crédito sem selo (R3
     expect(comTudo[i + 3]!.valor).toContain('GIBS');
   });
 
+  it('a nuvem fina da Terra credita a fonte só enquanto a tela a usa', () => {
+    const imagem = (nuvemFinaDosLadrilhos?: boolean) =>
+      montarFicha({
+        id: 'earth', jd: JD, fonte: motor, editorial: porId.get('earth'), texturas, ladrilhosEmUso: true, nuvemFinaDosLadrilhos,
+      })!.secoes.find((s) => s.id === 'imagem')!.linhas;
+    expect(imagem().map((l) => l.rotulo)).not.toContain('nuvens de perto');
+    const linha = imagem(true).find((l) => l.rotulo === 'nuvens de perto');
+    expect(linha?.valor).toContain('Blue Marble: Clouds');
+    expect(linha?.valor).toContain('Reto Stöckli');
+  });
+
   it('Hipérion e Pã: a pintura por IA na cor, o relevo fino inventado no relevo', () => {
     for (const id of ['hyperion', 'pan']) {
       expect(linhaDe(id, 'fonte').valor, id).toContain('IA');

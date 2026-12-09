@@ -3602,9 +3602,15 @@ export class Director {
    * credita: nunca a escolha crua (na `classica` ela não desenha nada), e o
    * chão em 3D só depois de o índice das alturas chegar.
    */
-  get ladrilhosDaTerra(): { emUso: boolean; alturas: boolean } {
+  get ladrilhosDaTerra(): { emUso: boolean; alturas: boolean; nuvemFina: boolean } {
     const emUso = this.terra?.corpo.ladrilhosEmUso ?? false;
-    return { emUso, alturas: emUso && this.terra!.corpo.alturasDisponiveis };
+    const estadoNuvem = this.terra?.corpo.estadoDaNuvemFina;
+    return {
+      emUso,
+      alturas: emUso && this.terra!.corpo.alturasDisponiveis,
+      // o pacote da nuvem fina baixando ou já assentado: o que a TELA desenha
+      nuvemFina: estadoNuvem === 'carregando' || estadoNuvem === 'assentada',
+    };
   }
 
   /**
@@ -4209,8 +4215,7 @@ export class Director {
       ladrilhos: this.ladrilhosDaTerra.emUso,
       relevoDosLadrilhos: this.ladrilhosDaTerra.alturas,
       // o que a TELA desenha: o pacote da nuvem fina baixando ou já assentado
-      nuvemFinaDosLadrilhos:
-        this.terra?.corpo.estadoDaNuvemFina === 'carregando' || this.terra?.corpo.estadoDaNuvemFina === 'assentada',
+      nuvemFinaDosLadrilhos: this.ladrilhosDaTerra.nuvemFina,
       particulas: this.particulasForcadas,
       // e se a fração pesa na imagem DESTE quadro (de fora, com a camada
       // WebGPU, não pesa); sem galáxia não há partícula na tela
