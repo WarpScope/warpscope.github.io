@@ -51,7 +51,7 @@ export function Abertura({ t, lingua, acoes }: Props) {
           <Botao tipo="secundario" href={linkDoApp('?filme=solar&play=1', lingua)}>{t['cta.filme']}</Botao>
         </div>
       </div>
-      <a className="vista-capa" href={linkDoApp(VISTAS['S01-terra-alvorecer'], lingua)}>{t['abertura.vista']}</a>
+      <a className="vista-capa" href={linkDoApp(VISTAS['S00-abertura'], lingua)}>{t['abertura.vista']}</a>
       <Selo t={t} />
     </section>
   );

@@ -2,6 +2,7 @@ import type { Lingua } from './textos';
 
 // Receita de cada foto: o link que abre a mesma vista no app (sem `shot`, com o HUD).
 export const VISTAS: Partial<Record<string, string>> = {
+  'S00-abertura': 'atlas=1&foco=terra&ver=corpo&q=cinema&noorbitas=1&d=1.064&lente=redonda&cam=0.319379,-0.5488852,-0.6721628,0.3806826,1.186824,1&jd=2461382.548',
   'S01-terra-alvorecer': 'atlas=1&foco=terra&ver=corpo&d=1.064&q=cinema&noorbitas=1&lente=redonda&cam=0.3295965,-0.6266055,-0.6314882,0.3161554,1.117011,1&jd=2461382.548',
   'S02-terra-montanhas': 'atlas=1&foco=terra&ver=corpo&q=cinema&noorbitas=1&d=1.064&cam=0.493269,-0.5366807,-0.2367971,0.642329,0.9075712,1&jd=2461382.9375',
   'S03-terra-noite': 'atlas=1&foco=terra&ver=corpo&q=cinema&noorbitas=1&d=1.3&cam=0.4862817,0.5585122,0.6499996,0.1705715,1.052169,1&jd=2461383.16',
