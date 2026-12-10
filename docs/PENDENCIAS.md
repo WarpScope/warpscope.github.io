@@ -6,7 +6,9 @@ Número é identidade, não posição: item novo entra no fim da sua seção. **
 
 ## O BASTÃO — onde a rodada parou (01/12) — UMA TAREFA POR CONVERSA; A FILA ESTÁ NO TOPO DO `PLAN.md`
 
-**No ar:** `origin/main` = `fe3d4009` (publicado em 09/12 às 04:50 UTC pelo dono: a fresta do limbo noturno e a lente de
+**No ar:** `origin/main` = `cbeb6e2b`, em `https://warpscope.github.io/` (publicado em 10/12 às 05:03 UTC pelo dono: o nome novo, WarpScope, no
+endereço novo; conferido no ar por foto e pelo percurso de entrada, `capturas/renome-warpscope/no-ar-*`; o endereço antigo só
+encaminha). Antes dele, `eeb31853` (09/12 às 09:42 UTC, acabamentos da página de apresentação) e `fe3d4009` (09/12 às 04:50 UTC: a fresta do limbo noturno e a lente de
 cinema a 45 % com a barra "Sujeira da lente"; conferido no ar por foto, `vol27-noar-*` — registro e o que ficou para ele ver
 na primeira linha da fila do `PLAN.md`). Antes dele, `a66ff321` (09/12 às 02:11 UTC, no terminal dele: as 147 mudanças desde
 `6518d519`, com a Terra de perto completa — relevo, nuvem fina, atmosfera completa e nuvens com volume ligadas na Cinema). A
