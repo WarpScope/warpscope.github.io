@@ -16,8 +16,10 @@
 // evento (solta a dica e PÁRA aí); sem dica presa, deixa passar para o
 // Esc de sempre (`useDialogFocus`, que fecha o painel). Desde o design do
 // dono de 09/09, só existe pino no TOQUE (`components/Ajuda.tsx` decide
-// isso pelo clique) — em quem tem mouse `presa` nunca liga, e por isso o
-// Esc vai direto fechar o painel, sem o estágio do meio.
+// isso pelo clique) — em quem tem mouse o "?" nunca prende, e por isso o
+// Esc vai direto fechar o painel, sem o estágio do meio. (O termo do
+// glossário prende também no mouse e trata o próprio Esc,
+// `components/Glossario.tsx`.)
 //
 // O TOQUE FORA FECHA (mesmo design, 09/09) — cada painel (`onClick={()
 // => { if (dicaPresa) limparDica(); }}` no próprio `<div>` do diálogo)
@@ -37,7 +39,7 @@
 // de verdade) — quem lê o layout é o componente; esta função só decide
 // onde a caixa cai, dado o que o componente mediu.
 // ============================================================
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useId, useSyncExternalStore } from 'react';
 import type { KeyboardEvent } from 'react';
 
 /** A decisão pura do Esc (§8): com dica presa, ele é DELA — solta e para
@@ -123,15 +125,54 @@ export function posicionarDica(entrada: {
   return { top, left, largura };
 }
 
+/**
+ * O PINO É UM SÓ NO APP INTEIRO (glossário, 10/12): uma caixa presa por
+ * vez, seja de um "?" de qualquer painel, seja de um termo do glossário
+ * (`components/Glossario.tsx`). Cada `useDicaPresa` é um DONO (o `useId`
+ * dele) e só enxerga o pino quando é dele — o mesmo `id` ("relevo")
+ * existe em Ajustes e na ficha, e prender um não pode acender o outro.
+ * Prender em qualquer dono solta o de qualquer outro.
+ */
+let pino: { dono: string; id: string } | null = null;
+const ouvintesDoPino = new Set<() => void>();
+function trocarPino(novo: { dono: string; id: string } | null) {
+  pino = novo;
+  for (const ouvinte of ouvintesDoPino) ouvinte();
+}
+function assinarPino(ouvinte: () => void) {
+  ouvintesDoPino.add(ouvinte);
+  return () => {
+    ouvintesDoPino.delete(ouvinte);
+  };
+}
+
+/** Solta o pino de quem quer que seja — uma caixa que abre por hover ou
+ *  foco (`CaixaDaDica`, `components/Ajuda.tsx`) não divide a tela com uma
+ *  presa. */
+export function soltarDicaPresa() {
+  if (pino) trocarPino(null);
+}
+
 export function useDicaPresa() {
-  const [presa, setPresa] = useState<string | null>(null);
-  const alternar = (id: string) => setPresa((atual) => (atual === id ? null : id));
-  const limpar = () => setPresa(null);
+  const dono = useId();
+  const presa = useSyncExternalStore(
+    assinarPino,
+    () => (pino?.dono === dono ? pino.id : null),
+    () => null
+  );
+  const alternar = (id: string) =>
+    trocarPino(pino?.dono === dono && pino.id === id ? null : { dono, id });
+  const limpar = useCallback(() => {
+    if (pino?.dono === dono) trocarPino(null);
+  }, [dono]);
+  // quem desmonta com o pino na mão o leva junto — senão um pino órfão
+  // seguraria o próximo Esc de outro painel
+  useEffect(() => limpar, [limpar]);
 
   /**
    * O TOQUE FORA FECHA (design do dono, 09/09) — ver o cabeçalho. Roda só
-   * enquanto HÁ dica presa (nunca liga em quem tem mouse, onde `presa`
-   * não existe) e ouve `pointerdown` — antes do `click`, e antes de
+   * enquanto HÁ dica presa (um "?" só prende no toque; um termo do
+   * glossário prende em qualquer ponteiro) e ouve `pointerdown` — antes do `click`, e antes de
    * qualquer `stopPropagation()` que a bolha do clique venha a sofrer.
    *
    * TODO "?" fica de fora do gatilho, não só o preso: tocar o MESMO "?"
@@ -141,17 +182,19 @@ export function useDicaPresa() {
    * contra `null`). Tocar OUTRO "?" também passa livre: o `onClick` dele
    * troca o pino sem ajuda daqui (`alternar` não olha o valor antigo).
    * Sobra para fechar por aqui: qualquer toque que NÃO é em nenhum "?".
+   * Um termo do glossário (`.hud-termo`) vale como um "?": o clique dele
+   * decide sozinho.
    */
   useEffect(() => {
     if (presa == null) return undefined;
     const aoTocarFora = (evento: PointerEvent) => {
       const alvo = evento.target;
-      if (alvo instanceof Element && alvo.closest('.hud-ajuda')) return;
+      if (alvo instanceof Element && (alvo.closest('.hud-ajuda') || alvo.closest('.hud-termo'))) return;
       limpar();
     };
     document.addEventListener('pointerdown', aoTocarFora, true);
     return () => document.removeEventListener('pointerdown', aoTocarFora, true);
-  }, [presa]);
+  }, [presa, limpar]);
 
   /**
    * O handler reutilizável de `onKeyDownCapture`. A CAPTURA é o que

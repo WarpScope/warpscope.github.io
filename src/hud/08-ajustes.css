@@ -271,6 +271,44 @@
   border-color: var(--acento);
   color: var(--acento);
 }
+/* O TERMO DO GLOSSÁRIO (`components/Glossario.tsx`, 10/12) — um `<button>`
+   que se lê como a PALAVRA em volta: herda letra, tamanho, cor e
+   espaçamento, e só o sublinhado pontilhado discreto diz que ela explica
+   algo. Um `<button>` é sempre desenhado como `inline-block`, mesmo com
+   `display: inline`: um termo de várias palavras desce INTEIRO para a
+   linha de baixo, em vez de se partir no meio. A caixa
+   que ele abre é a mesma `.hud-dica` do "?", abaixo. */
+.hud-termo {
+  display: inline;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 2px;
+  background: none;
+  font: inherit;
+  color: inherit;
+  letter-spacing: inherit;
+  word-spacing: inherit;
+  text-transform: inherit;
+  text-align: inherit;
+  text-decoration: underline dotted var(--texto-3);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+  cursor: help;
+  transition: text-decoration-color var(--t-rapido) var(--curva);
+}
+@media (hover: hover) {
+  .hud-termo:hover {
+    text-decoration-color: var(--acento);
+  }
+}
+.hud-termo[aria-expanded='true'] {
+  text-decoration-color: var(--acento);
+}
+.hud-termo:focus-visible {
+  outline: var(--anel-foco-largura, 2px) solid var(--foco);
+  outline-offset: 2px;
+}
 .hud-dica {
   /* FIXA na janela, não mais na linha — `Ajuda.tsx` escreve `top`/
      `left`/`width` por cima a cada abertura (`posicionarDica`). */
@@ -337,7 +375,8 @@
   font-weight: 500;
 }
 @media (prefers-reduced-motion: reduce) {
-  .hud-ajuda {
+  .hud-ajuda,
+  .hud-termo {
     transition: none;
   }
   /* sem fade: a caixa nasce direto na opacidade final — `animation: none`

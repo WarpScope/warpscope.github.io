@@ -6,8 +6,9 @@
 // agora só há UM lugar que sabe desenhar isso, não dois.
 //
 // O ESTADO (qual dica está presa) continua morando em quem chama —
-// `useDicaPresa` — porque fixar uma tem de apagar a de cima, e isso só
-// se resolve com um dono só por painel.
+// `useDicaPresa` — porque fixar uma tem de apagar a de cima. Desde 10/12
+// o pino é um só no app inteiro (cada painel é um dono dele), e os termos
+// do glossário dividem com o "?" a mesma caixa (`CaixaDaDica`, abaixo).
 //
 // A DICA FLUTUA (primeira leva do relatório de UI (09/09), pedido do
 // dono: "flutuar por cima, nunca
@@ -46,11 +47,101 @@
 // do painel mais próximo e da janela) que ela precisa.
 // ============================================================
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import type { ReactNode } from 'react';
+import type { ReactNode, RefObject } from 'react';
 import { createPortal } from 'react-dom';
-import { posicionarDica } from '../hooks/useDicaPresa';
+import { posicionarDica, soltarDicaPresa } from '../hooks/useDicaPresa';
 import { t } from '../lib/idioma';
 import { escalaDaUi } from '../lib/uiScale';
+
+/**
+ * A CAIXA DA DICA — o portal, a posição e o `hidden`, num lugar só: o "?"
+ * abaixo e os termos do glossário (`components/Glossario.tsx`, 10/12)
+ * desenham a MESMA caixa. Quem decide `aberta`/`presa` é quem chama; a
+ * âncora é o botão que a abriu.
+ */
+export function CaixaDaDica({
+  id,
+  ancora,
+  aberta,
+  presa,
+  children,
+}: {
+  /** sufixo do `id` da caixa — o mesmo que o `aria-controls` do botão aponta */
+  id: string;
+  ancora: RefObject<HTMLElement | null>;
+  aberta: boolean;
+  presa: boolean;
+  children: ReactNode;
+}) {
+  const dicaRef = useRef<HTMLDivElement>(null);
+
+  // UMA CAIXA POR VEZ: abrir por hover ou foco solta a presa de qualquer
+  // outro dono (um termo preso não divide a tela com um "?" sob o mouse)
+  useEffect(() => {
+    if (aberta && !presa) soltarDicaPresa();
+  }, [aberta, presa]);
+
+  // A POSIÇÃO — layout effect: corre ANTES da pintura, senão a caixa
+  // pisca um quadro no canto errado (`top`/`left` de nascença são 0/0).
+  useLayoutEffect(() => {
+    if (!aberta) return;
+    const botao = ancora.current;
+    const caixa = dicaRef.current;
+    if (!botao || !caixa) return;
+    const posicionar = () => {
+      const ancoraRet = botao.getBoundingClientRect();
+      const painel = botao.closest('.hud-dialogo');
+      const limite = painel
+        ? painel.getBoundingClientRect()
+        : {
+            top: 0,
+            left: 0,
+            right: window.innerWidth,
+            bottom: window.innerHeight,
+            width: window.innerWidth,
+            height: window.innerHeight,
+          };
+      const janela = { largura: window.innerWidth, altura: window.innerHeight };
+      const pxPorRem = 16 * escalaDaUi();
+      // 1ª passada: só a LARGURA (não depende da altura) — aplicada
+      // ANTES de medir, senão a caixa "larga demais" mediria uma altura
+      // que a quebra de linha de verdade, na largura final, nunca tem.
+      caixa.style.width =
+        `${posicionarDica({ ancora: ancoraRet, limite, caixa: { largura: 0, altura: 0 }, janela, pxPorRem }).largura}px`;
+      // 2ª passada: agora a altura medida é a de verdade.
+      const { top, left, largura } = posicionarDica({
+        ancora: ancoraRet,
+        limite,
+        caixa: { largura: caixa.offsetWidth, altura: caixa.offsetHeight },
+        janela,
+        pxPorRem,
+      });
+      caixa.style.top = `${top}px`;
+      caixa.style.left = `${left}px`;
+      caixa.style.width = `${largura}px`;
+    };
+    posicionar();
+    window.addEventListener('resize', posicionar);
+    window.addEventListener('scroll', posicionar, true);
+    return () => {
+      window.removeEventListener('resize', posicionar);
+      window.removeEventListener('scroll', posicionar, true);
+    };
+  }, [aberta, ancora]);
+
+  return createPortal(
+    <div
+      ref={dicaRef}
+      id={`hud-dica-${id}`}
+      role="tooltip"
+      hidden={!aberta}
+      className={'hud-dica' + (presa ? ' presa' : '')}
+    >
+      {children}
+    </div>,
+    document.body
+  );
+}
 
 export function Ajuda({
   id,
@@ -68,7 +159,6 @@ export function Ajuda({
   onAlternar: () => void;
 }) {
   const botaoRef = useRef<HTMLButtonElement>(null);
-  const dicaRef = useRef<HTMLDivElement>(null);
   // O DISPOSITIVO TEM MOUSE? — lido com OUVINTE (o mesmo de `useCelular`):
   // plugar um mouse num tablet, ou um híbrido trocar de modo, muda a
   // resposta no meio da sessão (medido 12/09 com toque emulado ligado
@@ -120,54 +210,6 @@ export function Ajuda({
     if (presa) botaoRef.current?.scrollIntoView({ block: 'nearest' });
   }, [presa]);
 
-  // A POSIÇÃO — layout effect: corre ANTES da pintura, senão a caixa
-  // pisca um quadro no canto errado (`top`/`left` de nascença são 0/0).
-  useLayoutEffect(() => {
-    if (!aberta) return;
-    const botao = botaoRef.current;
-    const caixa = dicaRef.current;
-    if (!botao || !caixa) return;
-    const posicionar = () => {
-      const ancora = botao.getBoundingClientRect();
-      const painel = botao.closest('.hud-dialogo');
-      const limite = painel
-        ? painel.getBoundingClientRect()
-        : {
-            top: 0,
-            left: 0,
-            right: window.innerWidth,
-            bottom: window.innerHeight,
-            width: window.innerWidth,
-            height: window.innerHeight,
-          };
-      const janela = { largura: window.innerWidth, altura: window.innerHeight };
-      const pxPorRem = 16 * escalaDaUi();
-      // 1ª passada: só a LARGURA (não depende da altura) — aplicada
-      // ANTES de medir, senão a caixa "larga demais" mediria uma altura
-      // que a quebra de linha de verdade, na largura final, nunca tem.
-      caixa.style.width =
-        `${posicionarDica({ ancora, limite, caixa: { largura: 0, altura: 0 }, janela, pxPorRem }).largura}px`;
-      // 2ª passada: agora a altura medida é a de verdade.
-      const { top, left, largura } = posicionarDica({
-        ancora,
-        limite,
-        caixa: { largura: caixa.offsetWidth, altura: caixa.offsetHeight },
-        janela,
-        pxPorRem,
-      });
-      caixa.style.top = `${top}px`;
-      caixa.style.left = `${left}px`;
-      caixa.style.width = `${largura}px`;
-    };
-    posicionar();
-    window.addEventListener('resize', posicionar);
-    window.addEventListener('scroll', posicionar, true);
-    return () => {
-      window.removeEventListener('resize', posicionar);
-      window.removeEventListener('scroll', posicionar, true);
-    };
-  }, [aberta]);
-
   return (
     <span className="hud-ajuda-caixa">
       <button
@@ -215,18 +257,9 @@ export function Ajuda({
             filho (`> *`), e o "?" solto não tinha caixa própria. */}
         <span>?</span>
       </button>
-      {createPortal(
-        <div
-          ref={dicaRef}
-          id={`hud-dica-${id}`}
-          role="tooltip"
-          hidden={!aberta}
-          className={'hud-dica' + (presa ? ' presa' : '')}
-        >
-          {texto}
-        </div>,
-        document.body
-      )}
+      <CaixaDaDica id={id} ancora={botaoRef} aberta={aberta} presa={presa}>
+        {texto}
+      </CaixaDaDica>
     </span>
   );
 }

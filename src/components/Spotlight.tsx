@@ -37,6 +37,7 @@ import { t } from '../lib/idioma';
 import { PASSOS_DO_CONVITE } from './passosDoConvite';
 import type { PassoDoConvite } from './passosDoConvite';
 import { useIdioma } from '../hooks/useIdioma';
+import { Glossario } from './Glossario';
 
 /** No elemento que pode ser apontado. O valor é o nome do alvo. */
 export const ATRIBUTO_ALVO = 'data-spot';
@@ -196,7 +197,7 @@ export function Convite({
         <p className="convite-texto convite-juntos" role="status" aria-live="polite">
           {passos.map((p) => (
             <span key={p.texto} className="convite-texto-troca">
-              {t(p.texto)}
+              <Glossario texto={t(p.texto)} />
             </span>
           ))}
         </p>
@@ -223,7 +224,7 @@ export function Convite({
           ficam de fora da chave e nunca remontam. */}
       <p className="convite-texto" role="status" aria-live="polite">
         <span key={passo} className="convite-texto-troca">
-          {t(atual.texto)}
+          <Glossario texto={t(atual.texto)} />
         </span>
       </p>
       <div className="convite-linha">

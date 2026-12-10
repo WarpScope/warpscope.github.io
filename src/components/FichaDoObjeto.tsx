@@ -44,6 +44,7 @@ import { useIdioma } from '../hooks/useIdioma';
 import { useDicaPresa } from '../hooks/useDicaPresa';
 import { useRealce } from '../hooks/useRealce';
 import { Ajuda } from './Ajuda';
+import { Glossario } from './Glossario';
 import { CabecalhoDoPainel } from './CabecalhoDoPainel';
 import { Icone } from './Icone';
 import { Sanfona } from './Sanfona';
@@ -633,10 +634,12 @@ export function FichaDoObjeto({
               }
             >
               <dl className="atlas-ficha-intro" id="ficha-introducao">
-                <dt>{introducao.rotulo}</dt>
+                <dt>
+                  <Glossario texto={introducao.rotulo} />
+                </dt>
                 <dd>
                   <p className={introducaoAberta ? undefined : 'atlas-ficha-intro-recorte'}>
-                    {introducao.valor}
+                    <Glossario texto={introducao.valor} />
                   </p>
                   {introducaoAberta && <ProcedenciaDaLinha linha={introducao} />}
                 </dd>
@@ -752,10 +755,14 @@ export function FichaDoObjeto({
                           }
                           key={`${l.rotulo}-${i}`}
                         >
-                          <dt>{l.rotulo}</dt>
+                          <dt>
+                            <Glossario texto={l.rotulo} />
+                          </dt>
                           <dd>
                             <span className="atlas-ficha-valor-linha">
-                              <span className="atlas-ficha-valor">{l.valor}</span>
+                              <span className="atlas-ficha-valor">
+                                {larga ? <Glossario texto={l.valor} /> : l.valor}
+                              </span>
                               {l.badge && (
                                 <span className="atlas-ficha-badge">{l.badge}</span>
                               )}

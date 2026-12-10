@@ -18,6 +18,7 @@ import { useIdioma } from '../hooks/useIdioma';
 import { semMovimento } from '../hooks/useGavetas';
 import { CabecalhoDoPainel } from './CabecalhoDoPainel';
 import { MarcaPipo } from './MarcaPipo';
+import { Glossario } from './Glossario';
 
 /** as 13 fontes científicas, na ordem do rodapé da página de apresentação */
 const FONTES = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13] as const;
@@ -74,7 +75,9 @@ export function Creditos({
       <div className="creditos-marca">
         <MarcaPipo tamanho={150} animar={!semMovimento()} />
       </div>
-      <p className="creditos-autoria">{t('creditos.autoria')}</p>
+      <p className="creditos-autoria">
+        <Glossario texto={t('creditos.autoria')} />
+      </p>
 
       <section
         ref={secaoDeApoio}
@@ -85,7 +88,9 @@ export function Creditos({
         <h3 id="creditos-apoio-titulo" className="creditos-apoio-titulo">
           {t('creditos.apoio.titulo')}
         </h3>
-        <p>{t('creditos.apoio.texto')}</p>
+        <p>
+          <Glossario texto={t('creditos.apoio.texto')} />
+        </p>
         <a className="creditos-apoio-link" href={`mailto:${EMAIL_DE_APOIO}?subject=${assunto}`}>
           {EMAIL_DE_APOIO}
         </a>
@@ -98,7 +103,7 @@ export function Creditos({
         <ul className="creditos-lista">
           {FONTES.map((n) => (
             <li key={n}>
-              <b>{t(`creditos.fonte${n}.nome`)}</b> — {t(`creditos.fonte${n}`)}
+              <b>{t(`creditos.fonte${n}.nome`)}</b> — <Glossario texto={t(`creditos.fonte${n}`)} />
             </li>
           ))}
         </ul>
@@ -110,10 +115,10 @@ export function Creditos({
         </h3>
         <ul className="creditos-lista">
           <li>
-            <b>{t('creditos.letras.fontes.nome')}</b> — {t('creditos.letras.fontes')}
+            <b>{t('creditos.letras.fontes.nome')}</b> — <Glossario texto={t('creditos.letras.fontes')} />
           </li>
           <li>
-            <b>{t('creditos.letras.icones.nome')}</b> — {t('creditos.letras.icones')}
+            <b>{t('creditos.letras.icones.nome')}</b> — <Glossario texto={t('creditos.letras.icones')} />
           </li>
         </ul>
       </section>
