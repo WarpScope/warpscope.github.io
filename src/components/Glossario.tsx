@@ -4,10 +4,13 @@
 // termo vira uma palavra clicável que abre a MESMA caixa do "?"
 // (`CaixaDaDica`, `components/Ajuda.tsx`) com a explicação simples.
 //
-// DIFERENTE DO "?": o termo não abre no hover. Clique, toque, Enter ou
-// Espaço prendem e soltam, em qualquer ponteiro — inclusive o mouse. O
-// pino é o mesmo de todo o app (`useDicaPresa`): prender um termo solta
-// qualquer outro termo ou "?", e o toque fora fecha. O Esc fecha também
+// COMO O "?" (`AberturaDaDica`, Ajuda.tsx), o termo abre no hover do mouse (depois
+// de uma intenção curta, ~90 ms) e no foco do teclado, e fecha ao sair.
+// DIFERENTE DO "?": clique, toque, Enter ou Espaço prendem e soltam, em
+// qualquer ponteiro — inclusive o mouse (o termo fica aberto depois que o
+// mouse sai). O pino é o mesmo de todo o app (`useDicaPresa`): prender um
+// termo solta qualquer outro termo ou "?", e o toque fora fecha. O título
+// vai na serifa dos painéis (`.hud-dica-titulo`). O Esc fecha também
 // fora de um painel que o trate (o convite, os créditos), por isso ele
 // é ouvido aqui, em CAPTURA na janela, antes do Esc que fecha o painel.
 //
@@ -20,7 +23,10 @@ import { partirPorGlossario } from '../lib/glossario';
 import type { Pedaco } from '../lib/glossario';
 import { t } from '../lib/idioma';
 import type { ChaveDeTexto } from '../lib/idioma';
-import { CaixaDaDica } from './Ajuda';
+import { AberturaDaDica, CaixaDaDica } from './Ajuda';
+
+/** a intenção do hover: o mouse que só passa pelo parágrafo não acende nada */
+const INTENCAO_DO_HOVER_MS = 90;
 
 export function Glossario({ texto }: { texto: string }) {
   const pedacos = useMemo(() => partirPorGlossario(texto), [texto]);
@@ -82,30 +88,38 @@ function Termo({
 }) {
   const botaoRef = useRef<HTMLButtonElement>(null);
   return (
-    <>
-      <button
-        ref={botaoRef}
-        type="button"
-        className="hud-termo"
-        aria-expanded={presa}
-        aria-controls={`hud-dica-${idDaCaixa}`}
-        // o mouse não leva o foco (a mesma régua do convite, `Spotlight.tsx`):
-        // um termo focado engoliria o WASD do voo; o teclado não perde nada
-        onMouseDown={(evento) => evento.preventDefault()}
-        onClick={(evento) => {
-          // não chega à linha/painel que tenha clique próprio
-          evento.stopPropagation();
-          onAlternar();
-        }}
-      >
-        {texto}
-      </button>
-      <CaixaDaDica id={idDaCaixa} ancora={botaoRef} aberta={presa} presa={presa}>
-        <p>
-          <strong>{t(`glossario.${id}.titulo` as ChaveDeTexto)}</strong>
-        </p>
-        <p>{t(`glossario.${id}.texto` as ChaveDeTexto)}</p>
-      </CaixaDaDica>
-    </>
+    <AberturaDaDica presa={presa} atrasoMs={INTENCAO_DO_HOVER_MS}>
+      {({ aberta, eventos }) => (
+        <>
+          <button
+            ref={botaoRef}
+            type="button"
+            className="hud-termo"
+            aria-expanded={aberta}
+            aria-controls={`hud-dica-${idDaCaixa}`}
+            {...eventos}
+            // o mouse não leva o foco (a mesma régua do convite, `Spotlight.tsx`):
+            // um termo focado engoliria o WASD do voo; o teclado não perde nada
+            onMouseDown={(evento) => evento.preventDefault()}
+            onClick={(evento) => {
+              // não chega à linha/painel que tenha clique próprio
+              evento.stopPropagation();
+              onAlternar();
+            }}
+          >
+            {texto}
+          </button>
+          <CaixaDaDica
+            id={idDaCaixa}
+            ancora={botaoRef}
+            aberta={aberta}
+            presa={presa}
+            titulo={<strong>{t(`glossario.${id}.titulo` as ChaveDeTexto)}</strong>}
+          >
+            <p>{t(`glossario.${id}.texto` as ChaveDeTexto)}</p>
+          </CaixaDaDica>
+        </>
+      )}
+    </AberturaDaDica>
   );
 }

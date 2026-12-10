@@ -36,7 +36,8 @@
    inteira: `> *:not(.scene-canvas)` teria o `<body>` como filho. */
 body:has(.shot-mode) .hud-dica,
 body:has(.shot-mode) .hud-dica::before,
-body:has(.shot-mode) .hud-dica::after {
+body:has(.shot-mode) .hud-dica::after,
+body:has(.shot-mode) .hud-dica-corpo {
   transition: none !important;
   animation: none !important;
 }
