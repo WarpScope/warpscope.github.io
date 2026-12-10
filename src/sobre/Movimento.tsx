@@ -1,3 +1,4 @@
+import { TextoComGlossario } from '../components/TextoComGlossario';
 import { VIDEOS } from './listas';
 import type { Lingua, Textos } from './textos';
 import { linkDoApp } from './vistas';
@@ -18,7 +19,7 @@ export default function Movimento({ t, lingua }: { t: Textos; lingua: Lingua }) 
             <figure key={v.src} className="surge">
               <video muted loop playsInline preload="none" poster={v.poster} src={v.src} />
               <figcaption>
-                <span>{t[v.legenda]}</span>
+                <span><TextoComGlossario texto={t[v.legenda]} idioma={lingua} /></span>
                 <a href={linkDoApp(v.cena, lingua)}>{t['mov.ver']}</a>
               </figcaption>
             </figure>

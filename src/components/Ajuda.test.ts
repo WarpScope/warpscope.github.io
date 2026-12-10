@@ -13,10 +13,12 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
 const FONTE = readFileSync(new URL('./Ajuda.tsx', import.meta.url), 'utf8');
+// a caixa e a regra de abrir moram em `CaixaDaDica.tsx` desde 10/12 (o "?" a importa)
+const FONTE_DA_CAIXA = readFileSync(new URL('./CaixaDaDica.tsx', import.meta.url), 'utf8');
 
 describe('a dica é um PORTAL — nunca filha da LINHA (Lote 9)', () => {
   it('createPortal manda a caixa para document.body, e ela fica sempre montada (hidden, não display)', () => {
-    const retorno = FONTE.slice(FONTE.indexOf('return ('), FONTE.lastIndexOf('</span>'));
+    const retorno = FONTE_DA_CAIXA.slice(FONTE_DA_CAIXA.indexOf('return ('), FONTE_DA_CAIXA.lastIndexOf('</span>'));
     const iPortal = retorno.indexOf('createPortal(');
     const iCaixa = retorno.indexOf("className={'hud-dica'");
     const iBody = retorno.indexOf('document.body');
@@ -27,7 +29,7 @@ describe('a dica é um PORTAL — nunca filha da LINHA (Lote 9)', () => {
     expect(iBody).toBeGreaterThan(iCaixa);
     // sempre MONTADA (o `aria-controls` do botão tem de resolver sempre,
     // regra do axe) — esconde por `hidden`, nunca tirando do DOM
-    expect(FONTE).toContain('hidden={!aberta}');
+    expect(FONTE_DA_CAIXA).toContain('hidden={!aberta}');
   });
 });
 
@@ -75,9 +77,9 @@ describe('Esc fecha de vez — mesmo com o mouse ainda em cima do "?"', () => {
     // padrão do React para reagir a uma prop sem efeito, cobrado por
     // `eslint-plugin-react-hooks`/`set-state-in-effect`): o trecho fica
     // entre a comparação com `presaAnterior` e o cálculo de `aberta`.
-    const ajuste = FONTE.slice(
-      FONTE.indexOf('if (presa !== presaAnterior)'),
-      FONTE.indexOf('const aberta = hover || foco || presa;')
+    const ajuste = FONTE_DA_CAIXA.slice(
+      FONTE_DA_CAIXA.indexOf('if (presa !== presaAnterior)'),
+      FONTE_DA_CAIXA.indexOf('const aberta = hover || foco || presa;')
     );
     expect(ajuste).toContain('if (!presa) {');
     expect(ajuste).toContain('setHover(false);');
@@ -85,7 +87,7 @@ describe('Esc fecha de vez — mesmo com o mouse ainda em cima do "?"', () => {
     // e ela só REABRE ao sair e voltar (ou focar de novo): hover/foco só
     // acendem num lugar cada — o par pointerenter/onFocus de verdade —,
     // nunca como efeito colateral de outra coisa
-    expect(FONTE.match(/setHover\(true\)/g) ?? []).toHaveLength(1);
-    expect(FONTE.match(/setFoco\(true\)/g) ?? []).toHaveLength(1);
+    expect(FONTE_DA_CAIXA.match(/setHover\(true\)/g) ?? []).toHaveLength(1);
+    expect(FONTE_DA_CAIXA.match(/setFoco\(true\)/g) ?? []).toHaveLength(1);
   });
 });

@@ -1,0 +1,178 @@
+/* ---- A CAIXA DA DICA E O TERMO DO GLOSSÁRIO (10/12) — o que o "?"
+   (`components/Ajuda.tsx`, cujo botão segue em 08-ajustes.css) e os termos
+   do glossário (`components/TextoComGlossario.tsx`) desenham: a caixa
+   (`components/CaixaDaDica.tsx`), a cortina dourada e a palavra. Folha
+   própria porque a página de apresentação (`src/sobre/`) desenha os
+   mesmos termos com a mesma caixa e a importa também; os tokens que ela
+   usa a página declara com os valores de 01-base.css (`sobre/sobre.css`).
+   No app vem logo depois de 08-ajustes.css (`App.tsx`). Ver o comentário
+   do "?" em 08-ajustes.css: nenhuma regra aqui declara `display` para
+   `.hud-dica`, quem esconde é o `hidden`. */
+/* O TERMO DO GLOSSÁRIO (`components/TextoComGlossario.tsx`, 10/12) — um `<button>`
+   que se lê como a PALAVRA em volta: herda letra, tamanho, cor e
+   espaçamento, e só o sublinhado pontilhado discreto diz que ela explica
+   algo. Um `<button>` é sempre desenhado como `inline-block`, mesmo com
+   `display: inline`: um termo de várias palavras desce INTEIRO para a
+   linha de baixo, em vez de se partir no meio. A caixa
+   que ele abre é a mesma `.hud-dica` do "?", abaixo. */
+.hud-termo {
+  display: inline;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 2px;
+  background: none;
+  font: inherit;
+  color: inherit;
+  letter-spacing: inherit;
+  word-spacing: inherit;
+  text-transform: inherit;
+  text-align: inherit;
+  text-decoration: underline dotted var(--texto-3);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+  cursor: help;
+  transition:
+    color var(--t-rapido) var(--curva),
+    text-decoration-color var(--t-rapido) var(--curva);
+}
+@media (hover: hover) {
+  .hud-termo:hover {
+    text-decoration-color: var(--acento);
+  }
+}
+/* caixa aberta (hover, foco ou presa): a palavra acende em ouro */
+.hud-termo[aria-expanded='true'] {
+  color: var(--acento);
+  text-decoration-color: var(--acento);
+}
+.hud-termo:focus-visible {
+  outline: var(--anel-foco-largura, 2px) solid var(--foco);
+  outline-offset: 2px;
+}
+.hud-dica {
+  /* FIXA na janela, não mais na linha — `CaixaDaDica.tsx` escreve `top`/
+     `left`/`width` por cima a cada abertura (`posicionarDica`). */
+  position: fixed;
+  /* acima de qualquer painel (`--camada-dialogo: 46`, 01-base.css) e do
+     maior z-index fixo do resto do HUD (`.progress-wrap`, 60,
+     02-filme.css) — a dica paira sobre tudo, nunca por baixo de nada. */
+  z-index: 70;
+  /* É TEXTO, não controle: o clique atravessa para o que estiver
+     embaixo (o painel, a cena) — quem fecha a dica é o Esc, o hover
+     saindo ou o clique fora que o painel já trata, nunca um clique NELA. */
+  pointer-events: none;
+  padding: 0.55rem 0.7rem;
+  /* a mesma pele de `.hud-cartao` (fatia 1), sólida */
+  border: 1px solid var(--borda-forte);
+  /* a borda do fio de ouro (o `::before`, abaixo, a desenha) */
+  border-top: 2px solid var(--fundo-painel);
+  border-radius: var(--raio-controle);
+  background: var(--fundo-painel);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+  /* FORA do `.hud-root` (o portal mora no `body`) a caixa herdaria a
+     fonte de display do corpo — a serifa apareceu na foto de 09/09;
+     a família e o espaçamento da interface entram aqui à mão. */
+  font-family: var(--fonte-ui);
+  letter-spacing: normal;
+  font-size: 0.8rem;
+  line-height: 1.45;
+  text-align: left;
+  color: var(--texto);
+  text-transform: none;
+  letter-spacing: normal;
+  white-space: normal;
+  /* A ENTRADA É A CORTINA DOURADA (10/12, escolha do dono; desde a
+     mesma data em TODA caixa, "?" e termo do glossário — antes o "?"
+     tinha só um fade, U47). Não é `transition`: a caixa só troca de
+     estado pelo atributo `hidden` (`display: none` ↔ o normal), e uma
+     transição não anima essa borda; uma `animation` o navegador reinicia
+     sozinho toda vez que o elemento volta a ser desenhado. Ela corre
+     DEPOIS de posicionada: `CaixaDaDica.tsx` escreve `top`/`left`/`width` e
+     `data-lado` num `useLayoutEffect`, antes do primeiro quadro pintado.
+     O fio de ouro (`::before`, sobre a borda do lado da âncora, que fica
+     da cor do fundo) corre da esquerda para a direita (180 ms) enquanto o
+     corpo desenrola a partir dele (`clip-path`, 260 ms; a faixa do fio
+     fica sempre de fora do recorte, e o recorte final folga 40 px para a
+     sombra não pular no fim), e o texto (`.hud-dica-corpo`) sobe 5 px e
+     aparece a partir de 120 ms (180 ms): tudo pronto em ~300 ms. Caixa
+     ACIMA da âncora (`data-lado='acima'`): o fio vai para a borda de
+     baixo e a cortina desenrola para cima — o ponto de partida mora numa
+     variável, para a troca de lado com a caixa aberta (scroll) não
+     reiniciar a animação. Fechar é instantâneo (`hidden`). */
+  --cortina-de: inset(-40px -40px calc(100% - 2px) -40px);
+  animation: cortinaDica var(--t-folha) var(--curva) backwards;
+}
+.hud-dica::before {
+  content: '';
+  position: absolute;
+  top: -2px;
+  left: -1px;
+  right: -1px;
+  height: 2px;
+  border-radius: var(--raio-controle) var(--raio-controle) 0 0;
+  background: var(--acento);
+  transform-origin: left;
+  animation: fioDica var(--t-assenta) ease-out backwards;
+}
+.hud-dica[data-lado='acima'] {
+  border-top: 1px solid var(--borda-forte);
+  border-bottom: 2px solid var(--fundo-painel);
+  --cortina-de: inset(calc(100% - 2px) -40px -40px -40px);
+}
+.hud-dica[data-lado='acima']::before {
+  top: auto;
+  bottom: -2px;
+  border-radius: 0 0 var(--raio-controle) var(--raio-controle);
+}
+.hud-dica-corpo {
+  animation: sobeDica var(--t-assenta) var(--curva) var(--t-rapido) backwards;
+}
+@keyframes cortinaDica {
+  from {
+    clip-path: var(--cortina-de);
+  }
+  to {
+    clip-path: inset(-40px);
+  }
+}
+@keyframes fioDica {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes sobeDica {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+}
+.hud-dica p {
+  margin: 0 0 0.4rem;
+}
+.hud-dica p:last-child {
+  margin-bottom: 0;
+}
+/* o título do termo do glossário (`TextoComGlossario.tsx`) — a serifa dos
+   títulos de painel (`.hud-cabecalho-titulo`, 01-base.css) */
+.hud-dica-titulo {
+  font-family: var(--fonte-display);
+  font-size: 1.05em;
+}
+@media (prefers-reduced-motion: reduce) {
+  .hud-termo {
+    transition: none;
+  }
+  /* sem cortina, sem fio correndo, sem texto subindo: a caixa nasce
+     pronta, já na opacidade final — `animation: none`
+     sozinho já bastaria (o `opacity` estático, ausente daqui, vale 1 por
+     definição), mas o valor explícito é a mesma defesa que `.caption-wrap
+     .show` já usa (06-responsivo.css): não depender de ninguém lembrar
+     por que "nada declarado" também dá 1. */
+  .hud-dica,
+  .hud-dica::before,
+  .hud-dica-corpo {
+    animation: none;
+    opacity: 1;
+  }
+}

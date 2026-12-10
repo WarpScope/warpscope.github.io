@@ -1,4 +1,5 @@
 import { useRef, type ReactNode } from 'react';
+import { TextoComGlossario } from '../components/TextoComGlossario';
 import { FOTOS, type Foto as DadosDaFoto } from './listas';
 import type { Chave, Lingua, Textos } from './textos';
 import { usePonteiro } from './usePonteiro';
@@ -17,6 +18,7 @@ export type Fotos = {
 type PropsDoCapitulo = {
   id: string;
   t: Textos;
+  lingua: Lingua;
   olho: Chave;
   titulo: Chave;
   paragrafos: Chave[];
@@ -26,7 +28,7 @@ type PropsDoCapitulo = {
   children: ReactNode;
 };
 
-export function Capitulo({ id, t, olho, titulo, paragrafos, fichas, ceu, children }: PropsDoCapitulo) {
+export function Capitulo({ id, t, lingua, olho, titulo, paragrafos, fichas, ceu, children }: PropsDoCapitulo) {
   return (
     <section className={ceu ? 'capitulo com-ceu' : 'capitulo'} id={id}>
       {ceu && <Ceu />}
@@ -37,11 +39,11 @@ export function Capitulo({ id, t, olho, titulo, paragrafos, fichas, ceu, childre
             <h2>{t[titulo]}</h2>
           </div>
           <div>
-            {paragrafos.map((p) => <p key={p}>{t[p]}</p>)}
+            {paragrafos.map((p) => <p key={p}><TextoComGlossario texto={t[p]} idioma={lingua} /></p>)}
           </div>
           {fichas && (
             <ul className="fichas">
-              {fichas.map((f) => <li key={f}>{t[f]}</li>)}
+              {fichas.map((f) => <li key={f}><TextoComGlossario texto={t[f]} idioma={lingua} /></li>)}
             </ul>
           )}
         </header>
@@ -84,21 +86,21 @@ function Ceu() {
 }
 
 /** Os seis cartões de texto de "Por que é diferente" e de "Por dentro". */
-export function Artigos({ t, prefixo }: { t: Textos; prefixo: 'dif' | 'tec' }) {
+export function Artigos({ t, lingua, prefixo }: { t: Textos; lingua: Lingua; prefixo: 'dif' | 'tec' }) {
   return (
     <div className="tecnica">
       {([1, 2, 3, 4, 5, 6] as const).map((n) => (
-        <Cartao key={n} titulo={t[`${prefixo}.t${n}` as const]} texto={t[`${prefixo}.d${n}` as const]} />
+        <Cartao key={n} titulo={t[`${prefixo}.t${n}` as const]} texto={t[`${prefixo}.d${n}` as const]} lingua={lingua} />
       ))}
     </div>
   );
 }
 
 /** Um cartão com holofote: a luz segue o ponteiro (variáveis de `usePonteiro`, desenhadas no CSS). */
-function Cartao({ titulo, texto }: { titulo: string; texto: string }) {
+function Cartao({ titulo, texto, lingua }: { titulo: string; texto: string; lingua: Lingua }) {
   const cartao = useRef<HTMLElement>(null);
   usePonteiro(cartao);
-  return <article ref={cartao} className="surge"><h3>{titulo}</h3><p>{texto}</p></article>;
+  return <article ref={cartao} className="surge"><h3>{titulo}</h3><p><TextoComGlossario texto={texto} idioma={lingua} /></p></article>;
 }
 
 export function Quadro({ capitulo, ...fotos }: Fotos & { capitulo: string }) {
@@ -130,7 +132,7 @@ function Foto({ foto, t, lingua, quebradas, aoAbrir, aoQuebrar }: Fotos & { foto
         />
       </button>
       <figcaption>
-        <span>{t[foto.legenda]}</span>
+        <span><TextoComGlossario texto={t[foto.legenda]} idioma={lingua} /></span>
         <a href={vista ? linkDoApp(vista, lingua) : '#'} hidden={!vista}>{t[foto.ver]}</a>
       </figcaption>
     </figure>

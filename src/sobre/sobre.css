@@ -17,6 +17,12 @@
   --acento-texto: #1b1407;
   --acento-fundo: rgba(226, 184, 114, 0.14);
   --curva: cubic-bezier(0.2, 0, 0, 1);
+  /* a caixa do glossário (`../hud/dica.css`), com os valores de `../hud/01-base.css` */
+  --raio-controle: 8px;
+  --foco: #9cc4f0;
+  --t-rapido: 120ms;
+  --t-folha: 260ms;
+  --t-assenta: 180ms;
   --largura: 1240px;
   --margem: clamp(20px, 5vw, 64px);
 }
@@ -52,7 +58,7 @@ p { margin: 0; }
   all: unset; cursor: pointer; padding: 5px 10px; font-size: 13px; color: var(--texto-2);
 }
 .idioma button[aria-pressed="true"] { background: var(--acento-fundo); color: var(--acento); }
-.idioma button:focus-visible, .botao:focus-visible, .foto button:focus-visible { outline: 2px solid #9cc4f0; outline-offset: 2px; }
+.idioma button:focus-visible, .botao:focus-visible, .foto > button:focus-visible { outline: 2px solid #9cc4f0; outline-offset: 2px; }
 .botao {
   display: inline-flex; align-items: center; gap: 8px; padding: 12px 22px; border-radius: 8px;
   font: 500 15px/1 var(--fonte-ui); text-decoration: none; white-space: nowrap;
@@ -103,11 +109,11 @@ p { margin: 0; }
 .foto { position: relative; margin: 0; grid-column: span 3; }
 .foto.grande { grid-column: 1 / -1; }
 .foto.terco { grid-column: span 2; }
-.foto button { all: unset; display: block; width: 100%; cursor: zoom-in; border-radius: 10px; overflow: hidden; background: #0a0d12; }
+.foto > button { all: unset; display: block; width: 100%; cursor: zoom-in; border-radius: 10px; overflow: hidden; background: #0a0d12; }
 .foto img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; transition: transform 900ms var(--curva), opacity 600ms; }
 .foto.panoramica img { aspect-ratio: 21 / 9; }
 .foto[data-id="S07-aneis-contraluz"] img { object-position: 50% 0; }
-.foto button:hover img { transform: scale(1.025); }
+.foto > button:hover img { transform: scale(1.025); }
 .foto figcaption { display: flex; gap: 16px; justify-content: space-between; align-items: baseline;
   margin-top: 10px; font-size: 13.5px; color: var(--texto-3); line-height: 1.5; }
 .foto figcaption a { color: var(--acento); text-decoration: none; white-space: nowrap; font-size: 13px; }

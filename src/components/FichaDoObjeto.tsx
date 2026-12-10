@@ -639,7 +639,9 @@ export function FichaDoObjeto({
                 </dt>
                 <dd>
                   <p className={introducaoAberta ? undefined : 'atlas-ficha-intro-recorte'}>
-                    <Glossario texto={introducao.valor} />
+                    {/* recolhido, o recorte de 3 linhas esconderia termos que
+                        o Tab ainda alcançaria — os termos só existem aberto */}
+                    {introducaoAberta ? <Glossario texto={introducao.valor} /> : introducao.valor}
                   </p>
                   {introducaoAberta && <ProcedenciaDaLinha linha={introducao} />}
                 </dd>

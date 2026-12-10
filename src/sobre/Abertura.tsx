@@ -1,4 +1,5 @@
 import { Fragment, useEffect, useLayoutEffect, useRef, type RefObject } from 'react';
+import { TextoComGlossario } from '../components/TextoComGlossario';
 import Botao from './Botao';
 import Fita from './Fita';
 import Rolar from './Rolar';
@@ -45,7 +46,7 @@ export function Abertura({ t, lingua, acoes }: Props) {
         <p className="subtitulo">
           <Palavras texto={t['abertura.titulo']} inicio={INICIO + palavrasDoTitulo * PASSO_TITULO + 0.1} passo={PASSO_SUBTITULO} />
         </p>
-        <p className="lide">{t['abertura.lide']}</p>
+        <p className="lide"><TextoComGlossario texto={t['abertura.lide']} idioma={lingua} /></p>
         <div className="acoes" ref={acoes}>
           <Botao tipo="primario" href={linkDoApp('', lingua)}>{t['cta.embarcar']}</Botao>
           <Botao tipo="secundario" href={linkDoApp('?filme=solar&play=1', lingua)}>{t['cta.filme']}</Botao>

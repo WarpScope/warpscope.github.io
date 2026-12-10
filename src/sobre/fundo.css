@@ -99,7 +99,7 @@
 
 /* ---- fotos: inclinação para o ponteiro (2,5° no máximo) e um reflexo no "abrir ao vivo" ---- */
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-  .foto button { transition: transform 700ms var(--curva); }
+  .foto > button { transition: transform 700ms var(--curva); }
   .foto:hover > button {
     transform: perspective(1000px) rotateX(calc((0.5 - var(--py, 0.5)) * 5deg)) rotateY(calc((var(--px, 0.5) - 0.5) * 5deg));
   }

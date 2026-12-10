@@ -5,8 +5,8 @@
 // termos vêm das duas tabelas juntas, porque a prosa da ficha pode estar
 // em português sob uma interface em inglês.
 // ============================================================
-import { PT } from './idioma/pt';
-import { EN } from './idioma/en';
+import { GLOSSARIO_PT } from './idioma/glossarioPt';
+import { GLOSSARIO_EN } from './idioma/glossarioEn';
 
 export type TermoDoGlossario = { id: string; formas: readonly string[] };
 export type Pedaco = { tipo: 'texto'; texto: string } | { tipo: 'termo'; texto: string; id: string };
@@ -25,8 +25,8 @@ let termosEmCache: readonly TermoDoGlossario[] | null = null;
 /** Os termos do dicionário: as formas das duas línguas, sem repetição. */
 export function termosDoGlossario(): readonly TermoDoGlossario[] {
   if (termosEmCache) return termosEmCache;
-  const pt = PT as Record<string, string>;
-  const en = EN as Record<string, string>;
+  const pt = GLOSSARIO_PT as Record<string, string>;
+  const en = GLOSSARIO_EN as Record<string, string>;
   const termos: TermoDoGlossario[] = [];
   for (const chave of Object.keys(pt)) {
     const id = CHAVE_DE_FORMAS.exec(chave)?.[1];
@@ -36,6 +36,17 @@ export function termosDoGlossario(): readonly TermoDoGlossario[] {
   }
   termosEmCache = termos;
   return termos;
+}
+
+/** Título e texto de um verbete na língua pedida; null se o id não existe. */
+export function verbeteDoGlossario(
+  id: string,
+  idioma: 'pt' | 'en'
+): { titulo: string; texto: string } | null {
+  const tabela = (idioma === 'pt' ? GLOSSARIO_PT : GLOSSARIO_EN) as Record<string, string>;
+  const titulo = tabela[`glossario.${id}.titulo`];
+  const texto = tabela[`glossario.${id}.texto`];
+  return titulo === undefined || texto === undefined ? null : { titulo, texto };
 }
 
 type Compilado = {
@@ -65,7 +76,7 @@ function compilar(termos: readonly TermoDoGlossario[]): Compilado | null {
     formas.sort((a, b) => b.length - a.length);
     const alternativas = formas.map((f) => f.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|');
     compilado = {
-      regex: new RegExp(`(?<![\\p{L}\\p{N}])(?:${alternativas})(?![\\p{L}\\p{N}])`, 'giu'),
+      regex: new RegExp(`(?<![\\p{L}\\p{N}'’])(?:${alternativas})(?![\\p{L}\\p{N}])`, 'giu'),
       porForma,
     };
   }

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { MarcaPipo } from '../components/MarcaPipo';
+import { TextoComGlossario } from '../components/TextoComGlossario';
 import { EMAIL_DE_APOIO } from '../lib/apoio';
 import Botao from './Botao';
 import { CREDITOS } from './listas';
@@ -12,7 +13,7 @@ export function Convite({ t, lingua }: { t: Textos; lingua: Lingua }) {
       <img src="img/S16-via-lactea-angulo-1280.webp" alt="" loading="lazy" />
       <div className="surge">
         <h2>{t['fim.titulo']}</h2>
-        <p>{t['fim.p']}</p>
+        <p><TextoComGlossario texto={t['fim.p']} idioma={lingua} /></p>
         <div className="acoes">
           <Botao tipo="primario" href={linkDoApp('', lingua)}>{t['cta.embarcar']}</Botao>
           <Botao tipo="secundario" href={linkDoApp('?atlas=1', lingua)}>{t['cta.atlas']}</Botao>
@@ -22,30 +23,30 @@ export function Convite({ t, lingua }: { t: Textos; lingua: Lingua }) {
   );
 }
 
-export function Rodape({ t }: { t: Textos }) {
+export function Rodape({ t, lingua }: { t: Textos; lingua: Lingua }) {
   return (
     <footer className="rodape">
       <div className="envelope colunas">
         <div>
           <h3>{t['rod.imagens.t']}</h3>
-          <p>{t['rod.imagens']}</p>
+          <p><TextoComGlossario texto={t['rod.imagens']} idioma={lingua} /></p>
         </div>
         <div>
           <h3>{t['rod.dados.t']}</h3>
           <ul>
             {CREDITOS.map((c) => (
-              <li key={c.texto}><b>{c.fonte}</b> — <span>{t[c.texto]}</span></li>
+              <li key={c.texto}><b>{c.fonte}</b> — <span><TextoComGlossario texto={t[c.texto]} idioma={lingua} /></span></li>
             ))}
           </ul>
         </div>
       </div>
-      <Pipo t={t} />
+      <Pipo t={t} lingua={lingua} />
     </footer>
   );
 }
 
 /** A marca da Pipo Studio Labs, que toca a cena uma vez quando o rodapé aparece, e o convite para apoiar. */
-function Pipo({ t }: { t: Textos }) {
+function Pipo({ t, lingua }: { t: Textos; lingua: Lingua }) {
   const palco = useRef<HTMLDivElement>(null);
   const [visto, setVisto] = useState(false);
   useEffect(() => {
@@ -74,10 +75,10 @@ function Pipo({ t }: { t: Textos }) {
     <div className="envelope pipo">
       {/* a cena só monta ao aparecer, para tocar do começo diante de quem chegou */}
       <div className="pipo-palco" ref={palco}>{visto && <MarcaPipo tamanho={84} />}</div>
-      <p className="pipo-autoria">{t['rod.autoria']}</p>
+      <p className="pipo-autoria"><TextoComGlossario texto={t['rod.autoria']} idioma={lingua} /></p>
       <div className="pipo-apoio">
         <h3>{t['rod.apoio.t']}</h3>
-        <p>{t['rod.apoio']}</p>
+        <p><TextoComGlossario texto={t['rod.apoio']} idioma={lingua} /></p>
         <a href={email}>{EMAIL_DE_APOIO}</a>
       </div>
     </div>

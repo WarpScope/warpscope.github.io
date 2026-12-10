@@ -19,7 +19,7 @@
 // isso pelo clique) — em quem tem mouse o "?" nunca prende, e por isso o
 // Esc vai direto fechar o painel, sem o estágio do meio. (O termo do
 // glossário prende também no mouse e trata o próprio Esc,
-// `components/Glossario.tsx`.)
+// `components/TextoComGlossario.tsx`.)
 //
 // O TOQUE FORA FECHA (mesmo design, 09/09) — cada painel (`onClick={()
 // => { if (dicaPresa) limparDica(); }}` no próprio `<div>` do diálogo)
@@ -32,7 +32,7 @@
 // bolha, então nenhum controle no meio do caminho consegue escondê-la.
 //
 // A DICA FLUTUA POR CIMA (Lote 9, pedido do dono: "flutuar por cima,
-// nunca empurrar o layout") — `Ajuda.tsx` a desenha com `createPortal`
+// nunca empurrar o layout") — `CaixaDaDica.tsx` a desenha com `createPortal`
 // direto em `document.body`, então a posição não é mais CSS (`top:
 // calc(100% + …)`), é conta: `posicionarDica`, abaixo, é essa conta,
 // PURA e testável com números soltos (sem DOM, sem `getBoundingClientRect`
@@ -131,7 +131,8 @@ export function posicionarDica(entrada: {
  * (`components/Glossario.tsx`). Cada `useDicaPresa` é um DONO (o `useId`
  * dele) e só enxerga o pino quando é dele — o mesmo `id` ("relevo")
  * existe em Ajustes e na ficha, e prender um não pode acender o outro.
- * Prender em qualquer dono solta o de qualquer outro.
+ * Prender em qualquer dono solta o de qualquer outro; hover e foco não
+ * soltam ninguém (`useAlgumaDicaPresa`, abaixo).
  */
 let pino: { dono: string; id: string } | null = null;
 const ouvintesDoPino = new Set<() => void>();
@@ -146,11 +147,19 @@ function assinarPino(ouvinte: () => void) {
   };
 }
 
-/** Solta o pino de quem quer que seja — uma caixa que abre por hover ou
- *  foco (`CaixaDaDica`, `components/Ajuda.tsx`) não divide a tela com uma
- *  presa. */
+/** Solta o pino de quem quer que seja — o clique de mouse num "?", que não
+ *  prende, troca a presa de outro dono pela dele (`components/Ajuda.tsx`). */
 export function soltarDicaPresa() {
   if (pino) trocarPino(null);
+}
+
+/** HÁ UMA CAIXA PRESA EM ALGUM LUGAR DO APP? Enquanto houver, hover e foco
+ *  não abrem nenhuma outra caixa (`useAberturaDaDica`, `components/CaixaDaDica.tsx`)
+ *  e não soltam o pino — passar por cima de outro termo não tira a presa da
+ *  tela; ela só sai pelo clique/toque, pelo toque fora, pelo Esc ou quando
+ *  o dono desmonta. */
+export function useAlgumaDicaPresa() {
+  return useSyncExternalStore(assinarPino, () => pino != null, () => false);
 }
 
 export function useDicaPresa() {

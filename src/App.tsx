@@ -80,6 +80,7 @@ import './hud/05-loading.css';
 import './hud/06-responsivo.css';
 import './hud/07-foto.css';
 import './hud/08-ajustes.css';
+import './hud/dica.css';
 import './hud/09-celular.css';
 
 /** quanto o convite do Atlas fica na tela sem gesto nenhum */

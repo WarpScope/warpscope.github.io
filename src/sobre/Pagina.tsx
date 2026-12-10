@@ -124,7 +124,7 @@ export default function Pagina({ linguaInicial }: { linguaInicial: Lingua }) {
         <CapitulosDoFim {...fotos} />
         <Convite t={t} lingua={lingua} />
       </main>
-      <Rodape t={t} />
+      <Rodape t={t} lingua={lingua} />
       <Lupa t={t} lingua={lingua} dialogo={dialogo} foto={FOTOS.find((f) => f.id === lupa?.id) ?? null} aoPassar={passar} />
     </>
   );
