@@ -6,11 +6,11 @@ Número é identidade, não posição: item novo entra no fim da sua seção. **
 
 ## O BASTÃO — onde a rodada parou (01/12) — UMA TAREFA POR CONVERSA; A FILA ESTÁ NO TOPO DO `PLAN.md`
 
-**No ar:** `origin/main` = `24c819dd`, em `https://warpscope.github.io/` (publicado em 10/12 às 14:23 UTC pelo dono: a capa da
-apresentação diz o que o app é; corrida verde, conferido no ar só pelo texto da página servida, sem foto). Antes dele, `cbeb6e2b`
+**No ar:** `origin/main` = `e6fd6ec3`, em `https://warpscope.github.io/` (publicado em 10/12 às 14:44 UTC pelo dono: o inglês como
+língua padrão da apresentação, português em `sobre/pt.html`; corrida verde, conferido no ar por foto e pelas entradas,
+`capturas/landing-0812/v8-noar/`). Antes dele, `24c819dd` (10/12 às 14:23 UTC: a capa da apresentação diz o que o app é). Antes dele, `cbeb6e2b`
 (10/12 às 05:03 UTC: o nome novo, WarpScope, no endereço novo; conferido no ar por foto e pelo percurso de entrada,
-`capturas/renome-warpscope/no-ar-*`; o endereço antigo só encaminha). Guardado e NÃO publicado: o inglês como língua padrão da
-apresentação (linha própria no `PLAN.md`, seção do nome novo). Antes dele, `eeb31853` (09/12 às 09:42 UTC, acabamentos da página de apresentação) e `fe3d4009` (09/12 às 04:50 UTC: a fresta do limbo noturno e a lente de
+`capturas/renome-warpscope/no-ar-*`; o endereço antigo só encaminha). Antes dele, `eeb31853` (09/12 às 09:42 UTC, acabamentos da página de apresentação) e `fe3d4009` (09/12 às 04:50 UTC: a fresta do limbo noturno e a lente de
 cinema a 45 % com a barra "Sujeira da lente"; conferido no ar por foto, `vol27-noar-*` — registro e o que ficou para ele ver
 na primeira linha da fila do `PLAN.md`). Antes dele, `a66ff321` (09/12 às 02:11 UTC, no terminal dele: as 147 mudanças desde
 `6518d519`, com a Terra de perto completa — relevo, nuvem fina, atmosfera completa e nuvens com volume ligadas na Cinema). A
