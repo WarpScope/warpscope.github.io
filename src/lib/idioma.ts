@@ -42,12 +42,12 @@ export const IDIOMAS: readonly { id: Idioma; nome: string }[] = [
 
 /**
  * O endereço da página de apresentação na língua do app. No site montado cada língua tem o seu
- * arquivo (`sobre/en.html`, `sobre/`), e ir direto ao certo poupa um salto; `?lang` faz a língua
- * do app valer sobre a que a página guardou. No dev só existe `sobre/index.html`.
+ * arquivo (`sobre/` em inglês, `sobre/pt.html`), e ir direto ao certo poupa um salto; `?lang` faz
+ * a língua do app valer sobre a que a página guardou. No dev só existe `sobre/index.html`.
  */
 export function enderecoDaApresentacao(idioma: Idioma): string {
   if (!import.meta.env.PROD) return `sobre/index.html?lang=${idioma}`;
-  return idioma === 'en' ? 'sobre/en.html?lang=en' : 'sobre/?lang=pt-BR';
+  return idioma === 'en' ? 'sobre/?lang=en' : 'sobre/pt.html?lang=pt-BR';
 }
 
 /**

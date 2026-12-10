@@ -18,8 +18,8 @@ function guardarLingua(lingua: Lingua) {
 }
 
 /**
- * `linguaInicial` vem de fora: no build, da língua do arquivo (`index.html` em português,
- * `en.html` em inglês, os dois já desenhados); no dev, da escada do `<head>` de `sobre/index.html`.
+ * `linguaInicial` vem de fora: no build, da língua do arquivo (`index.html` em inglês,
+ * `pt.html` em português, os dois já desenhados); no dev, da escada do `<head>` de `sobre/index.html`.
  */
 export default function Pagina({ linguaInicial }: { linguaInicial: Lingua }) {
   const [lingua, setLingua] = useState<Lingua>(linguaInicial);
@@ -43,7 +43,7 @@ export default function Pagina({ linguaInicial }: { linguaInicial: Lingua }) {
       const busca = new URLSearchParams(location.search);
       if (busca.has('lang')) busca.set('lang', lingua);
       const consulta = busca.toString();
-      history.replaceState(history.state, '', `${lingua === 'en' ? 'en.html' : './'}${consulta ? `?${consulta}` : ''}${location.hash}`);
+      history.replaceState(history.state, '', `${lingua === 'en' ? './' : 'pt.html'}${consulta ? `?${consulta}` : ''}${location.hash}`);
     }
   }, [lingua]);
 

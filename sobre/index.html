@@ -1,12 +1,13 @@
 <!doctype html>
-<html lang="pt-BR">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <script>
-  // A escada da língua da página (não a do app): `?lang=`, a escolha guardada, a língua do navegador.
-  // O build desenha a página em dois arquivos, este em português e `en.html` em inglês; o visitante
-  // da outra língua troca de arquivo antes de qualquer pintura. No dev só fica `data-lingua`.
+  // A escada da língua da página: `?lang=`, a escolha guardada, a língua deste arquivo. O padrão é
+  // inglês em qualquer navegador, como no app (ordem do dono); a língua do navegador não entra.
+  // O build desenha a página em dois arquivos, este em inglês e `pt.html` em português; quem pede
+  // a outra língua troca de arquivo antes de qualquer pintura. No dev só fica `data-lingua`.
   (function () {
     var raiz = document.documentElement;
     var pedida = new URLSearchParams(location.search).get('lang');
@@ -16,25 +17,23 @@
     } catch (e) {
       /* sem armazenamento */
     }
+    var doArquivo = raiz.lang.indexOf('pt') === 0 ? 'pt' : 'en';
     var lingua = pedida
-      ? (pedida.indexOf('en') === 0 ? 'en' : 'pt')
+      ? (pedida.indexOf('pt') === 0 ? 'pt' : 'en')
       : salva === 'pt' || salva === 'en'
         ? salva
-        : (navigator.language || '').indexOf('pt') === 0 ? 'pt' : 'en';
+        : doArquivo;
     raiz.dataset.lingua = lingua;
-    if (%PROD%) {
-      var doArquivo = raiz.lang.indexOf('en') === 0 ? 'en' : 'pt';
-      if (lingua !== doArquivo) {
-        raiz.style.visibility = 'hidden';
-        location.replace((lingua === 'en' ? 'en.html' : './') + location.search + location.hash);
-      }
+    if (%PROD% && lingua !== doArquivo) {
+      raiz.style.visibility = 'hidden';
+      location.replace((lingua === 'en' ? './' : 'pt.html') + location.search + location.hash);
     }
   })();
 </script>
-<title>WarpScope — do Sol ao coração da Via Láctea</title>
-<meta name="description" content="WarpScope é uma reconstrução científica da nossa galáxia: um atlas 3D da Via Láctea, realista e cinematográfico, feito com dados reais da NASA e da ESA e pronto para explorar direto no navegador.">
+<title>WarpScope — From the Sun to the heart of the Milky Way</title>
+<meta name="description" content="WarpScope is a scientific reconstruction of our galaxy: a realistic, cinematic 3D atlas of the Milky Way, built from real NASA and ESA data and ready to explore right in your browser.">
 <meta property="og:title" content="WarpScope">
-<meta property="og:description" content="WarpScope é uma reconstrução científica da nossa galáxia: um atlas 3D da Via Láctea, realista e cinematográfico, feito com dados reais da NASA e da ESA e pronto para explorar direto no navegador.">
+<meta property="og:description" content="WarpScope is a scientific reconstruction of our galaxy: a realistic, cinematic 3D atlas of the Milky Way, built from real NASA and ESA data and ready to explore right in your browser.">
 <meta property="og:image" content="https://warpscope.github.io/sobre/img/og.jpg">
 <meta property="og:url" content="https://warpscope.github.io/sobre/">
 <meta name="twitter:card" content="summary_large_image">

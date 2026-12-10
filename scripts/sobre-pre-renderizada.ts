@@ -6,9 +6,11 @@ import type { Lingua, Textos } from '../src/sobre/textos.ts';
 
 /**
  * A página de apresentação chega com o texto no HTML, na língua de cada arquivo: depois do build
- * do cliente, `Pagina` é desenhada no Node em português (`dist/sobre/index.html`) e em inglês
- * (`dist/sobre/en.html`), e no navegador o React só hidrata. Quem escolhe o arquivo é a escada
- * do `<head>` de `sobre/index.html`.
+ * do cliente, `Pagina` é desenhada no Node em inglês (`dist/sobre/index.html`, o padrão) e em
+ * português (`dist/sobre/pt.html`), e no navegador o React só hidrata. Quem escolhe o arquivo é a
+ * escada do `<head>` de `sobre/index.html`. `dist/sobre/en.html` repete a página em inglês: era o
+ * endereço dela até 10/12/2026 e os links já espalhados (os do app publicado, inclusive) apontam
+ * para lá; ao abrir, a barra de endereço volta sozinha para `sobre/`.
  *
  * O desenho passa por um servidor do Vite interno, sem `vite.config.ts` (senão este plugin e o
  * `semGemeosDoWebp` rodariam de novo), sem cache nem vigia compartilhados com o dev server.
@@ -49,7 +51,7 @@ export function sobrePreRenderizada(): Plugin {
         const { createElement } = await import('react');
         const { renderToString } = await import('react-dom/server');
         const molde = readFileSync(join(dist, 'sobre', 'index.html'), 'utf8');
-        for (const [lingua, nome] of [['pt', 'index.html'], ['en', 'en.html']] as const) {
+        for (const [lingua, nome] of [['en', 'index.html'], ['pt', 'pt.html'], ['en', 'en.html']] as const) {
           const corpo = renderToString(createElement(Pagina, { linguaInicial: lingua }));
           writeFileSync(join(dist, 'sobre', nome), montar(molde, lingua, textosDe(lingua), corpo));
         }
@@ -72,10 +74,10 @@ function trocar(html: string, alvo: RegExp, por: string): string {
 /** O HTML do build com a cabeça na `lingua` e o desenho de `Pagina` dentro de `#raiz`. */
 function montar(molde: string, lingua: Lingua, t: Textos, corpo: string): string {
   let html = molde;
-  if (lingua === 'en') {
-    html = trocar(html, /<html lang="[^"]*">/, '<html lang="en">');
+  if (lingua === 'pt') {
+    html = trocar(html, /<html lang="[^"]*">/, '<html lang="pt-BR">');
     const endereco = /<meta property="og:url" content="([^"]*)">/.exec(html)?.[1] ?? '';
-    html = trocar(html, /<meta property="og:url" content="[^"]*">/, `<meta property="og:url" content="${endereco}en.html">`);
+    html = trocar(html, /<meta property="og:url" content="[^"]*">/, `<meta property="og:url" content="${endereco}pt.html">`);
   }
   html = trocar(html, /<meta property="og:title" content="[^"]*">/, `<meta property="og:title" content="${escapar(t['marca'])}">`);
   html = trocar(html, /<title>[^<]*<\/title>/, `<title>${escapar(t['doc.titulo'])}</title>`);
