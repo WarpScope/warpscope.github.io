@@ -4,8 +4,8 @@ export type Lingua = 'pt' | 'en';
 
 export const PT = {
   'doc.titulo': 'WarpScope — do Sol ao coração da Via Láctea',
-  'doc.descricao': 'Um voo contínuo da superfície do Sol ao buraco negro no centro da Via Láctea: 328.749 estrelas reais, 2,6 milhões de partículas na galáxia e 54 corpos construídos a partir de medições científicas. Direto no navegador.',
-  'doc.og': 'Um voo contínuo pelo universo que a ciência mediu, desenhado ao vivo no seu navegador.',
+  'doc.descricao': 'WarpScope é uma reconstrução científica da nossa galáxia: um atlas 3D da Via Láctea, realista e cinematográfico, feito com dados reais da NASA e da ESA e pronto para explorar direto no navegador.',
+  'doc.og': 'WarpScope é uma reconstrução científica da nossa galáxia: um atlas 3D da Via Láctea, realista e cinematográfico, feito com dados reais da NASA e da ESA e pronto para explorar direto no navegador.',
   'marca': 'WarpScope',
   'nav.rotulo': 'Seções',
   'nav.sol': 'O Sol',
@@ -24,9 +24,9 @@ export const PT = {
   'mov.ver': 'Entrar nesta cena ao vivo ↗',
   'abertura.alt': 'O Sol sobre a curva da Terra, com as nuvens acesas pela luz rasante, a 408 km de altura',
   'abertura.vista': 'Capturado ao vivo a 408 km · Abrir esta vista ↗',
-  'abertura.olho': 'O universo medido · ao vivo',
+  'abertura.olho': 'A galáxia medida · ao vivo',
   'abertura.titulo': 'Do Sol ao coração da Via Láctea.',
-  'abertura.lide': 'Um voo contínuo da fornalha do Sol ao buraco negro no centro da nossa galáxia. Cada estrela, montanha, nuvem e anel de gelo é desenhado ao vivo na sua tela a partir do que a ciência mediu, com qualidade de programa instalado, numa aba do navegador.',
+  'abertura.lide': 'Uma reconstrução científica da nossa galáxia, feita com dados reais de missões e catálogos da NASA e da ESA. Uma experiência 3D inovadora, realista e cinematográfica: um verdadeiro atlas da Via Láctea que você explora voando, desenhado ao vivo com tecnologia gráfica de ponta, direto numa aba do seu navegador.',
   'abertura.selo': 'VEJA POR DENTRO · SOL · TERRA · ANÉIS · GALÁXIA ·',
   'abertura.selo.rotulo': 'Veja por dentro: descer para o resto da página',
   'abertura.fita': '01 O SOL AO VIVO ✦ 02 TERRA A 408 KM ✦ 03 DENTRO DO GELO DE SATURNO ✦ 04 54 MUNDOS MEDIDOS ✦ 05 BETELGEUSE ✦ 06 SAGITÁRIO A*',
@@ -162,7 +162,7 @@ export const PT = {
   'tec.d5': 'Três estilos de lente (Hollywood, redonda e anamórfica) que nascem só da luz do Sol, acompanham o ar e saem de cena quando o próprio Sol vira o assunto.',
   'tec.t6': 'Cada vista tem seu link',
   'tec.d6': 'Posição, ângulo, data e ajustes cabem inteiros no endereço. Toque em “Abrir esta vista ao vivo” embaixo de uma foto e você chega naquele enquadramento.',
-  'fim.titulo': 'O universo inteiro cabe numa aba.',
+  'fim.titulo': 'A galáxia inteira cabe numa aba.',
   'fim.p': 'Em português e em inglês, no computador ou no celular. Sem baixar nada, sem cadastro, sem anúncios, de graça.',
   'rod.imagens.t': 'Sobre as capturas',
   'rod.imagens': 'Todas as imagens e vídeos desta página foram gravados direto da tela, sem retoque, na qualidade Cinema. Os créditos completos de cada mapa estão na ficha de cada astro.',
@@ -195,8 +195,8 @@ export type Textos = Record<Chave, string>;
 
 export const EN: Textos = {
   'doc.titulo': 'WarpScope — From the Sun to the heart of the Milky Way',
-  'doc.descricao': 'A continuous flight from the surface of the Sun to the black hole at the center of the Milky Way: 328,749 real stars, 2.6 million particles in the galaxy, and 54 bodies built from scientific measurements. Right in your browser.',
-  'doc.og': 'A continuous flight through the universe that science has measured, drawn live in your browser.',
+  'doc.descricao': 'WarpScope is a scientific reconstruction of our galaxy: a realistic, cinematic 3D atlas of the Milky Way, built from real NASA and ESA data and ready to explore right in your browser.',
+  'doc.og': 'WarpScope is a scientific reconstruction of our galaxy: a realistic, cinematic 3D atlas of the Milky Way, built from real NASA and ESA data and ready to explore right in your browser.',
   'marca': 'WarpScope',
   'nav.rotulo': 'Sections', 'nav.sol': 'The Sun', 'nav.terra': 'Earth', 'nav.saturno': 'Saturn', 'nav.mundos': 'Worlds',
   'nav.estrelas': 'Stars', 'nav.galaxia': 'The Galaxy', 'nav.honestidade': 'The Seal',
@@ -205,9 +205,9 @@ export const EN: Textos = {
 
   'abertura.alt': 'The Sun above the curve of Earth from 408 km up, lighting the clouds at a grazing angle',
   'abertura.vista': 'Captured live at 408 km · Open this view ↗',
-  'abertura.olho': 'The measured universe · live',
+  'abertura.olho': 'The measured galaxy · live',
   'abertura.titulo': 'From the Sun to the heart of the Milky Way.',
-  'abertura.lide': 'Fly in one continuous journey from the boiling surface of our Sun to the supermassive black hole at the galaxy’s core. Every star, mountain shadow, cloud deck, and ring of ice is computed live on your screen from real scientific measurements, with desktop-class graphics, right inside a browser tab.',
+  'abertura.lide': 'A scientific reconstruction of our galaxy, built from real mission and catalog data from NASA and ESA. A new kind of 3D experience, realistic and cinematic: a true atlas of the Milky Way that you explore by flying through it, rendered live with state-of-the-art graphics, right in a browser tab.',
 
   'abertura.selo': 'EXPLORE BELOW · SUN · EARTH · RINGS · GALAXY ·',
   'abertura.selo.rotulo': 'Explore below: scroll to the rest of the page',
@@ -298,7 +298,7 @@ export const EN: Textos = {
   'tec.t5': 'Cinema optics', 'tec.d5': 'Three lens styles (Hollywood, spherical, and anamorphic) triggered only by sunlight, following the air, and bowing out when the Sun itself becomes the subject.',
   'tec.t6': 'Every view is a link', 'tec.d6': 'Position, angle, date, and settings all fit in the address. Tap “Open this live view” under a photo and you land in that same frame.',
 
-  'fim.titulo': 'The whole universe, in a single tab.', 'fim.p': 'In English and Portuguese, on desktop and mobile. No install, no sign-up, no ads, completely free.',
+  'fim.titulo': 'The whole galaxy, in a single tab.', 'fim.p': 'In English and Portuguese, on desktop and mobile. No install, no sign-up, no ads, completely free.',
   'rod.imagens.t': 'About these captures', 'rod.imagens': 'Every image and video on this page was captured straight from the screen at Cinema quality, unretouched. Full map credits live in each body’s info card.',
   'rod.dados.t': 'Scientific data & credits',
   'rod.c1': 'Blue Marble, Black Marble & MODIS clouds (GIBS/VIIRS); Voyager, Galileo & Cassini missions',
