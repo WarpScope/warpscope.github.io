@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useLayoutEffect, useRef, type RefObject } from 'react';
 import Botao from './Botao';
 import Fita from './Fita';
-import Selo from './Selo';
+import Rolar from './Rolar';
 import type { Lingua, Textos } from './textos';
 import { linkDoApp, VISTAS } from './vistas';
 import './capa.css';
@@ -52,7 +52,7 @@ export function Abertura({ t, lingua, acoes }: Props) {
         </div>
       </div>
       <a className="vista-capa" href={linkDoApp(VISTAS['S00-abertura'], lingua)}>{t['abertura.vista']}</a>
-      <Selo t={t} />
+      <Rolar t={t} />
     </section>
   );
 }

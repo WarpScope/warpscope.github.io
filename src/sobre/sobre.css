@@ -74,7 +74,7 @@ p { margin: 0; }
               linear-gradient(90deg, rgba(4,6,10,0.6) 0%, rgba(4,6,10,0) 60%);
 }
 @keyframes respira { from { transform: scale(1); } to { transform: scale(1.06); } }
-.abertura .envelope { position: relative; z-index: 1; width: 100%; padding-bottom: max(clamp(96px, 12vh, 140px), var(--selo-reserva, 0px)); }
+.abertura .envelope { position: relative; z-index: 1; width: 100%; padding-bottom: max(clamp(96px, 12vh, 140px), var(--rolar-reserva, 0px)); }
 .olho { font-size: 13px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--acento); }
 .abertura h1 { font-size: clamp(52px, 8.6vw, 124px); line-height: 1; margin: 14px 0 12px; max-width: 13ch; }
 .abertura .subtitulo { font-family: var(--fonte-display); font-weight: 300; font-size: clamp(24px, 2.8vw, 40px); line-height: 1.15; margin: 0 0 22px; max-width: 24ch; }

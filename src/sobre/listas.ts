@@ -47,4 +47,5 @@ export const CREDITOS: { fonte: string; texto: Chave }[] = [
   { fonte: 'Paul Schenk (LPI)', texto: 'rod.c11' },
   { fonte: 'Björn Jónsson', texto: 'rod.c12' },
   { fonte: 'SILSO / SIDC', texto: 'rod.c13' },
+  { fonte: 'Airat · Chathura Buddhika', texto: 'rod.c14' },
 ];
