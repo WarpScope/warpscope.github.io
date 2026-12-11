@@ -5,6 +5,11 @@
   color: var(--texto-2);
   font-size: 14px;
   text-underline-offset: 4px;
+  /* Linha própria sob os botões, em qualquer largura; a margem (e não flex-basis) mantém a caixa do
+     link do tamanho do texto, para o anel de foco e o toque não varrerem a linha inteira. */
+  width: max-content;
+  flex-shrink: 0;
+  margin-right: 100%;
 }
 .abertura .modo-leve:hover { color: var(--acento); }
 
