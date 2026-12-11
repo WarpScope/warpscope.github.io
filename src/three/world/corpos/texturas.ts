@@ -811,6 +811,12 @@ function oTrabalhador(): Worker | null {
   return w;
 }
 
+/** o trabalhador de decodificação está vivo? Existe para o juiz de memória
+ *  (scripts/visual/memoria.mjs), que desconta este, de propósito, dos workers. */
+export function decodificadorVivo(): boolean {
+  return trabalhador != null;
+}
+
 /** a decodificação no trabalhador; a linha principal quando ele não há, cai
  *  ou devolve erro para esta imagem (aí o erro de verdade sai daqui) */
 function decodificar(bytes: Blob): Promise<ImageBitmap> {

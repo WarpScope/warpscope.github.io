@@ -60,6 +60,10 @@
 //     recebe a resposta (`assarCargaEmWorker`, director/carregamento.ts).
 //     Contar pelo browser e não pelo app é o que dá dentes: worker vazado por
 //     QUALQUER caminho aparece, inclusive um que o app não conheça.
+//     UMA exceção, declarada pelo próprio app: o decodificador de texturas é
+//     UM worker vivo pela vida da página, de propósito (texturas.ts,
+//     `oTrabalhador`), e o app publica que o tem em `stats.decodificadorVivo`
+//     (0 ou 1). A régua desconta só esse; todo outro worker continua contando.
 //  E. O PASSEIO (item 115, bloco A) — a régua que faltava, e é OUTRA
 //     pergunta: as quatro de cima medem o PICO de uma sessão; esta mede
 //     o que SOBRA depois de o visitante ir embora. Até 31/08 os dois
@@ -609,7 +613,9 @@ async function principal() {
      *  origem — inclusive o blob que a sabotagem injeta, que o app não conhece. */
     const workersVivos = async () => {
       const { targetInfos } = await sessao.send('Target.getTargets');
-      return targetInfos.filter((t) => t.type === 'worker').length;
+      const vivos = targetInfos.filter((t) => t.type === 'worker').length;
+      const decodificador = await sessao.js('window.__director.stats.decodificadorVivo | 0');
+      return Math.max(0, vivos - decodificador);
     };
 
     /** O REPOUSO (ver `esperarRepouso`): os workers da régua D e a camada
@@ -629,6 +635,11 @@ async function principal() {
      *  workers vivos, que nenhum dos dois primeiros enxerga. */
     const amostrar = async (rotulo) => {
       await sessao.send('HeapProfiler.collectGarbage');
+      // diagnóstico: QUAL worker está vivo, quando a régua D conta algum
+      const { targetInfos: alvos } = await sessao.send('Target.getTargets');
+      for (const t of alvos.filter((x) => x.type === 'worker')) {
+        process.stdout.write(`        [worker vivo em "${rotulo}"] ${t.url || '(sem url)'} ${t.title || ''}\n`);
+      }
       const stats = JSON.parse(await sessao.js('JSON.stringify(window.__director.stats)'));
       const uso = await sessao.send('Runtime.getHeapUsage');
       const heap = (uso.usedSize + (uso.backingStorageSize ?? 0)) / 1048576;
