@@ -18,6 +18,7 @@ import {
   LUAS_DO_SISTEMA,
   ANOES_DO_SISTEMA,
   ASTEROIDES_DO_SISTEMA,
+  HELIO_SEM_PONTO,
   NOMES_DOS_CORPOS,
   nomeDoCorpo,
   QUALIDADES,
@@ -867,6 +868,94 @@ describe('a fonte única de nomes pt-BR (F2b, P-E10b)', () => {
         expect(temMapa, `${id} sem material de mapa`).toBe(true);
         if (id !== 'moon') expect(rochosos.has(id), `${id} fora do caminho rochoso`).toBe(true);
       }
+    }
+  });
+
+  it('cada planeta, anão e asteroide tem contrato completo de Atlas, com exceções declaradas', async () => {
+    const [
+      { BODY_AXES, IAU_ORIENTATIONS },
+      { REGISTRO_ORBITAL },
+      { CORPOS_COM_ORBITA },
+      { ROCHOSOS },
+      { GIGANTES },
+      { GM_CORPOS },
+    ] = await Promise.all([
+      import('../lib/atlas/iauOrientation'),
+      import('../lib/atlas/registroOrbital'),
+      import('./world/orbitas'),
+      import('./world/corpos/rochoso'),
+      import('./world/corpos/gigante'),
+      import('../lib/atlas/massas'),
+    ]);
+    const manifesto = JSON.parse(
+      readFileSync(new URL('../../public/data/atlas/texturas.json', import.meta.url), 'utf8')
+    ) as { entradas: { corpo: string; canal: string }[] };
+    const fichas = new Map(
+      (json.corpos as { id: string; editorial?: { pt?: unknown; en?: unknown } }[]).map((c) => [c.id, c])
+    );
+    const rochosos = new Set(ROCHOSOS.map(({ id }) => id));
+    const gigantes = new Set(GIGANTES.map(({ id }) => id));
+    // Estado de hoje, não conclusão científica: o kernel de massas não tem
+    // Makemake (massas.ts, SEM_GM_NO_KERNEL); a Terra nasce pelo TerraResolvida
+    // próprio (director/carregamento.ts), fora de ROCHOSOS e GIGANTES.
+    const semGm = ['makemake'];
+    const corpoProprio = ['earth'];
+    const retrato = CORPOS_DO_SISTEMA.filter(({ id }) => id !== 'sun');
+    expect(semGm.filter((id) => GM_CORPOS[id] !== undefined)).toEqual([]);
+    expect(corpoProprio.filter((id) => rochosos.has(id) || gigantes.has(id))).toEqual([]);
+
+    const comum = (id: string) => {
+      const orientacao = IAU_ORIENTATIONS[id];
+      expect(orientacao, `${id} sem orientação — IAU_ORIENTATIONS em src/lib/atlas/iauOrientation.ts`).toBeTruthy();
+      expect(
+        [orientacao?.poleRaDeg, orientacao?.poleDecDeg, orientacao?.primeMeridianDeg, orientacao?.spinRateDegPerDay]
+          .every(Number.isFinite),
+        `${id} com orientação incompleta — IAU_ORIENTATIONS em src/lib/atlas/iauOrientation.ts`
+      ).toBe(true);
+      expect(REGISTRO_ORBITAL[id]?.centro, `${id} sem órbita heliocêntrica — REGISTRO_ORBITAL em src/lib/atlas/registroOrbital.ts`)
+        .toBe('sun');
+      const ficha = fichas.get(id);
+      expect(ficha?.editorial?.pt && ficha.editorial.en, `${id} sem ficha editorial pt/en — public/data/atlas/corpos.json`)
+        .toBeTruthy();
+      if (semGm.includes(id)) {
+        expect(GM_CORPOS[id], `${id} é exceção sem GM`).toBeUndefined();
+      } else {
+        expect(Number.isFinite(GM_CORPOS[id]), `${id} sem massa — GM_CORPOS em src/lib/atlas/massas.ts`).toBe(true);
+      }
+    };
+    const globo = (id: string) => {
+      expect(BODY_AXES[id], `${id} sem eixos físicos — BODY_AXES em src/lib/atlas/iauOrientation.ts`).toHaveLength(3);
+      expect(
+        BODY_AXES[id]?.every((eixo) => Number.isFinite(eixo) && eixo > 0),
+        `${id} com eixo inválido — BODY_AXES em src/lib/atlas/iauOrientation.ts`
+      ).toBe(true);
+      expect(
+        manifesto.entradas.some((entrada) => entrada.corpo === id && entrada.canal === 'map'),
+        `${id} sem material de mapa — public/data/atlas/texturas.json`
+      ).toBe(true);
+    };
+
+    // o Sol é classe de um só: sem eixos, linha, mapa nem corpo 3D desta casa
+    comum('sun');
+
+    for (const { id } of retrato) {
+      comum(id);
+      globo(id);
+      expect(
+        CORPOS_COM_ORBITA.filter((orbita) => orbita.id === id && orbita.centro === 'sun'),
+        `${id} sem linha orbital única no Sol — CORPOS_COM_ORBITA em src/three/world/orbitas.ts`
+      ).toHaveLength(1);
+      const caminhos = [rochosos.has(id), gigantes.has(id), corpoProprio.includes(id)].filter(Boolean).length;
+      expect(
+        caminhos,
+        `${id} precisa de um só corpo 3D — ROCHOSOS em src/three/world/corpos/rochoso.ts ou GIGANTES em gigante.ts`
+      ).toBe(1);
+    }
+
+    for (const { id } of HELIO_SEM_PONTO) {
+      comum(id);
+      globo(id);
+      expect(rochosos.has(id), `${id} sem corpo 3D — ROCHOSOS em src/three/world/corpos/rochoso.ts`).toBe(true);
     }
   });
 });
