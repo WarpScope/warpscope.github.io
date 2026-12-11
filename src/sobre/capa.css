@@ -1,3 +1,13 @@
+.abertura .modo-leve {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--texto-2);
+  font-size: 14px;
+  text-underline-offset: 4px;
+}
+.abertura .modo-leve:hover { color: var(--acento); }
+
 /* A capa, o topo e os botões: convite para rolar, fita, títulos que surgem do desfoque, botões com
    ímã/reflexo/borda acesa/faíscas, pílulas e linha de progresso. As variáveis --px, --py e
    --dentro vêm de usePonteiro (ausentes no toque e com menos movimento: tudo fica em repouso). */

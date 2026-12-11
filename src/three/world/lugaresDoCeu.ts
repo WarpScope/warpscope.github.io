@@ -19,7 +19,7 @@ import type { LugarDoCeu } from '../../lib/lugaresDoFilme';
 import { classeEmTexto } from '../atlasConfig';
 import { GRAU, PHASE_OFFSET_GRAUS } from '../cinematic/enquadramento';
 import { EX, EY, EZ, GAL } from './baseGalactica';
-import { CENTRO_M110, CENTRO_M32, CENTRO_PNM, GNM, M31 } from './geradorDasVizinhas';
+import { CENTRO_M110, CENTRO_M32, CENTRO_PNM, GNM, M31 } from './geometriaDasVizinhas';
 import {
   OPACIDADE_MINIMA_DO_ROTULO,
   PRIORIDADE_DO_ROTULO,

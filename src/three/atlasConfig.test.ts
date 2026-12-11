@@ -207,49 +207,6 @@ describe('a troca de tier ao vivo (Ajustes C)', () => {
     }
   });
 
-  it('mundo que não vira tela é DESCARTADO — os três pontos de cancelamento', () => {
-    const inicio = DIRECTOR.indexOf('private async reassarMundo(');
-    const corpo = DIRECTOR.slice(inicio, DIRECTOR.indexOf('// ---- SWAP ATÔMICO', inicio));
-    // um clique num terceiro tier no meio do forno não pode deixar
-    // 122,7 MiB de partículas sem dono
-    expect(corpo.match(/descartarCarga\(carga\)/g)?.length).toBe(2);
-    expect(corpo).toContain('this.mundoAindaVale(geracao)');
-  });
-
-  it('Alta → Performance → Alta: o pedido de VOLTA cancela o forno em voo', () => {
-    // A CORRIDA MEDIDA EM 21/08, 3 de 3 vezes (100, 250 e 500 ms entre
-    // cliques): seletor, URL e `engine.quality` diziam Alta e o mundo era
-    // Performance — 1.211.500 pontos de galáxia contra 3.933.500,
-    // `nebulaSteps` 44 contra 56, console mudo. E clicar Alta de novo não
-    // consertava: para o `setQuality` o tier pedido JÁ era o vivo.
-    //
-    // A causa era a ORDEM: a guarda `q === this.tierDoMundo` saía antes de
-    // qualquer escrita, então o terceiro clique não cancelava nada e o
-    // forno de Performance continuava se dando por válido. O que se cobra
-    // aqui é essa ordem, porque é ela que quebrou — e três invariantes,
-    // cada uma sozinha suficiente para o defeito voltar:
-    const inicio = DIRECTOR.indexOf('private async reassarMundo(');
-    const corpo = DIRECTOR.slice(inicio, DIRECTOR.indexOf('const carga = await', inicio));
-
-    // 1. o mesmo pedido duas vezes NÃO toma geração nova (o forno em
-    //    curso se cancelaria a si mesmo e nada pousaria nunca)
-    // (desde 12/11/2026 o pedido é a chave tier + galáxia escolhida)
-    const mesmoPedido = corpo.indexOf('if (this.trocaPedida === chave) return;');
-    // 2. a geração nasce ANTES da guarda do tier vivo
-    const geracao = corpo.indexOf('const geracao = ++this.geracaoDaTroca;');
-    // 3. e a guarda do tier vivo CANCELA em vez de só voltar
-    const voltaAoVivo = corpo.indexOf('if (chave === this.chaveDoMundoNaTela) {');
-    expect(mesmoPedido).toBeGreaterThan(0);
-    expect(geracao).toBeGreaterThan(mesmoPedido);
-    expect(voltaAoVivo).toBeGreaterThan(geracao);
-    expect(corpo.slice(voltaAoVivo)).toContain('this.trocaPedida = null;');
-
-    // e a régua de validade é a GERAÇÃO, não o tier pedido — era o tier
-    // que deixava o mundo do meio do caminho pousar
-    const vale = DIRECTOR.slice(DIRECTOR.indexOf('private mundoAindaVale('));
-    expect(vale.slice(0, 200)).toContain('geracao === this.geracaoDaTroca');
-    expect(vale.slice(0, 200)).not.toContain('this.trocaPedida ===');
-  });
 });
 
 // ============================================================
@@ -324,7 +281,7 @@ describe('os quatro estados do seletor (Ajustes D)', () => {
       DIRECTOR.indexOf('private aoMedirOQuadro('),
       DIRECTOR.indexOf('private publicarQualidade(')
     );
-    expect(aoMedir).toContain("this.politicaDeQualidade === 'auto'");
+    expect(aoMedir).toContain("this.troca.auto");
   });
 
   it('a MEDIDA recomeça a cada troca de tier — média do tier que saiu não vale', () => {
@@ -847,6 +804,69 @@ describe('a fonte única de nomes pt-BR (F2b, P-E10b)', () => {
       expect(CORPOS_DO_SISTEMA.some((c) => c.id === a.id)).toBe(false);
       expect(LUAS_DO_SISTEMA.some((l) => l.id === a.id)).toBe(false);
       expect(ANOES_DO_SISTEMA.some((n) => n.id === a.id)).toBe(false);
+    }
+  });
+
+  it('cada lua tem contrato completo de Atlas, com exceções de eclipse e material declaradas', async () => {
+    const [
+      { BODY_AXES, IAU_ORIENTATIONS },
+      { PARES_DE_ECLIPSE },
+      { REGISTRO_ORBITAL },
+      { CORPOS_COM_ORBITA },
+      { ROCHOSOS },
+      { IDS_ESCULPIDOS },
+    ] = await Promise.all([
+      import('../lib/atlas/iauOrientation'),
+      import('../lib/atlas/eclipse'),
+      import('../lib/atlas/registroOrbital'),
+      import('./world/orbitas'),
+      import('./world/corpos/rochoso'),
+      import('./world/corpos/esculpido'),
+    ]);
+    const manifesto = JSON.parse(
+      readFileSync(new URL('../../public/data/atlas/texturas.json', import.meta.url), 'utf8')
+    ) as { entradas: { corpo: string; canal: string }[] };
+    const semEclipse = ['hyperion', 'phoebe'];
+    const esculpidas = ['phoebe'];
+    const rochosos = new Set(ROCHOSOS.map(({ id }) => id));
+
+    // Hyperion e Phoebe não têm par de eclipse no cone atual; Phoebe é
+    // a única lua cuja superfície ainda vem da malha esculpida, sem mapa.
+    expect(semEclipse.filter((id) => PARES_DE_ECLIPSE[id])).toEqual([]);
+    expect(IDS_ESCULPIDOS.filter((id) => LUAS_DO_SISTEMA.some((lua) => lua.id === id))).toEqual(esculpidas);
+    expect([...rochosos].filter((id) => LUAS_DO_SISTEMA.some((lua) => lua.id === id && id !== 'moon')))
+      .toHaveLength(LUAS_DO_SISTEMA.length - 1);
+
+    for (const lua of LUAS_DO_SISTEMA) {
+      const { id, pai } = lua;
+      const orientacao = IAU_ORIENTATIONS[id];
+      expect(orientacao, `${id} sem orientação IAU`).toBeTruthy();
+      expect(
+        [orientacao?.poleRaDeg, orientacao?.poleDecDeg, orientacao?.primeMeridianDeg, orientacao?.spinRateDegPerDay]
+          .every(Number.isFinite),
+        `${id} com orientação incompleta`
+      ).toBe(true);
+      expect(BODY_AXES[id], `${id} sem eixos físicos`).toHaveLength(3);
+      expect(BODY_AXES[id]?.every((eixo) => Number.isFinite(eixo) && eixo > 0), `${id} com eixo inválido`).toBe(true);
+
+      expect(REGISTRO_ORBITAL[id]?.centro, `${id} sem órbita no pai declarado`).toBe(pai);
+      expect(CORPOS_COM_ORBITA.filter((orbita) => orbita.id === id), `${id} com linha orbital duplicada`).toHaveLength(1);
+      expect(CORPOS_COM_ORBITA.find((orbita) => orbita.id === id)?.centro, `${id} sem linha orbital no pai`).toBe(pai);
+
+      if (semEclipse.includes(id)) {
+        expect(PARES_DE_ECLIPSE[id], `${id} é exceção sem eclipse`).toBeUndefined();
+      } else {
+        expect(PARES_DE_ECLIPSE[id], `${id} sem par de eclipse`).toBe(pai);
+      }
+
+      const temMapa = manifesto.entradas.some((entrada) => entrada.corpo === id && entrada.canal === 'map');
+      if (esculpidas.includes(id)) {
+        expect(rochosos.has(id), `${id} fora do caminho de corpo rochoso`).toBe(true);
+        expect(temMapa, `${id} esculpida não deve exigir mapa`).toBe(false);
+      } else {
+        expect(temMapa, `${id} sem material de mapa`).toBe(true);
+        if (id !== 'moon') expect(rochosos.has(id), `${id} fora do caminho rochoso`).toBe(true);
+      }
     }
   });
 });

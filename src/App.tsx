@@ -328,6 +328,7 @@ export default function App() {
   });
   /** a falha foi a placa desistindo (contexto WebGL perdido): o retry desce um degrau */
   const [contextoPerdido, setContextoPerdido] = useState(false);
+  const [pularOpcional, setPularOpcional] = useState<(() => void) | null>(null);
   const [loadStage, setLoadStage] = useState<LoadStage>(LOAD_STAGES[0]);
   /**
    * A TELA DE CARGA: `no-ar` do boot até perto do fim do desfecho (a
@@ -534,6 +535,7 @@ export default function App() {
     setLente,
     setCamera,
     setQuality,
+    mostrarOpcional: (pular) => setPularOpcional(() => pular),
     setLoadStage,
     setLoadError,
     contextoPerdido: () => setContextoPerdido(true),
@@ -1764,6 +1766,7 @@ export default function App() {
           erro={loadError}
           maisLeve={enderecoDoRecomeco(contextoPerdido, quality.tier, new URL(window.location.href)) !== null}
           emVoo={phase !== 'loading'}
+          pularOpcional={pularOpcional}
           onRetry={recomecar}
           aoSair={setCarga}
           motorPronto={motorPronto}

@@ -59,6 +59,7 @@ export const EN: Record<keyof typeof PT, string> = {
     'This browser only has WebGL 1, and the Journey needs WebGL 2 to draw the galaxy. Update the browser (or turn hardware acceleration on) and try again.',
   'hud.semWebgl':
     'This browser has no usable WebGL — the Journey needs it to draw the galaxy. Update the browser or turn hardware acceleration on and try again.',
+  'hud.pularOpcional': 'Continue without optional data',
   'hud.fatalContexto':
     'The graphics card gave up drawing the Journey — the browser took the 3D context away from this page.',
   'hud.abertura.explorar': 'Explore',

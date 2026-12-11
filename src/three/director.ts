@@ -82,6 +82,7 @@ import { StarForges } from './world/starForges';
 import { WrappedStars, resolvedCatalogCurve } from './world/wrappedStars';
 import { CORPOS_DEFAULT_ON, CorposResolvidos } from './world/corpos/corpos';
 import {
+  PRAZO_SEM_BYTES_S,
   ehTelefone,
   meioConeDaTela,
   tetoDoAparelho,
@@ -147,9 +148,11 @@ import type { CalibracaoDaCasa } from './estrela';
 import { BETA_DA_EMISSAO } from './shaders/starShaders';
 import { reemitirLegenda, viradaDaLuzDoRoteiro } from './director/legendaNoAr';
 import { lenteEfetiva } from './director/lenteDoFilme';
+import { TrocaDeMundo } from './director/trocaDeMundo';
 import { Escada } from './director/escada';
 import type { EstadoDaEscada } from './director/escada';
 import {
+  type CargaDoMundo,
   descartarCarga,
   montarCarga,
   montarCenaDeAquecimento,
@@ -282,6 +285,7 @@ interface DirectorEvents {
   onProgress: (k: number) => void;
   onLabels: (labels: StarLabel[]) => void;
   onWarp: (k: number) => void;
+  onReverterQualidade: (escolha: EscolhaDeQualidade) => void;
   onQuality: (estado: EstadoDaQualidade) => void;
   /**
    * A PROCEDÊNCIA REAL da poeira medida perto do Sol (revisão
@@ -308,6 +312,7 @@ interface DirectorEvents {
    */
   onCamera: (posUA: readonly [number, number, number] | null) => void;
   /** etapa viva do carregamento — a mesma que o HUD desenha */
+  onEsperaOpcional: (pular: (() => void) | null) => void;
   onStage: (stage: LoadStage) => void;
   /** opacidade do véu do Atlas (0..1); custom property, não estado */
   onVeu: (k: number) => void;
@@ -831,44 +836,9 @@ export class Director {
    * no init com o tier que `montarCarga` recebeu.
    */
   private tierDoMundo: QualityLevel | null = null;
-  /**
-   * QUEM ESCOLHE O TIER (Ajustes D). `manual` é o padrão de produto e a
-   * fronteira política do dono: com ele, nada troca de tier sem clique.
-   * `auto` é o 4º estado do seletor — o visitante delegando a escolha à
-   * medição, que continua sendo medição e nunca detecção.
-   */
-  private politicaDeQualidade: 'manual' | 'auto' = 'manual';
-  /** o tier PEDIDO e ainda a caminho (`null` = nenhuma troca em voo) —
-   *  é ele que faz a captura esperar */
-  private trocaPedida: string | null = null;
-  /** o pedido que o mundo na tela atende: tier e galáxia escolhida (`chaveDoMundo`) */
+  private readonly troca = new TrocaDeMundo();
+  private get trocaPedida() { return this.troca.pendente; }
   private chaveDoMundoNaTela: string | null = null;
-  /**
-   * O NÚMERO DE SEQUÊNCIA DO PEDIDO, e quem CANCELA o mundo em forno
-   * quando o visitante muda de ideia no meio. Cada passagem por
-   * `reassarMundo` toma o próximo número; o forno só pousa o mundo cujo
-   * número ainda é o último (`mundoAindaVale`). Quem perdeu a vez
-   * descarta o que assou.
-   *
-   * Por que não bastava o tier pedido: em Alta → Performance → Alta o
-   * terceiro clique é um NÃO-PEDIDO pela régua do tier (o mundo já é
-   * alta) e saía sem tocar em `trocaPedida`, deixando o forno de
-   * Performance com licença para pousar. Medido em 21/08, 3 de 3 vezes
-   * com 100/250/500 ms entre cliques: seletor, URL e `engine.quality` em
-   * Alta, mundo em Performance, e clicar Alta de novo não consertava.
-   */
-  private geracaoDaTroca = 0;
-  /**
-   * OS WORKERS DA TROCA (auditoria R3, M8): a geração só tira a vez do
-   * forno; quem PARA os workers dele é o aborto. `controleDoForno` é o do
-   * pedido em voo — o pedido seguinte, a desistência e o dispose o
-   * abortam. No swap ele passa a `controleDoMundo`, porque a galáxia na
-   * tela ainda pede a camada WebGPU com o MESMO sinal: abortá-lo no
-   * clique seguinte a deixaria sem camada. Esse só é abortado quando o
-   * mundo dele sai (troca seguinte, desistência, dispose). O mundo do init
-   * nasce com o seu próprio, já em `controleDoMundo` (auditoria R3, 1b.5).
-   */
-  private controleDoForno: AbortController | null = null;
   private controleDoMundo: AbortController | null = null;
   /** os catálogos do boot, guardados porque o mundo pode ser reassado.
    *  Os arrays são os MESMOS de sempre: o worker os recebe por CÓPIA. */
@@ -1698,6 +1668,7 @@ export class Director {
       this.desistir(texto('hud.fatalContexto'));
     });
     } catch (e) {
+      this.abortController.abort();
       this.engine.dispose();
       throw e;
     }
@@ -1715,12 +1686,35 @@ export class Director {
         : this.debug.get('cart') === 'obs'
           ? 'observed'
           : 'blend';
-    return Promise.all([
-      loadStarData(this.abortController.signal),
-      cartMode === 'off'
-        ? Promise.resolve(null)
-        : loadGalacticAssets(this.abortController.signal),
-    ]).then(([stars, galactic]) => ({ stars, galactic, cartMode }));
+    const stars = loadStarData(this.abortController.signal);
+    const mapas = this.opcional((sinal) =>
+      cartMode === 'off' ? Promise.resolve(null) : loadGalacticAssets(sinal)
+    );
+    return stars.then(async (stars) => ({ stars, galactic: await mapas(), cartMode }));
+  }
+
+  // Começa em paralelo. Só oferece pular quando este for o único trabalho
+  // em falta na etapa. Uma conexão lenta nunca perde dados por relógio.
+  private opcional<T>(iniciar: (sinal: AbortSignal) => Promise<T>) {
+    const controle = new AbortController();
+    const sessao = this.abortController.signal;
+    const cancelar = () => controle.abort();
+    sessao.addEventListener('abort', cancelar, { once: true });
+    const resultado = iniciar(controle.signal).catch((erro) => {
+      if (!controle.signal.aborted) console.warn('[carga opcional]', erro);
+      return null;
+    }).finally(() => sessao.removeEventListener('abort', cancelar));
+    return async () => {
+      const aviso = setTimeout(() => {
+        if (!sessao.aborted) this.events.onEsperaOpcional(cancelar);
+      }, PRAZO_SEM_BYTES_S * 1000);
+      try {
+        return await resultado;
+      } finally {
+        clearTimeout(aviso);
+        if (!sessao.aborted) this.events.onEsperaOpcional(null);
+      }
+    };
   }
 
   /**
@@ -2255,7 +2249,7 @@ export class Director {
     this.chaveDoMundoNaTela = this.chaveDoMundo(this.tierDoMundo);
     // AS VIZINHAS sorteiam no trabalhador DELAS, em paralelo com a Via
     // Láctea: ~0,2 s contra os segundos da carga, então ninguém espera
-    const vizinhasSorteadas = sortearVizinhas(1);
+    const vizinhasSorteadas = this.opcional((sinal) => sortearVizinhas(1, sinal));
     // O MUNDO DO INIT TEM CONTROLE PRÓPRIO (auditoria R3, 1b.5), guardado
     // como o da troca: a primeira troca de qualidade encerra os workers
     // dele, e a camada WebGPU da galáxia na tela segue ligada até lá
@@ -2285,8 +2279,9 @@ export class Director {
     this.structureMapTexture = carga.structureMapTexture;
     this.galaxy = carga.galaxy;
     this.vestirGalaxia(this.galaxy);
-    this.vizinhas = new GalaxiasVizinhas(await vizinhasSorteadas);
+    const vizinhas = await vizinhasSorteadas();
     if (this.disposed || this.desistiu) return;
+    if (vizinhas) this.vizinhas = new GalaxiasVizinhas(vizinhas);
     // congela as lâminas (estáticas) em texturas — depois do modo
     await this.stage('layers');
     if (this.disposed || this.desistiu) return;
@@ -2295,7 +2290,7 @@ export class Director {
     // que a carga foi para o worker, e o loader congelava nela. O
     // fôlego entre lâminas devolve a thread ao browser; um `dispose()`
     // que caia no meio para o forno em vez de assar numa cena morta.
-    if (!(await this.galaxy.bakeDiscLayers(this.engine.renderer, () => this.folego(null)))) {
+    if (!(await this.galaxy.bakeDiscLayers(this.engine.renderer, () => this.folego(controle.signal)))) {
       return;
     }
     const tauTex = this.galaxy.tauMapTexture;
@@ -3357,8 +3352,7 @@ export class Director {
    * manual: escolher Cinema é dizer *cinema*, não *cinema por ora*.
    */
   setQuality(escolha: EscolhaDeQualidade) {
-    this.politicaDeQualidade = escolha === 'auto' ? 'auto' : 'manual';
-    const q = escolha === 'auto' ? this.engine.medicao?.sugestao : escolha;
+    const q = this.troca.escolher(escolha, this.engine.medicao?.sugestao);
     if (q !== undefined && q !== this.engine.quality) {
       // (o `setSteps` que havia aqui saiu no item 145: `applyQuality`
       // dispara o `onQuality` acima, que já aplica a nebulosa inteira —
@@ -3377,7 +3371,7 @@ export class Director {
    * e sem véu.
    */
   private aoMedirOQuadro(m: MedicaoDoQuadro) {
-    if (this.politicaDeQualidade === 'auto' && m.sugestao !== this.engine.quality) {
+    if (this.troca.auto && m.sugestao !== this.engine.quality) {
       this.setQuality('auto');
       return;
     }
@@ -3387,7 +3381,7 @@ export class Director {
   /** o estado inteiro da qualidade, para o HUD desenhar sem adivinhar */
   private publicarQualidade() {
     this.events.onQuality({
-      escolha: this.politicaDeQualidade === 'auto' ? 'auto' : this.engine.quality,
+      escolha: this.troca.auto ? 'auto' : this.engine.quality,
       tier: this.engine.quality,
       // O MODO FOTO NÃO TEM INSTRUMENTO (item 66). A nota do painel
       // estreia em "medindo o quadro." e troca pelo NÚMERO na primeira
@@ -3862,212 +3856,108 @@ export class Director {
     g.definirLaboratorio(this.laboratorio);
   }
 
-  /**
-   * O mundo que está no forno ainda interessa? `null` é o do boot (só a
-   * morte do Director o cancela); um número é a GERAÇÃO do pedido da
-   * troca viva, e ele deixa de valer no instante em que qualquer outro
-   * pedido nasce — inclusive o pedido de VOLTAR ao tier que já está na
-   * tela, que não assa mundo nenhum e existe só para cancelar este.
-   *
-   * A régua era o TIER pedido, e isso tinha um buraco: Alta → Performance
-   * → Alta devolvia `trocaPedida = 'performance'` intacto (o segundo
-   * clique saía antes de escrevê-lo, porque "o tier já é alta"), o forno
-   * de Performance se dava por válido e pousava sobre um seletor que
-   * dizia Alta. Geração não tem esse buraco: ela é ÚNICA por pedido, e
-   * um pedido só pousa se nenhum outro tiver nascido depois dele.
-   */
-  // a sessão que desistiu (`desistir`) também não pousa mundo nenhum: o
-  // contexto está morto e o "Tentar novamente" recarrega
-  private mundoAindaVale(geracao: number | null) {
-    return !this.disposed && !this.desistiu && (geracao === null || geracao === this.geracaoDaTroca);
-  }
-
-  /**
-   * O fôlego entre duas fatias de trabalho pesado, com a resposta a
-   * "continuo?" junto. `setTimeout(0)` e não rAF pelo mesmo motivo do
-   * `stage()`: em aba de fundo o rAF é estrangulado e o forno nunca
-   * terminaria.
-   */
-  private folego(geracao: number | null): Promise<boolean> {
+  private folego(sinal: AbortSignal): Promise<boolean> {
     return new Promise((resolver) =>
-      setTimeout(() => resolver(this.mundoAindaVale(geracao)), 0)
+      setTimeout(() => resolver(!this.disposed && !this.desistiu && !sinal.aborted), 0)
     );
   }
 
-  /**
-   * O MUNDO NOVO, ASSADO EM SEGUNDO PLANO, TROCADO NUM QUADRO SÓ.
-   *
-   * Isto é o double-buffer da letra C. A cadeia pesada (os dois mapas e
-   * a população — 4,02 M partículas em cinema, 1,1 M em performance) vai
-   * inteira para o worker que a letra B abriu; as lâminas do disco assam
-   * na GPU FORA da cena, fatiadas uma a uma; o Sol novo nasce por
-   * último, porque o `prime` dele é um bloco que não se fatia (o miolo
-   * de `stellarBody.ts` é território da Lei da Estrela e não se toca
-   * aqui). Só então os ponteiros trocam — e essa troca é síncrona de
-   * ponta a ponta, sem um `await` no meio: nenhum quadro pode ser
-   * desenhado com meio mundo velho e meio mundo novo.
-   *
-   * CANCELAMENTO: quem clica em três tiers seguidos gera três pedidos, e
-   * só o ÚLTIMO vira mundo. Os outros descartam o que já assaram
-   * (`descartarCarga`) em vez de virarem tela — é isso que impede a
-   * troca de tier de ser uma máquina de vazar 122,7 MiB por clique. Quem
-   * decide isso é a GERAÇÃO do pedido (`geracaoDaTroca`) e não o tier
-   * pedido: o clique que VOLTA ao tier vivo também é um pedido, e pela
-   * régua do tier ele passava batido — cancelando nada e deixando o
-   * mundo do meio do caminho pousar sobre um seletor que já dizia outra
-   * coisa.
-   */
   private async reassarMundo(q: QualityLevel) {
-    // DURANTE O INIT NÃO HÁ MUNDO A TROCAR, e a guarda é dupla de
-    // propósito. O que o init assa já é o tier vivo, e a reconciliação
-    // no fim dele cobre a corrida do painel aberto na carga
-    // (`?ajustes=1`); sem esta linha, um clique no meio do init poria
-    // DOIS mundos no forno e o segundo poderia pousar antes de o
-    // primeiro terminar — sobre um `wrappedStars` que ainda não existe.
+    // O fim do init reconcilia pedidos feitos pelo painel durante a carga.
     if (this.disposed || this.desistiu || this.phase === 'loading' || this.tierDoMundo === null) return;
-    // O MESMO PEDIDO DUAS VEZES não abre um segundo forno — e não pode
-    // tomar geração nova, senão o forno em curso se cancelaria sozinho.
     const chave = this.chaveDoMundo(q);
-    if (this.trocaPedida === chave) return;
-    // DAQUI PARA BAIXO É PEDIDO NOVO, e todo pedido novo invalida o
-    // anterior: quem estiver no forno perde a vez neste instante.
-    const geracao = ++this.geracaoDaTroca;
-    // ...e os workers dele param agora, não quando terminarem a conta
-    this.controleDoForno?.abort();
-    this.controleDoForno = null;
-    // VOLTAR AO TIER QUE JÁ ESTÁ NA TELA É CANCELAR, e não é no-op: não
-    // há mundo a assar, mas há um mundo em forno que precisa saber que
-    // ninguém o espera mais. A geração acima já o invalidou; aqui só se
-    // apaga o pedido em voo, para a captura parar de esperar por ele.
-    if (chave === this.chaveDoMundoNaTela) {
-      this.trocaPedida = null;
-      this.publicarQualidade();
-      return;
-    }
-    this.trocaPedida = chave;
-    // O FORNO QUE LANÇA não pode prender a troca: sem isto `trocaPedida`
-    // ficava presa (captura e painel esperando para sempre), e o mundo
-    // pela metade ficava sem dono. O mundo de antes segue desenhando.
-    let emForno: Parameters<typeof descartarCarga>[0] | null = null;
-    const controle = new AbortController();
-    this.controleDoForno = controle;
-    try {
-      const carga = await montarCarga({
-        sinal: controle.signal,
+    await this.troca.executar(chave, this.chaveDoMundoNaTela, this.tierDoMundo, {
+      montar: (sinal) => montarCarga({
+        sinal,
         catalogos: this.catalogos,
         tier: q,
         galaxia: this.galaxiaForcada,
         sorteios: this.laboratorio.sorteios,
-        // antes do primeiro quadro (a reconciliação do fim do init) vale a
-        // cena de abertura (`cenaDaCamada`)
         camadaQuerida: camadaWebgpuQuerida(this.cenaDaCamada()),
-        // o loader não aparece: a troca é viva, e o rótulo de etapa é do
-        // carregamento. O visitante vê o mundo velho até o mundo novo
-        // estar pronto — que é a promessa inteira da letra C.
         aoAvancar: () => {},
-      });
-      emForno = carga;
-      if (!this.mundoAindaVale(geracao)) {
-        descartarCarga(carga);
-        return;
-      }
-      this.vestirGalaxia(carga.galaxy);
-      const assou = await carga.galaxy.bakeDiscLayers(
-        this.engine.renderer,
-        () => this.folego(geracao)
-      );
-      if (!assou || !this.mundoAindaVale(geracao)) {
-        descartarCarga(carga);
-        return;
-      }
-      const solNovo = new StellarBody(
-        SOL_PARAMS,
-        this.engine.renderer,
-        this.engine.camera,
-        q,
-        // o Sol do tier novo nasce NA DATA VIVA — é o que faz a troca ao
-        // vivo sair igual ao boot direto naquele tier (Ajustes C)
-        faseDoCiclo(this.maquinaDoTempo.jdVivo)
-      );
-      // ---- SWAP ATÔMICO — daqui até o fim nada cede a thread ----------
-      emForno = null; // daqui em diante o mundo novo é o da tela
-      // o sinal sai do forno e passa a ser o do mundo na tela
-      if (this.controleDoForno === controle) this.controleDoForno = null;
-      const velho = {
-        galaxy: this.galaxy,
-        poeira: this.dustMapTexture,
-        estrutura: this.structureMapTexture,
-        sol: this.sun,
-        controle: this.controleDoMundo,
-      };
-      this.controleDoMundo = controle;
-      this.engine.scene.remove(velho.galaxy.group);
-      this.galaxy = carga.galaxy;
-      this.engine.scene.add(this.galaxy.group);
-      this.dustMapTexture = carga.dustMapTexture;
-      this.structureMapTexture = carga.structureMapTexture;
-      // os dois consumidores dos mapas que SOBREVIVEM à troca (a
-      // população deles não depende de tier): sem estes dois binds ficariam
-      // lendo a textura que o teardown descarta duas linhas abaixo
-      this.nebula.setDustMap(carga.dustMapTexture, this.catalogos ? 1 : 0);
-      this.wrappedStars.setDustMap(carga.dustMapTexture);
-      if (this.starForges && this.debug.has('forgetau')) {
-        const tauTex = this.galaxy.tauMapTexture;
-        if (tauTex) this.starForges.setTauMap(tauTex);
-      }
-      this.engine.scene.remove(velho.sol.group);
-      this.sun = solNovo;
-      this.engine.scene.add(this.sun.group);
-      // O PALCO LOCAL NÃO É REFEITO AQUI, e isso é decisão medida:
-      // reconstruir os doze corpos para alcançar os que JÁ estão carregados
-      // foi tentado e medido em 20/08 — a Terra em close-up some por ~2 s
-      // enquanto a textura no tier novo vem pela rede, o véu que a letra C
-      // proíbe. Quem alcança os carregados desde o item 59 (31/08) é o
-      // DOUBLE-BUFFER POR CORPO (`TexturasDoCorpo`, world/corpos/
-      // texturas.ts): cada corpo compara o tier vivo dos pixels que tem com
-      // o do seletor, busca o lote novo em segundo plano e troca o ponteiro
-      // num quadro só — o mesmo desenho deste swap, um degrau abaixo, e sem
-      // um quadro sem globo. Quem nunca carregou continua obedecendo ao
-      // tier de agora na primeira carga: textura de corpo é alocação
-      // PREGUIÇOSA, do que se visitou, não peso residente do mundo.
-      this.tierDoMundo = q;
-      this.chaveDoMundoNaTela = chave;
-      this.trocaPedida = null;
-      // ---- fim do swap ------------------------------------------------
-      // TEARDOWN DO MUNDO VELHO, passo a passo blindado: um dispose que
-      // estoure não pode levar os outros junto (a mesma lei do `teardown`
-      // da morte do Director) — a diferença é que aqui a sessão CONTINUA,
-      // e um passo perdido no meio vazaria pelo resto da visita.
-      const passo = (rotulo: string, fn: () => void) =>
-        this.passoBlindado('troca de tier', rotulo, fn);
-      passo('galaxy', () => velho.galaxy.dispose());
-      passo('dustMap', () => velho.poeira?.dispose());
-      passo('structureMap', () => velho.estrutura?.dispose());
-      passo('sun', () => velho.sol.dispose());
-      passo('workers', () => velho.controle?.abort());
-      // o mundo novo tem OUTRO mapa de poeira: a LUT do raymarch foi
-      // medida contra o que acabou de ser descartado
-      this.nebula.invalidarLut();
-      this.perturbar();
-      // o "aplicando…" do laboratório apaga e o caminho novo aparece no painel
-      this.publicarQualidade();
-    } catch (error) {
-      // o aborto é o pedido seguinte, a desistência ou o dispose — não falha
-      const abortada = error instanceof DOMException && error.name === 'AbortError';
-      if (!abortada) console.warn('[troca de tier] o mundo novo não montou; segue o de antes.', error);
-      const meia = emForno;
-      if (meia) this.passoBlindado('troca de tier', 'mundo pela metade', () => descartarCarga(meia));
-      if (abortada && (this.disposed || this.desistiu)) return;
-      if (geracao === this.geracaoDaTroca) {
-        this.trocaPedida = null;
-        this.publicarQualidade();
-      }
-    } finally {
-      // o forno que não virou mundo (descartado, cancelado, lançou) para
-      // os workers que ainda deixou rodando — sorteios extras e camada
-      if (this.controleDoForno === controle) this.controleDoForno = null;
-      if (this.controleDoMundo !== controle) controle.abort();
+      }),
+      preparar: (carga, sinal) => {
+        this.vestirGalaxia(carga.galaxy);
+        return carga.galaxy.bakeDiscLayers(this.engine.renderer, () => this.folego(sinal));
+      },
+      instalar: (carga, controle) => this.instalarMundo(carga, controle, q, chave),
+      descartar: (carga) => this.passoBlindado('troca de tier', 'mundo pela metade', () => descartarCarga(carga)),
+      publicar: () => this.publicarQualidade(),
+      reverter: (anterior, escolha) => {
+        if (anterior !== this.engine.quality) {
+          this.engine.applyQuality(anterior);
+          this.events.onReverterQualidade(escolha);
+        } else this.publicarQualidade();
+      },
+    });
+  }
+
+  private instalarMundo(carga: CargaDoMundo, controle: AbortController, q: QualityLevel, chave: string) {
+    const solNovo = new StellarBody(
+      SOL_PARAMS,
+      this.engine.renderer,
+      this.engine.camera,
+      q,
+      // o Sol do tier novo nasce NA DATA VIVA — é o que faz a troca ao
+      // vivo sair igual ao boot direto naquele tier (Ajustes C)
+      faseDoCiclo(this.maquinaDoTempo.jdVivo)
+    );
+    // ---- SWAP ATÔMICO — daqui até o fim nada cede a thread ----------
+    const velho = {
+      galaxy: this.galaxy,
+      poeira: this.dustMapTexture,
+      estrutura: this.structureMapTexture,
+      sol: this.sun,
+      controle: this.controleDoMundo,
+    };
+    this.controleDoMundo = controle;
+    this.engine.scene.remove(velho.galaxy.group);
+    this.galaxy = carga.galaxy;
+    this.engine.scene.add(this.galaxy.group);
+    this.dustMapTexture = carga.dustMapTexture;
+    this.structureMapTexture = carga.structureMapTexture;
+    // os dois consumidores dos mapas que SOBREVIVEM à troca (a
+    // população deles não depende de tier): sem estes dois binds ficariam
+    // lendo a textura que o teardown descarta duas linhas abaixo
+    this.nebula.setDustMap(carga.dustMapTexture, this.catalogos ? 1 : 0);
+    this.wrappedStars.setDustMap(carga.dustMapTexture);
+    if (this.starForges && this.debug.has('forgetau')) {
+      const tauTex = this.galaxy.tauMapTexture;
+      if (tauTex) this.starForges.setTauMap(tauTex);
     }
+    this.engine.scene.remove(velho.sol.group);
+    this.sun = solNovo;
+    this.engine.scene.add(this.sun.group);
+    // O PALCO LOCAL NÃO É REFEITO AQUI, e isso é decisão medida:
+    // reconstruir os doze corpos para alcançar os que JÁ estão carregados
+    // foi tentado e medido em 20/08 — a Terra em close-up some por ~2 s
+    // enquanto a textura no tier novo vem pela rede, o véu que a letra C
+    // proíbe. Quem alcança os carregados desde o item 59 (31/08) é o
+    // DOUBLE-BUFFER POR CORPO (`TexturasDoCorpo`, world/corpos/
+    // texturas.ts): cada corpo compara o tier vivo dos pixels que tem com
+    // o do seletor, busca o lote novo em segundo plano e troca o ponteiro
+    // num quadro só — o mesmo desenho deste swap, um degrau abaixo, e sem
+    // um quadro sem globo. Quem nunca carregou continua obedecendo ao
+    // tier de agora na primeira carga: textura de corpo é alocação
+    // PREGUIÇOSA, do que se visitou, não peso residente do mundo.
+    this.tierDoMundo = q;
+    this.chaveDoMundoNaTela = chave;
+    // ---- fim do swap ------------------------------------------------
+    // TEARDOWN DO MUNDO VELHO, passo a passo blindado: um dispose que
+    // estoure não pode levar os outros junto (a mesma lei do `teardown`
+    // da morte do Director) — a diferença é que aqui a sessão CONTINUA,
+    // e um passo perdido no meio vazaria pelo resto da visita.
+    const passo = (rotulo: string, fn: () => void) =>
+      this.passoBlindado('troca de tier', rotulo, fn);
+    passo('galaxy', () => velho.galaxy.dispose());
+    passo('dustMap', () => velho.poeira?.dispose());
+    passo('structureMap', () => velho.estrutura?.dispose());
+    passo('sun', () => velho.sol.dispose());
+    passo('workers', () => velho.controle?.abort());
+    // o mundo novo tem OUTRO mapa de poeira: a LUT do raymarch foi
+    // medida contra o que acabou de ser descartado
+    this.nebula.invalidarLut();
+    this.perturbar();
   }
 
   /**
@@ -5063,7 +4953,7 @@ export class Director {
     // fração do tier, com a luz compensada
     if (this.vizinhas) {
       this.vizinhas.setFracao(this.engine.quality === 'performance' ? 0.35 : 1);
-      this.vizinhas.update(cam.position, hPx, tanHalfFov);
+      this.vizinhas.update(cam, hPx, tanHalfFov);
     }
     // Nuvens moleculares já entram integradas no structureMap da vista
     // externa. Billboards 3D ficam só no disco, onde a paralaxe comunica
@@ -5362,7 +5252,7 @@ export class Director {
     step('galaxy', () => this.galaxy?.seguirCamadaWebgpu('soltar'));
     step('abort', () => {
       this.abortController.abort();
-      this.controleDoForno?.abort();
+      this.troca.cancelar();
       this.controleDoMundo?.abort();
     });
     // a reassada que os sorteios agendaram (400 ms) não acorda para montar
@@ -5405,7 +5295,7 @@ export class Director {
     // aborta JÁ (os fetches em voo não interessam mais); o resto pode
     // esperar; os workers da troca de tier também
     this.abortController.abort();
-    this.controleDoForno?.abort();
+    this.troca.cancelar();
     this.controleDoMundo?.abort();
     // A pré-compilação do three faz polling por setTimeout lendo
     // `materialProperties.currentProgram` de cada material da lista.

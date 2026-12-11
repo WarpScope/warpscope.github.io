@@ -33,13 +33,61 @@ export const LUZ_DA_VIA_LACTEA_POR_SOL = (3 * SOMA_DA_VIA_LACTEA) / L_V_DA_VIA_L
 
 /** o sorteio no trabalhador próprio (`vizinhasEmWorker.ts`), na thread se
  *  ele não subir — a mesma `gerarVizinhas` dos dois lados */
-export function sortearVizinhas(escala: number): Promise<VizinhaSorteada[]> {
-  return new Promise((resolve) => {
-    const inline = () => {
-      // a falha da reserva também sai (rejeita), em vez de esperar para sempre
-      resolve(import('./geradorDasVizinhas').then(({ gerarVizinhas }) => gerarVizinhas(escala)));
+export function sortearVizinhas(escala: number, sinal?: AbortSignal): Promise<VizinhaSorteada[]> {
+  return new Promise((resolve, reject) => {
+    let worker: Worker | undefined;
+    let terminou = false;
+    const limparWorker = () => {
+      if (!worker) return;
+      worker.onmessage = null;
+      worker.onerror = null;
     };
-    let worker: Worker;
+    const limpar = () => {
+      sinal?.removeEventListener('abort', abortar);
+      limparWorker();
+    };
+    const aborto = () => new DOMException('o sorteio foi abortado', 'AbortError');
+    const abortar = () => {
+      if (terminou) return;
+      terminou = true;
+      worker?.terminate();
+      limpar();
+      reject(aborto());
+    };
+    const concluir = (vizinhas: VizinhaSorteada[]) => {
+      if (terminou) return;
+      if (sinal?.aborted) {
+        abortar();
+        return;
+      }
+      terminou = true;
+      limpar();
+      resolve(vizinhas);
+    };
+    const falhar = (erro: unknown) => {
+      if (terminou) return;
+      terminou = true;
+      limpar();
+      reject(erro);
+    };
+    if (sinal?.aborted) {
+      abortar();
+      return;
+    }
+    sinal?.addEventListener('abort', abortar, { once: true });
+    const inline = () => {
+      if (terminou || sinal?.aborted) {
+        abortar();
+        return;
+      }
+      // a falha da reserva também sai (rejeita), em vez de esperar para sempre
+      import('./geradorDasVizinhas')
+        .then(({ gerarVizinhas }) => {
+          if (sinal?.aborted) throw aborto();
+          return gerarVizinhas(escala);
+        })
+        .then(concluir, falhar);
+    };
     try {
       worker = new Worker(new URL('./vizinhasEmWorker.ts', import.meta.url), { type: 'module' });
     } catch {
@@ -48,24 +96,35 @@ export function sortearVizinhas(escala: number): Promise<VizinhaSorteada[]> {
     }
     // a MESMA reserva para o trabalhador que morre e para o que devolve erro
     const reserva = () => {
-      worker.terminate();
+      if (terminou) return;
+      const atual = worker;
+      if (!atual) return;
+      atual.terminate();
+      limparWorker();
+      worker = undefined;
       inline();
     };
     worker.onmessage = (e: MessageEvent<VizinhaSorteada[] | { erro: string }>) => {
+      if (terminou) return;
       if ('erro' in e.data) {
         console.warn('[vizinhas] o trabalhador falhou — segue na thread.', e.data.erro);
         reserva();
         return;
       }
-      worker.terminate();
-      resolve(e.data);
+      worker?.terminate();
+      concluir(e.data);
     };
     worker.onerror = reserva;
-    worker.postMessage(escala);
+    try {
+      worker.postMessage(escala);
+    } catch {
+      reserva();
+    }
   });
 }
 
 interface Desenho {
+  limite: THREE.Sphere;
   pontos: THREE.Points;
   material: THREE.ShaderMaterial;
   avPrimeiroPlano: number;
@@ -82,6 +141,8 @@ export class GalaxiasVizinhas {
     t.needsUpdate = true;
     return t;
   })();
+  private readonly recorte = new THREE.Frustum();
+  private readonly projecao = new THREE.Matrix4();
   private readonly _cam = new THREE.Vector3();
 
   constructor(vizinhas: readonly VizinhaSorteada[]) {
@@ -134,7 +195,14 @@ export class GalaxiasVizinhas {
       pontos.renderOrder = 2;
       pontos.name = v.id;
       this.group.add(pontos);
-      this.desenhos.push({ pontos, material, avPrimeiroPlano: v.avPrimeiroPlano, n: v.n });
+      // O centro é fixo e os pontos são locais. Um limite para o conjunto
+      // completo também cobre qualquer prefixo usado em Performance.
+      let raio2 = 0;
+      for (let i = 0; i < v.pontos.length; i += 8) {
+        raio2 = Math.max(raio2, v.pontos[i] ** 2 + v.pontos[i + 1] ** 2 + v.pontos[i + 2] ** 2);
+      }
+      const limite = new THREE.Sphere(pontos.position, Math.sqrt(raio2));
+      this.desenhos.push({ limite, pontos, material, avPrimeiroPlano: v.avPrimeiroPlano, n: v.n });
     }
   }
 
@@ -147,11 +215,27 @@ export class GalaxiasVizinhas {
     for (const d of this.desenhos) d.pontos.geometry.setDrawRange(0, Math.round(d.n * this.fracao));
   }
 
-  update(camPos: THREE.Vector3, screenH: number, tanHalfFov: number) {
+  update(camera: THREE.Camera, screenH: number, tanHalfFov: number) {
+    const camPos = camera.position;
+    this.recorte.setFromProjectionMatrix(
+      this.projecao.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse),
+      camera.coordinateSystem,
+      camera.reversedDepth
+    );
     // O PRIMEIRO PLANO: de dentro do disco a luz delas atravessa a nossa
     // poeira (A_V medido do Sol); de fora dele, não
     const dentro = dentroDoDisco(camPos);
     for (const d of this.desenhos) {
+      // Só os quatro planos laterais. O vértice traz o que está além do
+      // far para dentro, inclusive com profundidade invertida.
+      d.pontos.visible = true;
+      for (let i = 0; i < 4; i++) {
+        if (this.recorte.planes[i].distanceToPoint(d.limite.center) < -d.limite.radius) {
+          d.pontos.visible = false;
+          break;
+        }
+      }
+      if (!d.pontos.visible) continue;
       const u = d.material.uniforms;
       this._cam.copy(camPos).sub(d.pontos.position);
       (u.uCamLocal.value as THREE.Vector3).copy(this._cam);

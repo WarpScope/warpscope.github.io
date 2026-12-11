@@ -31,13 +31,15 @@
           apontar para o MESMO arquivo que o fetch pede, senão vira download
           dobrado. JSON fica cru: a borda já o comprime.
         */
-        [
-          './data/stars.bin.gz',
-          './data/stars_meta.json',
+        var antecipar = ['./data/stars_meta.json'];
+        var gzip = typeof DecompressionStream === 'function' ? '.gz' : '';
+        antecipar.push('./data/stars.bin' + gzip);
+        if (new URLSearchParams(location.search).get('cart') !== 'off') antecipar.push(
           './data/galaxy/manifest.json',
-          './data/galaxy/dust-density.bin.gz',
-          './data/galaxy/gaia-ob-proxy-stars.bin.gz',
-        ].forEach(function (href) {
+          './data/galaxy/dust-density.bin' + gzip,
+          './data/galaxy/gaia-ob-proxy-stars.bin' + gzip
+        );
+        antecipar.forEach(function (href) {
           var l = document.createElement('link');
           l.rel = 'preload';
           l.as = 'fetch';

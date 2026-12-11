@@ -388,6 +388,12 @@
    No boot, sobre a cena parada e escurecida; com a viagem já andando
    (`.tc-em-voo`), sobre o fundo escuro da camada, sem cena. O painel
    recebe o clique (o resto da camada deixa o clique passar). */
+.tc-tela .tc-pular {
+  position: absolute;
+  top: max(1rem, env(safe-area-inset-top));
+  right: max(1rem, env(safe-area-inset-right));
+  pointer-events: auto;
+}
 .tc-falha {
   position: absolute;
   inset: 0;

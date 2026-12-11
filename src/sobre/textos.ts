@@ -16,6 +16,7 @@ export const PT = {
   'nav.galaxia': 'A Galáxia',
   'nav.honestidade': 'O Selo',
   'cta.abrir': 'Explorar agora',
+  'cta.leve': 'Abrir em modo leve',
   'cta.embarcar': 'Começar a viagem',
   'cta.filme': 'Assistir à Viagem solar',
   'cta.atlas': 'Explorar o Sistema Solar',
@@ -201,6 +202,7 @@ export const EN: Textos = {
   'marca': 'WarpScope',
   'nav.rotulo': 'Sections', 'nav.sol': 'The Sun', 'nav.terra': 'Earth', 'nav.saturno': 'Saturn', 'nav.mundos': 'Worlds',
   'nav.estrelas': 'Stars', 'nav.galaxia': 'The Galaxy', 'nav.honestidade': 'The Seal',
+  'cta.leve': 'Open in low graphics mode',
   'cta.abrir': 'Explore now', 'cta.embarcar': 'Start the journey', 'cta.filme': 'Watch the Solar journey', 'cta.atlas': 'Explore the Solar System',
   'ver': 'Open this live view ↗', 'ver.curto': 'Open live ↗', 'mov.ver': 'Jump into this live scene ↗',
 

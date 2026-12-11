@@ -126,6 +126,7 @@ export function TelaDeCarga({
   maisLeve,
   foto,
   reduzido,
+  pularOpcional,
   onRetry,
   aoSair,
   motorPronto,
@@ -148,6 +149,7 @@ export function TelaDeCarga({
   foto: boolean;
   /** prefers-reduced-motion, ao vivo */
   reduzido: boolean;
+  pularOpcional: (() => void) | null;
   onRetry: () => void;
   /**
    * `aquecendo`: o motor do app pode voltar a desenhar, por baixo da cena;
@@ -428,6 +430,12 @@ export function TelaDeCarga({
       <div className="tc-anuncio" aria-live="polite">
         {estado === 'loading' ? anuncio : ''}
       </div>
+
+      {estado === 'loading' && pularOpcional && (
+        <button className="hud-btn tc-pular" onClick={pularOpcional}>
+          <span>{t('hud.pularOpcional')}</span>
+        </button>
+      )}
 
       {falhou && (
         <div className="tc-falha" role="alert">

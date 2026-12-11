@@ -56,6 +56,7 @@ export const PT = {
     'Este navegador só tem WebGL 1, e a Viagem precisa de WebGL 2 para desenhar a galáxia. Atualize o navegador (ou ative a aceleração de hardware) e tente de novo.',
   'hud.semWebgl':
     'Este navegador está sem WebGL utilizável — a Viagem precisa dele para desenhar a galáxia. Atualize o navegador ou ative a aceleração de hardware e tente de novo.',
+  'hud.pularOpcional': 'Continuar sem dados opcionais',
   'hud.fatalContexto':
     'A placa de vídeo desistiu de desenhar a Viagem — o navegador tirou o contexto 3D desta página.',
   'hud.abertura.explorar': 'Explorar',

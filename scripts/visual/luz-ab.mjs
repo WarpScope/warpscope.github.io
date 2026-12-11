@@ -127,7 +127,7 @@
 // ============================================================
 import { inflateSync } from 'node:zlib';
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { extname, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 /** abaixo disto o pixel é PRETO: piso de ruído, não imagem */
@@ -654,10 +654,8 @@ export function medirUmbra(antes, depois, largura, altura, ref = antes, dx = 220
 
 export function semSobrescrever(caminho) {
   if (!existsSync(caminho)) return caminho;
-  const ponto = caminho.lastIndexOf('.');
-  const corte = ponto > caminho.lastIndexOf('/') ? ponto : caminho.length;
-  const raiz = caminho.slice(0, corte);
-  const extensao = caminho.slice(corte);
+  const extensao = extname(caminho);
+  const raiz = extensao ? caminho.slice(0, -extensao.length) : caminho;
   for (let v = 2; ; v++) {
     const tentativa = `${raiz}-v${v}${extensao}`;
     if (!existsSync(tentativa)) return tentativa;

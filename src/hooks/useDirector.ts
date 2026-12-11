@@ -100,6 +100,7 @@ export interface FiosDoDirector {
   setLente: (v: string) => void;
   setCamera: (v: readonly [number, number, number] | null) => void;
   setQuality: (v: EstadoDaQualidade) => void;
+  mostrarOpcional: (pular: (() => void) | null) => void;
   setLoadStage: (v: LoadStage) => void;
   setLoadError: (v: string) => void;
   /** a placa desistiu (contexto WebGL perdido) — o retry recomeça mais leve */
@@ -173,11 +174,17 @@ export function useDirector(fios: FiosDoDirector) {
         rootRef.current?.style.setProperty('--warp', `${warp}`);
       },
       onQuality: setQuality,
+      onReverterQualidade: (escolha) => {
+        const url = new URL(window.location.href);
+        url.searchParams.set('q', escolha);
+        window.history.replaceState(window.history.state, '', url);
+      },
       onPoeira: setEstadoDaPoeira,
       onDest: setDest,
       onSol: setSol,
       onLente: setLente,
       onCamera: setCamera,
+      onEsperaOpcional: fios.mostrarOpcional,
       onStage: setLoadStage,
       // custom property, como o warp: o véu do Atlas anda a 60 Hz e um
       // setState por quadro re-renderizaria o HUD inteiro à toa

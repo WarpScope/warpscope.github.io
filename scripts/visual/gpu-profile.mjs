@@ -54,10 +54,12 @@ const APP = comLinguaDoJuizNaUrl(
 // token sai como `cena#N[uniformes]` — é assinatura suficiente para batizar
 // pelo `grep` do uniforme em `src/three`.
 const INSTRUMENT = `(() => {
-  const G = (window.__prof = { ready: 0, ext: 0, frames: 0, calls: 0, drops: 0,
+  const G = (window.__prof = { ready: 0, ext: 0, frames: 0, drawFrames: 0, calls: 0, drops: 0,
                                byLabel: {}, rafDt: [], err: null });
   const TOKENS = [
-    ['asinh3', 'pos:knee'],
+    // asinh3 também é incluído por shaders de estrelas e corpos. Este ramo
+    // existe só no passe de joelho do compósito HDR (core/post.ts).
+    ['uMode > 0.5', 'pos:knee'],
     ['uGrain', 'pos:film'],
     ['luminosityThreshold', 'pos:bloom-prefiltro'],
     ['lerpBloomFactor', 'pos:bloom-composite'],
@@ -75,6 +77,7 @@ const INSTRUMENT = `(() => {
     // nebulosa chama a mesma função com unresolved(t). (Sem crases: isto
     // vive num template.)
     ['unresolved(dist)', 'cena:galaxia(pontos)'],
+    ['uTauFg', 'cena:vizinhas'],
     ['uCamFwd', 'cena:nebulosa(raymarch)'],
     ['uLayerAlpha', 'cena:laminas-poeira'],
     ['uCell', 'cena:wrappedStars'],
@@ -91,9 +94,10 @@ const INSTRUMENT = `(() => {
     // isConnected: a sonda de GL da Onda 1e (sondarGl, App.tsx:83)
     // cria um contexto webgl2 num canvas SOLTO antes de o renderer
     // nascer — sem o filtro, o instrumento travava nele (G.ready) e
-    // media zero draws do app ('app parou de desenhar'). O canvas do
-    // renderer é o único no DOM. (Sem crases: isto vive num template.)
-    if (gl && !G.ready && this.isConnected && (type === 'webgl2' || type === 'webgl')) {
+    // media zero draws do app ('app parou de desenhar'). Seleciona o canvas
+    // de cena pelo contrato CSS, sem depender de ser o único no DOM.
+    if (gl && !G.ready && this.matches('.scene-canvas')
+        && (type === 'webgl2' || type === 'webgl')) {
       try { instrument(gl, type === 'webgl2'); } catch (e) { G.err = String((e && e.stack) || e); }
     }
     return gl;
@@ -135,12 +139,15 @@ const INSTRUMENT = `(() => {
 
     const free = [], pending = [];
     let active = null;
-    for (const name of (${CRU} ? [] : ['drawArrays', 'drawElements', 'drawArraysInstanced',
-                        'drawElementsInstanced', 'drawRangeElements'])) {
+    let frameHasDraw = false;
+    for (const name of ['drawArrays', 'drawElements', 'drawArraysInstanced',
+                        'drawElementsInstanced', 'drawRangeElements']) {
       if (typeof gl[name] !== 'function') continue;
       const orig = gl[name].bind(gl);
       gl[name] = function (...a) {
         G.calls++;
+        frameHasDraw = true;
+        if (${CRU}) return orig(...a);
         // beginQuery não aninha; se houver um ativo, desenha sem medir
         if (active) { G.drops++; return orig(...a); }
         const q = free.pop() || gl.createQuery();
@@ -167,12 +174,16 @@ const INSTRUMENT = `(() => {
       }
     }
 
-    let last = 0;
+    let last = null;
     const oRAF = window.requestAnimationFrame.bind(window);
     window.requestAnimationFrame = (cb) => oRAF((t) => {
       poll();
-      G.frames++;
-      if (last) G.rafDt.push(t - last);
+      if (t !== last) {
+        G.frames++;
+        if (last !== null) G.rafDt.push(t - last);
+        if (frameHasDraw) G.drawFrames++;
+        frameHasDraw = false;
+      }
       last = t;
       return cb(t);
     });
@@ -233,26 +244,27 @@ try {
   for (;;) {
     const r = await send('Runtime.evaluate', {
       expression: 'JSON.stringify({f:window.__prof?window.__prof.frames:-1,'
+        + 'd:window.__prof?window.__prof.drawFrames:-1,'
         + 'e:window.__prof?window.__prof.ext:-1,err:window.__prof&&window.__prof.err})',
       returnByValue: true,
     });
     const s = JSON.parse(r.result.value);
     if (s.err) throw new Error('instrumento: ' + s.err);
-    if (s.f > 120) break;
-    if (Date.now() - t0 > 90000) throw new Error(`app não desenhou (frames=${s.f}, ext=${s.e})`);
+    if (s.d > 120) break;
+    if (Date.now() - t0 > 90000) throw new Error(`app não desenhou (quadros=${s.f}, com draw=${s.d}, ext=${s.e})`);
     await dorme(500);
   }
   // zera: o arranque tem compilação e upload que não são o quadro de regime
   await send('Runtime.evaluate', {
     expression: 'window.__prof.byLabel={};window.__prof.frames=0;'
-      + 'window.__prof.calls=0;window.__prof.drops=0;window.__prof.rafDt=[]',
+      + 'window.__prof.calls=0;window.__prof.drawFrames=0;window.__prof.drops=0;window.__prof.rafDt=[]',
   });
   await dorme(SECONDS * 1000);
   const out = await send('Runtime.evaluate', {
     expression: 'JSON.stringify(window.__prof)', returnByValue: true,
   });
   const buf = await send('Runtime.evaluate', {
-    expression: "(()=>{const c=document.querySelector('canvas');"
+    expression: "(()=>{const c=document.querySelector('canvas.scene-canvas');"
       + "return c?c.width+'x'+c.height:'sem canvas'})()",
     returnByValue: true,
   });
@@ -261,7 +273,7 @@ try {
   // callsPerFrame ≈ 0 significa que o app parou de renderizar e a linha não
   // mede nada; já invalidou uma rodada inteira antes de virar checagem
   const cpf = p.calls / p.frames;
-  if (!CRU && cpf < 1) throw new Error(`app parou de desenhar (calls/frame ${cpf.toFixed(2)})`);
+  if (!p.drawFrames || cpf < 1) throw new Error(`app parou de desenhar (calls/frame ${cpf.toFixed(2)})`);
 
   const dt = p.rafDt.slice().sort((a, b) => a - b);
   const q = (f) => (dt.length ? dt[Math.floor(f * (dt.length - 1))].toFixed(1) : '-');
@@ -275,7 +287,7 @@ try {
     + `${SEM_VSYNC ? '  [SEM VSYNC]' : ''}`);
   console.log(`${p.frames} quadros em ${SECONDS}s = ${(p.frames / SECONDS).toFixed(1)} fps`
     + `  | rAF p50 ${q(0.5)} p90 ${q(0.9)} p99 ${q(0.99)}`
-    + `  | calls/quadro ${cpf.toFixed(1)}  descartes ${p.drops}`);
+    + `  | ${p.drawFrames} com desenho  | calls/quadro ${cpf.toFixed(1)}  descartes ${p.drops}`);
   // `process.exit` NÃO roda o `finally` deste bloco — este atalho deixava um
   // Chrome com contexto Metal vivo a cada `--cru`. Quem o mata agora é o vigia
   // do `chrome.mjs`, que escuta o `exit` do processo; a linha fica porque o

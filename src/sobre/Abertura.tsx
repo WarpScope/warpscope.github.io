@@ -50,6 +50,7 @@ export function Abertura({ t, lingua, acoes }: Props) {
         <div className="acoes" ref={acoes}>
           <Botao tipo="primario" href={linkDoApp('', lingua)}>{t['cta.embarcar']}</Botao>
           <Botao tipo="secundario" href={linkDoApp('?filme=solar&play=1', lingua)}>{t['cta.filme']}</Botao>
+          <a className="modo-leve" href={linkDoApp('?q=performance', lingua)}>{t['cta.leve']}</a>
         </div>
       </div>
       <a className="vista-capa" href={linkDoApp(VISTAS['S00-abertura'], lingua)}>{t['abertura.vista']}</a>
