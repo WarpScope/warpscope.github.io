@@ -83,6 +83,7 @@ import { WrappedStars, resolvedCatalogCurve } from './world/wrappedStars';
 import { CORPOS_DEFAULT_ON, CorposResolvidos } from './world/corpos/corpos';
 import {
   PRAZO_SEM_BYTES_S,
+  decodificadorVivo,
   ehTelefone,
   meioConeDaTela,
   tetoDoAparelho,
@@ -3866,7 +3867,7 @@ export class Director {
     // O fim do init reconcilia pedidos feitos pelo painel durante a carga.
     if (this.disposed || this.desistiu || this.phase === 'loading' || this.tierDoMundo === null) return;
     const chave = this.chaveDoMundo(q);
-    await this.troca.executar(chave, this.chaveDoMundoNaTela, this.tierDoMundo, {
+    await this.troca.executar(q, chave, this.chaveDoMundoNaTela, this.tierDoMundo, {
       montar: (sinal) => montarCarga({
         sinal,
         catalogos: this.catalogos,
@@ -3880,7 +3881,7 @@ export class Director {
         this.vestirGalaxia(carga.galaxy);
         return carga.galaxy.bakeDiscLayers(this.engine.renderer, () => this.folego(sinal));
       },
-      instalar: (carga, controle) => this.instalarMundo(carga, controle, q, chave),
+      instalar: (carga, controle, assumir) => this.instalarMundo(carga, controle, q, chave, assumir),
       descartar: (carga) => this.passoBlindado('troca de tier', 'mundo pela metade', () => descartarCarga(carga)),
       publicar: () => this.publicarQualidade(),
       reverter: (anterior, escolha) => {
@@ -3892,7 +3893,13 @@ export class Director {
     });
   }
 
-  private instalarMundo(carga: CargaDoMundo, controle: AbortController, q: QualityLevel, chave: string) {
+  private instalarMundo(
+    carga: CargaDoMundo,
+    controle: AbortController,
+    q: QualityLevel,
+    chave: string,
+    assumir: () => void
+  ) {
     const solNovo = new StellarBody(
       SOL_PARAMS,
       this.engine.renderer,
@@ -3903,6 +3910,8 @@ export class Director {
       faseDoCiclo(this.maquinaDoTempo.jdVivo)
     );
     // ---- SWAP ATÔMICO — daqui até o fim nada cede a thread ----------
+    // daqui em diante a carga e o sinal são do mundo na tela
+    assumir();
     const velho = {
       galaxy: this.galaxy,
       poeira: this.dustMapTexture,
@@ -3918,13 +3927,19 @@ export class Director {
     this.structureMapTexture = carga.structureMapTexture;
     // os dois consumidores dos mapas que SOBREVIVEM à troca (a
     // população deles não depende de tier): sem estes dois binds ficariam
-    // lendo a textura que o teardown descarta duas linhas abaixo
-    this.nebula.setDustMap(carga.dustMapTexture, this.catalogos ? 1 : 0);
-    this.wrappedStars.setDustMap(carga.dustMapTexture);
-    if (this.starForges && this.debug.has('forgetau')) {
+    // lendo a textura que o teardown descarta duas linhas abaixo.
+    // Blindados como o teardown: a troca só mexe em ponteiros, e um
+    // consumidor que estoure não pode deixá-la pela metade (mundo velho
+    // sem descarte e `tierDoMundo` dizendo o nível que saiu da tela)
+    const passo = (rotulo: string, fn: () => void) =>
+      this.passoBlindado('troca de tier', rotulo, fn);
+    passo('poeira da nebulosa', () => this.nebula.setDustMap(carga.dustMapTexture, this.catalogos ? 1 : 0));
+    passo('poeira das estrelas', () => this.wrappedStars.setDustMap(carga.dustMapTexture));
+    passo('tau das forjas', () => {
+      if (!this.starForges || !this.debug.has('forgetau')) return;
       const tauTex = this.galaxy.tauMapTexture;
       if (tauTex) this.starForges.setTauMap(tauTex);
-    }
+    });
     this.engine.scene.remove(velho.sol.group);
     this.sun = solNovo;
     this.engine.scene.add(this.sun.group);
@@ -3947,8 +3962,6 @@ export class Director {
     // estoure não pode levar os outros junto (a mesma lei do `teardown`
     // da morte do Director) — a diferença é que aqui a sessão CONTINUA,
     // e um passo perdido no meio vazaria pelo resto da visita.
-    const passo = (rotulo: string, fn: () => void) =>
-      this.passoBlindado('troca de tier', rotulo, fn);
     passo('galaxy', () => velho.galaxy.dispose());
     passo('dustMap', () => velho.poeira?.dispose());
     passo('structureMap', () => velho.estrutura?.dispose());
@@ -3956,7 +3969,7 @@ export class Director {
     passo('workers', () => velho.controle?.abort());
     // o mundo novo tem OUTRO mapa de poeira: a LUT do raymarch foi
     // medida contra o que acabou de ser descartado
-    this.nebula.invalidarLut();
+    passo('LUT da nebulosa', () => this.nebula.invalidarLut());
     this.perturbar();
   }
 
@@ -4278,6 +4291,7 @@ export class Director {
         points: info.render.points,
       },
       heapMB: heap ? heap.usedJSHeapSize / 1048576 : null,
+      decodificadorVivo: decodificadorVivo() ? 1 : 0,
     };
   }
 

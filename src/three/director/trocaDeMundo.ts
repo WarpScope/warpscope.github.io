@@ -4,7 +4,9 @@ import type { CargaDoMundo } from './carregamento';
 interface Etapas {
   montar: (sinal: AbortSignal) => Promise<CargaDoMundo>;
   preparar: (carga: CargaDoMundo, sinal: AbortSignal) => Promise<boolean>;
-  instalar: (carga: CargaDoMundo, controle: AbortController) => void;
+  /** chama `assumir` antes do primeiro ponteiro trocar: dali em diante a
+   * carga e o sinal são do mundo na tela, mesmo que a instalação lance */
+  instalar: (carga: CargaDoMundo, controle: AbortController, assumir: () => void) => void;
   descartar: (carga: CargaDoMundo) => void;
   publicar: () => void;
   reverter: (tier: QualityLevel, escolha: EscolhaDeQualidade) => void;
@@ -15,6 +17,10 @@ interface Etapas {
 export class TrocaDeMundo {
   auto = false;
   private pedido: { chave: string; controle: AbortController } | null = null;
+  /** níveis cuja montagem falhou nesta sessão: o Auto não os pede de novo
+   * (senão remontaria o mundo a cada janela de medida); a escolha manual
+   * ainda tenta, e o sucesso apaga a marca */
+  private falhou = new Set<QualityLevel>();
 
   get pendente() {
     return this.pedido?.chave ?? null;
@@ -22,7 +28,8 @@ export class TrocaDeMundo {
 
   escolher(escolha: EscolhaDeQualidade, sugestao?: QualityLevel) {
     this.auto = escolha === 'auto';
-    return escolha === 'auto' ? sugestao : escolha;
+    if (escolha !== 'auto') return escolha;
+    return sugestao !== undefined && this.falhou.has(sugestao) ? undefined : sugestao;
   }
 
   cancelar() {
@@ -31,7 +38,7 @@ export class TrocaDeMundo {
     anterior?.controle.abort();
   }
 
-  async executar(chave: string, naTela: string | null, anterior: QualityLevel, etapas: Etapas) {
+  async executar(tier: QualityLevel, chave: string, naTela: string | null, anterior: QualityLevel, etapas: Etapas) {
     if (this.pendente === chave) return;
     this.cancelar();
     if (chave === naTela) {
@@ -43,18 +50,31 @@ export class TrocaDeMundo {
     this.pedido = { chave, controle };
     etapas.publicar();
     let carga: CargaDoMundo | undefined;
+    let assumido = false;
+    const assumir = () => {
+      assumido = true;
+      carga = undefined;
+      this.pedido = null;
+      this.falhou.delete(tier);
+    };
     try {
       carga = await etapas.montar(signal);
       if (signal.aborted) return;
       const pronta = await etapas.preparar(carga, signal);
       if (signal.aborted) return;
       if (!pronta) throw new Error('a preparação do mundo foi interrompida');
-      etapas.instalar(carga, controle);
-      carga = undefined;
-      this.pedido = null;
+      etapas.instalar(carga, controle, assumir);
+      assumir();
     } catch (erro) {
+      if (assumido) {
+        // o mundo novo já é o da tela: nem o sinal nem a carga nem o nível são desfeitos
+        console.warn('[troca de tier] o mundo novo entrou na tela, mas a instalação lançou.', erro);
+        etapas.publicar();
+        return;
+      }
       if (signal.aborted) return;
       this.cancelar();
+      this.falhou.add(tier);
       console.warn('[troca de tier] o mundo novo não montou; segue o de antes.', erro);
       etapas.reverter(anterior, this.auto ? 'auto' : anterior);
       return;
