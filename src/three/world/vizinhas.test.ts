@@ -80,6 +80,8 @@ it('mantém o conjunto além do far e na borda, mas retira o que sai da câmera'
   };
   expect(visivel(0)).toBe(true);
   expect(visivel(-101)).toBe(true);
+  // a esfera passa do plano lateral por ~3,5 (> raio 2), mas dentro da margem do sprite
+  expect(visivel(-105)).toBe(true);
   expect(visivel(-200)).toBe(false);
   expect(visivel(0)).toBe(true);
   cena.dispose();

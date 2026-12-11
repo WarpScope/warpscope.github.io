@@ -8,6 +8,8 @@
 import * as THREE from 'three';
 import { GALAXY_FRAG } from '../shaders/galaxyShaders';
 import { VIZINHAS_VERT } from '../shaders/vizinhasShaders';
+import { TETO_DE_TELA_PX } from '../estrela';
+import { ALTURA_DE_CALIBRACAO_DO_SIGMA_PX } from '../luzDaCasa';
 import { dentroDoDisco } from './baseGalactica';
 import type { VizinhaSorteada } from './geradorDasVizinhas';
 
@@ -229,8 +231,15 @@ export class GalaxiasVizinhas {
       // Só os quatro planos laterais. O vértice traz o que está além do
       // far para dentro, inclusive com profundidade invertida.
       d.pontos.visible = true;
+      // O sprite tem tamanho: o vértice mantém o ponto cujo centro está até
+      // (px + 4) fora do quadro (vizinhasShaders.ts, margemY), e px ≤ o teto
+      // da lei de tela na régua (TETO_DE_TELA_PX · screenH / 1080). A margem
+      // em unidades de mundo usa a distância mais longa do conjunto.
+      const margemPx = (TETO_DE_TELA_PX * screenH) / (2 * ALTURA_DE_CALIBRACAO_DO_SIGMA_PX) + 4;
+      const distMax = camPos.distanceTo(d.limite.center) + d.limite.radius;
+      const margem = (margemPx * distMax * 2 * tanHalfFov) / Math.max(screenH, 1);
       for (let i = 0; i < 4; i++) {
-        if (this.recorte.planes[i].distanceToPoint(d.limite.center) < -d.limite.radius) {
+        if (this.recorte.planes[i].distanceToPoint(d.limite.center) < -(d.limite.radius + margem)) {
           d.pontos.visible = false;
           break;
         }
