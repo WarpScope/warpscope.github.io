@@ -217,10 +217,16 @@ export function julgarPrazoForaDoCiclo(etapa, { ms, fase }) {
  * (`cargaEmWorker.ts`); o pronto do Atlas não os espera, de propósito, e eles
  * vivem 6,6–7,8 s. Uns 5 s depois de entrar a camada é dispensada
  * (`webgpuACaminho` 'subindo' → null) e uma textura 1×1×1 estreia uma vez.
- * Repouso = ZERO worker vivo E a camada sem estar a caminho, visto por
- * `quadros` quadros desenhados seguidos (a estreia sobe no quadro da
- * dispensa), com prazo. Prazo vencido devolve `ok: false` e o que não
- * repousou; quem chama amostra do mesmo jeito e julga.
+ * Repouso = ZERO worker vivo E a camada sem estar a caminho E o aquecimento
+ * da pirâmide da nebula terminado (`aquecendo` = materiais ainda compilando
+ * ou desenhados só uma vez, 0 quando nada falta), visto por `quadros`
+ * quadros desenhados seguidos, com prazo. Prazo vencido devolve `ok: false`
+ * e o que não repousou; quem chama amostra do mesmo jeito e julga.
+ * O aquecimento entra porque a 1×1×1 (`Nebula.fallbackTabelas`) sobe no
+ * primeiro desenho a frio dele, quando o driver acaba de compilar o
+ * "+pirâmide" (pendente desde o boot): medida em 11/12, nasceu no quadro
+ * 1463 e o repouso voltou no 1466 (capturas/auditoria-1112/cinema-degrau-v2.txt).
+ * Cai perto da dispensa da camada, mas NÃO é amarrada a ela.
  */
 export const TETO_DO_REPOUSO_MS = 20000;
 export async function esperarRepouso({
@@ -230,7 +236,7 @@ export async function esperarRepouso({
   let desde = null;
   for (;;) {
     const e = await ler();
-    if (e.workers === 0 && e.camada === null) {
+    if (e.workers === 0 && e.camada === null && e.aquecendo === 0) {
       desde ??= e.f;
       if (e.f - desde >= quadros) return { ...e, ok: true, ms: agora() - t0 };
     } else desde = null;
@@ -239,17 +245,18 @@ export async function esperarRepouso({
   }
 }
 /** O VEREDITO DO REPOUSO: o prazo vencido nomeia o que não repousou. */
-export function julgarRepouso({ ciclo, ok, ms, workers, camada }, teto = TETO_DO_REPOUSO_MS) {
+export function julgarRepouso({ ciclo, ok, ms, workers, camada, aquecendo }, teto = TETO_DO_REPOUSO_MS) {
   if (ok) {
     return {
       ok,
       texto: `ciclo ${ciclo}: em repouso ${(ms / 1000).toFixed(1)} s depois do assentar`
-        + ' (workers 0, camada WebGPU dispensada)',
+        + ' (workers 0, camada WebGPU dispensada, aquecimento da nebula pronto)',
     };
   }
   const resto = [
     workers !== 0 && `${workers} worker(s) vivo(s)`,
     camada !== null && `camada WebGPU '${camada}'`,
+    aquecendo !== 0 && `aquecimento da nebula ${aquecendo === undefined || aquecendo === null ? 'sem leitura' : `com ${aquecendo} material(is) a caminho`}`,
   ].filter(Boolean);
   return {
     ok,
@@ -626,7 +633,9 @@ async function principal() {
       ...JSON.parse(await sessao.js(`JSON.stringify((() => {
         const g = window.__director && window.__director.galaxy;
         const v = g ? g.webgpuACaminho : undefined;
-        return { camada: !g ? 'sem galáxia' : v === undefined ? 'sem leitura' : v, f: window.__f | 0 };
+        const n = window.__director && window.__director.nebula;
+        const aq = n && n.aquecendo && n.desenhados ? n.aquecendo.size + n.desenhados.size : null;
+        return { camada: !g ? 'sem galáxia' : v === undefined ? 'sem leitura' : v, aquecendo: aq, f: window.__f | 0 };
       })())`)),
     });
 

@@ -235,7 +235,7 @@ describe('o pronto e o repouso dos ciclos', () => {
     let t = 0;
     let f = 0;
     return esperarRepouso({
-      ler: async () => ({ ...leitura(t), f }),
+      ler: async () => ({ aquecendo: 0, ...leitura(t), f }),
       agora: () => t,
       dormir: async (ms) => { t += ms; f += 3; },
     });
@@ -252,6 +252,11 @@ describe('o pronto e o repouso dos ciclos', () => {
     expect(subindo.texto).not.toMatch(/worker/);
     // galáxia ausente não passa por repouso
     expect((await repousar(() => ({ workers: 0, camada: 'sem galáxia' }))).ok).toBe(false);
+    // o aquecimento da nebula a caminho (ou sem leitura) não é repouso e vem nomeado
+    const aquecendo = julgarRepouso({ ciclo: 1, ...(await repousar(() => ({ workers: 0, camada: null, aquecendo: 1 }))) });
+    expect(aquecendo.ok).toBe(false);
+    expect(aquecendo.texto).toMatch(/aquecimento da nebula com 1 material/);
+    expect((await repousar(() => ({ workers: 0, camada: null, aquecendo: null }))).ok).toBe(false);
   });
 
   it('o repouso que chega no prazo passa e devolve o tempo até ele', async () => {
