@@ -14,7 +14,6 @@
     "test:app": "vitest run --exclude \"scripts/data/**\"",
     "test:dados": "vitest run scripts/data/",
     "test:tocados": "node scripts/tocados.mjs",
-    "censo": "node scripts/censo-dos-juizes.mjs",
     "mordida": "node scripts/mordida-amostral.mjs",
     "gate": "npm run typecheck && npm run lint && npm run test:tocados",
     "done": "npm run typecheck && npm run lint && npm test",
