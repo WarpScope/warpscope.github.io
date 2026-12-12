@@ -19,9 +19,19 @@ A lista das 20 ações por extenso, como o dono aprovou, está em `git show 57d0
 - **Pacote final (item 17).** `scripts/visual/pacote-smoke.mjs`: 85 s, seis conferências, reprova certo em duas sabotagens. **Não ligado ao `deploy.yml`.**
 - **Perda de contexto (item 18).** Cinco situações provocadas com `WEBGL_lose_context`: o laço para, a mensagem certa aparece, o recomeço volta um nível abaixo no mesmo instante/foco, Performance fica em Performance; exceção comum de quadro para sem laço de reinício.
 
+### PRIMEIRO, ao retomar — duas conferências que faltaram (a rodada parou no teto de cota: 77 % na semana, teto dele 75 %)
+
+1. **O código de agora nunca foi montado.** `npm run done` não monta, e a publicação é `npm run build` no GitHub. O teste do pacote passou contra o pacote de `57d05cd5`, nove commits atrás, e o conserto do link do modo leve (`capa.css`) só foi visto em dev — a apresentação é montada antes, no build. Fazer: copiar `dist/data/terra/alturas` (220 MB) e `dist/data/terra/nuvens` (116 MB) para fora, `npm run build`, copiar de volta (é o que o `deploy.yml` extrai ali), `node scripts/visual/pacote-smoke.mjs` e olhar a foto da apresentação a 1280 px.
+2. **A memória em Alta não foi repetida com o juiz e o código finais.** `memoria-alta-v2.txt` é anterior a `e252ad08` (o repouso espera a nebulosa) e a `6954b23f` (mexe no caminho das seis trocas). Cinema (`memoria-cinema-v2.txt`) é posterior a `e252ad08`, anterior a `6954b23f`. Rodar `node scripts/visual/memoria.mjs` uma vez no HEAD, em servidor parado.
+
+### Para ele aprovar no fim da rodada (AGENTS.md: testes e juízes novos)
+
+`scripts/visual/pacote-smoke.mjs` (juiz novo, 1,4 min); o teste de contrato das outras classes em `atlasConfig.test.ts`; dois testes na `trocaDeMundo.test.ts` (erro depois de assumir; Auto não repete nível que falhou); um caso em `memoria.test.mjs` (repouso com a nebulosa aquecendo) e uma afirmação a mais em `vizinhas.test.ts` (folga do recorte). A blindagem das chamadas do meio da troca e a conferência do contexto antes de instalar NÃO têm teste próprio: só prova no navegador (`qualidade/` cenário E, `contexto/s4-depois-do-conserto-v1.txt`).
+
 ### Aberto — o que precisa do dono
 
 - Ligar `pacote-smoke.mjs` antes do upload no `deploy.yml`: os prazos só foram medidos com GPU real e `chrome.mjs` (`abrirSessao`, `GPU_FLAGS`) não recebe as opções do SwiftShader do Linux do CI. Pede prova no runner e a palavra dele.
+- Falha ao baixar os mapas da galáxia: desde `57d05cd5` a sessão segue sem eles (sem mapa de poeira, sem forjas), só com aviso no console; antes dava tela de erro. Segue o item 4 aprovado (cartografia "degradável"), mas muda o que o visitante vê e ele ainda não viu isso dito assim.
 - Teto do censo dos juízes: a soma declarada já estava acima dos 37,5 min dele (62,5) e foi a 63,9 com o teste do pacote. Ele corta com a tabela na mão.
 - Texto do botão da carga e posição do link do modo leve (fotos enviadas em 11/12).
 - Item 19 (iPhone/Safari, Android, Firefox reais): sem prova; emulação não conta. Política de abertura em Auto (item 12): não mudou, pede medição em aparelho fraco e decisão dele.
@@ -29,6 +39,7 @@ A lista das 20 ações por extenso, como o dono aprovou, está em `git show 57d0
 ### Aberto — técnico, sem dono
 
 - Falha injetada em `nebula.setDustMap` no meio da troca: o mundo novo entra e o painel destrava, mas a nebulosa fica com o mapa de poeira do nível antigo e sobra uma textura na GPU até o fim da visita (`capturas/auditoria-1112/qualidade/E-confirmacao-mapa-velho.txt`). Sem conserto certo e pequeno sem saber por que a chamada falharia de verdade.
+- Perda de contexto DURANTE A CARGA: sobrou um worker vivo, não identificado (nas outras situações o que sobra é o decodificador). É o caso do item 3 de sessão que morre no meio da carga; o recomeço recarrega a página, então é pequeno, mas não foi fechado.
 - Abertura fria (dev, uma rodada, não é benchmark): pronto em ~18 s nos quatro níveis, 8–9 tarefas longas, a pior de ~2 s. Não identificada; medir no pacote de produção antes de otimizar (item 11 segue parcial: sem percentis de quadro, GC nem câmera em movimento).
 - Pico de memória de GPU durante a troca: os contadores não enxergam o mundo novo enquanto é montado; só o caso da Terra em foco mostra a coexistência (81 contra 75 texturas). Sem medida do pico real.
 - `assets/cargaEmWorker-*.js` com dois eventos de pedido a 0 byte nas aberturas de tipo Cinema, nenhum em Performance: causa não determinada.

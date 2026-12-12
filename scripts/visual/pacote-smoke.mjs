@@ -45,7 +45,7 @@ import sharp from 'sharp';
 import { abrirSessao, esperarCapaSair, esperarPor } from './chrome.mjs';
 
 const DIST = resolve(process.env.DIST || 'dist');
-const FOTOS = resolve(process.env.FOTOS || 'capturas/auditoria-1112/pacote');
+const FOTOS = resolve(process.env.FOTOS || 'capturas/pacote-smoke');
 const RAIZ = '/warpscope/';
 const JANELA = '1280x800';
 
