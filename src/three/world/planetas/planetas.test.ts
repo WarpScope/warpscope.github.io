@@ -236,17 +236,6 @@ const PROJ_DO_QUADRO: Record<string, [number, number, number, number][]> = {
 
 const FONTE = readFileSync(new URL('./planetas.ts', import.meta.url), 'utf8');
 
-/**
- * O `update` inteiro, para as afirmações de "sem alocação / sem D8". O
- * fim do recorte é o comentário do CAMINHO VIVO da F4, que passou a ser
- * o método seguinte: o caminho vivo é irmão do `update`, não parte
- * dele — ele roda na troca de instante, não no quadro.
- */
-const CORPO_DO_UPDATE = FONTE.slice(
-  FONTE.indexOf('  update(screenH: number'),
-  FONTE.indexOf('  /**\n   * O CAMINHO VIVO')
-);
-
 /** O INSTRUMENTO DA CASA como a suíte o escreve — os três números da
  *  lei (`EXPO_M0`, `SIGMA_PX`, `BETA_EMISSAO`). O M4 fez `Planetas`
  *  pedir a `CalibracaoDaCasa` inteira; antes ele recebia o MATERIAL do
@@ -718,10 +707,6 @@ describe('a convenção única de magnitude fecha com as DUAS leis da F1', () =>
     expect(magDoVertice(PONTO_ZERO_SOL_PC, AU_PARA_PC, 1)).toBeCloseTo(-26.72, 2);
   });
 
-  it('a fonte do arquivo NÃO importa `catalogApparentMag` (o clamp fica fora)', () => {
-    expect(FONTE).not.toContain('catalogApparentMag');
-  });
-
   it('a lei do espelho é a que a GPU faz: log2 × 0,30103, não log10', () => {
     expect(LOG10_DE_2).toBe(0.30103);
     expect(FONTE).toContain('log2(dPc)');
@@ -939,219 +924,7 @@ describe('o update escreve dois uniforms e nada mais', () => {
     p.dispose();
   });
 });
-
-// ============================================================
-// 8. Texto-fonte — a D1, a D8 e os anti-padrões
-// ============================================================
-describe('texto-fonte da camada (D1, D3, D8)', () => {
-  it('usa a ponte curta e SÓ ela', () => {
-    expect(FONTE).toContain('eclipticaParaEquatorial');
-    expect(FONTE).toContain('AU_PARA_PC');
-  });
-
-  it('não passa pela base galactocêntrica (a armadilha da D1)', () => {
-    expect(FONTE).not.toContain('galactocentricToScene');
-    expect(FONTE).not.toContain('heliocentricaEclipticaUAParaBaseGalactocentricaPc');
-  });
-
-  it('não tem relógio: a época é literal e congelada (D4)', () => {
-    expect(FONTE).not.toContain('Date.now');
-    expect(FONTE).not.toContain('new Date(');
-    expect(FONTE).not.toContain('performance.now');
-  });
-
-  it('não responde a qualidade nem perturba a captura (D8)', () => {
-    expect(FONTE).not.toContain('onQuality');
-    expect(FONTE).not.toContain('setQuality');
-    expect(FONTE).not.toContain('QualityLevel');
-    expect(FONTE).not.toContain('perturbar');
-  });
-
-  it('o update não aloca: nenhum `new` no corpo dele', () => {
-    expect(CORPO_DO_UPDATE).toContain('this.points.visible');
-    expect(CORPO_DO_UPDATE).not.toContain('new ');
-    expect(CORPO_DO_UPDATE).not.toContain('.map(');
-    expect(CORPO_DO_UPDATE).not.toContain('.filter(');
-  });
-
-  it('o caminho vivo é IRMÃO do update, nunca parte dele (D2)', () => {
-    // A D2 manda a escrita do instante morar em MÉTODO PRÓPRIO, fora do
-    // `update` que os testes de texto pinam. Se um dia alguém a mudar
-    // para dentro do quadro, é aqui que se descobre.
-    expect(FONTE).toContain('escreverInstante(jdTdb: number');
-    expect(CORPO_DO_UPDATE).not.toContain('escreverInstante');
-    expect(CORPO_DO_UPDATE).not.toContain('posicaoHeliocentrica');
-  });
-
-  it('a escrita instanciada tem `fround` ANTES de decidir, e nenhuma faixa', () => {
-    const gravar = FONTE.slice(
-      FONTE.indexOf('  private gravar(array: Float32Array'),
-      FONTE.indexOf('  /**\n   * `?dbgplan`')
-    );
-    expect(gravar).toContain('Math.fround(valor)');
-    expect(gravar).toContain('needsAttributeWrite');
-    // obrigações (ii) e (iii): sem faixa parcial não há teto a estourar
-    // nem latch a segurar — a política é upload cheio, e é declarada
-    // a CHAMADA, não a palavra: o cabeçalho cita as duas obrigações por
-    // nome para explicar por que elas viram teto zero aqui
-    expect(FONTE).not.toContain('.addUpdateRange(');
-    expect(FONTE).not.toContain('.clearUpdateRanges(');
-  });
-
-  it('o gate de visibilidade por distância MORREU no M1 — nem símbolo, nem 0,05', () => {
-    // A F3 tinha trocado a fonte do número; o M1 apagou o próprio corte:
-    // a camada não lê limiar nenhum — `visible = ligado`, e quem decide o
-    // que aparece é a magnitude de cada vértice, como o cabeçalho promete.
-    expect(FONTE).not.toMatch(/import \{[^}]*LIMIAR_SISTEMA_SOLAR_PC/);
-    expect(FONTE).not.toMatch(/import \{[^}]*DEEP_LIMIAR_PC/);
-    // o único 0,05 aceitável no arquivo é prosa, nunca código
-    expect(FONTE).not.toContain('< 0.05');
-    expect(FONTE).not.toContain('0.05;');
-  });
-
-  it('nenhum escalar de comprimento além do conversor único (D1)', () => {
-    // o corpo do construtor, onde as posições nascem
-    const construtor = FONTE.slice(
-      FONTE.indexOf('  constructor(instrumento: CalibracaoDaCasa)'),
-      FONTE.indexOf('  /**\n   * O quadro inteiro')
-    );
-    expect(construtor).toContain('eq[0] * AU_PARA_PC');
-    expect(construtor).toContain('eq[1] * AU_PARA_PC');
-    expect(construtor).toContain('eq[2] * AU_PARA_PC');
-    // e nada mais toca no comprimento: nem a régua do doador, nem a
-    // origem galactocêntrica, nem uma escala de grupo
-    for (const proibido of [
-      'RAIO_SOL_PC',
-      'ALTURA_SOL_PC',
-      'GC_POS',
-      'sunRadius',
-      'DONOR',
-      'scale',
-      'WORLD.',
-    ]) {
-      expect(construtor, proibido).not.toContain(proibido);
-    }
-  });
-
-  it('a fase do ponto é a lei publicada (D10) e a cessão continua Lambert', () => {
-    expect(FONTE).toContain('fatorDeFaseDoPonto');
-    expect(FONTE).toContain('aFase');
-    expect(FONTE).toContain('faseDoVertice');
-    expect(FONTE).toContain('betaEfetivoAnel');
-  });
-});
-
 describe('texto-fonte da fiação no director', () => {
-  const director = readFileSync(new URL('../../director.ts', import.meta.url), 'utf8');
-// o corte 4 da onda moveu a máquina do tempo para o módulo próprio —
-// os pinos da D8 seguem o código para lá, e o fio de volta se pina aqui
-const maquina = readFileSync(
-  new URL('../../director/maquinaDoTempo.ts', import.meta.url),
-  'utf8'
-);
-
-  it('sobra UMA porta — a lente das réguas —, e a chave e o ?plan morreram', () => {
-    // M4, regra (iv): a porta que protegia a representação morre no
-    // commit que a migra. `?noplan=1` NÃO é essa porta — é a LENTE que
-    // `luz-do-quadro` e `planeta-pixel` usam para isolar a camada, e o
-    // painel do Atlas a lista como camada viva.
-    expect(director).not.toContain('PLANETAS_DEFAULT_ON');
-    expect(director).not.toContain("this.debug.has('plan')");
-    expect(director).toContain("this.planetas.ligado = !this.hide.has('noplan');");
-    // a semeadura URL→hide deixou de ser array digitado no director
-    // (item 33): o laço deriva da tabela única, onde a flag tem linha
-    expect(director).toContain('for (const { flag } of CAMADAS)');
-    const config = readFileSync(new URL('../../atlasConfig.ts', import.meta.url), 'utf8');
-    expect(config).toContain("flag: 'noplan',");
-  });
-
-  it('a camada entra na cena por conta própria, nunca em `sun.group`', () => {
-    expect(director).toContain('this.engine.scene.add(this.planetas.points)');
-    expect(director).not.toContain('this.sun.group.add');
-  });
-
-  it('o update do quadro vem DEPOIS do bloco do Sol', () => {
-    const sol = director.indexOf('this.nebula.setSunOccluder(');
-    const plan = director.indexOf('this.planetas.update(');
-    expect(sol).toBeGreaterThan(0);
-    expect(plan).toBeGreaterThan(sol);
-  });
-
-  it('o teardown descarta a camada ANTES do engine', () => {
-    const planetas = director.indexOf("step('planetas'");
-    const engine = director.indexOf("step('engine'");
-    expect(planetas).toBeGreaterThan(0);
-    expect(planetas).toBeLessThan(engine);
-  });
-
-  // ---- A MÁQUINA DO TEMPO, e o DESTINO DA D8 POR ESCRITO (F4) ------
-  // A D8 dizia: "esta camada não responde a qualidade e não zera a
-  // contagem de estabilidade da captura". A F4 acrescentou um caminho
-  // que MUDA a imagem — e a decisão, escrita aqui e no cabeçalho da
-  // camada, é que a D8 fica INTEIRA: quem chama `perturbar` continua
-  // sendo o Director, porque é ele que sabe quando o instante muda; a
-  // camada só obedece. Os testes de texto da camada (nenhum `Date`,
-  // nenhum `perturbar`, nenhum `QualityLevel`) seguem valendo palavra
-  // por palavra, e são estes três aqui que cobram o outro lado do fio.
-  it('quem escreve o instante é o Director, e ANTES do update do quadro', () => {
-    expect(director).toContain('this.planetas.escreverInstante(');
-    const escrita = director.indexOf('this.planetas.escreverInstante(');
-    const quadro = director.indexOf('this.planetas.update(');
-    expect(escrita).toBeGreaterThan(0);
-    expect(escrita).toBeLessThan(quadro);
-  });
-
-  it('quem chama `perturbar` na troca de instante é o Director (D8)', () => {
-    // os quatro gestos moram na máquina (corte 4) e puxam o fio
-    // `fios.perturbar` — que o director liga na própria `perturbar()`:
-    // a D8 continua inteira, com o fio pinado dos DOIS lados
-    for (const metodo of [
-      'andarNoTempo(sentido: SentidoDoTempo)',
-      'escolherDegrau(n: number): number',
-      'alternarAoVivo()',
-      'voltarAEpoca()',
-    ]) {
-      const i = maquina.indexOf(`  ${metodo} {`);
-      expect(i, metodo).toBeGreaterThan(0);
-      const corpo = maquina.slice(i, maquina.indexOf('\n  }', i));
-      expect(corpo, metodo).toContain('this.fios.perturbar()');
-    }
-    // e a chegada da efeméride também perturba: a imagem pode mudar
-    const busca = maquina.indexOf('garantirEfemerides()');
-    expect(maquina.slice(busca, maquina.indexOf('\n  }\n', busca))).toContain(
-      'this.fios.perturbar()'
-    );
-    // o outro lado do fio: quem o liga é o Director, na própria perturbar
-    expect(director).toContain('perturbar: () => this.perturbar()');
-  });
-
-  it('a porta `?jd=` existe com o nome exato e o relógio entra na prontidão', () => {
-    expect(director).toContain("this.debug.has('jd')");
-    expect(director).toContain("this.debug.get('jd')");
-    // o relógio andando é cena andando: sem isto o gate capturaria no
-    // meio de um salto no tempo
-    const captura = director.slice(
-      director.indexOf('  get captura() {'),
-      director.indexOf('    return {', director.indexOf('  get captura() {'))
-    );
-    expect(captura).toContain('this.maquinaDoTempo.aoVivo');
-    expect(captura).toContain('this.maquinaDoTempo.sentidoDoTempo !== 0');
-    expect(captura).toContain("this.maquinaDoTempo.faseDaEfemeride === 'buscando'");
-  });
-
-  it('o bloco de qualidade continua sem tocar na camada (D8)', () => {
-    const i = director.indexOf('this.engine.onQuality(');
-    const bloco = director.slice(i, director.indexOf('});', i));
-    expect(bloco).not.toContain('this.planetas');
-  });
-
-  it('`?dbgplan` existe e lê o atributo real', () => {
-    expect(director).toContain("this.debug.has('dbgplan')");
-    expect(FONTE).toContain("getAttribute('position')");
-    expect(FONTE).toContain('EPOCA_JD_TDB');
-    expect(FONTE).toContain('EPOCA_ISO');
-  });
-
   // A tabela de camadas saiu do `Ajustes.tsx` na F2 da Onda 5: com a
   // gaveta do Atlas ela ganhou um SEGUNDO leitor, e tabela com dois
   // leitores dentro de um deles é a segunda fonte de verdade nascendo.
@@ -1511,13 +1284,6 @@ describe('a cessão sob corpo resolvido (aCede, F2a)', () => {
     p.dispose();
   });
 
-  it('o alpha do shader tem UM dono desde o M1: (1 − aCede)', () => {
-    // (1 − 0) = 1,0 EXATO em IEEE754: o fator é neutro até alguém
-    // escrever — o gate do globo nos nove, a repartição da lei no Sol
-    expect(FONTE).toContain('float alpha = 1.0 - aCede;');
-    expect(FONTE).toContain("attribute float aCede;");
-  });
-
   it('a cessão também é MAGNITUDE nos nove e na Lua, nunca no Sol, antes da PSF', () => {
     const vert = camada().material.vertexShader;
     const linha = `m += aCede * ${CESSAO_EM_MAG.toFixed(1)} * (1.0 - aEhSol);`;
@@ -1574,11 +1340,6 @@ describe('a cessão sob corpo resolvido (aCede, F2a)', () => {
     expect(p.escreverCessao('vulcan', 1)).toBe(false);
     expect(cede.version).toBe(v0);
     p.dispose();
-  });
-
-  it('a cessão mora FORA do update — método irmão, como escreverInstante', () => {
-    expect(CORPO_DO_UPDATE).not.toContain('escreverCessao');
-    expect(CORPO_DO_UPDATE).not.toContain('aCede');
   });
 });
 

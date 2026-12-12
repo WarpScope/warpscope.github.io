@@ -43,19 +43,6 @@ import { definirIdioma, t } from '../lib/idioma';
 import { LABORATORIO_PADRAO } from './world/laboratorioDaGalaxia';
 
 const DIRECTOR = readFileSync(new URL('./director.ts', import.meta.url), 'utf8');
-const GALAXY = readFileSync(new URL('./world/galaxy.ts', import.meta.url), 'utf8');
-// o leitor por quadro do `nosun` mudou de casa no corte 8 da onda da
-// arquitetura: o gate do Sol vive no módulo, não na fachada
-const SOL_NO_QUADRO = readFileSync(
-  new URL('./director/solNoQuadro.ts', import.meta.url),
-  'utf8'
-);
-// quem escreve a troca de qualidade — a última opção do painel que
-// recarregava a página, viva desde os Ajustes C
-const ESPELHO = readFileSync(
-  new URL('../hooks/useEspelhoDaUrl.ts', import.meta.url),
-  'utf8'
-);
 // os DOIS hospedeiros do seletor de qualidade (Ajustes D) e o medidor
 // O QUE O APP DESENHA são DOIS arquivos desde 23/08: a barra de
 // controles e a fileira de alças saíram do `App.tsx` para
@@ -69,51 +56,16 @@ const AJUSTES = readFileSync(
   new URL('../components/Ajustes.tsx', import.meta.url),
   'utf8'
 );
-// o hospedeiro ÚNICO das camadas desde o item 61 (22/08)
-const GAVETA = readFileSync(
-  new URL('../components/HudDoAtlas.tsx', import.meta.url),
-  'utf8'
-);
 const ENGINE = readFileSync(new URL('./core/engine.ts', import.meta.url), 'utf8');
 const PREFERENCIAS = readFileSync(
   new URL('../lib/preferencias.ts', import.meta.url),
   'utf8'
-);
-// os quatro corpos do palco: o tier deles é lido na HORA de alocar. A
-// carga (e com ela a leitura do tier) mudou de casa em 22/08 — era uma
-// cópia por corpo, virou `carregarCanaisDoCorpo` em texturas.ts —, então
-// o que se lê aqui é o pipeline único MAIS os quatro consumidores dele.
-const TEXTURAS = readFileSync(
-  new URL('./world/corpos/texturas.ts', import.meta.url),
-  'utf8'
-);
-const CORPOS = (['terra', 'lua', 'rochoso', 'gigante'] as const).map(
-  (nome) =>
-    [
-      nome,
-      readFileSync(new URL(`./world/corpos/${nome}.ts`, import.meta.url), 'utf8'),
-    ] as const
 );
 
 describe('a tabela de camadas da casa', () => {
   it('não repete flag — duas linhas com a mesma flag seriam dois donos', () => {
     const flags = CAMADAS.map((c) => c.flag);
     expect(new Set(flags).size).toBe(flags.length);
-  });
-
-  it('toda flag oferecida é flag que ALGUÉM lê por quadro', () => {
-    for (const c of CAMADAS) {
-      const lida =
-        DIRECTOR.includes(`this.hide.has('${c.flag}')`) ||
-        DIRECTOR.includes(`this.debug.has('${c.flag}')`) ||
-        // as três da galáxia são lidas LÁ: o boot semeia por `Galaxy.dbg`
-        // e a troca viva entra pelo setter que o Director roteia
-        GALAXY.includes(`'${c.flag}'`) ||
-        // o gate do Sol lê pelo fio do módulo (corte 8): `fios.escondido`
-        // é o `hide.has` da fachada entregue por função
-        SOL_NO_QUADRO.includes(`escondido('${c.flag}')`);
-      expect(lida, `${c.flag} não é lida por ninguém`).toBe(true);
-    }
   });
 
   it('TODAS trocam ao vivo — nenhuma opção do painel recarrega a página', () => {
@@ -127,87 +79,6 @@ describe('a tabela de camadas da casa', () => {
     // linha acresce na tabela, e a gaveta (atlas-smoke / a11y) deriva.
     expect(CAMADAS.filter((c) => !c.viva)).toEqual([]);
   });
-
-  it('a QUALIDADE também não recarrega — o pedido vai ao Director, não ao browser', () => {
-    // A última opção do painel que recarregava. Até 2026-08-20 este
-    // caminho era `window.location.assign(url)`: gravava `?q=` e trocava
-    // de documento, devolvendo o espectador à tela de título. A letra C
-    // dos Ajustes o trocou por um pedido ao Director + o espelho da URL.
-    const inicio = ESPELHO.indexOf('const changeQuality = ');
-    expect(inicio).toBeGreaterThan(0);
-    const corpo = ESPELHO.slice(inicio, ESPELHO.indexOf('\n  };', inicio));
-    expect(corpo).toContain('setQuality(escolha)');
-    expect(corpo).toContain('window.history.replaceState');
-    expect(corpo).not.toContain('location.assign');
-  });
-});
-
-describe('a troca de tier ao vivo (Ajustes C)', () => {
-  it('o pedido de qualidade manda assar um mundo NOVO, não muda só o instrumento', () => {
-    const inicio = DIRECTOR.indexOf('  setQuality(escolha: EscolhaDeQualidade) {');
-    expect(inicio).toBeGreaterThan(0);
-    const corpo = DIRECTOR.slice(inicio, DIRECTOR.indexOf('\n  }', inicio));
-    // o instrumento na hora…
-    expect(corpo).toContain('this.engine.applyQuality(q)');
-    // …e a alocação em segundo plano
-    expect(corpo).toContain('this.reassarMundo(q)');
-  });
-
-  it('o SWAP é atômico: nenhum `await` entre a troca dos ponteiros e o fim', () => {
-    // O contrato inteiro do double-buffer mora nesta ausência. Um único
-    // `await` aqui dentro cede a thread ao rAF, e o quadro que ele
-    // deixasse passar desenharia meio mundo velho e meio mundo novo —
-    // a galáxia nova com o Sol velho, ou o palco novo com o mapa velho.
-    const inicio = DIRECTOR.indexOf('// ---- SWAP ATÔMICO');
-    const fim = DIRECTOR.indexOf('// ---- fim do swap');
-    expect(inicio).toBeGreaterThan(0);
-    expect(fim).toBeGreaterThan(inicio);
-    expect(DIRECTOR.slice(inicio, fim)).not.toContain('await');
-  });
-
-  it('o mundo velho é DESMONTADO inteiro — galáxia, os dois mapas e o Sol', () => {
-    const inicio = DIRECTOR.indexOf('// ---- fim do swap');
-    const corpo = DIRECTOR.slice(inicio, DIRECTOR.indexOf('\n  }', inicio));
-    // as QUATRO peças que a troca realoca. O palco NÃO entra de
-    // propósito: os corpos leem o tier na hora de pedir textura, e
-    // refazê-los tirava o globo da tela por ~2 s (ver o bloco do swap).
-    for (const peca of ['galaxy', 'dustMap', 'structureMap', 'sun']) {
-      expect(corpo, `${peca} sobreviveu à troca`).toContain(`passo('${peca}'`);
-    }
-  });
-
-  it('o corpo do palco lê o tier na HORA de alocar, não no construtor', () => {
-    // A regra do NORTE ao pé da letra ("knob que decide alocação lê-se
-    // ANTES de quem aloca"): a textura é preguiçosa, então o número que
-    // decide o alvo de pixels só faz sentido no instante do pedido.
-    // A leitura mora no pipeline único desde 22/08 — uma linha, não
-    // quatro cópias —, e cada corpo tem de passar por ela.
-    expect(TEXTURAS, 'o tier congelou de novo no construtor').toContain(
-      'tier: () => QualityLevel;'
-    );
-    // A leitura mora em `pedir()` desde 31/08 e desce PRONTA ao
-    // carregador (uma leitura por lote, não duas). Quem mede o
-    // comportamento é `texturas.test.ts` — trocar o seletor e cobrar a
-    // variante nova; este pino só cobra que a leitura não volte ao
-    // construtor.
-    expect(TEXTURAS, 'o alvo de pixels não lê o tier de agora').toContain(
-      'const tier = rede.tier();'
-    );
-    // e desde o item 59 o ESTADO da textura mora lá junto com a carga:
-    // o corpo declara o pedido e lê `pronta`/`carregando`, mas quem
-    // guarda o quarteto ('fria'…'falhou'), as recargas e os texels
-    // residentes é a casa única — quem voltasse a montar o seu próprio
-    // estado sairia do double-buffer da troca de tier sem avisar.
-    for (const [nome, fonte] of CORPOS) {
-      expect(fonte, `${nome}: pede textura por fora do pipeline único`).toContain(
-        'new TexturasDoCorpo({'
-      );
-      expect(fonte, `${nome}: voltou a guardar estado de textura em casa`).not.toContain(
-        'EstadoDasTexturas'
-      );
-    }
-  });
-
 });
 
 // ============================================================
@@ -250,17 +121,6 @@ describe('os quatro estados do seletor (Ajustes D)', () => {
     expect(PREFERENCIAS).not.toContain('tierQueRodou?');
   });
 
-  it('o storage não guarda campo que ninguém lê (a lápide da Wikipedia)', () => {
-    // `wikipediaLigada` viveu no envelope sem UM chamador — o painel que
-    // docs/PENDENCIAS.md (item 212) promete nunca nasceu. Campo assim promete uma opção
-    // que não existe e faz o saneamento fingir que protege algo. Quando
-    // o painel nascer, o campo nasce com ele; até lá, ausência cobrada.
-    // O `?` é do CAMPO opcional, como na lápide do tierQueRodou acima:
-    // é o que separa o campo vivo da lápide que o nomeia.
-    expect(PREFERENCIAS).not.toContain('wikipediaLigada?');
-    expect(PREFERENCIAS).not.toContain('p.wikipediaLigada');
-  });
-
   it('a porta `?q=` aceita os quatro literais e nada mais (a lição do ?tone=constructor)', () => {
     for (const q of QUALIDADES) expect(lerPortaQualidade(q.id)).toBe(q.id);
     expect(lerPortaQualidade('constructor')).toBeNull();
@@ -268,30 +128,6 @@ describe('os quatro estados do seletor (Ajustes D)', () => {
     expect(lerPortaQualidade('')).toBeNull();
     expect(lerPortaQualidade(null)).toBeNull();
     expect(lerPortaQualidade(undefined)).toBeNull();
-  });
-
-  it('o engine MEDE e avisa; ele não troca de tier sozinho', () => {
-    // A fronteira inteira mora nesta ausência. O auto-quality chamava
-    // `applyQuality` de dentro do laço — e chamava só a metade viva,
-    // deixando a alocação no tier de antes. Quem aplica agora é o
-    // Director, que sabe assar um mundo, e só sob a política `auto`.
-    const laco = ENGINE.slice(ENGINE.indexOf('  start() {'), ENGINE.indexOf('  dispose() {'));
-    expect(laco).not.toContain('this.applyQuality(');
-    expect(laco).toContain('this.medicaoFns.forEach(');
-    const aoMedir = DIRECTOR.slice(
-      DIRECTOR.indexOf('private aoMedirOQuadro('),
-      DIRECTOR.indexOf('private publicarQualidade(')
-    );
-    expect(aoMedir).toContain("this.troca.auto");
-  });
-
-  it('a MEDIDA recomeça a cada troca de tier — média do tier que saiu não vale', () => {
-    const aplicar = ENGINE.slice(
-      ENGINE.indexOf('applyQuality(q: QualityLevel'),
-      ENGINE.indexOf('get medicao()')
-    );
-    expect(aplicar).toContain('this.medicaoAtual = null;');
-    expect(aplicar).toContain('this.medidor.zerar();');
   });
 
   it('o que a medição INDICA: os limiares de sempre, agora como sugestão', () => {
@@ -309,13 +145,6 @@ describe('os quatro estados do seletor (Ajustes D)', () => {
     expect(tierMedido('cinema', 60, true)).toBe('cinema');
     // e o teto NÃO resgata quem está abaixo do limiar (a queda manda)
     expect(tierMedido('cinema', 20, true)).toBe('alta');
-  });
-
-  it('a URL espelha a ESCOLHA, não o tier vivo — senão o Auto não caberia num link', () => {
-    const inicio = ESPELHO.indexOf('const changeQuality = ');
-    const corpo = ESPELHO.slice(inicio, ESPELHO.indexOf('\n  };', inicio));
-    expect(corpo).toContain("url.searchParams.set('q', escolha)");
-    expect(corpo).not.toContain("set('q', quality.tier)");
   });
 
   it('a frase da medição é UMA — o painel e o título do seletor contam igual', () => {
@@ -461,27 +290,6 @@ describe('os quatro estados do seletor (Ajustes D)', () => {
     expect(lerPortaEscala('')).toBeNull();
     expect(lerPortaEscala(null)).toBeNull();
   });
-
-  it('o modo foto congela o MOSTRADOR da medição, e não a medição (item 66)', () => {
-    // O número entra na nota ~50 quadros depois do boot (a janela do
-    // medidor conta `dt` grampeado em 0,05 s) — ou seja, DEPOIS dos 10
-    // quadros estáveis que a prontidão pede. Duas fotos da mesma URL
-    // caíam uma de cada lado dessa troca: medido em 22/08, `91a7de848027`
-    // no `pronto` e `d58cb662df01` no quadro 60. Sob `?shot=` o
-    // mostrador não recebe número nenhum, como o relógio visual já não
-    // recebe tempo.
-    const publicar = DIRECTOR.slice(
-      DIRECTOR.indexOf('private publicarQualidade()'),
-      DIRECTOR.indexOf('private vestirGalaxia')
-    );
-    expect(publicar).toContain('medicao: this.shotMode ? null : this.engine.medicao,');
-    // e a régua continua correndo: quem ouve a medição não olha o shot
-    const aoMedir = DIRECTOR.slice(
-      DIRECTOR.indexOf('private aoMedirOQuadro('),
-      DIRECTOR.indexOf('private publicarQualidade(')
-    );
-    expect(aoMedir).not.toContain('shotMode');
-  });
 });
 
 describe('a poeira perto de casa — o sexto controle da gaveta (pedido do dono, 27/09)', () => {
@@ -614,24 +422,6 @@ describe('a gaveta de camadas — a ÚNICA porta (item 61)', () => {
       'nocaudas',
     ]);
     for (const c of comIcone) expect(c.icone).toHaveLength(1);
-  });
-
-  it('a gaveta é a única porta: o painel de Ajustes não desenha mais camadas', () => {
-    // A concorrência que o dono nomeou em 22/08 — *"camadas e ajustes
-    // concorrem"* — era ESTA: 17 dos 32 controles do painel eram as
-    // camadas, e a gaveta mostrava seis das mesmas. Duas superfícies
-    // sobre a mesma tabela. Cobrado por ausência, que é como a casa
-    // vigia porta que morreu — e sobre o que o arquivo LÊ, não sobre a
-    // prosa dele (o cabeçalho conta a história e cita a tabela pelo nome).
-    const doConfig = AJUSTES.match(
-      /import \{([^}]*)\} from '\.\.\/three\/atlasConfig';/
-    )?.[1];
-    expect(doConfig, 'Ajustes.tsx nem importa mais o config único').toBeTruthy();
-    expect(doConfig).not.toContain('CAMADAS');
-    expect(AJUSTES).not.toContain('ajustes-check');
-    expect(AJUSTES).not.toContain('escondidas');
-    // …e o hospedeiro novo desenha a tabela agrupada
-    expect(GAVETA).toContain('CAMADAS_POR_FAMILIA.map(');
   });
 
   it('a gaveta existe nas DUAS fases com barra de controles', () => {

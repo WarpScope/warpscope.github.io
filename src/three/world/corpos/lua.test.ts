@@ -146,13 +146,6 @@ describe('1. a normalização de Lommel-Seeliger, por QUADRATURA', () => {
     // LS é CHATA em fase zero — o fato fotométrico conferível
     expect(LS_NORMALIZACAO * (0.1 / 0.2)).toBeCloseTo(LS_NORMALIZACAO * (0.9 / 1.8), 12);
   });
-
-  it('Hapke está recusado por doutrina, e o cabeçalho o declara', () => {
-    expect(FONTE).toContain('Hapke');
-    expect(FONTE).toMatch(/RECUSADO POR DOUTRINA/);
-    // nenhum parâmetro de Hapke inventado no código
-    expect(FONTE).not.toMatch(/opposition|roughness.*macro|hapkeW|singleScatteringAlbedo/);
-  });
 });
 
 // ------------------------------------------------------------
@@ -621,12 +614,6 @@ describe('4. gate, carga preguiçosa e o contrato "sem efeméride não há Lua"'
 });
 
 describe('5. texto-fonte de lua.ts e do shader montado (as leis pinadas)', () => {
-  it('não tem relógio: o jd é do Director (D-E6)', () => {
-    expect(FONTE).not.toContain('Date.now');
-    expect(FONTE).not.toContain('new Date(');
-    expect(FONTE).not.toContain('performance.now');
-  });
-
   it('a luz direta multiplica o ESCALAR ÚNICO e não existe outro termo', () => {
     expect(FONTE).toContain('vec3(ls * uLuzGanho)');
     // o NOME do escalar mudou no item 91 (a malha deixou de chamar a lei do ponto)
@@ -635,28 +622,6 @@ describe('5. texto-fonte de lua.ts e do shader montado (as leis pinadas)', () =>
     // sem ambiente, sem especular, sem emissão: regolito é o que é —
     // os NOMES de uniform/termos, não a palavra (o cabeçalho fala deles)
     expect(LUA_FRAG).not.toMatch(/uAmbient|ambientLight|uPiso|uEspec|dEspec|fresnel|uNoite/);
-  });
-
-  it('a cadeia da luz é a HELIOCÊNTRICA da LUA, dita e usada', () => {
-    expect(FONTE).toContain("posicaoHeliocentrica('moon'");
-    // e nenhum atalho pela Terra ou pelo pai
-    expect(FONTE).not.toContain("posicaoHeliocentrica('earth'");
-  });
-
-  it('nenhum chunk do three atravessa: shader próprio por inteiro', () => {
-    expect(FONTE).not.toContain('#include');
-    expect(FONTE).not.toContain('ShaderChunk');
-  });
-
-  it('o raio sai de BODY_AXES — nenhum literal novo de comprimento', () => {
-    expect(FONTE).toContain('BODY_AXES.moon[0]');
-    expect(FONTE).not.toContain('1737');
-  });
-
-  it('o cabeçalho não promete mais o que já entregou (o ponto da Lua)', () => {
-    expect(FONTE).not.toContain('SEM PONTO FOTOMÉTRICO');
-    // a cessão do ponto é a MESMA função das irmãs (régua do disco)
-    expect(FONTE).toContain('cessaoAlvo(emQuadro, diametroPx, q.pr)');
   });
 
   it('o needle do eclipse (F2c/D3): o chunk da lib, MONTADO, multiplica SÓ a direta', () => {

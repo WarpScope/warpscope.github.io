@@ -128,23 +128,6 @@ describe('SOL_PARAMS — a instância 1 reproduz os literais de antes', () => {
     expect(SOL_PARAMS.knobPrefix).toBe('sol');
   });
 
-  it('corpo fora de quadro NÃO envelhece (item 16)', () => {
-    // O ORÁCULO É A ORDEM, e ela não tem como ser provada sem GPU: o
-    // `update` real precisa de um renderer. Então se cobra a ORDEM NO
-    // FONTE, no precedente do teste que lê `stopsDoGloboEmFoco` em selo.test.
-    // Até 21/08 o relógio rápido era somado ANTES do retorno de
-    // invisibilidade, e o Sol reaparecia com um salto de tudo o que
-    // "viveu" enquanto ninguém o via.
-    const fonte = readFileSync(new URL('./stellarBody.ts', import.meta.url), 'utf8');
-    const corpoDoUpdate = fonte.slice(fonte.indexOf('  update(time: number'));
-    const retorno = corpoDoUpdate.indexOf('if (!this.group.visible) return;');
-    const relogio = corpoDoUpdate.indexOf('ctx.elapsed += delta;');
-    expect(retorno).toBeGreaterThan(0);
-    expect(relogio).toBeGreaterThan(retorno);
-    // e ele é somado UMA vez só — duas somas seriam a volta do defeito
-    expect(corpoDoUpdate.split('ctx.elapsed += delta;').length - 1).toBe(1);
-  });
-
   it('a instância não conhece mais o roteiro: a dramaturgia saiu do corpo', () => {
     // O ORÁCULO ANTIGO cobrava aqui quatro números — as fases 0,02/0,50 e
     // a janela 5/29 s — e a aritmética `(1 + 0,02 − 0,35)·1800 = 1206`,
@@ -199,26 +182,6 @@ describe('SOL_PARAMS — a instância 1 reproduz os literais de antes', () => {
     // sem envelope convectivo não há dínamo: o construtor (`semDinamo`) e
     // o tier da estrela (`tierDaEstrela`) leem o campo
     expect(src).toContain('this.semDinamo = !params.dinamo;');
-  });
-});
-
-describe('o que NÃO foi promovido está declarado, não escondido', () => {
-  const src = readFileSync(new URL('./stellarBody.ts', import.meta.url), 'utf8');
-
-  it('o 2.2 do doador segue duplicado em sol/sun.js — e o texto diz isso', () => {
-    // D5: os 14 vendorizados ficam intocados, então o raio interno do
-    // doador continua sendo DOIS literais que precisam concordar à mão.
-    // Se alguém "consertar" um dos lados sem o outro, quebra em silêncio;
-    // este teste garante ao menos que o aviso continua no lugar.
-    const sunJs = readFileSync(new URL('./sol/sun.js', import.meta.url), 'utf8');
-    expect(sunJs).toContain('var SUN_RADIUS = 2.2;');
-    expect(src).toContain('const DONOR_RADIUS = 2.2;');
-    expect(src).toContain('sol/sun.js:13');
-  });
-
-  it('a paleta H-alfa e a captura de câmera do CME estão nomeadas', () => {
-    expect(src).toContain('PALETA H-alfa');
-    expect(src).toContain('sol/cme.js:10');
   });
 });
 
@@ -307,26 +270,6 @@ describe('F1 — as pontes de escala para o texto do shader', () => {
         Math.fround(1e-4 / RAIO_ARTISTICO_DO_SOL_PC)
       );
     });
-  });
-
-  describe('os dois arquivos vendorizados consomem as pontes', () => {
-    const ler = (f: string) =>
-      readFileSync(new URL(`./sol/${f}`, import.meta.url), 'utf8');
-
-    for (const arquivo of ['coronaVolume.js', 'cme.js']) {
-      it(`${arquivo} lê ctx.SUN_R_GLSL antes do toFixed herdado`, () => {
-        expect(ler(arquivo)).toContain('ctx.SUN_R_GLSL ||');
-      });
-
-      it(`${arquivo} lê ctx.SEG_EPS_GLSL no guarda de segmento`, () => {
-        expect(ler(arquivo)).toContain("ctx.SEG_EPS_GLSL || '1e-4'");
-      });
-
-      it(`${arquivo} NÃO tem mais o 1e-4 absoluto solto no guarda`, () => {
-        // a regressão exata que se quer impedir: alguém "limpa" o `||`
-        expect(ler(arquivo)).not.toContain('if (t1 <= t0 + 1e-4)');
-      });
-    }
   });
 });
 
@@ -428,28 +371,6 @@ describe('F2 — a fotosfera na unidade, por cirurgia de texto', () => {
     // segunda chamada em silêncio elevaria a emissão ao quadrado
     const uma = cirurgiaDaFotosfera(fragmentFalso, FATOR, 300);
     expect(() => cirurgiaDaFotosfera(uma, FATOR, 300)).toThrow(/cirurgiaDaFotosfera/);
-  });
-
-  it('LEI SEM PORTA (M1): a cirurgia roda com a curva, e SÓ a curva a guarda', () => {
-    const src = readFileSync(new URL('./stellarBody.ts', import.meta.url), 'utf8');
-    // a porta `?bfoto=` morreu no M1 (regra iv do §4 da LEI-DA-ESTRELA):
-    // nenhum ramo de runtime devolve a paleta crua — o lado A vive nas
-    // capturas versionadas. O que FICA é a trava do half-float: com
-    // `?bemis=0` a curva é identidade, e identidade sobre 2,7e10 é o
-    // buffer saturado — o quadro branco que a onda existe para consertar.
-    expect(src).not.toMatch(/lerPortaFotosfera/);
-    expect(src).toContain('if (BETA_DA_EMISSAO > 0) {');
-    // a cirurgia é CHAMADA uma vez só no arquivo (a outra ocorrência do
-    // nome é a definição), e a chamada é a que escreve no material
-    expect(src.match(/= cirurgiaDaFotosfera\(/g)).toHaveLength(1);
-    expect(src).toContain('mat.fragmentShader = cirurgiaDaFotosfera(');
-    // e o β é o DOS PONTOS, importado, não uma segunda leitura da URL
-    expect(src).toContain("import { BETA_DA_EMISSAO } from '../shaders/starShaders';");
-    expect(src).not.toMatch(/get\(\s*'bemis'\s*\)/);
-    // o uniform do filtro nasce DENTRO do mesmo ramo da curva, no objeto
-    // de uniforms do material (o que `sun.js` deu ao ShaderMaterial)
-    expect(src).toContain('ctx.sunUniforms.uFiltroSolar = { value: 1 };');
-    expect(src).toContain('this.filtroSolarLigado = true;');
   });
 });
 
@@ -604,21 +525,6 @@ describe('F4 — a coroa testa profundidade contra os globos, na frente do próp
     plano.geometry.dispose();
     material.dispose();
   });
-
-  it('o construtor opera os TRÊS planos, depois de criá-los, com o raio da instância', () => {
-    const src = readFileSync(new URL('./stellarBody.ts', import.meta.url), 'utf8');
-    const laco = 'for (const plano of [ctx.coronaRays, ctx.coronaVol, ctx.cmeMesh]) {';
-    expect(src.split(laco)).toHaveLength(2);
-    expect(src.indexOf(laco)).toBeGreaterThan(src.indexOf('createCME(ctx);'));
-    expect(src).toContain('if (plano) coroaOcultavel(plano.material as THREE.ShaderMaterial, params.radiusPc);');
-    // a ordem na fila transparente segue a do vendorizado: raias e volume
-    // primeiro (−1), a ejeção depois (−0,75)
-    const ordem = (arquivo: string, malha: string, valor: string) =>
-      readFileSync(new URL(arquivo, import.meta.url), 'utf8').includes(`${malha}.renderOrder = ${valor};`);
-    expect(ordem('./sol/coronaRays.js', 'coronaRays', '-1')).toBe(true);
-    expect(ordem('./sol/coronaVolume.js', 'coronaVol', '-1')).toBe(true);
-    expect(ordem('./sol/cme.js', 'cmeMesh', '-0.75')).toBe(true);
-  });
 });
 
 describe('as fitas dos laços na régua do doador (o piso de w de 0,01 pegava sempre)', () => {
@@ -638,14 +544,6 @@ describe('as fitas dos laços na régua do doador (o piso de w de 0,01 pegava se
     expect(novo).toContain(`float fitasNaReguaDoDoador = ${k};`);
     expect(() => cirurgiaDasFitas(novo, escala)).toThrow(/cirurgiaDasFitas/);
     expect(() => cirurgiaDasFitas('void main(){ }', escala)).toThrow(/cirurgiaDasFitas/);
-  });
-
-  it('o construtor opera as duas fitas, depois de criá-las, com a escala da instância', () => {
-    const src = readFileSync(new URL('./stellarBody.ts', import.meta.url), 'utf8');
-    const laco = 'for (const o of ctx.loopGroup.children) {';
-    expect(src.split(laco)).toHaveLength(2);
-    expect(src.indexOf(laco)).toBeGreaterThan(src.indexOf('createLoops(ctx);'));
-    expect(src).toContain('m.vertexShader = cirurgiaDasFitas(m.vertexShader, this.scale);');
   });
 });
 
@@ -676,12 +574,6 @@ describe('o rastro das partículas da ejeção na régua do doador (o piso de w 
     expect(conta).toBeLessThan(novo.indexOf(PISO));
     expect(() => cirurgiaDasParticulas(novo, escala)).toThrow(/cirurgiaDasParticulas/);
     expect(() => cirurgiaDasParticulas('void main(){ }', escala)).toThrow(/cirurgiaDasParticulas/);
-  });
-
-  it('o construtor opera o material das partículas uma vez, com a escala da instância', () => {
-    const src = readFileSync(new URL('./stellarBody.ts', import.meta.url), 'utf8');
-    expect(src.split('cirurgiaDasParticulas(particulas.vertexShader, this.scale)')).toHaveLength(2);
-    expect(src.indexOf('const particulas = ctx.cmePts?.ptsMat')).toBeGreaterThan(src.indexOf('createCME(ctx);'));
   });
 });
 

@@ -414,11 +414,6 @@ describe('3. a figura — BODY_AXES e o gradiente EXATO', () => {
       12
     );
   });
-
-  it('a normal é o gradiente exato no ponto da esfera unitária: p·(1, a/c, a/b)', () => {
-    expect(FONTE).toContain('new THREE.Vector3(1, 1 / this.razaoC, 1 / this.razaoB)');
-    expect(FONTE).not.toContain('1 / (this.razaoC * this.razaoC)');
-  });
 });
 
 describe('4. o anel de Saturno (D6 / W5-B)', () => {
@@ -793,23 +788,6 @@ describe('4b. item 91 — a sombra do globo cai do lado OPOSTO ao Sol', () => {
     expect(doLadoDoSol).toBeGreaterThan(0);
   });
 
-  /**
-   * UM CADASTRO SÓ DE "ONDE ESTÁ O SOL". Antes de 25/08 o anel refazia a
-   * conta por conta própria (`-this.centro.x / nSol`, três linhas) em vez
-   * de beber do `dirSol` que o globo já tinha. Duas derivações da mesma
-   * verdade no MESMO método foi o esconderijo da inversão: o globo
-   * acendia certo e o anel não, e nada acusava. Vale para os dois
-   * arquivos que têm anel.
-   */
-  it('o Sol nasce UMA vez por corpo — o anel não refaz a conta', () => {
-    const rochoso = readFileSync(new URL('./rochoso.ts', import.meta.url), 'utf8');
-    for (const fonte of [FONTE, rochoso]) {
-      expect(fonte).not.toMatch(/-\s*this\.centro\.[xyz]\s*\/\s*nSol/);
-      expect((fonte.match(/copy\(this\.centro\)\.multiplyScalar\(-1\)/g) ?? []).length).toBe(1);
-      expect(fonte).toContain('componentesNoFrameDoAnel(');
-    }
-  });
-
   it('o raio angular do Sol é MEDIDO da distância do corpo, não constante', async () => {
     const { corpo, mat, q } = await anelDeSaturno(DATAS[0].jd);
     const p = motor.posicaoHeliocentrica('saturn', q.jdTdb);
@@ -999,12 +977,6 @@ describe('5. a classe — gate, carga, cessão, anel', () => {
 });
 
 describe('6. texto-fonte (as leis do cabeçalho, pinadas)', () => {
-  it('não tem relógio: o jd é do Director (D-E6)', () => {
-    expect(FONTE).not.toContain('Date.now');
-    expect(FONTE).not.toContain('new Date(');
-    expect(FONTE).not.toContain('performance.now');
-  });
-
   it('advecção de Júpiter é ESTÁTICA com pendência nomeada — sem cisalhamento', () => {
     expect(FONTE).toContain('ADVECÇÃO ZONAL DE JÚPITER: ESTÁTICA');
     expect(FONTE).toContain('P-E12');

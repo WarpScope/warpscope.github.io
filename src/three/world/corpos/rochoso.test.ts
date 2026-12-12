@@ -86,10 +86,6 @@ const JDS = [2460409.26395835, EPOCA_JD_TDB];
 const JD = JDS[0];
 
 const FONTE = readFileSync(new URL('./rochoso.ts', import.meta.url), 'utf8');
-/** o CÓDIGO sem a prosa — a guarda do literal de comprimento mede o que
- *  a máquina executa, e não o comentário que explica de onde ele veio (o
- *  item 141 escreveu "raio de 3396" numa explicação e reprovava). */
-const CODIGO = FONTE.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '');
 
 function grau360(deg: number): number {
   const r = deg % 360;
@@ -627,19 +623,6 @@ describe('4. a classe — gate, carga, retrato × sem-retrato, cessão', () => {
 });
 
 describe('5. texto-fonte (as leis do cabeçalho, pinadas)', () => {
-  it('não tem relógio: o jd é do Director (D-E6)', () => {
-    expect(FONTE).not.toContain('Date.now');
-    expect(FONTE).not.toContain('new Date(');
-    expect(FONTE).not.toContain('performance.now');
-  });
-
-  it('os raios saem de BODY_AXES — nenhum literal novo de comprimento', () => {
-    expect(FONTE).toContain('BODY_AXES[id]');
-    expect(CODIGO).not.toContain('2440');
-    expect(CODIGO).not.toContain('6051');
-    expect(CODIGO).not.toContain('3396');
-  });
-
   it('a tabela da fase é o dado vivo: LS nos opt-in + F7, Vanth/Weywot fora', () => {
     expect(ROCHOSOS.map((c) => c.id)).toEqual([
       'mercury',

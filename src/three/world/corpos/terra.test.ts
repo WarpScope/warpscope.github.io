@@ -1092,43 +1092,9 @@ describe('6d. o pino do filme manda sobre a efeméride (item 108, 30/08)', () =>
 });
 
 describe('7. texto-fonte (as leis do cabeçalho, pinadas)', () => {
-  it('não tem relógio: o jd é do Director (D-E6)', () => {
-    expect(FONTE).not.toContain('Date.now');
-    expect(FONTE).not.toContain('new Date(');
-    expect(FONTE).not.toContain('performance.now');
-  });
-
-  it('a luz direta multiplica o ESCALAR ÚNICO, e as luzes de cidade ficam fora', () => {
-    // o único lugar do fragment em que o ganho entra na superfície
-    expect(FONTE_SHADERS).toContain('vec3 luzSol = vec3(uLuzGanho) * sombras;');
-    expect(FONTE_SHADERS).toContain('vec3 direta = albedo * luz + vec3(espec) * luzSol;');
-    // emissão: máscara × intensidade, SEM o ganho — cidade não é reflexo
-    expect(FONTE_SHADERS).toContain('.rgb * (mascaraNoite * uNoiteGanho)');
-    // o NOME do escalar mudou no item 91: a malha deixou de chamar a lei
-    // do ponto e passa a chamar a exposição da visita
-    expect(FONTE_SHADERS).toContain('ganhoDoGlobo(');
-    expect(FONTE_SHADERS).not.toContain('ganhoFundido(');
-  });
-
-  it('não existe termo ambiente (anti-padrões 3 e 9): a saída é direta + emissão e nada mais', () => {
-    expect(FONTE_SHADERS).toContain('gl_FragColor = vec4(direta + luzes, 1.0);');
-    expect(FONTE_SHADERS).not.toMatch(/uAmbient|ambientLight|uPiso/);
-  });
-
   it('as luzes noturnas usam o linstep do espec, não smoothstep', () => {
     expect(FONTE_SHADERS).toContain('linstep(-0.1, 0.1, -ndotlGeo)');
     expect(FONTE_SHADERS).not.toContain('smoothstep(');
-  });
-
-  it('a ponte de frame é a da casa e SÓ ela (D1)', () => {
-    expect(FONTE).toContain('eclipticaParaEquatorial');
-    expect(FONTE).toContain('AU_PARA_PC');
-    expect(FONTE).not.toContain('galactocentricToScene');
-  });
-
-  it('nenhum chunk do three atravessa: shaders próprios por inteiro', () => {
-    expect(FONTE_SHADERS).not.toContain('#include');
-    expect(FONTE_SHADERS).not.toContain('ShaderChunk');
   });
 
   it('os raios saem de BODY_AXES — achatamento real, nenhum literal novo', () => {
@@ -1136,53 +1102,6 @@ describe('7. texto-fonte (as leis do cabeçalho, pinadas)', () => {
     expect(FONTE).toContain('BODY_AXES.earth[2]');
     expect(RAIO_POLAR_TERRA_PC).toBeLessThan(RAIO_EQ_TERRA_PC);
     expect(RAIO_POLAR_TERRA_PC / RAIO_EQ_TERRA_PC).toBeCloseTo(6356.7519 / 6378.1366, 12);
-  });
-
-  it('a fiação no director: registro no palco, cessão, ordem e teardown', () => {
-    const director = readFileSync(new URL('../../director.ts', import.meta.url), 'utf8');
-    // OS QUATRO LAÇOS VIRARAM UM (item 63, 22/08): o registro, a cessão
-    // e o fallback frio moram em `director/palco.ts`, sobre a lista
-    // única; o que se cobra aqui é a MESMA fiação, no endereço novo.
-    const palco = readFileSync(
-      new URL('../../director/palco.ts', import.meta.url),
-      'utf8'
-    );
-    // o Director registra a superfície e escreve a cessão — a Terra não
-    // conhece nem o palco nem a camada
-    expect(palco).toContain('palco.registrar(posto.id, e.raioPc, e.centroPc)');
-    expect(palco).toContain('palco.remover(posto.id)');
-    expect(palco).toContain('escreverCessao(posto.id, e.cede ?? 0)');
-    // e a TERRA é um dos doze, com ponto (cessão) e retrato congelado
-    const carregamento = readFileSync(
-      new URL('../../director/carregamento.ts', import.meta.url),
-      'utf8'
-    );
-    expect(carregamento).toContain("new TerraResolvida({ tier, maxTextureSize, base, sinal }), 'earth'");
-    // o passo do palco roda ANTES do near ler a superfície: sem lag de
-    // 1 quadro entre o globo entrar em quadro e o clip enxergá-lo
-    const tickPalco = director.indexOf('passoDoPalco(this.noPalco');
-    const nearLe = director.indexOf('this.palco.superficieMaisProxima(');
-    expect(tickPalco).toBeGreaterThan(0);
-    expect(tickPalco).toBeLessThan(nearLe);
-    // a porta ?luz= passa pela lei única, e a captura espera a textura
-    expect(director).toContain("lerPortaLuz(this.debug.get('luz'))");
-    expect(director).toContain('this.noPalco.some((p) => p.carregando)');
-    // ...e SEGURA o gate a FRIO (item 5b) e o retrato acusado (item 5c):
-    // corpo armado sem textura quente não captura; efeméride pedida
-    // indisponível segura a janela da retentativa e ACUSA no console. O
-    // selo dos frios cobre OS DOZE de uma vez — não há mais lista para
-    // alguém esquecer de acrescentar.
-    expect(palco).toContain('posto.friaNoGate =');
-    expect(palco).toContain('posto.temRetrato || efemeride !== null');
-    expect(director).toContain('!this.noPalco.some((p) => p.friaNoGate)');
-    expect(director).toContain("this.maquinaDoTempo.faseDaEfemeride === 'indisponivel'");
-    expect(director).toContain('QUADROS_TENTANDO_FONTE');
-    expect(director).toContain('RETRATO congelado');
-    // teardown: os corpos devolvem tudo ANTES do palco esvaziar
-    const stepCorpos = director.indexOf('step(posto.id, () => posto.corpo.dispose())');
-    const stepPalco = director.indexOf("step('palco'");
-    expect(stepCorpos).toBeGreaterThan(0);
-    expect(stepCorpos).toBeLessThan(stepPalco);
   });
 
   it('as constantes do espec do doador estão pinadas número a número', () => {

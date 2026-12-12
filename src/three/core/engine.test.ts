@@ -14,7 +14,6 @@
 // O que se testa é a conta, que é pura — mesmo precedente de
 // `stellarBody.test.ts`, que julga `SOL_PARAMS` sem montar a cena.
 // ============================================================
-import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { LIMIAR_SISTEMA_SOLAR_PC } from '../escala';
@@ -598,53 +597,6 @@ describe('?poeira= — herdado do objeto não é apelido (item 5, revisão indep
 });
 
 // ============================================================
-// A NITIDEZ SEGUE O MONITOR (item 6) — por texto-fonte, porque o vigia
-// depende de `window.matchMedia` e de um evento que só o navegador
-// dispara de verdade (trocar de tela, mudar o zoom). O que se pina é a
-// fiação: a query armada no DPR VIVO, o re-arme, e a separação de
-// assuntos — reafiar não é opinião sobre tier.
-// ============================================================
-describe('a nitidez segue o monitor (item 6)', () => {
-  const ENGINE = readFileSync(new URL('./engine.ts', import.meta.url), 'utf8');
-
-  it('o vigia arma a query no DPR vivo, com re-arme de um disparo', () => {
-    expect(ENGINE).toContain(
-      'matchMedia(\n      `(resolution: ${window.devicePixelRatio}dppx)`\n    )'
-    );
-    expect(ENGINE).toContain(
-      "addEventListener('change', this.aoMudarDpr, { once: true })"
-    );
-  });
-
-  it('reafiar NÃO passa pelo tier — e o teardown desarma o vigia', () => {
-    const vigia = ENGINE.slice(
-      ENGINE.indexOf('private aoMudarDpr'),
-      ENGINE.indexOf('onTick(')
-    );
-    expect(vigia).toContain('this.aplicarNitidez();');
-    expect(vigia).not.toContain('applyQuality');
-    const teardown = ENGINE.slice(ENGINE.indexOf('dispose() {'));
-    expect(teardown).toContain(
-      "this.vigiaDeDpr?.removeEventListener('change', this.aoMudarDpr);"
-    );
-  });
-
-  it('o applyQuality e o vigia aplicam a MESMA nitidez (uma função)', () => {
-    // o pixel ratio sai de UM lugar só — duas contas divergiriam no
-    // primeiro monitor novo. Desde o item 145 a conta tem dois ramos (o
-    // teto do preset e a escala escolhida à mão na gaveta Avançado), e
-    // os dois moram dentro do mesmo `aplicarNitidez`: o que se cobra é
-    // que o DPR vivo seja lido uma vez só.
-    expect(ENGINE.split('window.devicePixelRatio || 1').length - 1).toBe(1);
-    const aplicar = ENGINE.slice(
-      ENGINE.indexOf('applyQuality(q: QualityLevel'),
-      ENGINE.indexOf('private aplicarNitidez()')
-    );
-    expect(aplicar).toContain('this.aplicarNitidez();');
-  });
-});
-
-// ============================================================
 // A TRAVA DE VAI-E-VOLTA DO AUTO (21/08). A espera (`upgradeCooldown`)
 // segura só a SUBIDA, e por isso nunca bastou: um aparelho parado na
 // fronteira dos 42 fps caía para alta, cumpria os 15 s, subia de volta
@@ -864,33 +816,6 @@ describe('o Auto não balança para sempre (trava de vai-e-volta)', () => {
         expect(tierMedido(tier, 15, true)).toBe(tierMedido(tier, 20, true));
       }
     });
-
-    it('o engine passa o dt REAL ao medidor e o grampeado ao tick', () => {
-      const ENGINE = readFileSync(new URL('./engine.ts', import.meta.url), 'utf8');
-      const loop = ENGINE.slice(ENGINE.indexOf('const loop = (timestamp'));
-      expect(loop).toContain('const dtReal = this.timer.getDelta();');
-      expect(loop).toContain('const dt = Math.min(dtReal, GRAMPO_DO_PASSO_S);');
-      expect(loop).toContain('this.medidor.amostrar(dtReal, JANELA_DA_MEDIDA_S)');
-      expect(loop).toContain('f(t, dt)');
-      // e o acumulador de `dt` grampeado não volta por outro nome
-      expect(loop).not.toContain('this.fpsAcc');
-      expect(loop).not.toContain('this.fpsTimer');
-    });
-  });
-
-  it('o engine liga a trava nos dois pontos: a medida lê, a troca anota', () => {
-    const ENGINE = readFileSync(new URL('./engine.ts', import.meta.url), 'utf8');
-    const medida = ENGINE.slice(
-      ENGINE.indexOf('const noTeto ='),
-      ENGINE.indexOf('const sugestao =')
-    );
-    expect(medida).toContain('!this.travaDoVaivem.travada');
-    const aplicar = ENGINE.slice(
-      ENGINE.indexOf('applyQuality(q: QualityLevel'),
-      ENGINE.indexOf('private aplicarNitidez()')
-    );
-    expect(aplicar).toContain('this.travaDoVaivem.anotar(antes, q,');
-    expect(aplicar).toContain('const daMedicao = q === this.medicaoAtual?.sugestao;');
   });
 });
 

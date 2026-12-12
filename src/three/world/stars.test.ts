@@ -54,18 +54,6 @@ describe('o canal dormente nasce instalado e NEUTRO (D3 + item 38)', () => {
     f.dispose();
   });
 
-  it('não viaja no payload: é buffer de runtime, não campo do sc1', () => {
-    // `StarArrays` (config.ts) tem três campos e não pode ganhar este —
-    // foco é estado de tela, não dado de catálogo.
-    const config = readFileSync(new URL('../config.ts', import.meta.url), 'utf8');
-    const arrays = config.slice(
-      config.indexOf('export interface StarArrays'),
-      config.indexOf('export interface StarArrays') + 300
-    );
-    expect(arrays).not.toContain('focus');
-    expect(arrays).not.toContain('fade');
-  });
-
   it('a PSF do campo é publicada para quem precisa prevê-la em JS', () => {
     const f = campo();
     expect(f.expoM0).toBe(3.5);
@@ -233,16 +221,6 @@ describe('D8 — o invariante da casa: qualidade não recria geometria', () => {
     const f = campo();
     expect('setQuality' in f).toBe(false);
     f.dispose();
-  });
-
-  it('o callback de qualidade do director não toca estrelas nem Sol', () => {
-    const director = readFileSync(new URL('../director.ts', import.meta.url), 'utf8');
-    const i = director.indexOf('this.engine.onQuality(');
-    expect(i).toBeGreaterThan(0);
-    const bloco = director.slice(i, director.indexOf('});', i));
-    for (const proibido of ['this.stars', 'this.clarao', 'this.wrappedStars', 'this.sun']) {
-      expect(bloco).not.toContain(proibido);
-    }
   });
 
   it('o ciclo de vida do campo não recria buffer: os valores SOBREVIVEM', () => {

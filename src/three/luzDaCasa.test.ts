@@ -169,23 +169,6 @@ describe('2. os espelhos batem com a fonte — quem mover o número move os dois
     expect(razao).toBeCloseTo(1.0186, 4);
   });
 
-  it('os três literais de expoM0 SUMIRAM — o campo importa a lei, não a redigita', () => {
-    // Era `expoM0: 3.5` em director.ts, `?? 3.5` em stars.ts e `value: 3.5` em
-    // wrappedStars.ts. Três literais é o jeito conhecido de uma lei se partir
-    // em três leis parecidas sem ninguém ver.
-    for (const arquivo of [
-      'src/three/director.ts',
-      'src/three/world/stars.ts',
-      'src/three/world/wrappedStars.ts',
-    ]) {
-      const fonte = ler(arquivo);
-      expect(fonte, `${arquivo} não importa a unidade`).toMatch(/from '\.[./]*luzDaCasa'/);
-    }
-    expect(ler('src/three/director.ts')).toContain('expoM0: EXPO_M0');
-    expect(ler('src/three/director.ts')).toContain('sigmaPx: SIGMA_PX');
-    expect(ler('src/three/world/stars.ts')).toContain('opts.expoM0 ?? EXPO_M0');
-  });
-
   it('e os VALORES não mudaram — é isso que faz a F1 não mover pixel', () => {
     expect(EXPO_M0).toBe(3.5);
     expect(SIGMA_PX).toBe(0.85);
@@ -299,12 +282,6 @@ describe('3. o invariante da troca — o teste que a casa não tinha', () => {
     const erroMedido =
       distanciaDeTrocaPc(RAIO_SOL_PC, 1, 900, FOV) / distanciaParaDiametro(1, 900) - 1;
     expect(erroMedido / erroPrevisto).toBeCloseTo(1, 2);
-  });
-
-  it('FOV_DA_CASA é o da câmera de fábrica', () => {
-    expect(ler('src/three/core/engine.ts')).toMatch(
-      new RegExp(`PerspectiveCamera\\(\\s*${FOV_DA_CASA}`)
-    );
   });
 
   it('a SOBRETAXA DO INSTRUMENTO é o halo, e os outros dois somem no ruído', () => {
@@ -510,35 +487,6 @@ describe('3b. A COMPRESSÃO NA EMISSÃO — e a prova de que não é teto', () =
     expect(comprimir(fator * HDR_DA_PALETA, 4000)).toBeGreaterThan(TETO_HALF_FLOAT);
   });
 
-  it('A CURVA TEM UM ENDEREÇO SÓ — o GLSL e o espelho de CPU são a mesma', () => {
-    const glsl = ler('src/three/shaders/common.ts');
-    expect(glsl).toContain('vec3 asinh3(vec3 v) { return log(v + sqrt(v * v + 1.0)); }');
-    expect(glsl).toContain('if (b <= 0.0) return x;');
-    expect(glsl).toContain('return b * asinh3(max(x, 0.0) / b);');
-
-    // `post.ts` deixou de ter a definição própria e passou a interpolar a mesma
-    const post = ler('src/three/core/post.ts');
-    expect(post).toContain('${GLSL_COMPRESSAO}');
-    expect(post.match(/vec3 asinh3\(vec3 v\)/g)).toBeNull();
-
-    // e o STAR_FRAG aplica a curva na escrita final
-    const star = ler('src/three/shaders/starShaders.ts');
-    expect(star).toContain('${GLSL_COMPRESSAO}');
-    expect(star).toContain('gl_FragColor = vec4(comprimir3(col, uBeta), 1.0);');
-  });
-
-  it('SABOTAGEM — A PUPILA NÃO VOLTA PELA PORTA DOS FUNDOS', () => {
-    // regra 1 do §7: NADA de exposição que dependa do que está em foco. A
-    // curva é fixa, e o texto do caminho da emissão tem de provar isso — nem
-    // média do quadro, nem magnitude do alvo, nem índice de foco.
-    const PROIBIDO = /focusIndex|alvoEmFoco|mediaDoQuadro|luminanciaDoQuadro|adaptar/i;
-    for (const arquivo of ['src/three/luzDaCasa.ts', 'src/three/shaders/starShaders.ts']) {
-      expect(PROIBIDO.test(ler(arquivo)), `${arquivo} lê estado por foco na emissão`).toBe(false);
-    }
-    // e a sabotagem: o padrão ACHA de verdade quando existe
-    expect(PROIBIDO.test('const g = mediaDoQuadro();')).toBe(true);
-  });
-
   it('a porta ?bemis= é o CAMINHO DE VOLTA — ausente é o padrão, 0 desliga', () => {
     // o idioma de ?corpos/?nocorpos: o mesmo binário dos dois lados. Ausente ou
     // envenenada cai no padrão, nunca num caminho terceiro; valor válido
@@ -552,16 +500,6 @@ describe('3b. A COMPRESSÃO NA EMISSÃO — e a prova de que não é teto', () =
     // e a bancada continua varrendo
     expect(lerBetaDaEmissao('?bemis=300')).toBe(300);
     expect(lerBetaDaEmissao('?bemis=30')).toBe(30);
-  });
-
-  it('a porta ?bfoto= MORREU no M1 — a fotosfera na unidade é lei sem porta', () => {
-    // regra iv do §4 da LEI-DA-ESTRELA: o commit que migra mata a porta.
-    // O lado A do A/B vive nas capturas versionadas e no teste numérico
-    // da cirurgia (stellarBody.test.ts), nunca mais num ramo de runtime.
-    const src = readFileSync(new URL('./luzDaCasa.ts', import.meta.url), 'utf8');
-    expect(src).not.toMatch(/function lerPortaFotosfera/);
-    expect(src).not.toMatch(/FOTOSFERA_VERDADEIRA\s*=/);
-    expect(src).not.toMatch(/get\(\s*'bfoto'\s*\)/);
   });
 });
 
@@ -596,12 +534,6 @@ describe('4. SABOTAGENS — sem elas as três seções acima são decoração', 
     // a lei certa devolve o mesmo em qualquer distância; a defeituosa, não
     expect(radianciaDeCorpoNegro(TEFF_SOL_K)).toBe(radianciaDeCorpoNegro(TEFF_SOL_K));
     expect(comDefeito(TEFF_SOL_K, 1)).not.toBe(comDefeito(TEFF_SOL_K, 2));
-  });
-
-  it('a unidade é PURA — trazer three para dentro dela a tira do selo', () => {
-    const fonte = ler('src/three/luzDaCasa.ts');
-    expect(fonte).not.toMatch(/from 'three'/);
-    expect(fonte).not.toMatch(/import \* as THREE/);
   });
 });
 

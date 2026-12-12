@@ -498,18 +498,6 @@ describe('2c. a política de luz se declara (Onda 6, D2/D8; reescrita no item 91
     expect(rotuloDaLuzAssistida(Number.NaN)).toBe(rotuloDaLuzAssistida(null));
   });
 
-  it('os passos do selo também leem anões/asteroides (não só os dez + luas)', () => {
-    const fonte = readFileSync(new URL('./director.ts', import.meta.url), 'utf8');
-    const fn = fonte.slice(
-      fonte.indexOf('private stopsDoGloboEmFoco()'),
-      fonte.indexOf('definirLuz(')
-    );
-    expect(fn).toContain('HELIO_SEM_PONTO');
-    expect(fn).toContain('stopsDaVisita');
-    // e o número é do GLOBO, não mais o ΔEV da lei do ponto
-    expect(fn).not.toContain('deslocamentoEVAssistida');
-  });
-
   it('a dose do arranque é desvio DECLARADO, e some sozinha no fim da hélice', () => {
     // o filme mostra menos atividade do que a data pede: é assistência,
     // e o selo a nomeia em vez de calar

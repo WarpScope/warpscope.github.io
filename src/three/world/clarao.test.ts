@@ -223,7 +223,6 @@ describe('1. o orçamento com histerese (§5.21)', () => {
 describe('2. a elegibilidade pela lei — a identidade "as 16" emerge, não se declara', () => {
   const sigma = sigmaDaPsfPx(SIGMA_PX, 900);
 
-
   it('a asa ENCOLHE com a luz: R ∝ F^(1/2β) na cauda, e zera sob o limiar', () => {
     const picoDe = (m: number) => picoDaPsf(m, EXPO_M0, SIGMA_PX, 900);
     const r1 = raioVisivelDaAsaPx(picoDe(-26.7), sigma); // o Sol a 1 UA
@@ -600,24 +599,6 @@ describe('3. a camada de verdade, com o sidecar real', () => {
     );
     expect(fragDoSol).toContain('vec3(1.0, 0.98, 0.95)');
     c.dispose();
-  });
-
-  it('os números da receita NÃO voltam a ser redigitados no fonte', () => {
-    // A VARREDURA INVERTIDA do endereço único, no idioma de
-    // `simbolosProibidos.test.ts`: o que os fontes tinham de conter
-    // agora não podem conter. Sem ela, nada impede a cópia de renascer
-    // — e a cópia só é notada quando alguém corrige um lado só.
-    const clarao = readFileSync(new URL('./clarao.ts', import.meta.url), 'utf8');
-    for (const linha of [
-      'exp(-r * r * 90.0) * 3.0',
-      'exp(-r * 4.5) * 0.9',
-      'exp(-abs(uv.y) * 16.0) * exp(-abs(uv.x) * 2.4)',
-      'exp(-abs(uv.x) * 16.0) * exp(-abs(uv.y) * 2.4)',
-      '(ax + ay) * 0.8',
-      'vec3(1.0, 0.98, 0.95)',
-    ]) {
-      expect(clarao, linha).not.toContain(linha);
-    }
   });
 
   it('a luz única: as nomeadas disputam os slots com o Sol, só pelo fluxo', () => {

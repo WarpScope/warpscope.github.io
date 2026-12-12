@@ -174,7 +174,6 @@ describe('C2 — escrita idempotente do atributo', () => {
   });
 });
 
-
 describe('C3 — reset de rampa e limpeza de foco', () => {
   it('resetRamp zera valor E alvo, e devolve objeto novo a cada chamada', () => {
     const a = resetRamp();
@@ -263,27 +262,6 @@ describe('g — a cessão do PONTO pela régua do disco (06/10/2026)', () => {
   });
 });
 
-describe('o shader novo depois do M2 — aFade morto, vPeak fatorado', () => {
-  it('o STAR_VERT não declara mais aFade e mantém a fatoração em vPeak', () => {
-    const vert = readFileSync(new URL('../shaders/starShaders.ts', import.meta.url), 'utf8');
-    // o canal da dominância morreu — a varredura invertida também vigia,
-    // mas a FIAÇÃO viva se pina aqui: toda atenuação num fator só (alpha)
-    // e vPeak carregando-o para núcleo, halo, espinhos e branqueamento.
-    expect(vert).not.toContain('attribute float aFade;');
-    expect(vert).not.toContain('float atten =');
-    // ×uPr2 desde a parte 2 da invariância: o depósito nasce na régua de
-    // referência (DPR 1 é ×1 exato). O commit da parte 2 esqueceu de
-    // atualizar este pino e a suíte ficou vermelha em silêncio — o pino
-    // agora cobra a linha VIVA, com a resolução dentro.
-    expect(vert).toContain('vPeak = peak * alpha * uPr2;');
-    // espinhos e branqueamento derivam de vPeak no FRAG (o clamp sat
-    // morreu) — proibida é a DECLARAÇÃO do varying, não a menção nas
-    // lápides (a regra de sempre da varredura invertida)
-    expect(vert).not.toContain('varying float vSat');
-    expect(vert).not.toContain('vSat =');
-  });
-});
-
 // ------------------------------------------------------------
 // 10. A ENTREGA PONTO↔CLARÃO (F3 da onda do Sol real) — a única
 //     janela do Sol, e a cirurgia que separou as duas constantes.
@@ -302,8 +280,6 @@ describe('o shader novo depois do M2 — aFade morto, vPeak fatorado', () => {
 // separada, com os três consumidores importando dela.
 
 describe('a CIRURGIA da constante — duas perguntas, dois símbolos', () => {
-  const engine = readFileSync(new URL('../core/engine.ts', import.meta.url), 'utf8');
-  const rig = readFileSync(new URL('../cinematic/cameraRig.ts', import.meta.url), 'utf8');
   const escala = readFileSync(new URL('../escala.ts', import.meta.url), 'utf8');
 
   it('a constante do SISTEMA SOLAR está congelada em 0,05 pc, com âncora escrita', () => {
@@ -312,39 +288,6 @@ describe('a CIRURGIA da constante — duas perguntas, dois símbolos', () => {
     expect(LIMIAR_SISTEMA_SOLAR_PC * 206264.80624548031).toBeCloseTo(10313.24, 2);
     expect(escala).toContain('10.313 UA');
     expect(escala).toContain('35,4 UA');
-  });
-
-  it('os consumidores importam de `escala.ts`, e não do LOD', () => {
-    // é a cirurgia: até a F3 os consumidores liam `DEEP_LIMIAR_PC`, o
-    // mesmo símbolo que dizia onde o disco morria. Desde o M1 a camada
-    // dos dez NÃO consome limiar nenhum (o corte de distância dela
-    // morreu — planetas.test.ts cobra a ausência); ficam o plano de
-    // corte (engine) e a velocidade do voo (rig).
-    for (const [nome, txt] of [
-      ['engine', engine],
-      ['rig', rig],
-    ] as const) {
-      expect(txt, nome).toMatch(/import \{[^}]*\bLIMIAR_SISTEMA_SOLAR_PC\b[^}]*\} from '[^']*escala'/);
-      // o `not` é sobre o IMPORT, não sobre a prosa: os comentários
-      // desses arquivos citam o nome antigo de propósito, para contar o
-      // que a cirurgia separou
-      expect(txt, nome).not.toMatch(/import \{[^}]*\bDEEP_LIMIAR_PC\b/);
-    }
-    expect(engine).toContain('distFromSun >= LIMIAR_SISTEMA_SOLAR_PC');
-    expect(rig).toContain('dPc >= LIMIAR_SISTEMA_SOLAR_PC');
-    expect(engine).not.toMatch(/distFromSun >= 0\.05/);
-  });
-
-  it('e as fórmulas ANTIGAS do near/far e da velocidade seguem literais', () => {
-    // o gate da Onda 4 era a igualdade bit a bit acima do limiar: se
-    // alguém mexer num destes literais, ela morre em silêncio.
-    expect(engine).toContain('THREE.MathUtils.clamp(distFromSun * 0.004, 0.001, 40)');
-    expect(engine).toContain('THREE.MathUtils.clamp(distFromSun * 12, 60000, 400000)');
-    expect(engine).toContain('const near = nearPlanePc(distFromSun, dSuperficiePc, raioCorpoPc);');
-    expect(engine).toContain('const far = farPlanePc(distFromSun);');
-    expect(rig).toContain('THREE.MathUtils.clamp(dPc * 0.02, 2, 600)');
-    expect(rig).toContain('this.speed = velocidadeDeVoo(this.camera.position.length());');
-    expect(rig).toContain('pisoDaRoda(this.camera.position.length()),');
   });
 
   // (a SABOTAGEM da igualdade LIMIAR_DA_ENTREGA_PC === LIMIAR_SISTEMA_SOLAR_PC

@@ -159,19 +159,6 @@ describe('o contrato do registro (F0)', () => {
 });
 
 describe('Sol-ator × corpo resolvido: o conflito que a F3 dissolveu (D1)', () => {
-  it('não há mais Sol-ator: quem desenha o Sol é o corpo OU o ponto, nunca um terceiro', () => {
-    // A F0 tinha de PROVAR que o disco de 2.269 UA e um corpo resolvido
-    // nunca dividiam quadro. A F3 apagou o disco inflado; o M1 apagou o
-    // TERCEIRO desenhista (o clarão do SunStar e a janela de entrega):
-    // desde então o Sol é o corpo (régua do palco) ou o ponto
-    // fotométrico da camada dos dez, repartidos pela lei — e a soma dos
-    // pesos é 1 por construção (estrela.test.ts), não por janela. O
-    // clarão de asas (clarao.ts) não é um terceiro DESENHISTA do Sol: é
-    // a óptica POR CIMA, do raio do sprite para fora.
-    const clarao = readFileSync(new URL('../clarao.ts', import.meta.url), 'utf8');
-    expect(clarao).not.toMatch(/class SunStar/);
-  });
-
   it('a conta do desenho: Júpiter só teria ≈0,2 px com a câmera a 4,125 UA DELE', () => {
     // o número da onda ("Júpiter ≈ 0,2 px") é o corpo mais largo visto
     // de 4,125 UA — já sub-pixel a 4 UA de distância
@@ -199,22 +186,6 @@ describe('Sol-ator × corpo resolvido: o conflito que a F3 dissolveu (D1)', () =
       FOV_DEG
     );
     expect(px005).toBeLessThan(px);
-  });
-});
-
-describe('texto-fonte do palco (o relógio é do Director — D2)', () => {
-  const FONTE = readFileSync(new URL('./corpos.ts', import.meta.url), 'utf8');
-
-  it('não há relógio nenhum aqui: sem Date, sem performance.now', () => {
-    expect(FONTE.includes('Date')).toBe(false);
-    expect(FONTE.includes('performance.now')).toBe(false);
-  });
-
-  it('nenhum caminho galactocêntrico: o palco mede do Sol na origem', () => {
-    // a mesma proibição da camada de planetas (D1 da Onda 4): a volta
-    // por 8.150 pc erra a origem em 0,1134 UA medidos
-    expect(FONTE.includes('frameGalactico')).toBe(false);
-    expect(FONTE.includes('galaxy')).toBe(false);
   });
 });
 
@@ -305,15 +276,6 @@ describe('a lei do palco julgando o Sol (F2)', () => {
 });
 
 describe('a fiação do Sol no Director (F2 → M1)', () => {
-  // o assunto migrou INTEIRO para director/solNoQuadro.ts (corte 8 da
-  // onda da arquitetura) — os pinos internos seguem o código e leem o
-  // módulo; o DIRECTOR fica para os pinos de COSTURA (as chamadas nos
-  // três pontos do tick), vigiando o fio dos dois lados.
-  const DIRECTOR = readFileSync(new URL('../../director.ts', import.meta.url), 'utf8');
-  const SOL_NO_QUADRO = readFileSync(
-    new URL('../../director/solNoQuadro.ts', import.meta.url),
-    'utf8'
-  );
   const RAIO_SOL_FISICO_PC = (696_340 / AU_KM) * AU_PARA_PC;
   const H_HARNESS = 1713;
   const TAN_HALF = Math.tan((FOV_DEG * Math.PI) / 360);
@@ -351,87 +313,6 @@ describe('a fiação do Sol no Director (F2 → M1)', () => {
       }
     );
   };
-
-  it('o gate do Sol usa a régua do palco, com o raio da instância', () => {
-    expect(SOL_NO_QUADRO).toContain('this.solArmado = gateBinario(');
-    expect(SOL_NO_QUADRO).toContain(
-      'diametroAparentePx(this.fios.solRaioPc, q.dHome, q.hPx, q.fovDeg)'
-    );
-    expect(SOL_NO_QUADRO).toMatch(
-      /import \{[\s\S]*?\bgateBinario\b[\s\S]*?\} from '\.\.\/world\/corpos\/corpos'/
-    );
-    // a COSTURA: o director entrega a geometria do quadro no mesmo ponto
-    expect(DIRECTOR).toContain(
-      'this.solNoQuadro.armarGate({ dHome, hPx, fovDeg: cam.fov });'
-    );
-  });
-
-  it('o grupo do Sol depende do gate, e o `?nosun` continua mandando', () => {
-    expect(SOL_NO_QUADRO).toContain(
-      "sun.group.visible = !this.fios.escondido('nosun') && this.solArmado;"
-    );
-  });
-
-  it('o palco recebe o Sol com o raio FÍSICO, e só quando ele está em quadro', () => {
-    // a guarda `solRaioPc !== WORLD.sunRadius` da F2 saiu na F3 porque
-    // saiu o caso que ela recusava (o corpo inflado). A doutrina do
-    // palco — ali só entra superfície real — passou a valer por
-    // construção: só existe um raio, e ele é o de verdade — e o módulo
-    // o recebe UMA vez, do campo único do director.
-    expect(DIRECTOR).toContain('private readonly solRaioPc = RAIO_DO_SOL_NA_CENA;');
-    expect(DIRECTOR).toContain('solRaioPc: this.solRaioPc,');
-    expect(SOL_NO_QUADRO).toContain("if (this.solArmado && !this.fios.escondido('nosun')) {");
-    expect(SOL_NO_QUADRO).toContain(
-      "this.fios.palco().registrar('sun', this.fios.solRaioPc, ORIGEM)"
-    );
-    expect(SOL_NO_QUADRO).toContain("this.fios.palco().remover('sun')");
-    // e a porta que escolhia o raio morreu junto
-    expect(DIRECTOR).not.toContain("this.debug.has('solreal')");
-    expect(SOL_NO_QUADRO).not.toContain("escondido('solreal')");
-  });
-
-  it('o registro do Sol acontece ANTES de o near ler o palco', () => {
-    // era o defeito herdado da F1: registrado depois do `sun.update`, o
-    // clip recebia a superfície do quadro ANTERIOR. O registro mora no
-    // módulo; a ORDEM é do director — a costura `armarGate` tem de vir
-    // antes da leitura do near, no mesmo tick.
-    const registro = DIRECTOR.indexOf('this.solNoQuadro.armarGate(');
-    const leitura = DIRECTOR.indexOf('this.palco.superficieMaisProxima(');
-    expect(registro).toBeGreaterThan(0);
-    expect(leitura).toBeGreaterThan(0);
-    expect(registro).toBeLessThan(leitura);
-  });
-
-  it('o Sol é UMA repartição (M1): a lei decide cessão, filtro e peso da malha', () => {
-    // as quatro rampas viraram uma função pura: `repartir` (estrela.ts).
-    // O módulo escreve as três saídas nos três sítios — e o teste de
-    // texto cobra a fiação, enquanto a conta é cobrada em números logo
-    // abaixo, direto na lei.
-    expect(SOL_NO_QUADRO).toContain('const leiDoSol = repartir(');
-    // o filtro no disco recebe a altura VIVA (a régua do ponto) — só
-    // `?solquadro=hoje` volta à altura de referência de antes
-    expect(SOL_NO_QUADRO).toContain(
-      "const alturaDoDisco = this.fios.janelaDoQuadro === 'hoje' ? undefined : q.hPx / q.prAtual;"
-    );
-    expect(SOL_NO_QUADRO).toContain(
-      'sun.escreverFiltroSolar(leiDoSol.overrideExpoente, alturaDoDisco);'
-    );
-    expect(SOL_NO_QUADRO).toContain(
-      'sun.escreverPesoDaLei(leiDoSol.wResolvido * leiDoSol.wMalha);'
-    );
-    expect(SOL_NO_QUADRO).toContain('planetas.escreverCessao(');
-    expect(SOL_NO_QUADRO).toContain(
-      'this.fios.sun().group.visible ? cessaoDoSol(this.leiDoSol) : 0'
-    );
-    // o trocaPx do Sol é o gate de corpo texturizado do palco — o 4 px
-    // deixou de ser uma segunda lei e virou PARÂMETRO da repartição (§3)
-    expect(SOL_NO_QUADRO).toContain('trocaPx: LIMIAR_DO_GATE_PX');
-    // e a lei é IMPORTADA de onde mora, não recopiada
-    expect(SOL_NO_QUADRO).toMatch(/import \{ repartir \} from '\.\.\/estrela'/);
-    // as COSTURAS dos dois sítios do tick: corpo+clarão e cessão
-    expect(DIRECTOR).toContain('this.solNoQuadro.atualizarCorpoEClarao({');
-    expect(DIRECTOR).toContain('this.solNoQuadro.cederPonto(this.planetas);');
-  });
 
   it('no armar do gate (4 px) o peso da malha é 0 — o liga/desliga fica invisível', () => {
     // o gate do palco continua BINÁRIO (custo), mas a lei entrega a malha

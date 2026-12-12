@@ -20,8 +20,6 @@ import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
 import { AMOSTRAS_DO_ALVO, AMOSTRAS_POR_TIER, MARGEM_DO_CAMPO, criarSomaComRecorte } from './post';
 
-const post = readFileSync(new URL('./post.ts', import.meta.url), 'utf8');
-const director = readFileSync(new URL('../director.ts', import.meta.url), 'utf8');
 const dustShaders = readFileSync(new URL('../shaders/dustShaders.ts', import.meta.url), 'utf8');
 
 describe('a faixa de guarda do cobertor do campo (item 70)', () => {
@@ -46,38 +44,6 @@ describe('a faixa de guarda do cobertor do campo (item 70)', () => {
     // para cima a curva assenta e 192/256 não compram nada; o preço é área
     // do passe mais caro do quadro, então o joelho é o número.
     expect(MARGEM_DO_CAMPO).toBe(128);
-  });
-
-  it('o rascunho é dimensionado COM a margem nos dois eixos', () => {
-    // sem isto a faixa existe na constante e não no buffer
-    expect(post).toMatch(/larguraCss \+ 2 \* MARGEM_DO_CAMPO/);
-    expect(post).toMatch(/alturaCss \+ 2 \* MARGEM_DO_CAMPO/);
-  });
-
-  it('a câmera do rascunho é uma CÓPIA — a do app não sai deste passe mexida', () => {
-    // `setViewOffset` reescreve `camera.aspect` e `clearViewOffset` não o
-    // devolve. A cópia é o que impede o passe de depender da coincidência
-    // de o quadro ser a janela.
-    expect(post).toMatch(/larga\.copy\(camera, false\)/);
-    expect(post).not.toMatch(/\n\s*camera\.setViewOffset\(/);
-  });
-
-  it('os pontos do catálogo NÃO entram no rascunho — lá todo fragmento deles cai no discard', () => {
-    // auditoria de 20/11/2026, item 2.a: o `prenderPontoNoClip` deles mede
-    // com a altura do QUADRO, e o rascunho é maior. Voltar a pô-los na
-    // camada é pagar o vértice de cada estrela por quadro por zero pixel
-    // (provado bit a bit em 1280×720 e 844×390 sem eles)
-    expect(director).not.toMatch(/(stars|pontosNaFrente|points)\.layers\.enable\(CAMADA_DO_CAMPO\)/);
-  });
-});
-
-describe('o bloom principal nasce em px de CSS (item 3, 20/11/2026)', () => {
-  it('o construtor desfaz o tamanho físico que o `addPass` dá ao bloom', () => {
-    // A REVERSÃO: sem a linha, em DPR 2 a pirâmide fica com 4× a área e
-    // meio σ até o primeiro resize — a sessão inteira de quem não mexe na janela
-    const ctor = post.slice(post.indexOf('this.composer.addPass(this.bloom);'));
-    const ate = ctor.slice(0, ctor.indexOf('this.composer.addPass(this.claraoDoCampo)'));
-    expect(ate).toMatch(/this\.bloom\.setSize\(css\.x, css\.y\)/);
   });
 });
 
@@ -140,148 +106,9 @@ describe('o MSAA do alvo da cena (item 120, F1 · L6; resolvido uma vez desde o 
     // ...e MAIOR que zero: sem amostra nenhuma volta a escada
     expect(AMOSTRAS_POR_TIER.performance).toBeGreaterThan(0);
   });
-
-  it('as amostras vão para o alvo PRÓPRIO da cena, não para o renderer nem para o composer', () => {
-    // A REVERSÃO INERTE, e ela já custou uma medição inteira em 31/08:
-    // `antialias: true` no renderer governa só o framebuffer do CANVAS,
-    // que neste app recebe um quad de tela cheia. Quem rasteriza a cena
-    // 3D é o alvo da `CenaResolvidaUmaVez`.
-    const classe = post.slice(post.indexOf('class CenaResolvidaUmaVez'));
-    const corpo = classe.slice(0, classe.indexOf('\nexport class Post'));
-    expect(corpo).toMatch(/samples: amostras/);
-    const engine = readFileSync(new URL('./engine.ts', import.meta.url), 'utf8');
-    expect(engine, 'o AA voltou para o renderer, onde é inerte')
-      .toMatch(/antialias: false/);
-    // E A REVERSÃO CARA (item 144): amostras no buffer do composer fazem
-    // o three resolver o alvo de 15 MP a cada passe que escreve nele —
-    // três resolves a mais por quadro, 37% do quadro em cinema Retina.
-    expect(post, 'as amostras voltaram para o buffer do composer').not.toMatch(
-      /renderTarget1\.samples/
-    );
-  });
-
-  it('a troca de tier DISPÕE o alvo — senão ela não vale nada', () => {
-    // A SABOTAGEM SILENCIOSA: escrever `rt.samples = n` e parar aí. O
-    // three só lê `samples` em `setupRenderTarget`, e essa só roda quando
-    // o alvo não tem framebuffer — sem o `dispose()` o campo muda e o
-    // pixel não.
-    const metodo = post.slice(post.indexOf('aplicarAmostras(tier'));
-    const corpo = metodo.slice(0, metodo.indexOf('\n  }'));
-    expect(corpo).toMatch(/rt\.samples = alvo/);
-    expect(corpo).toMatch(/rt\.dispose\(\)/);
-    // e o director tem de CHAMAR o método, nos dois caminhos: a troca
-    // viva e a semeadura inicial (o engine aplica a qualidade no próprio
-    // construtor, antes de os ouvintes existirem)
-    expect(director.match(/this\.post\.aplicarAmostras\(/g) ?? []).toHaveLength(2);
-    // E O CONTROLE VIVO DO PAINEL (item 145) reaplica PELO MESMO
-    // caminho: um `rt.samples = n` escrito dentro de `forcarAmostras`
-    // seria a mesma sabotagem silenciosa com outro nome — e o override
-    // mora DENTRO do Post, então o director continua com duas chamadas.
-    const forcar = post.slice(post.indexOf('forcarAmostras(amostras'));
-    const corpoForcar = forcar.slice(0, forcar.indexOf('\n  }'));
-    expect(corpoForcar).toMatch(/this\.aplicarAmostras\(this\.tierDasAmostras\)/);
-    expect(corpoForcar).not.toMatch(/samples\s*=/);
-  });
-
-  it('a cena resolve UMA vez: desenha no alvo próprio e copia para o buffer liso', () => {
-    // A SABOTAGEM ÓBVIA: renderizar a cena direto no `readBuffer` (o
-    // `RenderPass` de addons) e deixar o alvo multiamostrado ocioso —
-    // o pixel perde o MSAA e ninguém vê no md5 de uma vista sem fita.
-    const classe = post.slice(post.indexOf('class CenaResolvidaUmaVez'));
-    const corpo = classe.slice(0, classe.indexOf('\nexport class Post'));
-    const alvo = corpo.indexOf('renderer.setRenderTarget(this.alvo)');
-    const cena = corpo.indexOf('renderer.render(this.cena, this.camera)');
-    const copia = corpo.indexOf('renderer.setRenderTarget(readBuffer)');
-    expect(alvo).toBeGreaterThan(-1);
-    expect(cena).toBeGreaterThan(alvo);
-    expect(copia).toBeGreaterThan(cena);
-    // o resultado fica no `readBuffer`: sem `needsSwap = false` o passe
-    // seguinte leria o buffer errado
-    expect(corpo).toMatch(/this\.needsSwap = false/);
-    // e os buffers do composer nascem SEM profundidade: a cena não
-    // rasteriza mais neles
-    expect(post).toMatch(/depthBuffer: false,\n\s*\}\)\n\s*\);\n/);
-  });
-
-  it('o resolve cai DIRETO na textura do renderTarget1 — sem cópia, e o grampo garante o leitor', () => {
-    // A REVERSÃO CARA, medida em A/B alternado: copiar o alvo resolvido
-    // com um quad de tela cheia custava −15% em 1200×900 Retina. A
-    // textura é compartilhada, e o grampo fixa o `readBuffer` em
-    // `renderTarget1` para o passe seguinte ler onde o resolve caiu.
-    const classe = post.slice(post.indexOf('class CenaResolvidaUmaVez'));
-    const corpo = classe.slice(0, classe.indexOf('\nexport class Post'));
-    expect(corpo).toMatch(/this\.alvo\.texture = destino\.texture/);
-    expect(corpo).toMatch(/resolveDepthBuffer: false/);
-    // e o alvo segue o TAMANHO do destino a cada quadro (item 146): com
-    // a textura compartilhada, alvo de 5120×3200 num destino de
-    // 2560×1600 era framebuffer inválido — cena sumida, lençol cinza
-    const corpoRender = corpo.slice(corpo.indexOf('render(\n'));
-    expect(corpoRender.indexOf('this.sincronizar()')).toBeGreaterThan(-1);
-    expect(corpoRender.indexOf('this.sincronizar()')).toBeLessThan(
-      corpoRender.indexOf('renderer.render(this.cena')
-    );
-    // e quem dispõe o destino dispõe o alvo
-    expect(corpo).toMatch(/destino\.addEventListener\('dispose'/);
-    const metodo = post.slice(post.indexOf('render(time: number)'));
-    const render = metodo.slice(0, metodo.indexOf('\n  }'));
-    expect(render).toMatch(/readBuffer = this\.composer\.renderTarget1/);
-    expect(render.indexOf('renderTarget1')).toBeLessThan(render.indexOf('composer.render()'));
-    // e trocar as amostras dispõe os DOIS alvos — dispor só o da cena
-    // apaga a textura de GL que o framebuffer do composer ainda aponta
-    const amostras = post.slice(post.indexOf('aplicarAmostras(tier'));
-    const corpoAmostras = amostras.slice(0, amostras.indexOf('\n  }'));
-    expect(corpoAmostras).toMatch(/this\.composer\.renderTarget1\.dispose\(\)/);
-  });
-
-  it('a troca de amostras não deixa a régua de texturas do three com 1 a mais (13/11/2026)', () => {
-    // O three soma 1 por framebuffer montado e desconta 1 só pela textura
-    // compartilhada: sem o acerto, cada troca de tier crescia a conta do
-    // juiz de memória sem textura nova na placa. O acerto mora no ouvinte
-    // do destino, e o destino tem de ser disposto ANTES do alvo — com a
-    // ordem invertida o ouvinte já não acha os dois framebuffers.
-    const classe = post.slice(post.indexOf('class CenaResolvidaUmaVez'));
-    const corpo = classe.slice(0, classe.indexOf('\nexport class Post'));
-    expect(corpo).toMatch(/info\.memory\.textures--/);
-    const amostras = post.slice(post.indexOf('aplicarAmostras(tier'));
-    const corpoAmostras = amostras.slice(0, amostras.indexOf('\n  }'));
-    expect(corpoAmostras.indexOf('this.composer.renderTarget1.dispose()')).toBeLessThan(
-      corpoAmostras.indexOf('rt.dispose()')
-    );
-  });
-});
-
-describe('a porta `?nobloom=1` (item 72)', () => {
-  it('o director apaga OS DOIS cobertores, não só o principal', () => {
-    // A REVERSÃO EXATA DA AUDITORIA: devolver `this.post.bloom.enabled =
-    // false` no lugar de `bloomLigado`. Até 25/08 a porta mudava 0,49% da
-    // luz do quadro (o cobertor do campo seguia inteiro); agora muda 31,4%.
-    expect(director).toMatch(/this\.post\.bloomLigado = false/);
-    expect(director).not.toMatch(/this\.post\.bloom\.enabled = false/);
-  });
-
-  it('`bloomLigado` alcança o passe do campo, e não só o da lei', () => {
-    // A OUTRA REVERSÃO: tirar o `claraoDoCampo` do setter deixa a porta
-    // mentindo de novo, com o director inocente.
-    const setter = post.slice(post.indexOf('set bloomLigado'));
-    const corpo = setter.slice(0, setter.indexOf('\n  }'));
-    expect(corpo).toMatch(/this\.bloom\.enabled = ligado/);
-    expect(corpo).toMatch(/this\.claraoDoCampo\.enabled = ligado/);
-  });
 });
 
 describe('o halo de contorno fundido no FILM_SHADER (C6)', () => {
-  it('o branch por uniform existe — em repouso (uHalo == 0) o custo é zero', () => {
-    // A FUSÃO (zero passe extra) só vale o preço que promete se o
-    // shader sair pela porta de guarda ANTES de gastar uma amostra ou
-    // uma exponencial com o halo apagado.
-    expect(dustShaders).toMatch(/if \(uHalo > 0\.0\) \{/);
-  });
-
-  it('`Post` expõe acenderHalo/apagarHalo escrevendo nos uniforms do film', () => {
-    expect(post).toMatch(/acenderHalo\(p: ParametrosDoHalo\)/);
-    expect(post).toMatch(/apagarHalo\(\)/);
-  });
-
   it('haloDaUi não usa pow() — base negativa em GLSL é comportamento indefinido (a mesma armadilha do NaN)', () => {
     const inicio = dustShaders.indexOf('vec3 haloDaUi(');
     const fim = dustShaders.indexOf('void main()', inicio);

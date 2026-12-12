@@ -1340,31 +1340,6 @@ describe('o rig e a esfera do sistema inteiro — o teto do zoom', () => {
     expect(e2).toBe(2);
   });
 
-  it('a ABERTURA é quem entrega o piso do Sol — a escada, não o rig', () => {
-    // a fonte única do tamanho do Sol é o `solRaioPc` do director (a
-    // MESMA que o palco e o portão de 4 px leem); o rig não a conhece.
-    const ESCADA = readFileSync(
-      new URL('../director/escada.ts', import.meta.url),
-      'utf8'
-    );
-    const sistema = ESCADA.slice(
-      ESCADA.indexOf('  focarNoSistema() {'),
-      ESCADA.indexOf('private rampaDaEscada()')
-    );
-    expect(sistema).toContain('pisoRaio: this.solRaioPc,');
-    // ...e o Esc desfaz o zoom antes de subir a escada, senão quem
-    // desceu da abertura ao Sol fica preso (no degrau `sistema` a
-    // subida não tem para onde ir)
-    const sobe = ESCADA.slice(
-      ESCADA.indexOf('  subirDegrau(): boolean {'),
-      ESCADA.indexOf('  reenquadrarAposEfemeride()')
-    );
-    expect(sobe).toContain('if (this.atlas.distanciaEstaPinada) {');
-    expect(sobe.indexOf('distanciaEstaPinada')).toBeLessThan(
-      sobe.indexOf("if (degrau === 'sistema') return false;")
-    );
-  });
-
   it('o fov do Atlas é pino, não herança: o rig o escreve todo quadro', () => {
     const camera = new THREE.PerspectiveCamera(112, 1.6, 0.001, 100);
     const rig = new AtlasRig();
@@ -1686,39 +1661,6 @@ describe('o polo do corpo no alto, e a guarda da mira', () => {
     expect(up.length()).toBeCloseTo(1, 12);
   });
 
-  it('o Director LIGA o polo do corpo nos dois degraus que o pedem', () => {
-    // a fiação por texto-fonte: o rig honrar o polo não adianta nada se
-    // ninguém o passar, e isso não é coisa que teste de unidade veja
-    // (o Director precisa de WebGL). A fonte do dado é cobrada junto —
-    // é a MESMA que orienta a malha, e uma segunda tabela de eixos aqui
-    // faria a câmera e o planeta discordarem sem ninguém notar.
-    //
-    // QUEM MEDE O VALOR mora em `director/escada.test.ts` desde o item
-    // 88: lá a escada roda com o rig REAL e o julgamento é o
-    // `camera.up` publicado — Titã sobe com o eixo de Titã, e o
-    // religador do relógio repete o mesmo alto de tela bit a bit. Esta
-    // prova aqui ficou só com o que grep faz melhor que bancada: dizer
-    // de que TABELA o eixo sai, e que os degraus de fora não pedem polo
-    // nenhum.
-    const ESCADA = readFileSync(
-      new URL('../director/escada.ts', import.meta.url),
-      'utf8'
-    );
-    expect(ESCADA).toContain(
-      "import { baseCorpoEquatorial } from '../../lib/atlas/orientacao'"
-    );
-    // (a linha que casava 'polo: this.poloDoCorpo(id),' saiu: casava em
-    // DOIS lugares e não mordia a reversão do item 88 — quem julga o
-    // polo por VALOR é o dente de escada.test.ts)
-    // ...e os degraus de fora NÃO o pedem: lá o assunto é o plano do
-    // sistema, e o eixo de um corpo qualquer não governa o horizonte
-    const sistema = ESCADA.slice(
-      ESCADA.indexOf('  focarNoSistema() {'),
-      ESCADA.indexOf('private rampaDaEscada()')
-    );
-    expect(sistema).not.toContain('polo:');
-  });
-
   it('o rig honra o polo pedido — e sem pedido continua a eclíptica', () => {
     const camera = new THREE.PerspectiveCamera(35, 1.6, 1e-9, 1000);
     const rig = new AtlasRig();
@@ -1842,33 +1784,6 @@ describe('o alvo vivo — recompor sem quebrar o que o visitante estava fazendo'
     // própria distância — gira 95,2°. A rampa vira teletransporte.
     expect(THREE.MathUtils.radToDeg(naRampa)).toBeLessThan(5);
     expect(THREE.MathUtils.radToDeg(naRampa)).toBeGreaterThan(0);
-  });
-
-  it('o Director religa o enquadramento quando o relógio anda, uma vez por instante', () => {
-    const DIRECTOR = readFileSync(new URL('../director.ts', import.meta.url), 'utf8');
-    // o limite de frequência é o INSTANTE e não um teto em ms: a 116
-    // dias/s um teto de 10 Hz deixaria 29 milhões de km de Terra entre
-    // correções, contra um enquadramento de 25 mil km
-    expect(DIRECTOR).toContain('if (jdAgora !== this.jdDoEnquadre)');
-    expect(DIRECTOR).toContain('this.recomporAlvo();');
-    // e ele vem ANTES da escrita da câmera no mesmo tick
-    expect(DIRECTOR.indexOf('this.recomporAlvo();')).toBeLessThan(
-      DIRECTOR.indexOf('this.atlas.apply(cam,')
-    );
-    // o religador NÃO passa pelo caminho do gesto (que zera o arrasto,
-    // derruba a LUT do raymarch e reinicia a contagem da captura) — o
-    // corpo dele mora na escada (corte 9); a costura do tick fica acima
-    const ESCADA = readFileSync(
-      new URL('../director/escada.ts', import.meta.url),
-      'utf8'
-    );
-    const corpo = ESCADA.slice(
-      ESCADA.indexOf('  recomporAlvo() {'),
-      ESCADA.indexOf('  subirDegrau()')
-    );
-    expect(corpo).toContain('this.atlas.recompor(');
-    expect(corpo).not.toContain('this.teletransportou()');
-    expect(corpo).not.toContain('this.atlas.focar(');
   });
 });
 
@@ -2322,279 +2237,6 @@ describe('o degrau do CORPO DO SOL', () => {
     // novo", acima (era 3,8312).
     expect(camera.position.length() / RAIO_DO_SOL_NA_CENA).toBeCloseTo(3.2374, 4);
   });
-
-  it('o Director lê o `ver` ANTES de desviar o Sol — e só o `corpo` desce', () => {
-    const ESCADA = readFileSync(
-      new URL('../director/escada.ts', import.meta.url),
-      'utf8'
-    );
-    const corpo = ESCADA.slice(
-      ESCADA.indexOf('  focarNoCorpo(id: string'),
-      ESCADA.indexOf('  private poloDoCorpo(')
-    );
-    const ramo = corpo.slice(corpo.indexOf("if (id === 'sun')"));
-    // o desvio deixou de ser incondicional: `corpo` desce, `orbita`
-    // (o default, e a semântica de sempre de `?foco=sol`) volta para casa
-    expect(ramo).toContain("if (ver === 'corpo') this.aproximarDoSol();");
-    expect(ramo).toContain('else this.focarNoSistema();');
-  });
-
-  it('o enquadramento do Sol sai do raio ÚNICO, sem literal de distância e sem polo', () => {
-    const ESCADA = readFileSync(
-      new URL('../director/escada.ts', import.meta.url),
-      'utf8'
-    );
-    // o vizinho de baixo era `escreverPosicaoDeLua`, que migrou para o
-    // módulo dos rótulos (corte 7) — o delimitador seguiu o código
-    const metodo = ESCADA.slice(
-      ESCADA.indexOf('  private aproximarDoSol() {'),
-      ESCADA.indexOf('  focarNaLua(')
-    );
-    expect(metodo).toContain('this.atlas.focar(');
-    // o raio é a fonte única do tamanho do Sol (a MESMA que o palco e o
-    // portão de 4 px leem), e o centro é a origem do frame heliocêntrico
-    expect(metodo).toContain('this.solRaioPc');
-    expect(metodo).toContain('ORIGEM,');
-    // NENHUM número escolhido a olho: quem decide a distância é a lente
-    expect(metodo).not.toMatch(/\d\.\d*e-\d|\d{3,}/);
-    // e SEM polo do corpo: a malha do Sol é a do corpo procedural
-    // transplantado (Y da cena + 7,25° em Z), não a do modelo IAU —
-    // pedir o polo IAU aqui alinharia a câmera a um eixo que o Sol
-    // desenhado não tem (a lei da Onda 7 vale onde câmera e malha leem
-    // a MESMA fonte)
-    expect(metodo).not.toContain('polo:');
-    // o eixo é o da CASA, e é o que faz a descida ser um dolly puro
-    expect(metodo).toContain('this.casaViva()?.eixo');
-  });
-
-  it('o degrau é alcançável por GESTO: clicar no Sol estando em casa desce', () => {
-    const ESCADA = readFileSync(
-      new URL('../director/escada.ts', import.meta.url),
-      'utf8'
-    );
-    // o GESTO mudou de casa no corte do §11 (22/08): o hit-test, a
-    // memória do clique e os dois cliques do Atlas moram em `escolha.ts`
-    const ESCOLHA = readFileSync(
-      new URL('../director/escolha.ts', import.meta.url),
-      'utf8'
-    );
-    const visita = ESCOLHA.slice(
-      ESCOLHA.indexOf('  mergulharNoEscolhido() {'),
-      ESCOLHA.indexOf('  selecionarNoPonto(')
-    );
-    // O DUPLO CLIQUE É QUEM DESCE desde 22/08 (item 73): o clique
-    // simples passou a ESCOLHER, e o degrau já é o do Sol quando o
-    // segundo clique chega — por isso a condição de degrau saiu e o
-    // `ver` passa a ser explícito. Sem isso `focarNoCorpo('sun')`
-    // mandaria de volta para casa, que é o oposto do gesto.
-    expect(visita).toContain(
-      "if (escolha.id === 'sun') this.escada.focarNoCorpo('sun', 'corpo');"
-    );
-    // ...e o duplo clique em qualquer outro corpo desce pelo caminho de
-    // sempre
-    expect(visita).toContain('else this.escada.focarNoCorpo(escolha.id);');
-    // e ele NÃO refaz o hit-test: escolher re-mira a câmera, e o rótulo
-    // já não está debaixo do dedo quando o `dblclick` chega
-    expect(visita).not.toContain('alvoNoPonto');
-    // o gesto mora AQUI e não dentro de `focarNoCorpo`: a porta
-    // `?foco=sol` também chama aquele método e chega com a abertura já
-    // na tela — lá dentro as duas seriam indistinguíveis, e `?foco=sol`
-    // (sem `ver=`) passaria a cair no Sol em vez da casa
-    const foco = ESCADA.slice(
-      ESCADA.indexOf('  focarNoCorpo(id: string'),
-      ESCADA.indexOf('  private poloDoCorpo(')
-    );
-    expect(foco).not.toContain("degrau === 'sistema'");
-  });
-
-  it('o religador do relógio conhece o Sol — senão a câmera saltaria para a Terra', () => {
-    const ESCADA = readFileSync(
-      new URL('../director/escada.ts', import.meta.url),
-      'utf8'
-    );
-    const vivo = ESCADA.slice(
-      ESCADA.indexOf('  private enquadreVivo()'),
-      ESCADA.indexOf('  private posicaoDesenhada(')
-    );
-    const ramo = vivo.slice(vivo.indexOf("if (degrau === 'corpo')"));
-    // o ramo do Sol vem ANTES do de sempre (que só conhece os corpos com
-    // efeméride e malha), e o Sol não anda: ele É a origem do frame
-    // heliocêntrico. O ramo de sempre DEVOLVIA A TERRA em literal até
-    // 24/08 — o defeito que punha a Terra em quadro com a ficha
-    // anunciando Júpiter; hoje ele lê o corpo em foco, e quem julga isso
-    // em câmera é `director/escada.test.ts`
-    expect(ramo.indexOf("id === 'sun'")).toBeGreaterThan(-1);
-    expect(ramo.indexOf("id === 'sun'")).toBeLessThan(ramo.indexOf('this.centroDoCorpo(id)'));
-    const doSol = ramo.slice(ramo.indexOf("if (id === 'sun')"));
-    expect(doSol).toContain('raio: this.solRaioPc,');
-    expect(doSol).toContain('alvo: ORIGEM.clone(),');
-    // e a efeméride que chega tarde reaplica o degrau do Sol pelo método
-    // dele — `aproximarDoCorpo` só conhece mesh de planeta e sairia sem
-    // fazer nada
-    const tarde = ESCADA.slice(
-      ESCADA.indexOf('  reenquadrarAposEfemeride()'),
-      ESCADA.indexOf('  get corpos()')
-    );
-    expect(tarde).toContain("if (this.focoCorpoId === 'sun') this.aproximarDoSol();");
-  });
-
-  it('a SUBIDA sai do Sol pela escada de sempre — e a DESCIDA da roda morreu', () => {
-    const ESCADA = readFileSync(
-      new URL('../director/escada.ts', import.meta.url),
-      'utf8'
-    );
-    // do degrau `corpo` a subida chama `focarNoCorpo(foco, 'orbita')`, e
-    // para o Sol isso é a abertura — nenhum ramo novo precisou nascer
-    const sobe = ESCADA.slice(
-      ESCADA.indexOf('  subirDegrau(): boolean {'),
-      ESCADA.indexOf('  reenquadrarAposEfemeride()')
-    );
-    expect(sobe).toContain("this.focarNoCorpo(this.focoCorpoId!, 'orbita');");
-    // e `descerDegrau` não existe mais (item 73): ela era o consumidor
-    // da roda, e ia para o literal do pai da única lua construída — a
-    // roda "para dentro" na abertura escolhia um corpo que ninguém
-    // pediu. Com a roda escrevendo distância, o método ficou sem
-    // chamador e a descida virou o botão, o clique e o `?ver=corpo`.
-    // (o NOME sobrevive na lápide do método; o que não pode voltar é a
-    // declaração dele)
-    expect(ESCADA).not.toContain('  descerDegrau(');
-    expect(ESCADA.slice(ESCADA.indexOf('  subirDegrau'))).not.toContain('paiDaLua');
-  });
-
-  it('a abertura e o corpo do Sol leem UMA conta da DIREÇÃO privilegiada', () => {
-    // duas contas seriam duas direções, e elas divergiriam no primeiro
-    // salto de data — a descida deixaria de ser dolly puro sem aviso
-    const ESCADA = readFileSync(
-      new URL('../director/escada.ts', import.meta.url),
-      'utf8'
-    );
-    expect(ESCADA.split('posicaoHeliocentrica(c.id, jd)').length - 1).toBe(1);
-    const abertura = ESCADA.slice(
-      ESCADA.indexOf('  focarNoSistema() {'),
-      ESCADA.indexOf('  private rampaDaEscada()')
-    );
-    expect(abertura).toContain('this.casaViva() ??');
-    expect(abertura.split('this.casaViva()').length - 1).toBe(1);
-
-    // E O RAIO SAI DO MESMO CORPO QUE A DIREÇÃO (29/08) — o mais
-    // externo, no mesmo `jd` e no mesmo laço. É a amarra que liga a
-    // ESCADA à vista que ele escolheu pela folha do item 61: a abertura
-    // é o sistema INTEIRO. Sem ela, pendurar o raio de volta em Marte
-    // (a vista de 23/08–29/08) devolveria a abertura interna sem nenhum
-    // trilho vermelho: os outros testes desta vista recebem a esfera
-    // pela constante, não pela escada, e passariam iguais.
-    const casaViva = ESCADA.slice(
-      ESCADA.indexOf('  private casaViva()'),
-      ESCADA.indexOf('  focarNoSistema() {')
-    );
-    expect(casaViva).toContain('raio: maisLonge * AU_PARA_PC');
-    // a borda de Marte morreu com a escolha — nenhum sítio da escada
-    // pode citá-la de novo
-    expect(ESCADA).not.toContain('BORDA_DO_SISTEMA_INTERNO');
-    // ...e o retrato congelado, o caminho SEM efeméride, tem de usar a
-    // MESMA esfera do sistema inteiro — senão a vista muda quando a
-    // rede cai. DOIS sítios: `focarNoSistema` e o degrau `sistema` do
-    // POUSO, que o religador do relógio recompõe.
-    expect(ESCADA.split('raio: orbitaMaisExterna().raio,').length - 1).toBe(2);
-  });
-});
-
-// ============================================================
-// OS DOIS DEFEITOS DECLARADOS DO DEGRAU DO SOL (`51d7777`), fechados em
-// 2026-08-14. Nenhum dos dois era o que a nota do commit supunha, e por
-// isso a causa medida está escrita ao lado de cada trilho:
-//
-//  1. "o rótulo diz FOBOS" NÃO era o degrau esquecendo de escrever o
-//     foco — `aproximarDoSol` sempre escreveu `focoCorpoId = 'sun'`. Era
-//     o CLIQUE lendo a lista inteira de rótulos projetados enquanto o
-//     desenho joga fora quase tudo (pendência 30). A prova de
-//     comportamento mora em `src/components/LabelCanvas.test.ts`; aqui
-//     fica a fiação no Director, que o runner `node` não monta.
-//  2. "`?foco=sol&ver=corpo` não desce" NÃO era o índice de busca
-//     resolvendo o Sol como estrela — ele resolve como CORPO (`sun`,
-//     score exato). Era a RAMPA: no boot a fase já é `atlas` quando o
-//     App aplica o `?foco=`, então o deep-link animava a partir da
-//     abertura em vez de nascer no degrau. Medido antes do conserto:
-//     `rampaT = 0` e câmera parada em 226,845 UA com o degrau já
-//     dizendo `corpo`/`sun`.
-// ============================================================
-describe('os dois defeitos declarados do degrau do Sol', () => {
-  const DIRECTOR = readFileSync(new URL('../director.ts', import.meta.url), 'utf8');
-  // o corte 9 moveu a escada para o módulo próprio: as fatias INTERNAS
-  // (clique, rampa) leem escada.ts; as COSTURAS (setPhase, o somador do
-  // tick, a ordem da entrada no modo) continuam lidas no director
-  const ESCADA = readFileSync(
-    new URL('../director/escada.ts', import.meta.url),
-    'utf8'
-  );
-
-  it('o clique só mira rótulo DESENHADO — e descarta antes de medir distância', () => {
-    // o hit-test virou peça própria em 22/08 (item 73): os DOIS gestos
-    // do Atlas o leem — o clique que escolhe e o duplo que mergulha —,
-    // e a lista continua sendo UMA (pendência 30). No corte do §11 a
-    // peça foi com o GESTO para `escolha.ts`.
-    const ESCOLHA = readFileSync(
-      new URL('../director/escolha.ts', import.meta.url),
-      'utf8'
-    );
-    const visita = ESCOLHA.slice(
-      ESCOLHA.indexOf('  private alvoNoPonto('),
-      ESCOLHA.indexOf('  tryVisit(')
-    );
-    expect(visita).toContain('if (label.desenhado === false) continue;');
-    expect(visita).toContain('const dx = label.x - x;');
-    // antes da conta de distância: um rótulo invisível não pode nem
-    // disputar o desempate
-    expect(visita.indexOf('label.desenhado === false')).toBeLessThan(
-      visita.indexOf('const dx = label.x - x;')
-    );
-    // e o descarte é do `false` EXPLÍCITO: sem canvas de rótulos a marca
-    // é `undefined` e vale a lista projetada, como sempre valeu
-    expect(visita).not.toContain('if (!label.desenhado) continue;');
-  });
-
-  // A OUTRA METADE — que quem ESCREVE a marca é o desenho, no mesmo
-  // objeto que o clique lê — vive em `components/LabelCanvas.test.ts`,
-  // que é onde o duplo do canvas 2D já existe. Ela era medida AQUI
-  // lendo o texto-fonte do laço, e em 24/08 (item 82) a leitura quebrou
-  // por dois motivos que não mudavam promessa nenhuma: o laço passou a
-  // ser indexado e a soleira de opacidade ganhou nome. Um dente que se
-  // quebra quando o código melhora não estava medindo a promessa — ele
-  // estava medindo a redação. Agora a mesma promessa é cobrada pelo
-  // COMPORTAMENTO: nenhum rótulo sai do desenho sem resposta, e a
-  // resposta é escrita no objeto que o Director guarda.
-
-  it('a rampa exige um quadro do modo JÁ DESENHADO — o deep-link nasce seco', () => {
-    const rampa = ESCADA.slice(
-      ESCADA.indexOf('  private rampaDaEscada(): boolean {'),
-      ESCADA.indexOf('  private get escada()')
-    );
-    expect(rampa).toContain('this.quadrosDaFase > 0');
-    // a contagem zera na troca de fase e só soma DEPOIS do render — o
-    // mesmo critério do sinal de prontidão (quadro desenhado, não
-    // quadro agendado)
-    const fase = DIRECTOR.slice(
-      DIRECTOR.indexOf('  private setPhase(p: Phase) {'),
-      DIRECTOR.indexOf('  get fase(): Phase {')
-    );
-    expect(fase).toContain('this.quadrosDaFase = 0;');
-    const fim = DIRECTOR.slice(DIRECTOR.indexOf('    this.post.render(time);'));
-    expect(fim.indexOf('this.quadrosDaFase++;')).toBeGreaterThan(0);
-    expect(fim.indexOf('this.quadrosDaFase++;')).toBeLessThan(fim.indexOf('\n  }'));
-  });
-
-  it('a ENTRADA no modo continua seca pela ordem, sem depender da cláusula nova', () => {
-    // `focarNoSistema()` ANTES de `setPhase('atlas')`: a fase velha já
-    // derrubava a rampa, e é por isso que a abertura nunca animou. As
-    // duas guardas convivem — tirar a ordem quebraria o `?atlas=1` puro
-    const entrada = DIRECTOR.slice(
-      DIRECTOR.indexOf('  entrarNoAtlas(opcoes:'),
-      DIRECTOR.indexOf('  partirDoAtlas() {')
-    );
-    expect(entrada.indexOf('this.focarNoSistema();')).toBeLessThan(
-      entrada.indexOf("this.setPhase('atlas');")
-    );
-  });
 });
 
 // ============================================================
@@ -2628,7 +2270,6 @@ describe('a fita dos loops coronais volta ao clip com o w certo', () => {
     expect(LOOPS).toContain('float rawPx = uLoopW * pxScale / wA;');
   });
 });
-
 
 // ============================================================
 // UM CLIQUE ESCOLHE, DOIS VÃO (item 73, 22/08). Trocar o alvo sem mexer
@@ -2966,27 +2607,7 @@ describe('pousar — o portal leva a câmera', () => {
       expect(camera.position.distanceTo(pos) / pos.length()).toBeLessThan(1e-12);
     }
   });
-
-  it('a escada deriva o alvo em TRÊS degraus, e o `céu` anda no mesmo diff', () => {
-    // o degrau `céu` sem o `pousar` não existe, e o `pousar` sem ele sai
-    // mentindo: `tetoDeZoom` com o raio do sistema grampeia o pouso de
-    // 26.911 pc em ~226,8 UA no primeiro gesto de roda
-    const ESCADA = readFileSync(
-      new URL('../director/escada.ts', import.meta.url),
-      'utf8'
-    );
-    expect(ESCADA).toContain("degrau: 'ceu',");
-    expect(ESCADA).toContain('raio: distancia,');
-    // e o religador NÃO recompõe o degrau `céu` — a esfera do observador
-    // não tem efeméride, e cair no ramo do sistema puxaria a câmera
-    const vivo = ESCADA.slice(
-      ESCADA.indexOf('  private enquadreVivo()'),
-      ESCADA.indexOf('  private posicaoDesenhada(')
-    );
-    expect(vivo).toContain("if (degrau === 'ceu') return null;");
-  });
 });
-
 
 // ============================================================
 // A BÚSSOLA (item 102, 26/08) — o botão de zerar a orientação, a

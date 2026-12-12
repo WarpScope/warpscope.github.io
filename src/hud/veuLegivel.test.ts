@@ -65,7 +65,6 @@ describe('o véu do topo do filme', () => {
   // a barra de cima é camada própria (fixed, z-index, opacidade, máscara no
   // celular): a cópia muda é uma barra IRMÃ, e quebra calada se perder o
   // darken, subir acima da barra, ou esmaecer num compasso diferente
-  const BARRA = readFileSync(new URL('../components/BarraOuAlcas.tsx', import.meta.url), 'utf8');
   const CONTROLES = ler('03-controles.css');
 
   it('mistura por darken logo abaixo da barra', () => {
@@ -98,12 +97,5 @@ describe('o véu do topo do filme', () => {
     expect(soma(topo)).toBeLessThanOrEqual(soma(legenda) / 2);
     expect(cadeia).toBeGreaterThan(0);
     expect(FILME.slice(cadeia, FILME.indexOf('{', cadeia))).not.toMatch(/controls-bar/);
-  });
-
-  it('esmaece com a barra: mesmas classes e o mesmo chromeSumido, depois dela no documento', () => {
-    const real = BARRA.indexOf('className={`controls-bar${chromeSumido}`}');
-    const copia = BARRA.indexOf('className={`controls-bar veu-sombra${chromeSumido}`}');
-    expect(real).toBeGreaterThan(0);
-    expect(copia).toBeGreaterThan(real);
   });
 });

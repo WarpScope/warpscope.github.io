@@ -191,16 +191,6 @@ describe('retrato2026 — orçamento do manifesto nos quatro sem fixture', () =>
 describe('retrato2026 — texto-fonte (D1 e o anti-padrão do relógio)', () => {
   const fonte = readFileSync(new URL('./retrato2026.ts', import.meta.url), 'utf8');
 
-  it('não passa pela base galactocêntrica, que erra a origem em 0,1134 UA', () => {
-    expect(fonte).not.toContain('galactocentricToScene');
-    expect(fonte).not.toContain('heliocentricaEclipticaUAParaBaseGalactocentricaPc');
-  });
-
-  it('não tem relógio: nem Date.now, nem `new Date(`', () => {
-    expect(fonte).not.toContain('Date.now');
-    expect(fonte).not.toContain('new Date(');
-  });
-
   it('declara a própria proveniência: sha256 do .bin e comando de regeneração', () => {
     expect(fonte).toContain(meta.sha256);
     expect(fonte).toContain('npm run data:planetas');

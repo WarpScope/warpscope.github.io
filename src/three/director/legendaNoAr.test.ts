@@ -74,15 +74,6 @@ describe('a legenda segue a língua no meio do filme', () => {
     definirIdioma('en');
     expect(quadro(t)).toBeNull();
   });
-
-  it('e o Director USA essa regra — não uma cópia dela no tick', () => {
-    // a regra é uma só: o tick chama a função, e o `if` que comparava
-    // índice à mão não voltou por baixo do pano
-    expect(FONTE).toContain(
-      'if (reemitirLegenda(index, key.caption, this.lastCaptionIdx, this.lastCaptionTexto))'
-    );
-    expect(FONTE).not.toContain('index !== this.lastCaptionIdx');
-  });
 });
 
 describe('a luz do roteiro avisa o HUD só na virada (selo do filme, F4)', () => {

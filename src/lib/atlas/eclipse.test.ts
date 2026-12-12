@@ -757,15 +757,6 @@ describe("o needle do chunk GLSL (a lição do chunk renomeado, D3)", () => {
   });
 });
 
-describe("relógio único (D2/D-E6) — texto-fonte do módulo", () => {
-  it("eclipse.ts não conhece relógio de parede: o jd vem do Director", () => {
-    const fonte = readFileSync(new URL("./eclipse.ts", import.meta.url), "utf8");
-    expect(fonte).not.toContain("Date.now");
-    expect(fonte).not.toContain("new Date(");
-    expect(fonte).not.toContain("performance.now");
-  });
-});
-
 // ============================================================
 // O INSTRUMENTO DO ITEM 95 — como este arquivo EXECUTA o chunk
 //

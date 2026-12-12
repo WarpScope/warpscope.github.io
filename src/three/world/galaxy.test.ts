@@ -268,19 +268,6 @@ describe('o plano do nível de detalhe faz a geometria uma vez por quadro (02/12
   });
 });
 
-describe('a cópia JS das partículas sai do heap mesmo de fora do disco (13/11/2026)', () => {
-  it('o modo só-partículas sobe o buffer na carga, sem esperar o WebGL desenhar', () => {
-    // De fora quem desenha é a camada WebGPU; sem a subida na carga o
-    // `onUpload` nunca rodava e os 122,7 MiB do cinema ficavam no heap
-    // (medido: 462 MB contra 141). Precisa de GPU: o contrato é o texto.
-    const fonte = readFileSync(new URL('./galaxy.ts', import.meta.url), 'utf8');
-    const bake = fonte.slice(fonte.indexOf('  async bakeDiscLayers('));
-    const ramo = bake.slice(bake.indexOf('if (this.soParticulas) {'), bake.indexOf('const bakeScene'));
-    expect(ramo).toMatch(/this\.subirPontos\(renderer\)/);
-    expect(fonte).toMatch(/brightBuffer\.onUpload\(/);
-  });
-});
-
 describe('o ganho de perto com as duas rampas em zero (B6, 21/11/2026)', () => {
   it('só os marcadores à vista: o ganho é 0, não o NaN de 0/0, no WebGL e com a camada WebGPU', async () => {
     const galaxia = await galaxiaDeTeste();

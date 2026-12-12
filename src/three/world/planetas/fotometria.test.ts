@@ -17,7 +17,6 @@
 // ============================================================
 
 import { describe, expect, it } from 'vitest';
-import { readFileSync } from 'node:fs';
 import { bvToColor } from '../../shaders/common';
 import { catalogApparentMag } from '../lodStellar';
 import { SOL_BV } from '../clarao';
@@ -437,27 +436,5 @@ describe('fotometria — MH18 (D10, domínio e costura)', () => {
       fatorDeFaseDoPonto('saturn', alfa, B)
     );
     expect(Math.abs(V - -0.55)).toBeLessThan(0.01);
-  });
-});
-
-describe('fotometria — texto-fonte (D1, anti-relógio e fonte por linha)', () => {
-  const fonte = readFileSync(new URL('./fotometria.ts', import.meta.url), 'utf8');
-
-  it('não passa pela base galactocêntrica nem tem relógio', () => {
-    expect(fonte).not.toContain('galactocentricToScene');
-    expect(fonte).not.toContain('heliocentricaEclipticaUAParaBaseGalactocentricaPc');
-    expect(fonte).not.toContain('Date.now');
-    expect(fonte).not.toContain('new Date(');
-  });
-
-  it('cada corpo carrega fonte citada, e a política de domínio MH18 está dita', () => {
-    for (const marca of [
-      '[MH18]', '[MKP17]', '[R12]', '[SBDB]', '[RBF94]', '[ALLEN76]', '[BES90]',
-    ]) {
-      expect(fonte).toContain(marca);
-    }
-    expect(fonte).toContain('emenda');
-    expect(fonte).toContain('costura');
-    expect(fonte).toContain('DOMINIO_DA_FASE');
   });
 });

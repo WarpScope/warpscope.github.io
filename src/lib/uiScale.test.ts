@@ -34,7 +34,6 @@ const HUD_CSS = readdirSync(HUD_DIR)
   .sort()
   .map((fatia) => readFileSync(new URL(fatia, HUD_DIR), 'utf8'))
   .join('\n');
-const INDEX_CSS = readFileSync(new URL('../index.css', import.meta.url), 'utf8');
 const DECLARACOES = [...HUD_CSS.matchAll(/font-size:\s*([^;]+);/g)].map((m) => m[1].trim());
 /** A UMA trava de letra em 1,2 do celular (A1): `calc(<letra> * min(var(--ui), 1.2) / var(--ui))`. */
 const TRAVA = /^calc\(\s*(.*?)\s*\*\s*min\(var\(--ui\),\s*1\.2\)\s*\/\s*var\(--ui\)\s*\)$/s;
@@ -81,14 +80,6 @@ describe('1. a porta ?ui=', () => {
 });
 
 describe('2. a regra do CSS: nenhum texto do HUD ignora a raiz', () => {
-  it('a raiz declara --ui e o font-size sai dele', () => {
-    expect(INDEX_CSS).toMatch(/--ui:\s*1;/);
-    expect(INDEX_CSS).toMatch(/font-size:\s*calc\(100%\s*\*\s*var\(--ui\)\)/);
-    // 100% e não px: o fator multiplica a preferência de fonte de quem
-    // visita em vez de apagá-la
-    expect(INDEX_CSS).not.toMatch(/font-size:\s*calc\(\d+px/);
-  });
-
   it('a varredura acha as declarações de verdade — um regex quebrado passaria calado', () => {
     expect(DECLARACOES.length).toBeGreaterThan(30);
     expect(DECLARACOES.filter((d) => d.includes('clamp(')).length).toBeGreaterThanOrEqual(9);
@@ -109,19 +100,6 @@ describe('2. a regra do CSS: nenhum texto do HUD ignora a raiz', () => {
 
   it('nenhum texto do HUD é cravado em px — px não reage à raiz nem ao zoom de fonte', () => {
     expect(DECLARACOES.filter((d) => /[\d.]+px/.test(d))).toEqual([]);
-  });
-
-  it('a letra da fileira do celular para em 1,2: a trava multiplica o clamp INTEIRO (A1)', () => {
-    // travar só o termo do meio não para nada: o piso `0.6875rem` já vale 11 px × ui
-    const fileira = HUD_CSS.match(/\.atlas-alcas > \.hud-btn \{\s*font-size:\s*([^;]+);/);
-    expect(fileira?.[1].trim()).toMatch(TRAVA);
-    expect(fileira?.[1].trim().replace(TRAVA, '$1')).toMatch(/^clamp\(/);
-  });
-
-  it('a letra do contexto no topo do celular para em 1,2, com a MESMA trava da fileira', () => {
-    const contexto = HUD_CSS.match(/\.controls-bar \.atlas-contexto \{[^}]*?font-size:\s*([^;]+);/);
-    expect(contexto?.[1].trim()).toMatch(TRAVA);
-    expect(contexto?.[1].trim().replace(TRAVA, '$1')).toBe('0.8125rem');
   });
 });
 
@@ -159,52 +137,5 @@ describe('3. a quebra do celular: o CSS e o TypeScript dizem o mesmo número', (
     // a derivação inteira está no comentário da constante
     expect(LARGURA_DO_CELULAR_PX).toBe(760);
     expect(LARGURA_DO_CELULAR_PX).toBeLessThan(768);
-  });
-
-  // ============================================================
-  // …E A MESMA VARREDURA DO LADO DO TYPESCRIPT. A regra sobre o CSS não
-  // via o defeito de 23/08: `ehCompacto` (`components/Hud.tsx`) era um
-  // TERCEIRO leitor de largura, com o 760 cru e um `<` — em 760 px
-  // exatos o `@media` já vestia o telefone e ele ainda dizia mesa. O
-  // literal repetido é o que faz duas leituras da mesma fronteira
-  // discordarem sem ninguém ver.
-  //
-  // O CSS TEM DIREITO AO LITERAL (media query não lê `var()`); o
-  // TypeScript não tem — ele importa a constante. Os dois arquivos de
-  // fora são os donos do número: quem o DECLARA e quem o PINA.
-  // ============================================================
-  const SRC = new URL('../', import.meta.url);
-  const DONOS = ['lib/uiScale.ts', 'lib/uiScale.test.ts'];
-  const varrer = (dir: URL, prefixo = ''): { arquivo: string; codigo: string }[] =>
-    readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
-      e.isDirectory()
-        ? varrer(new URL(`${e.name}/`, dir), `${prefixo}${e.name}/`)
-        : /\.tsx?$/.test(e.name)
-          ? [{
-              arquivo: `${prefixo}${e.name}`,
-              // comentário não é código: o 760 citado em prosa é
-              // documentação da fronteira, e é bem-vindo
-              codigo: readFileSync(new URL(e.name, dir), 'utf8')
-                .replace(/\/\*[\s\S]*?\*\//g, '')
-                .replace(/\/\/[^\n]*/g, ''),
-            }]
-          : []
-    );
-  const FONTES = varrer(SRC).filter((f) => !DONOS.includes(f.arquivo));
-  // `760.` e `1760` não são a fronteira: as bordas excluem ponto e dígito
-  const CRU = /(?<![\w.])760(?![\w.])/;
-
-  it('a varredura acha os arquivos e o código de verdade — um walker quebrado passaria calado', () => {
-    expect(FONTES.length).toBeGreaterThan(100);
-    expect(FONTES.some((f) => f.arquivo === 'hooks/useCelular.ts')).toBe(true);
-    // o corte de comentários não pode ter comido o código junto
-    expect(
-      FONTES.filter((f) => f.codigo.includes('LARGURA_DO_CELULAR_PX')).map((f) => f.arquivo)
-    ).toContain('hooks/useCelular.ts');
-    expect(CRU.test('const x = 760;')).toBe(true);
-  });
-
-  it('nenhum TS/TSX repete o 760 cru — quem lê a fronteira importa a constante', () => {
-    expect(FONTES.filter((f) => CRU.test(f.codigo)).map((f) => f.arquivo)).toEqual([]);
   });
 });

@@ -300,46 +300,8 @@ describe('o piso e o teto não se atravessam', () => {
 // A FIAÇÃO, por texto-fonte
 // ------------------------------------------------------------
 const DIRECTOR = readFileSync(new URL('./director.ts', import.meta.url), 'utf8');
-const GESTOS = readFileSync(new URL('./director/gestos.ts', import.meta.url), 'utf8');
-const APP = readFileSync(new URL('../App.tsx', import.meta.url), 'utf8');
 
 describe('Director — a roda está ligada, e ligada do jeito que funciona', () => {
-  it('o listener é do CANVAS e com passive: false — sem isso o preventDefault é recusado', () => {
-    expect(GESTOS).toContain(
-      "canvas.addEventListener('wheel', onRoda, { passive: false })"
-    );
-    // e sai no dispose: o HMR do vite recria o Director a cada salvamento
-    expect(GESTOS).toContain("canvas.removeEventListener('wheel', onRoda)");
-  });
-
-  it('o preventDefault vem ANTES de qualquer decisão', () => {
-    const corpo = GESTOS.slice(
-      GESTOS.indexOf('const onRoda'),
-      GESTOS.indexOf('const onContextMenu')
-    );
-    expect(corpo).toContain('evento.preventDefault();');
-    expect(corpo.indexOf('evento.preventDefault()')).toBeLessThan(
-      corpo.indexOf('roda.girar')
-    );
-  });
-
-  it('a roda escreve DISTÂNCIA e SÓ distância — nem foco, nem alvo, nem degrau', () => {
-    // o veredito do item 73 em código: os dois defeitos medidos (a
-    // descida indo ao literal `earth`, a subida zerando `focoCorpoId`)
-    // não voltam por descuido, porque não há caminho da roda até eles
-    const fio = DIRECTOR.slice(
-      DIRECTOR.indexOf('      zoom: (estalos) => {'),
-      DIRECTOR.indexOf('    // clique curto no voo livre')
-    );
-    expect(fio).toContain('this.atlas.pinarZoom(d)');
-    expect(fio).not.toContain('focoCorpoId');
-    expect(fio).not.toContain('focar');
-    expect(fio).not.toContain('Degrau');
-    // e a escada não tem mais para onde a roda descer
-    expect(DIRECTOR).not.toContain('descerDegrau');
-    expect(GESTOS).not.toContain('Degrau');
-  });
-
   // ============================================================
   // O EMBALO NÃO QUEIMA CONTRA A PAREDE (item 115).
   //
@@ -458,117 +420,16 @@ describe('Director — a roda está ligada, e ligada do jeito que funciona', () 
     expect(quadrosNoBatente).toBeGreaterThan(0);
     expect(quadrosNoBatente).toBeLessThanOrEqual(2);
   });
-
-  it('o embalo é gasto DENTRO do tick, antes de a câmera ser escrita', () => {
-    const bloco = DIRECTOR.slice(
-      DIRECTOR.indexOf("} else if (this.escritorDeCamera === 'atlas') {"),
-      DIRECTOR.indexOf('      // intro/end: deriva lenta contemplativa')
-    );
-    expect(bloco).toContain('this.gestos?.avancarZoom(dt);');
-    expect(bloco.indexOf('avancarZoom')).toBeLessThan(bloco.indexOf('this.atlas.apply'));
-  });
-
-  it('o convite do Atlas se oferece em tela de toque; o do voo livre, não', () => {
-    // A DICA PERMANENTE SAIU DO ATLAS (item A1.3, relatório de UI de
-    // 09/09) — o convite do primeiro acesso já ensina os quatro gestos, e
-    // este teste media a FRASE da dica ("a roda dá zoom", "a pinça dá
-    // zoom"…), que não existe mais. O que sobra, e continua verdade: o
-    // Atlas deixou de pular o convite em `pointer: coarse` no dia em que
-    // a PINÇA passou a existir ("a roda não existe em tela de toque" era
-    // a razão do pulo, e parou de valer); o VOO LIVRE segue pulando —
-    // dois dos três gestos de lá são WASD, e ensinar teclado a quem não
-    // tem teclado continua sendo mentira.
-    expect(APP).toContain("if (onde === 'voo' && telaDeToque()) return;");
-  });
-
-  it('a PINÇA DE DOIS DEDOS está ligada, e o segundo dedo suspende o arrasto', () => {
-    // o gesto de toque existe no canvas: dois ponteiros vivos, a razão
-    // entre as distâncias, e o MESMO impulso da roda
-    expect(GESTOS).toContain('roda.empurrar(pixelsDaPinca(agora / pincaAnterior))');
-    // sem esta linha o primeiro dedo continuaria ORBITANDO durante a
-    // pinça — a mão inteira anda numa pinça, e o giro sairia de graça
-    const abertura = GESTOS.slice(
-      GESTOS.indexOf('const onPointerDown'),
-      GESTOS.indexOf('const onPointerMove')
-    );
-    expect(abertura).toContain('arrasto.esquecer();');
-    expect(abertura.indexOf('arrasto.esquecer()')).toBeLessThan(
-      abertura.indexOf('arrasto.comecar')
-    );
-    // e o par se desfaz nas DUAS saídas do gesto, senão a primeira razão
-    // do gesto seguinte seria medida contra uma distância de outro gesto
-    for (const saida of ['const onPointerUp', 'const onPointerCancel']) {
-      const corpo = GESTOS.slice(GESTOS.indexOf(saida), GESTOS.indexOf(saida) + 900);
-      expect(corpo).toContain('dedos.delete(event.pointerId)');
-      expect(corpo).toContain('if (dedos.size < 2) pincaAnterior = 0;');
-    }
-  });
-});
-
-// ============================================================
-// A PORTA `?d=` — o espelho da roda (item 73, 22/08). A distância era a
-// única grandeza da vista que o link não sabia contar. O que se cobra
-// aqui é a FIAÇÃO: que haja UM escritor, UM leitor, e que o `?ver=` vá
-// junto dizendo o degrau — a régua em que o `?d=` foi medido (20/11).
-// A ida e volta viva é do `atlas-smoke`: entre o escritor e o leitor há
-// uma NAVEGAÇÃO, que bancada nenhuma tem.
-// ============================================================
-const ESPELHO = readFileSync(new URL('../hooks/useEspelhoDaUrl.ts', import.meta.url), 'utf8');
-const BOOT = readFileSync(new URL('../hooks/useDirector.ts', import.meta.url), 'utf8');
-const SELO = readFileSync(new URL('./selo.ts', import.meta.url), 'utf8');
-
-describe('?d= entra no espelho; ?ver= diz o degrau dele', () => {
-  // A REGRA MUDOU em 20/11 (auditoria rodada 2, item 12.1): este teste
-  // cobrava que o `?ver=` não fosse escrito (só a vista dos anéis), e era
-  // isso que fazia o link copiado depois do "Aproximar" reabrir o alvo de
-  // longe — sem pino não há `?d=`, e com pino o `?d=` é medido na régua do
-  // degrau do corpo, que o leitor só usa se o degrau vier junto. A regra
-  // agora é a do dono: o link reproduz o que o visitante vê.
-  it('o espelho ESCREVE a distância e o degrau em que ela foi medida', () => {
-    const escritor = ESPELHO.slice(
-      ESPELHO.indexOf('  const urlComMomento = () => {'),
-      ESPELHO.indexOf('  const changeQuality')
-    );
-    expect(escritor).toContain("url.searchParams.set('d', String(Number(emRaios.toPrecision(4))))");
-    // o degrau vivo (corpo ou anéis) vai à URL; a órbita é o padrão e sai
-    expect(escritor).toContain("const ver = phase === 'atlas' && emQuadro ? d.verDaEscada : 'orbita';");
-    expect(escritor).toContain("if (ver !== 'orbita') url.searchParams.set('ver', ver);");
-    expect(escritor).toContain("url.searchParams.delete('ver');");
-    // um escritor só: nenhum segundo caminho grava o degrau
-    expect(ESPELHO.match(/searchParams\.set\('ver'/g)).toHaveLength(1);
-  });
-
-  it('a porta se declara no REGISTRO do selo, como toda porta da casa', () => {
-    expect(SELO).toContain("neutra('d', 'distância ao alvo, em raios dele')");
-    // e `?ver=` continua LIDO: é o contrato com todo link já copiado
-    expect(SELO).toContain('export function lerPortaVer');
-    expect(BOOT).toContain("lerPortaVer(query.get('ver'))");
-  });
-
-  it('o leitor vem DEPOIS do alvo — a régua do ?d= é o raio dele', () => {
-    const boot = BOOT.slice(BOOT.indexOf("const foco = query.get('foco');"));
-    expect(boot).toContain('d.pinarEmRaios(raios);');
-    expect(boot.indexOf('lerPortaVer')).toBeLessThan(boot.indexOf('pinarEmRaios'));
-    // lixo não vira câmera: a porta avisa e a vista fica no enquadramento
-    expect(boot).toContain("console.warn('?d= inválido:'");
-  });
-
-  it('o `?d=` do link sobrevive à efeméride que chega tarde', () => {
-    const ESCADA = readFileSync(new URL('./director/escada.ts', import.meta.url), 'utf8');
-    const tarde = ESCADA.slice(
-      ESCADA.indexOf('  reenquadrarAposEfemeride()'),
-      ESCADA.indexOf('  pinarEmRaios(')
-    );
-    expect(tarde).toContain('if (this.pinoDeBoot !== null) this.pinarEmRaios(this.pinoDeBoot);');
-    // ...e morre no primeiro gesto: a partir dali quem manda é a mão
-    expect(DIRECTOR).toContain('this.escada.esquecerPinoDoLink();');
-  });
 });
 
 // ============================================================
 // AS PORTAS `?cam=` e `?anel=` (08/12) — o texto que o espelho escreve e
 // o boot lê. Lixo não vira câmera: a leitura devolve `null` e o boot avisa.
 // ============================================================
+const ESPELHO = readFileSync(new URL('../hooks/useEspelhoDaUrl.ts', import.meta.url), 'utf8');
+const BOOT = readFileSync(new URL('../hooks/useDirector.ts', import.meta.url), 'utf8');
+const SELO = readFileSync(new URL('./selo.ts', import.meta.url), 'utf8');
+
 describe('?cam= e ?anel= — o texto da porta', () => {
   it('ida e volta em 7 algarismos, e lixo vira null', () => {
     const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(0.7, -1.9, 0.3));

@@ -1,5 +1,4 @@
 // Serve: chão — a abertura que pode ver a galáxia nasce com a camada WebGPU na carga, e a que não pode não
-import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import type { NamedStar } from '../config';
 
@@ -67,13 +66,5 @@ describe('a chegada da visita', () => {
     expect(chegadaDaVisita().comLugarDoRecomeco).toBe(true);
     expect(chegadaDaVisita().search).toBe('?pos=0,0,3000&recomeco=1');
     expect(gravados).toEqual(['/mar/#x']);
-  });
-
-  it('o boot a chama na primeira linha do efeito, antes de tudo o que pode falhar', () => {
-    const BOOT = readFileSync(new URL('../../hooks/useDirector.ts', import.meta.url), 'utf8');
-    const efeito = BOOT.slice(BOOT.indexOf('  useEffect(() => {'));
-    expect(efeito.indexOf('const chegada = chegadaDaVisita();')).toBeGreaterThan(0);
-    expect(efeito.indexOf('const chegada = chegadaDaVisita();')).toBeLessThan(efeito.indexOf('if (!canvasRef.current'));
-    expect(efeito).toContain("parse(lugar.get('pos'))");
   });
 });

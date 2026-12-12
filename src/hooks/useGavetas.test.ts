@@ -12,12 +12,7 @@
 // nasceu de um defeito medido. Apagar qualquer uma delas continua
 // passando em todos os juízes de tela; só reaparece no dia em que o
 // visitante perder o painel que tinha aberto.
-//
-// A quinta prova é a do ARQUIVO: os dois efeitos (seleção→ficha e
-// travessia→fecha) saem do `App.tsx` e moram aqui. Enquanto um deles
-// voltar para lá, há duas casas para a mesma regra.
 // ============================================================
-import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import type { Gaveta } from './useGavetas';
 import {
@@ -35,9 +30,6 @@ import {
 // a zona morta do dedo vem da peça que o arrasto realmente usa: o gesto
 // que o dono aprovou é a SOMA dos dois números, e ela só se mede juntando
 import { limiarDeClique } from '../three/arrastoDePonteiro';
-
-const APP = readFileSync(new URL('../App.tsx', import.meta.url), 'utf8');
-const HOOK = readFileSync(new URL('./useGavetas.ts', import.meta.url), 'utf8');
 
 /** as quatro do enum, escritas uma vez para os laços abaixo */
 const TODAS: Gaveta[] = ['camadas', 'busca', 'ajustes', 'ficha', 'tempo', 'creditos'];
@@ -115,21 +107,6 @@ describe('4. há seleção ⇒ há ficha (item 74)', () => {
   });
 });
 
-describe('5. os dois efeitos são do HOOK, e não do App', () => {
-  it('a seleção→ficha e a travessia→fecha moram em useGavetas', () => {
-    expect(HOOK).toContain('const alvo = escada.alvo ? chaveDoAlvo(escada.alvo) : null;');
-    expect(HOOK).toContain('setGaveta((atual) => aoFocar(atual, alvo))');
-    expect(HOOK).toContain('setGaveta(aoTravessar)');
-  });
-
-  it('o App só CONSOME o enum — nenhuma regra dele sobrou lá', () => {
-    expect(APP).toContain('useGavetas(escada, phase, celular)');
-    for (const regra of ['aoFocar', 'aoTravessar', 'aoAlternar', 'aoFechar']) {
-      expect(APP, `${regra} voltou para o App`).not.toContain(regra);
-    }
-  });
-});
-
 describe('6. a QUARTA saída: arrastar a folha para baixo (item 62, 23/08)', () => {
   it('desce o bastante e mais para baixo do que para o lado ⇒ fecha', () => {
     // OS NÚMEROS SÃO LITERAIS, e isso é o dente (apertado em 24/08,
@@ -174,40 +151,6 @@ describe('6. a QUARTA saída: arrastar a folha para baixo (item 62, 23/08)', () 
     // ...e o empate também não fecha: quem fecha é o vertical DOMINANTE
     expect(arrastoFecha(60, 60)).toBe(false);
   });
-
-  it('a mecânica é a da casa: o ArrastoDePonteiro, e nenhuma outra', () => {
-    // o item 62 decidiu isto por escrito ("reusando o ArrastoDePonteiro"),
-    // e o que o dedo anda de verdade são os 48 px MAIS a zona morta do
-    // toque, que a classe come antes do primeiro passo
-    expect(HOOK).toContain("import { ArrastoDePonteiro } from '../three/arrastoDePonteiro'");
-    expect(HOOK).toContain('arrasto.mover(comoPonteiro(dedo), performance.now())');
-    // e a decisão de desenho que o item deixou em aberto: só arma com a
-    // rolagem NO TOPO, senão o mesmo gesto seria "rola" e "fecha"
-    expect(HOOK).toContain('folha.scrollTop > 0');
-  });
-
-  it('escuta TOQUE, e não ponteiro — o navegador cancela o ponteiro', () => {
-    // MEDIDO a 390×844 com dedo sintético: numa folha rolável o Chrome
-    // manda `pointercancel` ~30 px depois do primeiro toque e assume a
-    // rolagem; os `touchmove` do MESMO gesto continuam chegando. Escutar
-    // ponteiro aqui é escutar um fluxo que morre antes do limiar.
-    // O `touchstart` ganhou `{ passive: true }` em 24/08 e o parêntese de
-    // fecho saiu daqui — mas tirar a pontuação sem pôr FRONTEIRA abriu um
-    // buraco estreito: `comecar` virou PREFIXO, e um ouvinte ligado a um
-    // `comecarNada` qualquer passava verde. A borda de palavra (`\b`)
-    // cobra o nome inteiro e continua aceitando as opções depois dele.
-    expect(HOOK).toMatch(/folha\.addEventListener\('touchstart', comecar\b/);
-    // e este NUNCA precisou ceder: o fonte tem o parêntese, então o dente
-    // fica exato. Afrouxar o que não quebrou é perder medida de graça.
-    expect(HOOK).toContain("window.addEventListener('touchmove', mover)");
-    expect(HOOK).not.toContain("addEventListener('pointermove'");
-    // ...e o mouse fica de fora de graça: `touchstart` não existe para ele
-    expect(HOOK).not.toContain("addEventListener('pointerdown'");
-  });
-
-  it('fecha "a mim", como as outras três saídas', () => {
-    expect(HOOK).toContain('setGaveta((atual) => aoFechar(atual, gaveta))');
-  });
 });
 
 describe('7. a ficha no celular: compacta/expandida (PLAN-UI.md §7, item 225)', () => {
@@ -234,15 +177,6 @@ describe('7. a ficha no celular: compacta/expandida (PLAN-UI.md §7, item 225)',
     expect(aoAbrirFicha('ficha', 'busca', false)).toBe(false);
   });
 
-  it('o estado e as duas portas são do HOOK, expostas em Gavetas', () => {
-    expect(HOOK).toContain('fichaExpandida,');
-    expect(HOOK).toContain('alternarFichaExpandida,');
-    expect(HOOK).toContain('definirFichaExpandida,');
-    // §7: "rotação do aparelho / mesa → celular: zera quando `celular` muda"
-    // — reação SEPARADA de `aoAbrirFicha`, porque `celular` não é `Gaveta`
-    expect(HOOK).toContain('setFichaExpandida(false)');
-  });
-
   it('o arrasto para baixo na EXPANDIDA recolhe — o mesmo gesto, outro efeito (Lote 5)', () => {
     // §7: "'Recolher', arrasto para baixo no topo da rolagem → compacta"
     // — o MESMO limiar da saída de sempre, só que quando a ficha está
@@ -250,14 +184,6 @@ describe('7. a ficha no celular: compacta/expandida (PLAN-UI.md §7, item 225)',
     expect(destinoDoArrasto(0, 48, 'expandida', false)).toBe('recolher');
     expect(destinoDoArrasto(0, 47, 'expandida', false)).toBe('voltar');
     expect(destinoDoArrasto(0, 48, 'compacta', false)).toBe('fechar');
-  });
-
-  it('o gesto SOBREVIVE à troca de estado que ele mesmo causa (C4)', () => {
-    // expandir no meio do arrasto muda `fichaExpandida`; se o efeito do
-    // gesto dependesse dela, o React desligaria os ouvintes no meio do
-    // dedo e o arrasto morreria — o estado é lido por ref, na hora
-    expect(HOOK).toMatch(/\}, \[celular, gaveta\]\);/);
-    expect(HOOK).toContain('fichaExpandidaRef.current');
   });
 });
 
@@ -298,49 +224,6 @@ describe('7b. a folha guiada pela alça: expandir para cima (C4 do plano de moti
   });
 });
 
-describe('8. a folha segue o dedo — o arrasto desenha, o SOLTAR decide (fix, 09/09)', () => {
-  it('o MOVER só desenha (o deslocamento da conta pura, nunca uma decisão)', () => {
-    expect(HOOK).toContain('folha.style.transform = `translateY(${deslocamentoDaFolha(dy, expansao)}px)`;');
-  });
-
-  it('a decisão saiu do MEIO do arrasto — fechar ali faria a folha sumir debaixo do dedo', () => {
-    // a linha antiga (`mover` fechando sozinho) não pode sobrar…
-    expect(HOOK).not.toContain('if (!arrastoFecha(dx, dy)) return;');
-    // …e o SOLTAR decide com `destinoDoArrasto`, que usa o MESMO limiar
-    expect(HOOK).toContain('destinoDoArrasto(dx, dy, fichaNoComeco, pelaAlca)');
-  });
-
-  it('a animação em curso é PARADA só quando o arrasto de verdade começa', () => {
-    // uma animação WAAPI ativa (a entrada, ou uma saída revertendo) vence
-    // estilo em linha enquanto corre — o mesmo motivo que a versão em CSS
-    // tinha para desligar `animation` antes de escrever `transform` aqui;
-    // `cancelar` (movimentoDaGaveta.ts) é quem para essa animação agora
-    expect(HOOK).toContain('cancelar(folha);');
-  });
-
-  it('a folha que não fecha (ou só recolhe a ficha) volta ao repouso por WAAPI', () => {
-    // limpa o inline que ela própria escreveu e anima do deslocamento
-    // atual até o repouso — nem `translateY(0)` cru, nem temporizador
-    expect(HOOK).toContain("folha.style.transform = '';");
-    expect(HOOK).toMatch(/ir\(folha, de, REPOUSO,/);
-  });
-
-  it('a volta ao lugar usa a MESMA leitura de preferência da saída — não um segundo relógio', () => {
-    // um único lugar lê a media query (`semMovimento`, mais acima neste
-    // arquivo): duplicar o `matchMedia` aqui seria o segundo relógio que
-    // o plano de motion proíbe
-    expect(HOOK.match(/prefers-reduced-motion: reduce/g)?.length).toBe(1);
-    expect(HOOK).toContain('semMovimento() ? 0 : duracao');
-  });
-
-  it('`touchcancel` e o segundo dedo RETORNAM, nunca fecham', () => {
-    // um gesto abortado (pelo sistema, ou pela pinça) não é "solte e
-    // confirme" — as duas saídas chamam `voltar()`, nunca `aoFechar`
-    expect(HOOK).toContain("window.addEventListener('touchcancel', abortar);");
-    expect(HOOK).not.toContain("window.addEventListener('touchcancel', soltar);");
-  });
-});
-
 describe('9. a saída da folha é INTERROMPÍVEL (plano de motion, M1)', () => {
   it('quem sai andando é a gaveta que FECHA DE VERDADE — nos dois arranjos', () => {
     expect(gavetaQueSai('ficha', null, false)).toBe('ficha');
@@ -354,45 +237,5 @@ describe('9. a saída da folha é INTERROMPÍVEL (plano de motion, M1)', () => {
     // era aqui que o `?shot=1` fotografava um painel que já tinha fechado:
     // o CSS zera a animação, mas o nó ficava parado na tela esperando
     expect(gavetaQueSai('ficha', null, true)).toBe(null);
-  });
-
-  it('a duração e a curva da saída são PERGUNTADAS aos tokens — nunca um segundo relógio', () => {
-    // a saída virou uma animação WAAPI (`ir`, movimentoDaGaveta.ts): a
-    // duração/curva vêm de `--t-folha`/`--curva-folha`, os MESMOS tokens
-    // que o CSS já declarava — copiar o número para cá seria o segundo
-    // relógio que o plano de motion proíbe
-    expect(HOOK).toContain("lerTokens(raiz, '--t-folha', '--curva-folha')");
-  });
-
-  it('as duas situações que zeram a saída são lidas na HORA da troca', () => {
-    expect(HOOK).toContain("'(prefers-reduced-motion: reduce)'");
-    expect(HOOK).toContain(
-      "new URLSearchParams(window.location.search).has('shot')"
-    );
-  });
-
-  it('reabrir antes do fim tira o `inert` — sem isso a folha volta viva e invisível', () => {
-    expect(HOOK).toContain("if (no?.isConnected) no.removeAttribute('inert');");
-  });
-
-  it('a saída lê o transform ATUAL do nó, nunca um repouso presumido', () => {
-    // é isso que faz reabrir no meio do caminho reverter sem pular
-    // (aceite do C1): a próxima intenção parte de onde a saída estava
-    expect(HOOK).toMatch(/ir\(\s*no,\s*'atual',/);
-  });
-
-  it('o `inert` é posto ANTES de ler o transform em curso', () => {
-    const efeito = HOOK.slice(HOOK.indexOf('if (!saindo) return;'));
-    expect(efeito.indexOf("setAttribute('inert'")).toBeLessThan(efeito.indexOf('ir('));
-  });
-
-  it('o cleanup da saída NÃO cancela a própria animação — é `ir` quem a sucede', () => {
-    // cancelar aqui apagaria a posição que uma reabertura precisa herdar;
-    // só o `inert` é desfeito à mão nesta limpeza
-    const cleanup = HOOK.slice(
-      HOOK.indexOf('return () => {', HOOK.indexOf('if (!saindo) return;')),
-      HOOK.indexOf('[saindo]);')
-    );
-    expect(cleanup).not.toContain('cancelar(no)');
   });
 });

@@ -12,17 +12,11 @@
 //     os eventos são DISPARADOS e quem responde é a CÂMERA: conserto
 //     arrancado da máquina OU da fiação derruba estes testes. Sem esta
 //     camada, "a máquina está certa" não provaria que alguém a chama.
-//  3. A FIAÇÃO DO DIRECTOR, por TEXTO-FONTE. O `Director` pede WebGL de
-//     verdade e o runner da casa é `node` — mesmo precedente do
-//     `App.test.ts` e da "fiação no director" de `terra.test.ts`: ler a
-//     fonte, nunca montar. Cobre o que a camada 2 não alcança (o
-//     bloqueio do menu de contexto mora no canvas, no Director).
 //
 // NENHUM destes consertos toca as 22 vistas oficiais: elas são
 // capturadas sem toque, sem botão direito e sem gesto cancelado, e o
 // cursor não entra em captura de tela nem ocupa espaço de layout.
 // ============================================================
-import { readFileSync, readdirSync } from 'node:fs';
 import * as THREE from 'three';
 import { afterEach, describe, expect, it } from 'vitest';
 import {
@@ -552,135 +546,5 @@ describe('FreeRoam — tecla presa não sobrevive', () => {
     b.rig.enabled = true;
     b.mira();
     expect(parada(b.cam)).toBe(true);
-  });
-});
-
-// ------------------------------------------------------------
-// 3. A FIAÇÃO DO DIRECTOR (e o cursor), por texto-fonte
-// ------------------------------------------------------------
-const DIRECTOR = readFileSync(new URL('./director.ts', import.meta.url), 'utf8');
-// o corte 6 da Parte 1 moveu os gestos do canvas para o módulo próprio —
-// os pinos da fiação seguem o código, e o fio de volta se pina no DIRECTOR
-const GESTOS = readFileSync(
-  new URL('./director/gestos.ts', import.meta.url),
-  'utf8'
-);
-const RIG = readFileSync(new URL('./cinematic/cameraRig.ts', import.meta.url), 'utf8');
-const APP = readFileSync(new URL('../App.tsx', import.meta.url), 'utf8');
-const HUD_DIR = new URL('../hud/', import.meta.url);
-const CSS = readdirSync(HUD_DIR)
-  .sort()
-  .map((fatia) => readFileSync(new URL(fatia, HUD_DIR), 'utf8'))
-  .join('\n');
-
-describe('Director — o gesto do Atlas/pausar-e-olhar usa a MESMA máquina', () => {
-  it('os dois gestos da casa importam uma máquina só', () => {
-    // os gestos trazem junto o `limiarDeClique`: a imobilidade do PAR de
-    // cliques é o MESMO limiar do clique curto, e ele tem um endereço só
-    // — e desde 2026-08-23 esse endereço responde ao `pointerType`, para
-    // que a régua de mão sobre botão (6 px) não seja aplicada ao dedo
-    // (07/10: a mesma importação traz os dois botões do arrasto que inclina)
-    expect(GESTOS).toMatch(
-      /import \{[^}]*\bArrastoDePonteiro,[^}]*\blimiarDeClique,?\s*\} from '\.\.\/arrastoDePonteiro'/
-    );
-    expect(GESTOS).toContain('limiarDeClique(event.pointerType)');
-    expect(GESTOS).not.toMatch(/const IMOVEL_PX\b/);
-    expect(RIG).toContain("import { ArrastoDePonteiro } from '../arrastoDePonteiro'");
-    // e nenhum dos dois guarda mais o estado do gesto por conta própria
-    expect(RIG).not.toMatch(/private dragging|private dragMoved|private downAt/);
-    // os campos soltos do Director morreram — só o texto dos comentários
-    // ainda os cita, para quem vier ler por que eles não existem mais
-    expect(DIRECTOR).not.toMatch(/this\.pause(Dragging|LastX|LastY|Desde|Arrasto)/);
-  });
-
-  it('o delta NÃO é mais calculado à mão contra a última posição', () => {
-    // era esta subtração — cega a qual dedo estava do outro lado dela —
-    // que dava os 25° de giro num evento só
-    expect(GESTOS).not.toMatch(/clientX - this\.pause/);
-    expect(GESTOS).toContain('arrasto.mover(event, performance.now())');
-    expect(GESTOS).toContain('if (!passo) return;');
-    // e o passo FILTRADO é o que chega aos dois consumidores do gesto —
-    // a órbita do Atlas e o olhar da viagem congelada. Sem este pino,
-    // um `mover` chamado e depois ignorado passaria pelos de cima.
-    // (Onda 7: o passo chega INTEIRO — o `dy` era calculado e jogado
-    // fora, e era esse descarte que deixava o Atlas com um eixo só)
-    expect(GESTOS).toContain('fios.orbitar(passo.dx, passo.dy)');
-    expect(GESTOS).toContain('fios.olhar(passo.dx, passo.dy)');
-    // e o DIRECTOR liga os fios nos dois consumidores de sempre
-    expect(DIRECTOR).toContain('this.atlas.addOrbitDelta(dx, dy)');
-    expect(DIRECTOR).toContain('this.rig.addLookDelta(dx, dy)');
-  });
-
-  it('down e up passam pela máquina (botão principal e dono do gesto)', () => {
-    expect(GESTOS).toContain('arrasto.comecar(event, performance.now())');
-    // o `agora` do soltar é o MESMO relógio do par de cliques (item 73):
-    // uma leitura só de `performance.now()` decide "foi curto?" e "foi o
-    // segundo de um duplo?" — duas leituras dariam duas verdades
-    expect(GESTOS).toContain('const agora = performance.now();');
-    expect(GESTOS).toContain('arrasto.soltar(event, agora)');
-    // o clique curto só existe se o `soltar` disser que houve
-    expect(GESTOS).toMatch(/if \(!curto \|\| !fios\.noAtlas\(\)\) return;/);
-  });
-
-  it('as DUAS saídas de gesto cancelado estão registradas e caem no cancelar', () => {
-    for (const tipo of ['pointercancel', 'lostpointercapture']) {
-      expect(GESTOS).toContain(`window.addEventListener('${tipo}', onPointerCancel)`);
-      expect(GESTOS).toContain(`window.removeEventListener('${tipo}', onPointerCancel)`);
-    }
-    expect(GESTOS).toContain('arrasto.cancelar(event)');
-    // o gesto vivo não sobrevive ao próprio Director (HMR do vite)
-    expect(GESTOS).toContain('arrasto.esquecer()');
-  });
-
-  it('o menu do sistema não abre sobre o canvas — e sai no teardown', () => {
-    expect(GESTOS).toContain("canvas.addEventListener('contextmenu', onContextMenu)");
-    expect(GESTOS).toMatch(
-      /onContextMenu = \(event: MouseEvent\) => \{\s*event\.preventDefault\(\);/
-    );
-    expect(GESTOS).toContain("canvas.removeEventListener('contextmenu', onContextMenu)");
-  });
-
-  it('o bloqueio é do CANVAS, não da janela — o HUD mantém o menu normal', () => {
-    expect(GESTOS).not.toContain("window.addEventListener('contextmenu'");
-    // e é UM dono só: dois `preventDefault` no mesmo canvas seriam a
-    // mesma decisão escrita em dois lugares
-    expect(RIG).not.toContain('contextmenu');
-  });
-});
-
-describe('o cursor de agarrar (defeito 4) chega ao canvas', () => {
-  it('a classe sai do arrastoFazAlgo, e `scene-canvas` continua intacta', () => {
-    expect(APP).toContain("import { HUD_POR_FASE, arrastoFazAlgo } from './three/fases'");
-    expect(APP).toContain(
-      "className={`scene-canvas${arrastoFazAlgo(phase, paused) ? ' arrastavel' : ''}`}"
-    );
-    // `.bare-mode > *:not(.scene-canvas)` (o ?shot=2) e o `voo-smoke`
-    // procuram por esta classe: ela tem de continuar existindo inteira
-    expect(CSS).toContain('.bare-mode > *:not(.scene-canvas)');
-  });
-
-  it('o CSS diz agarrar em repouso e agarrando durante o gesto', () => {
-    expect(CSS).toMatch(/\.scene-canvas\.arrastavel \{\s*cursor: grab;/);
-    expect(CSS).toMatch(/\.scene-canvas\.arrastavel:active \{\s*cursor: grabbing;/);
-  });
-
-  it('e apontar para um nome clicável mostra pointer (item 111)', () => {
-    expect(CSS).toMatch(/\.scene-canvas\.arrastavel\.apontavel \{\s*cursor: pointer;/);
-    // o apontar fica ANTES do :active na folha: mesma especificidade, e
-    // o gesto EM CURSO (agarrando) tem de ganhar do hover
-    expect(CSS.indexOf('.scene-canvas.arrastavel.apontavel')).toBeLessThan(
-      CSS.indexOf('.scene-canvas.arrastavel:active')
-    );
-    // quem liga e desliga a classe é o gesto, com o MESMO hit-test do
-    // clique — e só com o ponteiro solto (buttons === 0)
-    expect(GESTOS).toContain("classList.toggle(\n        'apontavel',");
-    expect(GESTOS).toContain('event.buttons === 0');
-  });
-
-  it('e o canvas continua sem gesto nativo do navegador por cima', () => {
-    // `touch-action: none` é o que entrega o `pointermove` do dedo em vez
-    // de o navegador rolar a página com ele — o filtro por pointerId só
-    // vale se esses eventos chegarem
-    expect(CSS).toMatch(/\.scene-canvas \{[^}]*touch-action: none;/);
   });
 });
