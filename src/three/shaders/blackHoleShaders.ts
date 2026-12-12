@@ -116,6 +116,7 @@ uniform sampler2D tScene;
 uniform float uTime;
 uniform float uGain;
 uniform int   uSteps;
+uniform int   uFbmOitavas;
 uniform float uRotSign;
 uniform float uDin;
 uniform float uDout;
@@ -151,7 +152,9 @@ float vnoise(vec3 x){
 float fbm(vec3 p){
   float v = 0.0;
   float a = 0.5;
-  for(int i=0;i<5;i++){
+  // limite por uniforme (5): escrito como literal, o driver D3D11 levava
+  // ~8 s para preparar este programa (medido em 12/12, RTX 3070); ~2 s assim
+  for(int i=0;i<uFbmOitavas;i++){
     v += a*vnoise(p);
     p = p*2.03 + 11.3;
     a *= 0.5;

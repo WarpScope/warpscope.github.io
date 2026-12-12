@@ -159,6 +159,7 @@ export class BlackHolePass extends Pass {
         // sobre o fundo claro do núcleo o disco precisa OFUSCAR a névoa
         uGain: { value: Number.isFinite(gain) ? gain : 2.4 },
         uSteps: { value: this.stepsOverride ?? STEPS.cinema },
+        uFbmOitavas: { value: 5 },
         uRotSign: { value: 1 },
         uDin: { value: 2.75 },
         uDout: { value: DISK_OUT_RS },
