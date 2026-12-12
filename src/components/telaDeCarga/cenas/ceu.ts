@@ -488,6 +488,7 @@ const FS_ASSAR = `#version 300 es
 precision highp float;
 precision highp int;
 uniform vec2 uTam;
+uniform ivec2 uPassos;
 uniform vec3 uFaixa;
 out vec4 cor;
 ${RUIDO}
@@ -501,12 +502,12 @@ float seg(vec2 p, vec2 a, vec2 b, float w){
 }
 float fbm(vec3 p){
   float s = 0.0, a = 0.5;
-  for (int i = 0; i < 7; i++){ s += a*gn(p); p = p*2.03 + vec3(3.1,1.7,5.3); a *= 0.5; }
+  for (int i = 0; i < uPassos.x; i++){ s += a*gn(p); p = p*2.03 + vec3(3.1,1.7,5.3); a *= 0.5; }
   return s;
 }
 float rfbm(vec3 p){
   float s = 0.0, a = 0.55;
-  for (int i = 0; i < 6; i++){ float n = 1.0 - abs(gn(p))*1.7; n = max(n, 0.0); s += a*n*n; p = p*2.11 + vec3(1.3,7.1,2.9); a *= 0.5; }
+  for (int i = 0; i < uPassos.y; i++){ float n = 1.0 - abs(gn(p))*1.7; n = max(n, 0.0); s += a*n*n; p = p*2.11 + vec3(1.3,7.1,2.9); a *= 0.5; }
   return s;
 }
 void main(){
@@ -1014,6 +1015,10 @@ export const ceu: DefinicaoDaCena = {
     gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, texMW, 0);
     gl.viewport(0, 0, MW_W, MW_H);
     gl.useProgram(progAssar.p);
+    // Os limites dos dois laços de ruído vão por uniforme: escritos como
+    // literais (7 e 6), o driver D3D11 levava ~33 s para preparar este
+    // programa (medido em 11/12, RTX 3070). A conta é a mesma.
+    gl.uniform2i(progAssar.u.uPassos, 7, 6);
     gl.uniform2f(progAssar.u.uTam, MW_W, MW_H);
     gl.uniform3f(progAssar.u.uFaixa, FAIXA[0], FAIXA[1], FAIXA[2]);
     gl.bindVertexArray(vaoTela);
