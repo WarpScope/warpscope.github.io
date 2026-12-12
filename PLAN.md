@@ -4,7 +4,7 @@ Auditoria WarpScope (Codex, 11/12/2026) — continuada pela coordenação no Cla
 
 As quatro fases foram percorridas. Base anterior à auditoria: `b18f7c17`; passagem do Codex: `57d05cd5`; depois dela, commits locais desta rodada (um por tarefa, `git log 57d05cd5..HEAD`). Nada publicado, `public/data` intocado, `src/__tmp_ids.test.ts` local e fora do git (não versionar nem remover). Provas em `capturas/auditoria-1112/` (`memoria-*.txt`, `cinema-degrau-v2.txt`, `vizinhas/`, `qualidade/`, `fase3/`, `pacote/`, `contexto/`).
 
-**`dist/` é o pacote de `57d05cd5`, com os dois tar da Terra verificados.** `npm run build` limpa `dist/` e exige repor os pacotes; não foi rodado nesta rodada. O teste do pacote (abaixo) rodou contra esse pacote, alguns consertos atrás do código.
+**`dist/` é o pacote do código de agora (montado em 11/12, ver a conferência final abaixo), com os dois pacotes da Terra verificados.** `npm run build` limpa `dist/`: antes de montar de novo, guardar `dist/data/terra/alturas` e `dist/data/terra/nuvens` fora e repor depois.
 
 A lista das 20 ações por extenso, como o dono aprovou, está em `git show 57d05cd5:PLAN.md` (os números de item abaixo são os dela).
 
