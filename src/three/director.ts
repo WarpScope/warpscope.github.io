@@ -3877,9 +3877,18 @@ export class Director {
         camadaQuerida: camadaWebgpuQuerida(this.cenaDaCamada()),
         aoAvancar: () => {},
       }),
-      preparar: (carga, sinal) => {
+      preparar: async (carga, sinal) => {
         this.vestirGalaxia(carga.galaxy);
-        return carga.galaxy.bakeDiscLayers(this.engine.renderer, () => this.folego(sinal));
+        const pronta = await carga.galaxy.bakeDiscLayers(this.engine.renderer, () => this.folego(sinal));
+        // O contexto pode ter caído e o aviso (`webglcontextlost`, que liga
+        // `desistiu`) ainda não ter chegado: medido em 11/12, o mundo novo se
+        // instalava ~46 ms antes dele, num contexto morto. Cancela em silêncio;
+        // quem fala com o visitante é a tela de falha.
+        if (this.engine.renderer.getContext().isContextLost()) {
+          this.troca.cancelar();
+          return false;
+        }
+        return pronta;
       },
       instalar: (carga, controle, assumir) => this.instalarMundo(carga, controle, q, chave, assumir),
       descartar: (carga) => this.passoBlindado('troca de tier', 'mundo pela metade', () => descartarCarga(carga)),
