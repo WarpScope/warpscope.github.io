@@ -1596,9 +1596,12 @@ export class Nebula {
     this.sujo = true;
   }
 
-  /** raymarch, LUT e blur, para a pré-compilação sob o véu (director.init) */
+  /** raymarch, LUT, blur e o bake do volume (o primeiro quadro assa), para
+   *  a pré-compilação sob o véu (director.init) */
   get warmupMaterials(): THREE.Material[] {
-    return [this.material, this.lutMaterial, this.blurMaterial];
+    const lista: THREE.Material[] = [this.material, this.lutMaterial, this.blurMaterial];
+    if (this.variante !== 'antigo') lista.push(this.volumeMaterial);
+    return lista;
   }
 
   setFade(f: number) {

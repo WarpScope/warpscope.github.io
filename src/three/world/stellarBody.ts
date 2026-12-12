@@ -2997,6 +2997,9 @@ export class StellarBody {
     if (particulas) particulas.vertexShader = cirurgiaDasParticulas(particulas.vertexShader, this.scale);
     createSpicules(ctx);
     ctx.prom = createProminences(ctx);
+    // já o gêmeo que a curva viva escolhe (o mesmo de `update`): é ele que
+    // o aquecimento compila, e não o que o primeiro quadro trocaria
+    ctx.absMesh.material = porCurva(ctx.renderer.toneMapping, ctx.absMat, ctx.absMatTingido);
     createLoops(ctx);
     // as duas fitas dos laços na régua do doador (ver `cirurgiaDasFitas`)
     for (const o of ctx.loopGroup.children) {
