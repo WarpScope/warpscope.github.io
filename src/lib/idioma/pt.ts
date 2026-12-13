@@ -451,7 +451,7 @@ export const PT = {
   'relogio.aria': 'Relógio do Atlas',
   'relogio.aoVivo': 'Ao vivo',
   'relogio.pausado': 'Pausado',
-  'relogio.instanteDaFoto': 'Luz de {data}',
+  'relogio.instanteDaFoto': 'Céu de {data}',
   'relogio.avancando': 'Avançando',
   'relogio.recuando': 'Recuando',
   'relogio.retrato': 'Retrato',

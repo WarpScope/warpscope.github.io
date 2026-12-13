@@ -29,7 +29,7 @@ import type { EntradaDaBusca } from '../lib/buscaEstrelas';
 import { LUGARES_DA_BUSCA } from '../three/world/lugaresDoCeu';
 import { ID_DO_PONTO_DO_ANEL, PLANETA_DO_PONTO_DO_ANEL } from '../three/world/pontoDoAnel';
 import { lerPortaAnel, lerPortaCam, lerPortaVer } from '../three/selo';
-import { ENTRADA_NA_TERRA, chegadaDaVisita, entradaPedida, portasDaEntrada } from '../three/director/abertura';
+import { ENTRADA_NA_TERRA, chegadaDaVisita, entradaPedida } from '../three/director/abertura';
 import type { EstadoDaPoeira, VerDaEscada } from '../three/selo';
 
 /** os lugares do céu moram no lado three (`world/lugaresDoCeu.ts`): a
@@ -256,7 +256,7 @@ export function useDirector(fios: FiosDoDirector) {
         // a pose da entrada pela proporção da tela e pelo nível já resolvido
         // (fatia 4) — antes da lente, logo abaixo, que é a primeira a lê-la
         if (entrada) {
-          const pose = portasDaEntrada(d.engine.camera.aspect, d.engine.quality);
+          const pose = d.escolherPoseDaEntrada();
           for (const [chave, valor] of Object.entries(pose)) query.set(chave, valor);
         }
 

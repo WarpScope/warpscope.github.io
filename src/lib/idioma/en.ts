@@ -433,7 +433,7 @@ export const EN: Record<keyof typeof PT, string> = {
   'relogio.aria': 'Atlas clock',
   'relogio.aoVivo': 'Live',
   'relogio.pausado': 'Paused',
-  'relogio.instanteDaFoto': 'Light of {data}',
+  'relogio.instanteDaFoto': 'Sky on {data}',
   'relogio.avancando': 'Advancing',
   'relogio.recuando': 'Reversing',
   'relogio.retrato': 'Portrait',

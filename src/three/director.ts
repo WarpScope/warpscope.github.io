@@ -103,7 +103,7 @@ import { SistemasPlanetarios } from './world/exoplanetas';
 import { comAnfitrias } from '../lib/exoplanetas';
 import type { PoliticaDeLuz } from '../lib/atlas/luz';
 import { exposicaoDoQuadro, stopsDaVisita } from '../lib/atlas/luzDaVisita';
-import { lerPortaLuz } from './selo';
+import { lerPortaCam, lerPortaLuz } from './selo';
 import type { VerDaEscada } from './selo';
 import { sondarGl } from '../lib/glProbe';
 import { montarContadorDeFps } from '../lib/contadorDeFps';
@@ -160,7 +160,7 @@ import {
   montarCenaDeAquecimento,
   montarCorposDoPalco,
 } from './director/carregamento';
-import { cenaDaAbertura, chegadaDaVisita, entradaPedida, lenteDaChegada } from './director/abertura';
+import { cenaDaAbertura, chegadaDaVisita, entradaPedida, lenteDaChegada, portasDaEntrada } from './director/abertura';
 import { construirIndice, resolverFoco } from '../lib/buscaEstrelas';
 import { LUGARES_DA_BUSCA } from './world/lugaresDoCeu';
 import { ID_DO_PONTO_DO_ANEL, PLANETA_DO_PONTO_DO_ANEL } from './world/pontoDoAnel';
@@ -227,6 +227,8 @@ const CALIBRACAO_DA_CASA: CalibracaoDaCasa = {
  * `reducedMotion` — captura e acessibilidade não esperam animação.
  */
 const RESERVA_DA_FICHA_RAMPA_S = 0.24;
+/** a passagem para a pose da outra proporção quando a tela gira na chegada (`reposarAEntrada`) */
+const REPOUSO_S = 1.6;
 
 // A fase e o inventário de quem decide por ela moram em `fases.ts` —
 // o App também os lê, e duplicar a união aqui era o começo da segunda
@@ -1055,8 +1057,13 @@ export class Director {
   readonly sobrevoo = new Sobrevoo();
   /** o `?cam=` do link já foi solto pelo sobrevoo (como o dedo solta) */
   private sobrevooSoltouOLink = false;
+  /** a pose que a entrada na Terra escolheu para esta tela (`escolherPoseDaEntrada`) */
+  private poseDaEntrada: Readonly<Record<string, string>> | null = null;
+  /** a passagem suave para a pose da outra proporção (`reposarAEntrada`) */
+  private repouso: { de: PoseDoLink; para: PoseDoLink; dDe: number; dPara: number; t: number } | null = null;
   /** qualquer gesto do visitante acaba o sobrevoo: o dedo seco, o resto em rampa curta */
   private readonly aoGestoNoSobrevoo = (e: Event) => {
+    this.repouso = null;
     this.sobrevoo.interromper(e.type === 'pointerdown' || e.type === 'touchstart');
     this.soltarOuvintesDoSobrevoo();
   };
@@ -1070,6 +1077,8 @@ export class Director {
    * presente"; uma lente escolhida nos Ajustes no caminho fica.
    */
   private devolverAEntrada() {
+    this.poseDaEntrada = null;
+    this.repouso = null;
     if (this.dataDaEntrada) {
       this.dataDaEntrada = false;
       this.maquinaDoTempo.voltarAEpoca();
@@ -1627,6 +1636,7 @@ export class Director {
     this.engine.onResize((w, h) => {
       this.nebula.setSize(w, h);
       this.post.setSize(w, h);
+      this.reposarAEntrada();
       this.perturbar();
     });
     this.nebula.setSize(window.innerWidth, window.innerHeight);
@@ -3390,6 +3400,58 @@ export class Director {
     }
   }
 
+  /**
+   * A POSE DA ENTRADA para esta tela e este nível (`portasDaEntrada`), lida no
+   * boot (`useDirector`) e guardada: é com ela que o giro da tela compara.
+   */
+  escolherPoseDaEntrada(): Readonly<Record<string, string>> {
+    this.poseDaEntrada = portasDaEntrada(this.engine.camera.aspect, this.engine.quality);
+    return this.poseDaEntrada;
+  }
+
+  /**
+   * O APARELHO GIROU NO MEIO DA CHEGADA (13/12). A pose é escolhida uma vez,
+   * no boot; se a outra proporção pede outra pose (a da mesa, em pé, deixa o
+   * Sol fora do quadro), a câmera passa a ela em `REPOUSO_S`, suave — mas SÓ
+   * enquanto o sobrevoo anda e ninguém tocou em nada (`sobrevoo.livre`).
+   * Depois de qualquer gesto a câmera é do visitante e não se move sozinha;
+   * a nova proporção só reenquadra o que já está lá.
+   */
+  private reposarAEntrada() {
+    if (!this.poseDaEntrada || this.phase !== 'atlas' || !this.sobrevoo.livre) return;
+    const nova = portasDaEntrada(this.engine.camera.aspect, this.engine.quality);
+    if (nova.cam === this.poseDaEntrada.cam && nova.d === this.poseDaEntrada.d) return;
+    const de = this.atlas.poseDoLink;
+    const para = lerPortaCam(nova.cam);
+    const dDe = this.atlas.distanciaEmRaios ?? NaN;
+    if (!de || !para || !(dDe > 0)) return;
+    this.poseDaEntrada = nova;
+    this.repouso = { de, para, dDe, dPara: Number(nova.d), t: 0 };
+  }
+
+  /** um quadro da passagem para a pose nova (giro em slerp, inclinação, lente e distância em log) */
+  private andarORepouso(dt: number) {
+    const r = this.repouso;
+    if (!r || this.phase !== 'atlas') {
+      this.repouso = null;
+      return;
+    }
+    r.t = Math.min(REPOUSO_S, r.t + Math.min(dt, 0.25));
+    const x = r.t / REPOUSO_S;
+    const k = x * x * (3 - 2 * x);
+    const a = new THREE.Quaternion(...r.de.giro);
+    const b = new THREE.Quaternion(...r.para.giro);
+    a.slerp(b, k);
+    if (r.dDe !== r.dPara) this.escada.pinarEmRaios(Math.exp((1 - k) * Math.log(r.dDe) + k * Math.log(r.dPara)));
+    this.atlas.aplicarPoseDoLink({
+      giro: [a.x, a.y, a.z, a.w],
+      incl: r.de.incl + (r.para.incl - r.de.incl) * k,
+      k: r.de.k + (r.para.k - r.de.k) * k,
+    });
+    this.perturbar();
+    if (r.t >= REPOUSO_S) this.repouso = null;
+  }
+
   private soltarOuvintesDoSobrevoo() {
     for (const tipo of ['pointerdown', 'wheel', 'keydown', 'touchstart']) {
       window.removeEventListener(tipo, this.aoGestoNoSobrevoo, { capture: true });
@@ -4648,6 +4710,7 @@ export class Director {
       // inclusive o fov, que aqui é o pino do Atlas e não o resíduo
       // amortecido do shot onde o visitante pausou. O dt alimenta a
       // rampa entre degraus (F2b) — fora dela é ignorado.
+      if (this.repouso) this.andarORepouso(dt);
       if (this.sobrevoo.andando) this.andarOSobrevoo(dt);
       this.atlas.apply(cam, escalaDaUi(), larguraDeCss(), dt, this.reservaFichaCorrente);
       // ...e a bússola do HUD, na BORDA: o rig recalculou o veredito

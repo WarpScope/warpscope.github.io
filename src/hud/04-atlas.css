@@ -1435,6 +1435,58 @@
 .relogio-dobra[data-aberta='true'] + .relogio-agora {
   border-top: 1px solid var(--borda);
 }
+/* O RELÓGIO NA JANELA BAIXA (13/12): no telefone deitado (844×390) o cartão
+   de duas linhas, com o "Voltar ao presente" por cima, cobria o meio da
+   Terra da chegada. Na mesma condição da ficha compacta (`max-height:
+   480px`, 06-responsivo.css: mais larga que 760 e mais baixa que isto já é
+   paisagem baixa) a leitura encolhe para a altura de um botão e, com o
+   painel fechado, o "Voltar ao presente" vai para o LADO, mesma altura, como
+   um segmento do cartão. O painel aberto (o chevron) volta a abrir por cima,
+   como sempre. Tablet deitado e janela de mesa comum têm mais de 480 px de
+   altura e não mudam; o telefone em pé tem o relógio na gaveta. */
+@media (max-height: 480px) {
+  .atlas-rodape .relogio {
+    width: auto;
+  }
+  .atlas-rodape .relogio-leitura {
+    min-height: 0;
+    gap: 0.55rem;
+    padding: 0.2rem 0.2rem 0.2rem 0.3rem;
+  }
+  .atlas-rodape .relogio .relogio-play {
+    flex-basis: 44px;
+    width: 44px;
+    height: 44px;
+  }
+  .atlas-rodape .relogio-meta {
+    flex-wrap: nowrap;
+    margin-bottom: 0;
+  }
+  .atlas-rodape .relogio-hora time {
+    font-size: 1.2rem;
+    line-height: 1.1;
+  }
+  .atlas-rodape .relogio:has(.relogio-extras > .relogio-agora) {
+    border-radius: var(--raio-painel) 0 0 var(--raio-painel);
+  }
+  .atlas-rodape .relogio:has(.relogio-extras > .relogio-agora) .relogio-extras {
+    top: -1px;
+    bottom: -1px;
+    left: 100%;
+    right: auto;
+    display: flex;
+    border: 1px solid var(--borda-forte);
+    border-radius: 0 var(--raio-painel) var(--raio-painel) 0;
+  }
+  .atlas-rodape .relogio:has(.relogio-extras > .relogio-agora) .relogio-dobra {
+    display: none;
+  }
+  .atlas-rodape .relogio:has(.relogio-extras > .relogio-agora) .relogio-agora {
+    width: auto;
+    white-space: nowrap;
+    padding: 0 0.85rem;
+  }
+}
 .relogio-titulo,
 .relogio-extremos {
   display: flex;

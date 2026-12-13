@@ -54,6 +54,13 @@ export const ENTRADA_NA_TERRA = {
   },
   /** a data da foto (luz dourada), pinada só nesta chegada */
   jd: 2461382.548,
+  /**
+   * as camadas que a chegada esconde sem tocar na URL (`useEspelhoDaUrl`,
+   * `ceuDaChegada`): as linhas de órbita (as dos cometas também) e os nomes
+   * de astros no céu (13/12, pedido do dono: a chegada é cinema; na
+   * exploração as linhas voltam)
+   */
+  camadasQuietas: ['noorbitas', 'nocometas', 'nonomes'],
 } as const;
 
 /**
@@ -66,8 +73,8 @@ export const ENTRADA_NA_TERRA = {
 export const ASPECTO_DA_TELA_ESTREITA = 1.25;
 
 /**
- * AS QUATRO POSES DA ENTRADA (fatia 4), mesma data, por proporção e por
- * nível. Em pé: o Sol no alto, dentro do quadro (x 0,62, y 0,17), a câmera
+ * AS POSES DA ENTRADA (fatia 4; Alta em 13/12), mesma data, por proporção e
+ * por nível. Em pé: o Sol no alto, dentro do quadro (x 0,62, y 0,17), a câmera
  * no mesmo lugar da mesa levada até o Sol a 3° abaixo do horizonte local,
  * as nuvens douradas do terminador na metade de baixo. Leve
  * (`performance`: Terra clássica, mapas de 1024, sem relevo nem nuvem de
@@ -79,12 +86,19 @@ const POSES_DA_ENTRADA = {
   emPe: { ...ENTRADA_NA_TERRA.portas, cam: '0.413884,-0.468863,-0.737861,0.253829,1.144129,1' },
   leve: { foco: 'terra', ver: 'corpo', d: '2.5', cam: '0.183452,-0.8113,-0.478703,0.281036,0.413141,1' },
   leveEmPe: { foco: 'terra', ver: 'corpo', d: '2.2', cam: '0.457855,-0.683965,-0.558715,0.101971,0.478718,1' },
+  // Alta (13/12): sem ladrilhos, relevo nem nuvem de volume, mapas de 2048 —
+  // a 408 km as nuvens viram borrão sépia. De 1,6 raios (em pé, 1,5) o limbo
+  // em arco com o terminador dourado, e o mapa de 2048 lê como tempo
+  // (capturas/entrada-1212/f8-alta*.png)
+  alta: { ...ENTRADA_NA_TERRA.portas, d: '1.6', cam: '0.319694,-0.649713,-0.615076,0.312009,0.849664,1' },
+  altaEmPe: { ...ENTRADA_NA_TERRA.portas, d: '1.5', cam: '0.436155,-0.542788,-0.688397,0.203124,0.904261,1' },
 } as const;
 
 /** as portas de URL da pose da entrada para esta tela e este nível */
 export function portasDaEntrada(aspecto: number, nivel: string): Readonly<Record<string, string>> {
   const estreita = aspecto < ASPECTO_DA_TELA_ESTREITA;
   if (nivel === 'performance') return estreita ? POSES_DA_ENTRADA.leveEmPe : POSES_DA_ENTRADA.leve;
+  if (nivel === 'alta') return estreita ? POSES_DA_ENTRADA.altaEmPe : POSES_DA_ENTRADA.alta;
   return estreita ? POSES_DA_ENTRADA.emPe : ENTRADA_NA_TERRA.portas;
 }
 

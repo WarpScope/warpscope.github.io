@@ -52,6 +52,11 @@ export class Sobrevoo {
     return this.estado === 'andando';
   }
 
+  /** anda e ninguém o interrompeu: a câmera ainda não é do visitante */
+  get livre(): boolean {
+    return this.estado === 'andando' && this.corte === null;
+  }
+
   /**
    * O VISITANTE CHEGOU. `seco`: o dedo tomou a câmera (o passo para já e a
    * inércia do próprio rig é a passagem, a superfície fica 1:1 sob o dedo);

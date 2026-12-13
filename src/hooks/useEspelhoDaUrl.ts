@@ -8,7 +8,7 @@ import { lerPortaRotulos3d } from '../lib/beta';
 // ============================================================
 import { useLayoutEffect, useState } from 'react';
 import type { Director, EstadoDaQualidade, Phase } from '../three/director';
-import { chegadaDaVisita } from '../three/director/abertura';
+import { ENTRADA_NA_TERRA, chegadaDaVisita, entradaPedida } from '../three/director/abertura';
 import type {
   EscolhaDeQualidade,
   GasVolumetrico,
@@ -33,6 +33,7 @@ import {
   TOM_PADRAO,
 } from '../three/core/engine';
 import { chaveDeLinkDoAlvo, construirIndice } from '../lib/buscaEstrelas';
+import { chaveDoAlvo } from '../lib/alvoEmFoco';
 import type { AlvoEmFoco } from '../lib/alvoEmFoco';
 import { CAMADAS } from '../three/atlasConfig';
 import { FILME_PADRAO } from '../three/cinematic/filme';
@@ -80,6 +81,12 @@ const SOLTAR_DO_DIRECTOR: { readonly [K in ChaveForcada]: (d: Director) => void 
 function portaDaEscolha(escolha: boolean | null, liga: string, desliga: string): string | null {
   return escolha === null ? null : escolha ? liga : desliga;
 }
+
+/** o céu limpo da chegada pela Terra (ver `ceuDaChegada`) */
+type CeuDaChegada =
+  | { estado: 'espera' }
+  | { estado: 'ligado'; flags: readonly string[]; alvo: string | null }
+  | { estado: 'fim'; soltas: readonly string[] };
 
 function comParam(chave: string, valor: string | null) {
   const q = new URLSearchParams(window.location.search);
@@ -176,6 +183,56 @@ export function useEspelhoDaUrl(dep: {
   useLayoutEffect(() => {
     aplicarEscalaDaUi(escalaUi);
   }, [escalaUi]);
+
+  /**
+   * O CÉU LIMPO DA CHEGADA PELA TERRA (`?entrada=terra`, pedido do dono em
+   * 13/12: "sem linhas de órbita e sem rótulos astronômicos desnecessários
+   * [...] especificamente para esta experiência de chegada"). As camadas de
+   * `ENTRADA_NA_TERRA.camadasQuietas` que o endereço não escondeu já saem
+   * escondidas, pelo MESMO caminho das camadas (`setLayerHidden` + o espelho
+   * que a gaveta lê), mas SEM escrever na URL — a URL é a preferência do
+   * visitante e não muda por causa da abertura. Acaba, devolvendo o que a
+   * URL diz, quando o visitante deixa a chegada: outro alvo (busca, clique,
+   * subir a escada) ou outra fase (Início, Voo livre, Filmes). Mexer numa
+   * dessas camadas na gaveta (ou no selo) tira a camada daqui: dali em
+   * diante vale a escolha dele, gravada na URL como sempre. Girar e
+   * aproximar em volta da Terra não acabam nada.
+   */
+  const [ceuDaChegada, setCeuDaChegada] = useState<CeuDaChegada>(() =>
+    entradaPedida(window.location.search) ? { estado: 'espera' } : { estado: 'fim', soltas: [] }
+  );
+  const alvoAgora = alvo ? chaveDoAlvo(alvo) : null;
+  if (ceuDaChegada.estado === 'espera' && phase === 'atlas') {
+    const flags = ENTRADA_NA_TERRA.camadasQuietas.filter((f) => !escondidas.has(f));
+    setCeuDaChegada({ estado: 'ligado', flags, alvo: alvoAgora });
+    setEscondidas((prev) => new Set([...prev, ...flags]));
+  } else if (ceuDaChegada.estado === 'ligado') {
+    const { flags, alvo: alvoDaChegada } = ceuDaChegada;
+    if (phase !== 'atlas' || (alvoDaChegada !== null && alvoAgora !== alvoDaChegada)) {
+      setCeuDaChegada({ estado: 'fim', soltas: flags });
+      setEscondidas((prev) => {
+        const s = new Set(prev);
+        for (const f of flags) s.delete(f);
+        return s;
+      });
+    } else if (alvoDaChegada === null && alvoAgora !== null) {
+      // o foco da chegada pousa depois da fase: é ele que conta como "a Terra"
+      setCeuDaChegada({ estado: 'ligado', flags, alvo: alvoAgora });
+    }
+  }
+  /** a escolha do visitante numa camada da chegada vence o céu limpo */
+  const soltarDoCeuDaChegada = (flag: string) => {
+    // forma funcional: o "voltar ao real" do selo solta várias de uma vez
+    setCeuDaChegada((c) =>
+      c.estado === 'ligado' && c.flags.includes(flag) ? { ...c, flags: c.flags.filter((f) => f !== flag) } : c
+    );
+  };
+  useLayoutEffect(() => {
+    const d = directorRef.current;
+    if (!d) return;
+    if (ceuDaChegada.estado === 'ligado') for (const f of ceuDaChegada.flags) d.setLayerHidden(f, true);
+    else if (ceuDaChegada.estado === 'fim') for (const f of ceuDaChegada.soltas) d.setLayerHidden(f, false);
+  }, [ceuDaChegada, directorRef]);
 
   /**
    * A URL de agora, com o MOMENTO da viagem dentro. Era o buraco comum de
@@ -647,6 +704,7 @@ export function useEspelhoDaUrl(dep: {
         d.definirLuz('real');
         redesenhar();
       } else {
+        soltarDoCeuDaChegada(c.chave);
         d.setLayerHidden(c.chave, false);
         setEscondidas((prev) => {
           const s = new Set(prev);
@@ -692,6 +750,7 @@ export function useEspelhoDaUrl(dep: {
   const alternarCamada = (flag: string, ligar: boolean) => {
     const camada = CAMADAS.find((c) => c.flag === flag);
     if (!camada) return;
+    soltarDoCeuDaChegada(flag);
     directorRef.current?.setLayerHidden(flag, !ligar);
     setEscondidas((prev) => {
       const s = new Set(prev);
