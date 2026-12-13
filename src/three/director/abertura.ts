@@ -57,6 +57,38 @@ export const ENTRADA_NA_TERRA = {
 } as const;
 
 /**
+ * A TELA ESTREITA (fatia 4): abaixo desta proporção (`camera.aspect`) a pose
+ * da mesa deixa o Sol fora do quadro — ele fica ~26° ao lado da mira, e o
+ * campo horizontal de 58° de altura só o alcança de ~1,1 para cima, colado
+ * na borda. O telefone em pé (0,46) e o tablet em pé (0,75) usam a pose
+ * própria, com o Sol a ~4° do centro.
+ */
+export const ASPECTO_DA_TELA_ESTREITA = 1.25;
+
+/**
+ * AS QUATRO POSES DA ENTRADA (fatia 4), mesma data, por proporção e por
+ * nível. Em pé: o Sol no alto, dentro do quadro (x 0,62, y 0,17), a câmera
+ * no mesmo lugar da mesa levada até o Sol a 3° abaixo do horizonte local,
+ * as nuvens douradas do terminador na metade de baixo. Leve
+ * (`performance`: Terra clássica, mapas de 1024, sem relevo nem nuvem de
+ * volume): de longe (2,5 e 2,2 raios), o crescente com o Sol e a Via Láctea
+ * — a 408 km o mapa de 1024 é um borrão — e SEM `lente`: vale a do nível
+ * (nenhuma), a entrada não força uma lente cara.
+ */
+const POSES_DA_ENTRADA = {
+  emPe: { ...ENTRADA_NA_TERRA.portas, cam: '0.413884,-0.468863,-0.737861,0.253829,1.144129,1' },
+  leve: { foco: 'terra', ver: 'corpo', d: '2.5', cam: '0.183452,-0.8113,-0.478703,0.281036,0.413141,1' },
+  leveEmPe: { foco: 'terra', ver: 'corpo', d: '2.2', cam: '0.457855,-0.683965,-0.558715,0.101971,0.478718,1' },
+} as const;
+
+/** as portas de URL da pose da entrada para esta tela e este nível */
+export function portasDaEntrada(aspecto: number, nivel: string): Readonly<Record<string, string>> {
+  const estreita = aspecto < ASPECTO_DA_TELA_ESTREITA;
+  if (nivel === 'performance') return estreita ? POSES_DA_ENTRADA.leveEmPe : POSES_DA_ENTRADA.leve;
+  return estreita ? POSES_DA_ENTRADA.emPe : ENTRADA_NA_TERRA.portas;
+}
+
+/**
  * A porta pedida — e ela PERDE para qualquer porta de lugar (`?pos=`,
  * `?atlas`, `?foco=`, `?t=`, `?play=`): o link copiado de dentro do Atlas
  * leva `atlas=1&foco=…` junto do `entrada` que ficou no endereço, e é o

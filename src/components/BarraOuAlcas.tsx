@@ -76,6 +76,8 @@ export interface BarraOuAlcasProps {
    * não voltava para lugar nenhum.
    */
   temFilmeGuardado: boolean;
+  /** o relógio parado no instante da foto da chegada pela Terra (a alça diz a data, não "Pausado") */
+  instanteDaFoto?: boolean;
   /**
    * A ESCADA (Lote 4, item 2) — de onde a LINHA DE CONTEXTO deriva:
    * "Via Láctea › Sistema Solar › Terra › Lua". Só existe de verdade no
@@ -302,6 +304,7 @@ export function BarraOuAlcas({
   alternarGaveta,
   ofereceFicha,
   temFilmeGuardado,
+  instanteDaFoto = false,
   escada,
   tempo,
   inJourney,
@@ -671,7 +674,9 @@ export function BarraOuAlcas({
                 alcas ? t(temFilmeGuardado ? 'barra.voltarAoFilme' : 'barra.voltarAoInicioAria') : undefined
               }
             >
-              <Icone nome="retomar" tamanho={16} />
+              {/* sem filme é a tela de escolha: a galáxia, não a seta que
+                  também é a do "Voltar ao presente" (fatia 4) */}
+              <Icone nome={temFilmeGuardado ? 'retomar' : 'galaxia'} tamanho={16} />
               <span>{t(temFilmeGuardado ? 'barra.voltarAoFilme' : 'barra.voltarAoInicio')}</span>
             </button>
           )}
@@ -868,6 +873,7 @@ export function BarraOuAlcas({
           aberta={gaveta === 'tempo'}
           onAlternar={() => alternarGaveta('tempo')}
           tempo={tempo}
+          instanteDaFoto={instanteDaFoto}
         />
       )}
       {botaoDeAjustes}

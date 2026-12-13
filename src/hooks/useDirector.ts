@@ -29,7 +29,7 @@ import type { EntradaDaBusca } from '../lib/buscaEstrelas';
 import { LUGARES_DA_BUSCA } from '../three/world/lugaresDoCeu';
 import { ID_DO_PONTO_DO_ANEL, PLANETA_DO_PONTO_DO_ANEL } from '../three/world/pontoDoAnel';
 import { lerPortaAnel, lerPortaCam, lerPortaVer } from '../three/selo';
-import { ENTRADA_NA_TERRA, chegadaDaVisita, entradaPedida } from '../three/director/abertura';
+import { ENTRADA_NA_TERRA, chegadaDaVisita, entradaPedida, portasDaEntrada } from '../three/director/abertura';
 import type { EstadoDaPoeira, VerDaEscada } from '../three/selo';
 
 /** os lugares do céu moram no lado three (`world/lugaresDoCeu.ts`): a
@@ -235,9 +235,6 @@ export function useDirector(fios: FiosDoDirector) {
         // foco, ver, d, cam, logo abaixo), nesta cópia local do endereço;
         // a data vai pela entrada no Atlas, e só nesta entrada
         const entrada = entradaPedida(window.location.search);
-        if (entrada) {
-          for (const [chave, valor] of Object.entries(ENTRADA_NA_TERRA.portas)) query.set(chave, valor);
-        }
         // ?filme= — QUAL FILME o play toca. Vem antes das marcas, que são
         // do filme escolhido; ausente é o galáctico, e um id desconhecido
         // avisa no console e também cai nele. A capa lê a duração de cada
@@ -255,6 +252,12 @@ export function useDirector(fios: FiosDoDirector) {
         // `setQuality` reconhece o no-op.
         const escolha = lerPortaQualidade(query.get('q'));
         if (escolha) d.setQuality(escolha);
+        // a pose da entrada pela proporção da tela e pelo nível já resolvido
+        // (fatia 4) — antes da lente, logo abaixo, que é a primeira a lê-la
+        if (entrada) {
+          const pose = portasDaEntrada(d.engine.camera.aspect, d.engine.quality);
+          for (const [chave, valor] of Object.entries(pose)) query.set(chave, valor);
+        }
 
         // ?tone= e ?exp= — os ajustes de gosto também são URL, para que uma
         // configuração vire link e a captura headless veja o mesmo que a tela.

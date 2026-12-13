@@ -949,6 +949,7 @@ export function GavetaDoTempo({
   tempo,
   acoes,
   celular = false,
+  instanteDaFoto = false,
 }: {
   aberta: boolean;
   /** o FECHAMENTO LÓGICO (`gaveta === 'tempo'`), para o foco — ver o
@@ -959,6 +960,8 @@ export function GavetaDoTempo({
   acoes: AcoesDoRelogio;
   /** alça de arrasto no cabeçalho (`CabecalhoDoPainel`) — só na folha do celular */
   celular?: boolean;
+  /** ver `Relogio` */
+  instanteDaFoto?: boolean;
 }) {
   const dialogo = useDialogFocus('tempo', ativa, onFechar);
   useIdioma();
@@ -975,7 +978,7 @@ export function GavetaDoTempo({
         rotuloFechar={t('atlas.fecharTempo')}
         celular={celular}
       />
-      <Relogio tempo={tempo} acoes={acoes} celular />
+      <Relogio tempo={tempo} acoes={acoes} celular instanteDaFoto={instanteDaFoto} />
     </div>
   );
 }
@@ -1004,13 +1007,16 @@ export function BotaoDoTempo({
   aberta,
   onAlternar,
   tempo,
+  instanteDaFoto = false,
 }: {
   aberta: boolean;
   onAlternar: () => void;
   tempo: EstadoDoTempo;
+  /** o instante da foto da chegada pela Terra (ver `Relogio`): o relógio, não as barras de pausa */
+  instanteDaFoto?: boolean;
 }) {
   useIdioma();
-  const { estado, tipo, instanteNaAlca } = leituraDoRelogio(tempo);
+  const { estado, tipo, instanteNaAlca } = leituraDoRelogio(tempo, instanteDaFoto);
   return (
     <button
       type="button"
@@ -1021,7 +1027,7 @@ export function BotaoDoTempo({
       title={t('relogio.alcaTitulo', { estado, instante: instanteNaAlca })}
       {...gatilhoDoDialogo('tempo', aberta)}
     >
-      <Icone nome={simboloDoTempo(tempo)} tamanho={16} />
+      <Icone nome={tipo === 'foto' ? 'relogio' : simboloDoTempo(tempo)} tamanho={16} />
       <span className="alca-tempo-instante">{instanteNaAlca}</span>
     </button>
   );

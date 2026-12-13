@@ -1521,7 +1521,7 @@ export default function App() {
               (`.free-hint.apagada`) para a câmera não pular */}
           {chegadaQuieta === 'atlas' && (
             <div className={`free-hint${dicaDaChegadaApagada ? ' apagada' : ''}`}>
-              {t('convite.atlas.chegada')}
+              {t(telaDeToque() ? 'convite.atlas.chegadaToque' : 'convite.atlas.chegada')}
             </div>
           )}
 
@@ -1579,6 +1579,7 @@ export default function App() {
         temFilmeGuardado={
           phase === 'atlas' && (directorRef.current?.momentoGuardado ?? null) !== null
         }
+        instanteDaFoto={instanteDaFoto}
         escada={escada}
         tempo={tempo}
         inJourney={inJourney}
@@ -1637,6 +1638,7 @@ export default function App() {
           tempo={tempo}
           acoes={acoesDoRelogio}
           celular={celular}
+          instanteDaFoto={instanteDaFoto}
         />
       )}
 
