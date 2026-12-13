@@ -23,6 +23,8 @@ export type ParaOTrabalhador =
       dpr: number;
       reduzido: boolean;
       foto: boolean;
+      /** o ápice e o desfecho multiplicados por ela (`andamento.ts`) */
+      escala: number;
       /** guardar o instante de cada quadro (só no servidor de dev, para a prova de fluidez) */
       medir: boolean;
     }
@@ -112,7 +114,7 @@ async function iniciar(m: Extract<ParaOTrabalhador, { tipo: 'iniciar' }>): Promi
   foto = m.foto;
   medir = m.medir;
   tamanho = { largura: m.largura, altura: m.altura, dpr: m.dpr };
-  andamento = criarAndamento(performance.now(), m.foto);
+  andamento = criarAndamento(performance.now(), m.foto, m.escala);
   andamento.reduzir(m.reduzido);
   try {
     const definicao = await carregarCena(m.id);

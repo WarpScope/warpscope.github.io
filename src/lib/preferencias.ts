@@ -49,6 +49,11 @@ export interface Preferencias {
    * nome que saiu da ordem.
    */
   ultimaTelaDeCarga?: string;
+  /**
+   * A TELA DE CARREGAMENTO JÁ SAIU UMA VEZ inteira neste aparelho: na volta
+   * o desfecho toca na metade do tempo (`TelaDeCarga.tsx`). Marca de visita.
+   */
+  capaVista?: boolean;
 }
 
 const CHAVE = 'viagem-prefs';
@@ -69,6 +74,7 @@ export function lerPreferencias(): Preferencias {
     if (p.conviteVisto === true) envelope.conviteVisto = true;
     if (p.conviteAtlasVisto === true) envelope.conviteAtlasVisto = true;
     if (typeof p.ultimaTelaDeCarga === 'string') envelope.ultimaTelaDeCarga = p.ultimaTelaDeCarga;
+    if (p.capaVista === true) envelope.capaVista = true;
     return envelope;
   } catch {
     return { v: 1 };

@@ -72,6 +72,7 @@ describe('montarTela: o worker da capa', () => {
         id: 'nascer',
         foto: false,
         reduzido: false,
+        escala: 1,
         largura: 800,
         altura: 600,
         dpr: 1,

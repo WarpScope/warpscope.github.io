@@ -28,6 +28,8 @@ export interface OpcoesDaTela {
   /** `?shot=1`: um quadro estável por etapa, sem laço e sem desfecho */
   foto: boolean;
   reduzido: boolean;
+  /** o ápice e o desfecho multiplicados por ela (`andamento.ts`) */
+  escala: number;
   largura: number;
   altura: number;
   dpr: number;
@@ -81,7 +83,7 @@ interface GanchoDaTela {
 
 export function montarTela(palco: HTMLElement, o: OpcoesDaTela): Hospedeiro {
   const medir = import.meta.env.DEV;
-  const andamento = criarAndamento(performance.now(), o.foto);
+  const andamento = criarAndamento(performance.now(), o.foto, o.escala);
   andamento.reduzir(o.reduzido);
   let tamanho = { largura: o.largura, altura: o.altura, dpr: o.dpr };
   let duracaoFinal: number | null = null;
@@ -205,6 +207,7 @@ export function montarTela(palco: HTMLElement, o: OpcoesDaTela): Hospedeiro {
         dpr: tamanho.dpr,
         reduzido: o.reduzido,
         foto: o.foto,
+        escala: o.escala,
         medir,
       },
       [fora]
@@ -235,7 +238,7 @@ export function montarTela(palco: HTMLElement, o: OpcoesDaTela): Hospedeiro {
         semCena(err);
       }
     }
-    if (!congelado) o.aoQuadro(e, terminouEm === null ? Infinity : (1 - e.fim) * duracao);
+    if (!congelado) o.aoQuadro(e, terminouEm === null ? Infinity : (1 - e.fim) * duracao * o.escala);
     if (e.fim >= 1) {
       // no worker o fim é dele; daqui só se ele sumiu ou atrasou demais
       if (modo !== 'worker') acabar();

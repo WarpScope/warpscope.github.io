@@ -11,6 +11,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { assinarIdioma, idiomaAtual, t } from '../../lib/idioma';
 import { useIdioma } from '../../hooks/useIdioma';
+import { gravarPreferencia, lerPreferencias } from '../../lib/preferencias';
 import { LOAD_STAGES } from '../../three/director';
 import type { LoadStage, LoadStageId } from '../../three/director';
 import { RETRATO_ABAIXO_DE, type EstadoDaCena, type IdDaTela } from './cena';
@@ -76,7 +77,12 @@ function fatiaDa(etapa: LoadStage): FatiaDaCarga {
  *     desmonta (`aoSair('fora')`).
  * Do fim da carga à abertura inteira: 2,8 s de desfecho + a espera do
  * motor (quase sempre nenhuma) + a fusão.
+ * NA VOLTA (`capaVista`, gravada quando a tela sai inteira pela primeira
+ * vez) o ápice e o desfecho tocam em `ESCALA_NA_VOLTA` do tempo — a mesma
+ * animação, mais curta; os passos 2 a 5 contam em segundos de verdade e
+ * ficam iguais. A foto e o movimento reduzido seguem como na primeira.
  */
+const ESCALA_NA_VOLTA = 0.5;
 const AQUECER_ANTES_DO_FIM_S = 1;
 const QUADROS_LISOS_PARA_REVELAR = 6;
 /** dos quadros lisos, quantos com a cena já parada (o compositor desenhando o motor) */
@@ -170,6 +176,9 @@ export function TelaDeCarga({
     semCena ? null : escolherTela(window.location.search)
   );
   const comCena = tela !== null && !semCena;
+  const [escala] = useState(() =>
+    !foto && !reduzido && lerPreferencias().capaVista ? ESCALA_NA_VOLTA : 1
+  );
   const raizRef = useRef<HTMLDivElement>(null);
   const palcoRef = useRef<HTMLDivElement>(null);
   const pctRef = useRef<HTMLDivElement>(null);
@@ -255,6 +264,7 @@ export function TelaDeCarga({
       id: tela,
       foto,
       reduzido: reduzidoRef.current,
+      escala,
       largura: window.innerWidth,
       altura: window.innerHeight,
       dpr: dprAtual(),
@@ -278,7 +288,7 @@ export function TelaDeCarga({
       host.soltar();
       hostRef.current = null;
     };
-  }, [comCena, tela, foto, aoSair]);
+  }, [comCena, tela, foto, escala, aoSair]);
 
   useLayoutEffect(() => {
     hostRef.current?.etapa(fatiaDa(etapa));
@@ -343,6 +353,7 @@ export function TelaDeCarga({
     const sair = () => {
       if (saiu) return;
       saiu = true;
+      gravarPreferencia('capaVista', true);
       aoSair('fora');
     };
     const aoFimDaTransicao = (ev: TransitionEvent) => {

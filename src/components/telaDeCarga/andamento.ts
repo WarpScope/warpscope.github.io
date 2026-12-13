@@ -45,7 +45,7 @@ export interface Andamento {
   /** a carga acabou: o progresso vai a 100 %, e o desfecho começa `APICE_S` depois */
   terminou(agora: number): void;
   reduzir(sim: boolean): void;
-  /** o estado do quadro em `agora` (ms); `duracaoFinal` é a da cena, em s */
+  /** o estado do quadro em `agora` (ms); `duracaoFinal` é a da cena, em s (antes da `escala`) */
   quadro(agora: number, duracaoFinal: number): EstadoDaCena;
 }
 
@@ -53,8 +53,10 @@ export interface Andamento {
  * `foto` (`?shot=1`): um quadro que só depende da etapa, para os juízes
  * terem imagem estável — progresso no meio da fatia, `suave` igual a ele,
  * `t` fixo e nenhum desfecho.
+ * `escala`: multiplica o ápice e o desfecho (1 na primeira visita; 0,5 na
+ * volta, `TelaDeCarga.tsx`) — a mesma animação, mais curta.
  */
-export function criarAndamento(inicio: number, foto: boolean): Andamento {
+export function criarAndamento(inicio: number, foto: boolean, escala: number): Andamento {
   let fatia: FatiaDaCarga = { piso: 0, teto: 0, segundos: 1 };
   let desde = inicio;
   let terminouEm: number | null = null;
@@ -97,9 +99,10 @@ export function criarAndamento(inicio: number, foto: boolean): Andamento {
         suave += (progresso - suave) * (1 - Math.exp(-dt / MOLA_S));
       } else {
         const desdeOFim = Math.max(0, agora - terminouEm) / 1000;
-        const k = Math.min(1, desdeOFim / APICE_S);
+        const apice = APICE_S * escala;
+        const k = Math.min(1, desdeOFim / apice);
         suave = suaveNoFimDaCarga + (1 - suaveNoFimDaCarga) * k * k * (3 - 2 * k);
-        fim = Math.min(1, Math.max(0, (desdeOFim - APICE_S) / duracaoFinal));
+        fim = Math.min(1, Math.max(0, (desdeOFim - apice) / (duracaoFinal * escala)));
       }
       return { t: (agora - inicio) / 1000, dt, progresso, suave, fim, reduzido };
     },
