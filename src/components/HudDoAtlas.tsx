@@ -651,7 +651,7 @@ export function Bussola({ estado, onEndireitar }: {
  * O QUE O RELÓGIO E A ALÇA ESCREVEM, lido do estado publicado — a mesma
  * conta para os dois, e o regime é o mesmo de `mesmoMostrador`.
  */
-function leituraDoRelogio(tempo: EstadoDoTempo) {
+function leituraDoRelogio(tempo: EstadoDoTempo, instanteDaFoto = false) {
   const { aoVivo, sentido, aviso } = tempo;
   const regime = regimeDoMostrador(tempo);
   const civil = instanteCivil(tempo.jd);
@@ -668,11 +668,21 @@ function leituraDoRelogio(tempo: EstadoDoTempo) {
     : aoVivo
       ? t('relogio.aoVivo')
       : sentido === 0
-        ? t('relogio.pausado')
+        ? instanteDaFoto
+          ? t('relogio.instanteDaFoto', { data: dataCurta })
+          : t('relogio.pausado')
         : sentido < 0
           ? t('relogio.recuando')
           : t('relogio.avancando');
-  const tipo = aviso ? 'aviso' : aoVivo ? 'vivo' : sentido === 0 ? 'pausa' : 'viagem';
+  const tipo = aviso
+    ? 'aviso'
+    : aoVivo
+      ? 'vivo'
+      : sentido === 0
+        ? instanteDaFoto
+          ? 'foto'
+          : 'pausa'
+        : 'viagem';
   const instanteNaAlca =
     regime === 'data' ? t('relogio.diaCurto', { dia, mes }) : iso.slice(11, regime === 'minutos' ? 16 : 19);
   const faixaDoAviso = textosDoAvisoAgora?.faixa ?? '';
@@ -692,11 +702,14 @@ export function Relogio({
   tempo,
   celular = false,
   acoes,
+  instanteDaFoto = false,
 }: {
   tempo: EstadoDoTempo;
   /** dentro da folha do telefone: o painel fica sempre aberto */
   celular?: boolean;
   acoes: AcoesDoRelogio;
+  /** parado no instante da foto da chegada pela Terra: um instante escolhido, não uma pausa */
+  instanteDaFoto?: boolean;
 }) {
   useIdioma();
   const [aberto, setAberto] = useState(false);
@@ -705,7 +718,10 @@ export function Relogio({
   const caixa = useRef<HTMLElement>(null);
   const idDaRegua = useId();
   const { aoVivo, sentido, degrau } = tempo;
-  const { regime, civil, iso, dataCurta, estado, tipo, faixaDoAviso } = leituraDoRelogio(tempo);
+  const { regime, civil, iso, dataCurta, estado, tipo, faixaDoAviso } = leituraDoRelogio(
+    tempo,
+    instanteDaFoto
+  );
   const marcha = aoVivo || sentido !== 0;
   const nivel = aoVivo ? 0 : degrau;
   const veloz = regime !== 'segundos';
@@ -796,7 +812,8 @@ export function Relogio({
               <i aria-hidden="true" />
               {estado}
             </strong>
-            <span className="relogio-data">{dias ? `${hora} UTC` : dataCurta}</span>
+            {/* no instante da foto a data já está no rótulo (uma linha só) */}
+            {tipo !== 'foto' && <span className="relogio-data">{dias ? `${hora} UTC` : dataCurta}</span>}
           </div>
           <div className="relogio-hora">
             <time dateTime={iso} className={dias ? 'relogio-dia' : undefined}>

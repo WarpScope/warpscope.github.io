@@ -1339,12 +1339,13 @@ export class AtlasRig {
   }
 
   /**
-   * QUANTO DO GIRO PASSA, perto do solo — ver `FREIO_DO_SOLO_RAIOS`.
+   * QUANTO DO GIRO PASSA, perto do solo — ver `FREIO_DO_SOLO_RAIOS`. Lido
+   * também pelo sobrevoo da entrada na Terra, que pede órbita em graus/s.
    * `1` (freio nenhum) enquanto não há régua: no primeiro quadro de um
    * foco a distância do enquadramento ainda não foi registrada, e frear
    * ali seria inventar um solo onde não se mediu nenhum.
    */
-  private get freioDoSolo(): number {
+  get freioDoSolo(): number {
     const regua = this.reguaDoSolo;
     if (!(regua > 0)) return 1;
     const raios = this.distancia / regua;
@@ -1564,9 +1565,12 @@ export class AtlasRig {
       passoAltura = entradaAltura * (1 - k) + this.suav.altura * k;
       passoVolta = entradaVolta * (1 - k) + this.suav.volta * k;
       // MORTO ZERA DE VEZ: sem o corte o exponencial nunca chega a zero e
-      // sobra um tremor de float reescrevendo a pose para sempre
-      if (Math.abs(passoAltura) < morto) passoAltura = 0;
-      if (Math.abs(passoVolta) < morto) passoVolta = 0;
+      // sobra um tremor de float reescrevendo a pose para sempre. Só na
+      // CAUDA (caixa vazia no eixo): uma entrada contínua e lenta — o
+      // sobrevoo da entrada na Terra a 60 quadros/s — tem passo de partida
+      // abaixo do corte e nunca sairia do repouso
+      if (entradaAltura === 0 && Math.abs(passoAltura) < morto) passoAltura = 0;
+      if (entradaVolta === 0 && Math.abs(passoVolta) < morto) passoVolta = 0;
       this.suav.altura = passoAltura;
       this.suav.volta = passoVolta;
     } else {

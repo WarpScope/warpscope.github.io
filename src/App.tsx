@@ -39,7 +39,7 @@ import { FichaDoObjeto } from './components/FichaDoObjeto';
 import { construirIndice } from './lib/buscaEstrelas';
 import { chaveDoAlvo, corpoDoAlvo } from './lib/alvoEmFoco';
 import { chegadaDaEntrada } from './lib/destinosDaBusca';
-import { entradaPedida } from './three/director/abertura';
+import { ENTRADA_NA_TERRA, entradaPedida } from './three/director/abertura';
 import {
   Convite,
 } from './components/Spotlight';
@@ -486,6 +486,17 @@ export default function App() {
     const id = window.setTimeout(() => setDicaDaChegadaApagada(true), DICA_DA_CHEGADA_MS);
     return () => window.clearTimeout(id);
   }, [chegadaQuieta, carga]);
+  // o sobrevoo da chegada começa com a capa se dissolvendo: o 1º quadro visto já anda
+  useEffect(() => {
+    if (chegadaQuieta === 'atlas' && carga === 'saindo') directorRef.current?.iniciarSobrevoo();
+  }, [chegadaQuieta, carga]);
+  // o relógio parado no instante da foto da chegada não é pausa: o rótulo é outro
+  const instanteDaFoto =
+    chegadaQuieta === 'atlas' &&
+    !!tempo &&
+    !tempo.aoVivo &&
+    tempo.sentido === 0 &&
+    Math.abs(tempo.jd - ENTRADA_NA_TERRA.jd) < 1e-5;
   if (phase === 'atlas' && gaveta && maisAberto) setMaisAberto(false);
 
   // C6 (docs/PLANO-MOTION-UI.md §7/§12.5) — o halo de contorno está
@@ -1490,7 +1501,9 @@ export default function App() {
               fatia 9, pelo rodapé, e não este `if`: a caixa continua no
               fluxo enquanto a fase a hospeda, e é a fatia que decide a
               tela. */}
-          {hud.tempo && tempo && <Relogio tempo={tempo} acoes={acoesDoRelogio} />}
+          {hud.tempo && tempo && (
+            <Relogio tempo={tempo} acoes={acoesDoRelogio} instanteDaFoto={instanteDaFoto} />
+          )}
           {/* A DICA DOS GESTOS SAIU DO ATLAS (item A1.3, relatório de UI de
               09/09) — o convite do primeiro acesso (`Convite`, mais
               abaixo) já ensina os quatro gestos, e a linha permanente

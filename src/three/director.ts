@@ -164,6 +164,7 @@ import { construirIndice, resolverFoco } from '../lib/buscaEstrelas';
 import { LUGARES_DA_BUSCA } from './world/lugaresDoCeu';
 import { ID_DO_PONTO_DO_ANEL, PLANETA_DO_PONTO_DO_ANEL } from './world/pontoDoAnel';
 import { passoDoPalco, quadroDoPalcoVazio } from './director/palco';
+import { Sobrevoo } from './director/sobrevoo';
 import {
   corpoEDestinoDoAtlas,
   corpoNaVizinhancaDoAtlas,
@@ -177,7 +178,7 @@ import type { GalacticAssets, ManifestVolume, VolumeDePoeira } from './cartograp
 import { AtlasRig, retanguloUtilDoAtlas } from './cinematic/atlasRig';
 import type { EstadoDaBussola, PoseDoLink } from './cinematic/atlasRig';
 import type { ReservaDaFicha } from './cinematic/retanguloDoAtlas';
-import { ORIGEM } from './cinematic/enquadramento';
+import { ARRASTO_RAD_POR_PX, ORIGEM } from './cinematic/enquadramento';
 import { LARGURA_DO_CELULAR_PX, escalaDaUi, larguraDeCss } from '../lib/uiScale';
 import {
   CAMADAS,
@@ -1049,6 +1050,15 @@ export class Director {
   private dataDaEntrada = false;
   /** a lente em uso é a da pose da entrada (`?entrada=terra`), não uma escolha do visitante */
   private lenteDaEntrada = false;
+  /** o movimento inicial da entrada na Terra (`iniciarSobrevoo`) — público para a régua das capturas */
+  readonly sobrevoo = new Sobrevoo();
+  /** o `?cam=` do link já foi solto pelo sobrevoo (como o dedo solta) */
+  private sobrevooSoltouOLink = false;
+  /** qualquer gesto do visitante acaba o sobrevoo: o dedo seco, o resto em rampa curta */
+  private readonly aoGestoNoSobrevoo = (e: Event) => {
+    this.sobrevoo.interromper(e.type === 'pointerdown' || e.type === 'touchstart');
+    this.soltarOuvintesDoSobrevoo();
+  };
 
   /**
    * A SAÍDA DA ENTRADA NA TERRA, num lugar só (`setPhase`, ao deixar o
@@ -2624,7 +2634,11 @@ export class Director {
    * teria resposta num lugar só. Agora tem: `ESCRITOR_DE_CAMERA`.
    */
   private setPhase(p: Phase) {
-    if (this.phase === 'atlas' && p !== 'atlas') this.devolverAEntrada();
+    if (this.phase === 'atlas' && p !== 'atlas') {
+      this.devolverAEntrada();
+      this.sobrevoo.interromper(true);
+      this.soltarOuvintesDoSobrevoo();
+    }
     this.phase = p;
     // fase nova, tela nova: nada dela foi desenhado ainda (ver
     // `quadrosDaFase` — é o que mantém o deep-link seco)
@@ -3338,6 +3352,61 @@ export class Director {
   }
 
   /**
+   * O SOBREVOO DA ENTRADA NA TERRA (fatia 3; o envelope em
+   * `director/sobrevoo.ts`): o App chama quando a capa começa a se dissolver
+   * (`carga === 'saindo'`), então o primeiro quadro visto já anda. Nunca em
+   * `?shot=` nem com movimento reduzido; fora desta entrada não existe. Uma
+   * escuta em `window`, na captura, vê QUALQUER gesto (arrastar, roda, tecla,
+   * toque, um botão do HUD, um painel) e acaba o sobrevoo de vez.
+   *
+   * FOTO DESTA ENTRADA: o sobrevoo chama `perturbar` a cada quadro, então o
+   * `captura.pronto` fica falso até ele acabar sozinho (~32 s depois da capa)
+   * ou ser interrompido — quem fotografa espera isso, ou usa `?shot=`.
+   */
+  iniciarSobrevoo() {
+    if (this.shotMode || this.reducedMotion || this.phase !== 'atlas') return;
+    if (!entradaPedida(window.location.search) || this.sobrevoo.andando) return;
+    this.sobrevoo.iniciar();
+    if (!this.sobrevoo.andando) return;
+    for (const tipo of ['pointerdown', 'wheel', 'keydown', 'touchstart']) {
+      window.addEventListener(tipo, this.aoGestoNoSobrevoo, { capture: true, passive: true });
+    }
+  }
+
+  private soltarOuvintesDoSobrevoo() {
+    for (const tipo of ['pointerdown', 'wheel', 'keydown', 'touchstart']) {
+      window.removeEventListener(tipo, this.aoGestoNoSobrevoo, { capture: true });
+    }
+  }
+
+  /**
+   * UM QUADRO DO SOBREVOO, pelo caminho do dedo (`addOrbitDelta`, ANTES do
+   * `apply`): para a FRENTE — o arrasto para baixo leva a câmera para cima da
+   * tela, rumo ao horizonte, e o chão vem na direção de quem olha. O passo
+   * do envelope é órbita de verdade (graus/s); o freio do solo dividido de
+   * volta é o que o faz valer em qualquer altura. Espera a efeméride (a que
+   * chega depois da pose reenquadra a câmera) e não anda com a aba escondida.
+   */
+  private andarOSobrevoo(dt: number) {
+    if (this.reducedMotion) {
+      this.sobrevoo.interromper(true);
+      this.soltarOuvintesDoSobrevoo();
+      return;
+    }
+    if (document.hidden || this.maquinaDoTempo.faseDaEfemeride === 'buscando') return;
+    const radianos = this.sobrevoo.passo(dt);
+    if (!this.sobrevoo.andando) this.soltarOuvintesDoSobrevoo();
+    const freio = this.atlas.freioDoSolo;
+    if (!(radianos > 0) || !(freio > 0)) return;
+    this.atlas.addOrbitDelta(0, radianos / (ARRASTO_RAD_POR_PX * freio));
+    if (!this.sobrevooSoltouOLink) {
+      this.sobrevooSoltouOLink = true;
+      this.escada.esquecerCamDoLink();
+    }
+    this.perturbar();
+  }
+
+  /**
    * PARTIR. Devolve os QUATRO do portal de uma vez — o instante, os dois
    * ângulos do olhar e a pausa (um campo só desde 21/08: o
    * `freezeJourney` escreve o `rig.paused`). O `reset()` antes do
@@ -3411,6 +3480,7 @@ export class Director {
   voltarAoPresente() {
     // o presente é escolha do visitante: a saída não devolve mais a data da entrada
     this.dataDaEntrada = false;
+    this.sobrevoo.interromper(false);
     this.maquinaDoTempo.voltarAoPresente();
   }
 
@@ -4561,6 +4631,7 @@ export class Director {
       // inclusive o fov, que aqui é o pino do Atlas e não o resíduo
       // amortecido do shot onde o visitante pausou. O dt alimenta a
       // rampa entre degraus (F2b) — fora dela é ignorado.
+      if (this.sobrevoo.andando) this.andarOSobrevoo(dt);
       this.atlas.apply(cam, escalaDaUi(), larguraDeCss(), dt, this.reservaFichaCorrente);
       // ...e a bússola do HUD, na BORDA: o rig recalculou o veredito
       // com histerese neste mesmo `apply`, e só a virada atravessa
@@ -5454,6 +5525,7 @@ export class Director {
     window.clearTimeout(this.esperaDosSorteios);
     this.preferenciaDeMovimento?.removeEventListener('change', this.aoMudarMovimento);
     document.removeEventListener('visibilitychange', this.aoMudarVisibilidade);
+    this.soltarOuvintesDoSobrevoo();
     // aborta JÁ (os fetches em voo não interessam mais); o resto pode
     // esperar; os workers da troca de tier também
     this.abortController.abort();

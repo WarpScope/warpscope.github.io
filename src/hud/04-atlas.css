@@ -1258,6 +1258,18 @@
   border-radius: 0;
   background: linear-gradient(to right, currentColor 34%, transparent 34% 66%, currentColor 66%);
 }
+/* o instante da foto da chegada pela Terra: um ponto calmo, sem as barras
+   da pausa, e o "Voltar ao presente" vira convite em vez de alerta âmbar */
+.relogio[data-tipo='foto'] .relogio-estado i {
+  opacity: 0.7;
+}
+.relogio[data-tipo='foto'] .relogio-agora {
+  color: var(--texto-2) !important;
+}
+.relogio[data-tipo='foto'] .relogio-agora:hover,
+.relogio[data-tipo='foto'] .relogio-agora:focus-visible {
+  color: var(--texto) !important;
+}
 .relogio-data {
   border-left: 1px solid var(--borda-forte);
   padding-left: 0.5rem;
