@@ -89,6 +89,16 @@ export function portasDaEntrada(aspecto: number, nivel: string): Readonly<Record
 }
 
 /**
+ * A lente que o fim da carga vai pedir (`useDirector`): a da pose da entrada,
+ * senão a do `?lente=`. O aquecimento de shaders a lê para compilar as
+ * estrelas já com ela — elas trocam de programa com a lente.
+ */
+export function lenteDaChegada(search: string, aspecto: number, nivel: string): string | null {
+  const pose: Readonly<Record<string, string>> = entradaPedida(search) ? portasDaEntrada(aspecto, nivel) : {};
+  return pose.lente ?? new URLSearchParams(search).get('lente');
+}
+
+/**
  * A porta pedida — e ela PERDE para qualquer porta de lugar (`?pos=`,
  * `?atlas`, `?foco=`, `?t=`, `?play=`): o link copiado de dentro do Atlas
  * leva `atlas=1&foco=…` junto do `entrada` que ficou no endereço, e é o

@@ -27,6 +27,7 @@ import {
   modoDoToneMapping,
   porCurva,
   FORCA_DA_LENTE,
+  lerPortaLente,
 } from './core/engine';
 // `t` entra APELIDADO porque neste arquivo `t` já é o TEMPO (o segundo
 // argumento de todo tick e de toda curva). Um `t` de texto aqui dentro
@@ -159,7 +160,7 @@ import {
   montarCenaDeAquecimento,
   montarCorposDoPalco,
 } from './director/carregamento';
-import { cenaDaAbertura, chegadaDaVisita, entradaPedida } from './director/abertura';
+import { cenaDaAbertura, chegadaDaVisita, entradaPedida, lenteDaChegada } from './director/abertura';
 import { construirIndice, resolverFoco } from '../lib/buscaEstrelas';
 import { LUGARES_DA_BUSCA } from './world/lugaresDoCeu';
 import { ID_DO_PONTO_DO_ANEL, PLANETA_DO_PONTO_DO_ANEL } from './world/pontoDoAnel';
@@ -2592,8 +2593,24 @@ export class Director {
         // `materialProperties.currentProgram`, e renderer.dispose()
         // apaga essas propriedades — o polling seguinte estoura com
         // "isReady of undefined", fora de qualquer try/catch nosso
+        const cena = this.engine.renderer.compileAsync(this.engine.scene, this.engine.camera);
+        // A LENTE DA CHEGADA, aquecida junto: as estrelas trocam de programa
+        // com ela (`seguirALente`), e trocada depois do aquecimento a
+        // `?lente=redonda` — a da entrada na Terra — compilava o campo
+        // estelar na thread no 1º quadro, com a capa parada 2,8 s. Os
+        // programas da lente do nível ficam (o three os guarda por material):
+        // a volta a ela, ao sair do Atlas, não compila de novo.
+        const lente = lerPortaLente(
+          lenteDaChegada(window.location.search, this.engine.camera.aspect, this.engine.quality)
+        );
+        let cenaDaLente: Promise<unknown> | null = null;
+        if (lente && lente !== this.post.lente) {
+          this.definirLente(lente);
+          cenaDaLente = this.engine.renderer.compileAsync(this.engine.scene, this.engine.camera);
+        }
         this.warmup = Promise.all([
-          this.engine.renderer.compileAsync(this.engine.scene, this.engine.camera),
+          cena,
+          cenaDaLente,
           this.engine.renderer.compileAsync(warm, this.engine.camera),
           this.warmup,
         ]);
