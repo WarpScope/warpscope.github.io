@@ -39,6 +39,7 @@ import { FichaDoObjeto } from './components/FichaDoObjeto';
 import { construirIndice } from './lib/buscaEstrelas';
 import { chaveDoAlvo, corpoDoAlvo } from './lib/alvoEmFoco';
 import { chegadaDaEntrada } from './lib/destinosDaBusca';
+import { entradaPedida } from './three/director/abertura';
 import {
   Convite,
 } from './components/Spotlight';
@@ -85,6 +86,8 @@ import './hud/09-celular.css';
 
 /** quanto o convite do Atlas fica na tela sem gesto nenhum */
 const CONVITE_DO_ATLAS_MS = 30_000;
+/** quanto a linha dos gestos da chegada pela Terra fica sem gesto nenhum */
+const DICA_DA_CHEGADA_MS = 8_000;
 
 /**
  * O QUE OS RÓTULOS CONTORNAM — a lista de peças de HUD cujo retângulo o
@@ -443,6 +446,18 @@ export default function App() {
     setMaisAberto(false);
   }
 
+  /**
+   * A CHEGADA PELA TERRA (`?entrada=terra`, abertura.ts) é QUIETA na
+   * primeira estada no Atlas: ficha fechada, sem o convite grande, só a
+   * linha dos gestos. `espera` até o Atlas abrir, `atlas` enquanto se está
+   * nele; sair do Atlas encerra (a volta pelo "Início" é uma visita comum).
+   */
+  const [chegadaQuieta, setChegadaQuieta] = useState<'espera' | 'atlas' | null>(() =>
+    entradaPedida(window.location.search) ? 'espera' : null
+  );
+  if (chegadaQuieta === 'espera' && phase === 'atlas') setChegadaQuieta('atlas');
+  else if (chegadaQuieta === 'atlas' && phase !== 'atlas') setChegadaQuieta(null);
+
   // AS CINCO GAVETAS (Ajustes, Camadas, Busca, Ficha, Tempo) — uma aberta por
   // vez, e o mecanismo inteiro mora em `useGavetas`: o enum, os dois gatilhos,
   // a regra "há seleção ⇒ há ficha" (por onde a escada as abre) e a saída de
@@ -457,7 +472,20 @@ export default function App() {
     fecharTodas,
     fichaExpandida,
     alternarFichaExpandida,
-  } = useGavetas(escada, phase, celular);
+  } = useGavetas(escada, phase, celular, chegadaQuieta !== null);
+  // a linha dos gestos da chegada apaga no primeiro gesto (arrastar,
+  // abrir uma gaveta) ou sozinha (abaixo) — por opacidade, sem sair do
+  // rodapé, que é altura de câmera
+  const [dicaDaChegadaApagada, setDicaDaChegadaApagada] = useState(false);
+  if (chegadaQuieta === 'atlas' && !dicaDaChegadaApagada && (girouNoAtlas || gaveta !== null)) {
+    setDicaDaChegadaApagada(true);
+  }
+  // o tempo dela conta da CAPA FORA: o Atlas abre por baixo da capa
+  useEffect(() => {
+    if (chegadaQuieta !== 'atlas' || carga !== 'fora') return;
+    const id = window.setTimeout(() => setDicaDaChegadaApagada(true), DICA_DA_CHEGADA_MS);
+    return () => window.clearTimeout(id);
+  }, [chegadaQuieta, carga]);
   if (phase === 'atlas' && gaveta && maisAberto) setMaisAberto(false);
 
   // C6 (docs/PLANO-MOTION-UI.md §7/§12.5) — o halo de contorno está
@@ -821,8 +849,11 @@ export default function App() {
     // WASD, e ensinar teclado a quem não tem teclado continua sendo
     // mentira.
     if (onde === 'voo' && telaDeToque()) return;
+    // a chegada pela Terra não abre o cartão grande nem o marca visto: ele
+    // aparece na próxima entrada no Atlas, a de uma visita comum
+    if (onde === 'atlas' && chegadaQuieta !== null) return;
     setConvite({ onde, passo: 0 });
-  }, [phase]);
+  }, [phase, chegadaQuieta]);
 
   // O CONVITE DO ATLAS SOME SOZINHO (primeiro minuto, 12/11/2026): no
   // primeiro gesto que ele ensina — girar, escolher um astro, abrir a
@@ -1459,6 +1490,14 @@ export default function App() {
               vivo: girar DEPOIS que o convite apareceu o fecha
               (`conviteDoAtlasSome`), só deixou de apagar uma dica que não
               existe mais. */}
+          {/* ...e VOLTA SÓ NA CHEGADA PELA TERRA, no lugar do convite: uma
+              linha, montada desde o primeiro quadro e apagada por opacidade
+              (`.free-hint.apagada`) para a câmera não pular */}
+          {chegadaQuieta === 'atlas' && (
+            <div className={`free-hint${dicaDaChegadaApagada ? ' apagada' : ''}`}>
+              {t(telaDeToque() ? 'convite.atlas.gestosToque' : 'convite.atlas.gestosMouse')}
+            </div>
+          )}
 
           {/* O SELO. Lê o estado da vista do Director a cada render — e o
               render acontece quando o foco muda, que é quando a vista

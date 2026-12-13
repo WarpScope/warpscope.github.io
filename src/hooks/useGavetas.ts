@@ -367,7 +367,9 @@ export interface Gavetas {
 export function useGavetas(
   escada: EstadoDaEscada,
   phase: Phase,
-  celular: boolean
+  celular: boolean,
+  /** a chegada quieta (`?entrada=terra`): o PRIMEIRO alvo não abre a ficha */
+  fichaFechadaNaChegada = false
 ): Gavetas {
   /**
    * A GAVETA ÚNICA (item 74, 22/08). Eram TRÊS booleanos — `gaveta`,
@@ -404,9 +406,13 @@ export function useGavetas(
   // a CHAVE do alvo, nunca o nome: trocar de língua com um lugar de nome
   // traduzido em foco (Plêiades) não é escolher outro alvo (fase 3.1)
   const alvo = escada.alvo ? chaveDoAlvo(escada.alvo) : null;
+  // A CHEGADA QUIETA consome-se no primeiro alvo: a ficha fica fechada (a
+  // alça continua lá) e a próxima escolha volta à regra de sempre
+  const [fichaQuieta, setFichaQuieta] = useState(fichaFechadaNaChegada);
   if (alvo !== alvoAnterior) {
     setAlvoAnterior(alvo);
-    setGaveta((atual) => aoFocar(atual, alvo));
+    if (fichaQuieta && alvo) setFichaQuieta(false);
+    else setGaveta((atual) => aoFocar(atual, alvo));
   }
 
   /**

@@ -641,7 +641,7 @@ export function BarraOuAlcas({
         </div>
       )}
       {/* No Atlas, as trocas de modo ficam na barra acima das ferramentas. */}
-      {(hud.saidasDoAtlas || (hud.botaoPartir && temFilmeGuardado)) && (
+      {(hud.saidasDoAtlas || hud.botaoPartir) && (
         <div
           className="atlas-barra-grupo"
           // Voo e Retomar ficam compactos no celular; Filmes só onde a palavra não cabe.
@@ -660,16 +660,19 @@ export function BarraOuAlcas({
               </button>
             </>
           )}
-          {/* ...e a SAÍDA só existe quando há para onde voltar */}
-          {hud.botaoPartir && temFilmeGuardado && (
+          {/* ...e a SAÍDA: o MESMO `partirDoAtlas` volta ao filme guardado
+              ou, sem filme, à tela de título — um botão, dois rótulos */}
+          {hud.botaoPartir && (
             <button
               className="hud-btn small"
               onClick={partirDoAtlas}
-              aria-label={t('barra.voltarAoFilme')}
-              title={alcas ? t('barra.voltarAoFilme') : undefined}
+              aria-label={t(temFilmeGuardado ? 'barra.voltarAoFilme' : 'barra.voltarAoInicioAria')}
+              title={
+                alcas ? t(temFilmeGuardado ? 'barra.voltarAoFilme' : 'barra.voltarAoInicioAria') : undefined
+              }
             >
               <Icone nome="retomar" tamanho={16} />
-              <span>{t('barra.voltarAoFilme')}</span>
+              <span>{t(temFilmeGuardado ? 'barra.voltarAoFilme' : 'barra.voltarAoInicio')}</span>
             </button>
           )}
           {hud.saidasDoAtlas && gatilhoDosFilmes}

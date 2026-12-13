@@ -29,7 +29,7 @@ import type { EntradaDaBusca } from '../lib/buscaEstrelas';
 import { LUGARES_DA_BUSCA } from '../three/world/lugaresDoCeu';
 import { ID_DO_PONTO_DO_ANEL, PLANETA_DO_PONTO_DO_ANEL } from '../three/world/pontoDoAnel';
 import { lerPortaAnel, lerPortaCam, lerPortaVer } from '../three/selo';
-import { chegadaDaVisita } from '../three/director/abertura';
+import { ENTRADA_NA_TERRA, chegadaDaVisita, entradaPedida } from '../three/director/abertura';
 import type { EstadoDaPoeira, VerDaEscada } from '../three/selo';
 
 /** os lugares do céu moram no lado three (`world/lugaresDoCeu.ts`): a
@@ -230,6 +230,14 @@ export function useDirector(fios: FiosDoDirector) {
         // o "Tentar novamente" relê o endereço como ele chegou
         if (cancelled || d.desistiuDaSessao) return;
         const query = new URLSearchParams(window.location.search);
+        // `?entrada=terra` — a porta semântica (abertura.ts): a pose dela
+        // entra nas MESMAS portas que um link com foco usaria (lente,
+        // foco, ver, d, cam, logo abaixo), nesta cópia local do endereço;
+        // a data vai pela entrada no Atlas, e só nesta entrada
+        const entrada = entradaPedida(window.location.search);
+        if (entrada) {
+          for (const [chave, valor] of Object.entries(ENTRADA_NA_TERRA.portas)) query.set(chave, valor);
+        }
         // ?filme= — QUAL FILME o play toca. Vem antes das marcas, que são
         // do filme escolhido; ausente é o galáctico, e um id desconhecido
         // avisa no console e também cai nele. A capa lê a duração de cada
@@ -300,7 +308,11 @@ export function useDirector(fios: FiosDoDirector) {
         const momento = Number.isFinite(time) && time > 0 ? time : undefined;
         const foco = query.get('foco');
         if (!pos && (query.has('atlas') || foco)) {
-          d.entrarNoAtlas({ instantaneo: true, momento });
+          d.entrarNoAtlas({
+            instantaneo: true,
+            momento,
+            jd: entrada ? ENTRADA_NA_TERRA.jd : undefined,
+          });
           if (foco) {
             // o índice local não duplica o da paleta: aquele nasce num
             // `useMemo` que ainda não rodou (o estado das nomeadas está

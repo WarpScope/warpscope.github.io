@@ -134,6 +134,9 @@ export const PT = {
   // linha de 44 px do item 6 —: o nome inteiro vai no `aria-label` e no
   // `title`, e por isso não há chave CURTA.
   'barra.voltarAoFilme': 'Retomar',
+  // sem filme guardado o mesmo botão volta à tela de título (a escolha)
+  'barra.voltarAoInicio': 'Início',
+  'barra.voltarAoInicioAria': 'Voltar à tela inicial',
   'barra.retomar': 'Retomar',
   'barra.pausar': 'Pausar',
   'barra.retomarAria': 'Retomar a viagem',

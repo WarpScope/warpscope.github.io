@@ -136,6 +136,9 @@ export const EN: Record<keyof typeof PT, string> = {
   // of item 6 —: the full name goes in the `aria-label` and the `title`, so
   // there is no SHORT key.
   'barra.voltarAoFilme': 'Resume',
+  // with no saved film the same button goes back to the title screen (the choice)
+  'barra.voltarAoInicio': 'Home',
+  'barra.voltarAoInicioAria': 'Back to the start screen',
   'barra.retomar': 'Resume',
   'barra.pausar': 'Pause',
   'barra.retomarAria': 'Resume the journey',

@@ -382,7 +382,14 @@ interface DirectorEvents {
 export type { EstadoDaEscada } from './director/escada';
 
 /** as opções da entrada no Atlas — `aoChegar` é o alvo na mão (item 129) */
-type EntradaNoAtlas = { instantaneo?: boolean; momento?: number; aoChegar?: () => void };
+type EntradaNoAtlas = {
+  instantaneo?: boolean;
+  momento?: number;
+  aoChegar?: () => void;
+  /** a data pinada SÓ nesta entrada (`?entrada=terra`) — a volta à tela de
+   *  título a devolve (`partirDoAtlas`), e a próxima entrada abre ao vivo */
+  jd?: number;
+};
 
 /**
  * A BANCADA DA PIRÂMIDE (`?poeiraniveis=teste`, E3c) — formas de
@@ -973,6 +980,8 @@ export class Director {
     lookPitch: number;
     pausado: boolean;
   } | null = null;
+  /** a data em cena é a que `?entrada=terra` pinou (`entrarNoAtlas`) */
+  private dataDaEntrada = false;
 
   // ---- a máquina do tempo (Onda 5, F4/D2) --------------------------
   // O DIRECTOR É O DONO DO `jd`, e é dono sozinho: a camada de planetas
@@ -3215,8 +3224,13 @@ export class Director {
       // na data dele e sobrescreve o `jdPedido` a cada quadro, então a
       // porta precisa ser reaplicada na entrada — senão o `?jd=` da URL
       // valeria só até o primeiro quadro de viagem.
-      this.aplicarPortaJd();
+      if (opcoes.jd !== undefined) {
+        this.maquinaDoTempo.jdPedido = opcoes.jd;
+        this.maquinaDoTempo.garantirEfemerides();
+        this.dataDaEntrada = true;
+      } else this.aplicarPortaJd();
       if (
+        opcoes.jd === undefined &&
         !this.maquinaDoTempo.aoVivo &&
         !this.debug.has('jd') &&
         !this.debug.has('shot') &&
@@ -3252,7 +3266,11 @@ export class Director {
    *
    * O `jdPedido` FICA: o instante escolhido é dado medido, viaja no link
    * (`urlComMomento`) e é a data em que os planetas estão. O que para é
-   * o relógio, não o calendário.
+   * o relógio, não o calendário. A EXCEÇÃO é a data que a porta
+   * `?entrada=terra` pinou (`dataDaEntrada`): ela é da foto da chegada,
+   * não do visitante, e quem volta à tela de título reencontra a época,
+   * como numa visita nova — o voo livre não herda a data da foto, e a
+   * próxima entrada no Atlas abre ao vivo.
    */
   partirDoAtlas() {
     if (this.phase !== 'atlas') return;
@@ -3261,6 +3279,10 @@ export class Director {
     this.veuDoAtlas.atravessar(this.reducedMotion || this.shotMode, () => {
       this.rig.reset();
       this.teletransportou();
+      if (this.dataDaEntrada) {
+        this.dataDaEntrada = false;
+        this.maquinaDoTempo.voltarAEpoca();
+      }
       if (!volta) {
         this.setPhase('intro');
         return;

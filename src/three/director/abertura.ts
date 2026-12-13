@@ -35,6 +35,40 @@ export function lerChegada(search: string): ChegadaDaVisita {
   return { search, limpo: resto ? `?${resto}` : '', comLugarDoRecomeco };
 }
 
+/**
+ * A ENTRADA NA TERRA (`?entrada=terra`, 12/12/2026): uma porta SEMÂNTICA,
+ * resolvida dentro do app — o link diz "entre pela Terra" e a pose mora
+ * aqui, num lugar só. É a vista `S00-abertura` da apresentação
+ * (`sobre/vistas.ts`) SEM `q=` (quem chega pelo botão fica na política de
+ * qualidade de sempre) e SEM `noorbitas` (camada é da sessão). As fatias
+ * seguintes escolhem a pose pela proporção da tela e pela qualidade.
+ */
+export const ENTRADA_NA_TERRA = {
+  /** as portas de URL que a pose usa, com os valores da vista */
+  portas: {
+    foco: 'terra',
+    ver: 'corpo',
+    d: '1.064',
+    lente: 'redonda',
+    cam: '0.319379,-0.5488852,-0.6721628,0.3806826,1.186824,1',
+  },
+  /** a data da foto (luz dourada), pinada só nesta chegada */
+  jd: 2461382.548,
+} as const;
+
+/**
+ * A porta pedida — e ela PERDE para qualquer porta de lugar (`?pos=`,
+ * `?atlas`, `?foco=`, `?t=`, `?play=`): o link copiado de dentro do Atlas
+ * leva `atlas=1&foco=…` junto do `entrada` que ficou no endereço, e é o
+ * lugar copiado que tem de reabrir.
+ */
+export function entradaPedida(search: string): 'terra' | null {
+  const query = new URLSearchParams(search);
+  if (query.get('entrada') !== 'terra') return null;
+  for (const porta of ['pos', 'atlas', 'foco', 't', 'play']) if (query.has(porta)) return null;
+  return 'terra';
+}
+
 let chegada: ChegadaDaVisita | null = null;
 
 /**
@@ -73,7 +107,7 @@ export function cenaDaAbertura(
   if (pos.length === 3 && pos.every(Number.isFinite)) {
     return { fase: 'free', revealT, dHomePc: Math.hypot(pos[0], pos[1], pos[2]) };
   }
-  const foco = query.get('foco');
+  const foco = query.get('foco') ?? (entradaPedida(search) ? ENTRADA_NA_TERRA.portas.foco : null);
   if (query.has('atlas') || foco) {
     const alvo = foco ? alvoDoFoco(foco) : null;
     const p = alvo?.tipo === 'estrela' ? alvo.estrela : alvo?.tipo === 'lugar' ? alvo.lugar : null;
