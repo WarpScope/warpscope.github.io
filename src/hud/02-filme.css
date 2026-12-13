@@ -464,6 +464,12 @@
 .veil.veil-intro.hidden-veil {
   transition-delay: 0s;
 }
+/* A ABERTURA QUE CHEGA PELO VÉU DO ATLAS (Início): ela já está inteira
+   quando o véu preto abre. Com o atraso e o fade de sempre o véu abria
+   sobre o Sol cru, claro na tela toda, e só depois ela escurecia. */
+.hud-root.veu-atlas-em-curso .veil.veil-intro:not(.hidden-veil) {
+  transition: none;
+}
 
 /* O último plano é o retrato de família, e a câmera congela 0,5 s antes do
    fim; o véu subia quase em cima dele. Este atraso é GOSTO — o número está

@@ -190,6 +190,7 @@ export function useDirector(fios: FiosDoDirector) {
       // setState por quadro re-renderizaria o HUD inteiro à toa
       onVeu: (k) => {
         rootRef.current?.style.setProperty('--veu-atlas', `${k}`);
+        rootRef.current?.classList.toggle('veu-atlas-em-curso', k > 0);
       },
       onTempo: setTempo,
       onEscada: setEscada,
