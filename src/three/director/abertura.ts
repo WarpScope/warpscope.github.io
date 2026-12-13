@@ -109,6 +109,23 @@ export function portasDaEntrada(aspecto: number, nivel: string): Readonly<Record
 }
 
 /**
+ * ONDE O SOL E O LIMBO APARECEM NA CHEGADA (frações da tela, de cima; o
+ * limbo no meio da largura), para a capa do nascer terminar o clarão e o
+ * horizonte ali (`ChegadaDaCena`; medidos nas fotos de 13/12,
+ * capturas/entrada-1212/f10-*): só nas poses de Cinema, com o Sol no
+ * quadro. Leve e Alta chegam na Terra inteira, sem Sol à vista.
+ */
+export function solDaChegada(
+  aspecto: number,
+  nivel: string
+): { sol: readonly [number, number]; horizonte: number } | null {
+  if (nivel === 'performance' || nivel === 'alta') return null;
+  return aspecto < ASPECTO_DA_TELA_ESTREITA
+    ? { sol: [0.62, 0.17], horizonte: 0.48 }
+    : { sol: [0.72, 0.17], horizonte: 0.51 };
+}
+
+/**
  * A lente que o fim da carga vai pedir (`useDirector`): a da pose da entrada,
  * senão a do `?lente=`. O aquecimento de shaders a lê para compilar as
  * estrelas já com ela — elas trocam de programa com a lente.

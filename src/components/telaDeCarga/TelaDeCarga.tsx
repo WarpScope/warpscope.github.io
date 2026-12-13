@@ -14,7 +14,7 @@ import { useIdioma } from '../../hooks/useIdioma';
 import { gravarPreferencia, lerPreferencias } from '../../lib/preferencias';
 import { LOAD_STAGES } from '../../three/director';
 import type { LoadStage, LoadStageId } from '../../three/director';
-import { RETRATO_ABAIXO_DE, type EstadoDaCena, type IdDaTela } from './cena';
+import { RETRATO_ABAIXO_DE, type ChegadaDaCena, type EstadoDaCena, type IdDaTela } from './cena';
 import type { FatiaDaCarga } from './andamento';
 import { montarTela, type Hospedeiro } from './hospedeiro';
 import { chaveDosRotulos, rasterizarRotulos } from './rotulos';
@@ -152,6 +152,7 @@ export function TelaDeCarga({
   aoSair,
   motorPronto,
   cenaInteira,
+  chegada,
 }: {
   /** etapa viva do director (ou a fixada por `?loader=`) */
   etapa: LoadStage;
@@ -183,6 +184,8 @@ export function TelaDeCarga({
   motorPronto: () => boolean;
   /** a cena que entra já está inteira (a chegada pela Terra); ausente, não se espera por ela */
   cenaInteira?: () => boolean;
+  /** onde a cena que entra põe o Sol, lido no fim da carga (`ChegadaDaCena`) */
+  chegada?: () => ChegadaDaCena | null;
 }) {
   // a língua entra como DEPENDÊNCIA de render (item 130)
   useIdioma();
@@ -328,8 +331,8 @@ export function TelaDeCarga({
       aoSair('fora');
       return;
     }
-    hostRef.current?.terminou();
-  }, [estado, comCena, foto, aoSair]);
+    hostRef.current?.terminou(chegada?.());
+  }, [estado, comCena, foto, aoSair, chegada]);
 
   // A PASSAGEM, passo 4: no fim do desfecho a cena para no quadro final
   // (e deixa a GPU ao motor, que já desenha por baixo)

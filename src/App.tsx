@@ -39,7 +39,7 @@ import { FichaDoObjeto } from './components/FichaDoObjeto';
 import { construirIndice } from './lib/buscaEstrelas';
 import { chaveDoAlvo, corpoDoAlvo } from './lib/alvoEmFoco';
 import { chegadaDaEntrada } from './lib/destinosDaBusca';
-import { ENTRADA_NA_TERRA, entradaPedida } from './three/director/abertura';
+import { ENTRADA_NA_TERRA, entradaPedida, solDaChegada } from './three/director/abertura';
 import {
   Convite,
 } from './components/Spotlight';
@@ -1273,6 +1273,11 @@ export default function App() {
   }, []);
   /** a chegada pela Terra só se revela com a Terra inteira (a capa tem teto para isso) */
   const terraInteira = useCallback(() => directorRef.current?.terraInteira ?? true, []);
+  /** onde o Sol e o limbo da chegada aparecem, para a capa terminar o clarão ali */
+  const chegadaDaCapa = useCallback(() => {
+    const motor = directorRef.current?.engine;
+    return motor ? solDaChegada(motor.camera.aspect, motor.quality) : null;
+  }, []);
   // Se a tela de carga sai pelo teto de tempo antes do sinal, ninguém
   // pergunta de novo: a cerca é apagada aqui, na saída e na desmontagem.
   const soltarCerca = useCallback(() => {
@@ -1838,6 +1843,7 @@ export default function App() {
           aoSair={setCarga}
           motorPronto={motorPronto}
           cenaInteira={preparaSobACapa ? terraInteira : undefined}
+          chegada={preparaSobACapa ? chegadaDaCapa : undefined}
         />
       )}
     </div>

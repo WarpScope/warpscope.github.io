@@ -21,7 +21,7 @@
 //   y ≈ 202 px. No meio, mistura suave (smoothstep da proporção, 0,6→1,3).
 //   Frase e porcentagem somem com `fim` de 0 a 0,45; a sombra do título
 //   (0 0 30px, 60 % de opacidade), com `fim` de 0 a 0,3.
-import type { Cena, DefinicaoDaCena, EstadoDaCena } from '../cena';
+import type { Cena, ChegadaDaCena, DefinicaoDaCena, EstadoDaCena } from '../cena';
 
 type Vec3 = [number, number, number];
 /** matriz 3×3 em colunas, como o WebGL espera */
@@ -661,6 +661,19 @@ export const nascer: DefinicaoDaCena = {
     }
 
     const R0 = rotAxis(norm([0.31, 0.83, 0.47]), 5.2);
+    let alvo: ChegadaDaCena | null = null;
+
+    /** a direção que a câmera `M` projeta no ponto da tela (frações de cima) */
+    function desprojetar(M: Mat3, fx: number, fy: number): Vec3 {
+      const px = ((fx * cam.W - 0.5 * cam.W) / (0.5 * cam.H)) * cam.scale;
+      const py = (((1 - fy) * cam.H - 0.5 * cam.H) / (0.5 * cam.H)) * cam.scale;
+      const c = lensDir(px, py, cam.fish);
+      return norm([
+        M[0] * c[0] + M[3] * c[1] + M[6] * c[2],
+        M[1] * c[0] + M[4] * c[1] + M[7] * c[2],
+        M[2] * c[0] + M[5] * c[1] + M[8] * c[2],
+      ]);
+    }
 
     function quadro(e: EstadoDaCena): void {
       if (gl.isContextLost() || !cam.M) return;
@@ -675,14 +688,40 @@ export const nascer: DefinicaoDaCena = {
       delta -= 2.6 * GRAU * (1 - (1 - sobe) * (1 - sobe));
       const aurora = clamp01(1 - delta / DELTA0);
       const es = -dip - delta;
-      const sol: Vec3 = [0, Math.sin(es), -Math.cos(es)];
+      let sol: Vec3 = [0, Math.sin(es), -Math.cos(es)];
 
       // deriva lenta da câmera
       const yaw = 0.9 * GRAU * Math.sin(t * 0.115 + 0.4) + 0.35 * GRAU * Math.sin(t * 0.043 + 2.0);
       const pit = 0.35 * GRAU * Math.sin(t * 0.091 + 1.3);
       const rol = 0.5 * GRAU * Math.sin(t * 0.067 + 2.6);
       const D = mulMM(mulMM(rotAxis([0, 1, 0], yaw), rotAxis([1, 0, 0], pit)), rotAxis([0, 0, 1], rol));
-      const M = mulMM(cam.M, D);
+      let M = mulMM(cam.M, D);
+
+      // NA CHEGADA PELA TERRA (`chegada`): no desfecho, depois do clarão
+      // nascer no limbo, a câmera baixa até o limbo ficar na altura do da
+      // chegada e o Sol sobe até o lugar do Sol dela — o quadro final se
+      // dissolve com o clarão em cima do Sol de verdade (capturas/entrada-1212/f10-*)
+      const leva = alvo && !e.reduzido ? smooth(0.2, 0.9, f) : 0;
+      if (alvo && leva > 0) {
+        const L0: Vec3 = [0, -Math.sin(dip), -Math.cos(dip)];
+        const p0 = projetar(M, L0);
+        if (p0) {
+          const alvoY = (1 - alvo.horizonte) * cam.H;
+          const a = (alvoY - p0[1]) * ((2 * Math.atan(cam.scale)) / cam.H) * leva;
+          const Ma = mulMM(M, rotAxis([1, 0, 0], a));
+          const Mb = mulMM(M, rotAxis([1, 0, 0], -a));
+          const ya = projetar(Ma, L0)?.[1] ?? Infinity;
+          const yb = projetar(Mb, L0)?.[1] ?? Infinity;
+          M = Math.abs(ya - alvoY) < Math.abs(yb - alvoY) ? Ma : Mb;
+        }
+        const T = desprojetar(M, alvo.sol[0], alvo.sol[1]);
+        const om = Math.acos(Math.min(1, Math.max(-1, dot(sol, T))));
+        if (om > 1e-5) {
+          const a = Math.sin((1 - leva) * om) / Math.sin(om);
+          const b = Math.sin(leva * om) / Math.sin(om);
+          sol = norm([a * sol[0] + b * T[0], a * sol[1] + b * T[1], a * sol[2] + b * T[2]]);
+        }
+      }
 
       // a estação anda: o chão corre devagar em direção à câmera
       const Gr = mulMM(rotAxis([1, 0, 0], -0.0012 * t), R0);
@@ -767,6 +806,13 @@ export const nascer: DefinicaoDaCena = {
       canvas.height = 1;
     }
 
-    return { redimensionar, quadro, soltar };
+    return {
+      redimensionar,
+      quadro,
+      soltar,
+      chegada(c) {
+        alvo = c;
+      },
+    };
   },
 };

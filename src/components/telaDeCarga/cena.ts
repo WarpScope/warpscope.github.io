@@ -38,10 +38,24 @@ export interface EstadoDaCena {
   reduzido: boolean;
 }
 
+/**
+ * ONDE A CENA QUE ENTRA PÕE O SOL E O LIMBO (frações da tela, de cima
+ * para baixo), dito no fim da carga: a cena que souber pode terminar o
+ * desfecho com o clarão e o horizonte ali, e a fusão vira continuidade.
+ * Ausente, o desfecho de sempre.
+ */
+export interface ChegadaDaCena {
+  sol: readonly [number, number];
+  /** a altura do limbo no meio da tela */
+  horizonte: number;
+}
+
 export interface Cena {
   /** tamanho em px de CSS e a razão de pixel já limitada (≤ 2) */
   redimensionar(largura: number, altura: number, dpr: number): void;
   quadro(e: EstadoDaCena): void;
+  /** o Sol da cena que entra (`ChegadaDaCena`); opcional */
+  chegada?(c: ChegadaDaCena): void;
   /** solta os recursos e o contexto WebGL */
   soltar(): void;
 }

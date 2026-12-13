@@ -16,7 +16,7 @@
  * desfecho; no `worker`, quem diz que ele acabou é o próprio worker, que
  * é quem está desenhando, e o relógio daqui é só a rede de segurança.
  */
-import type { Cena, EstadoDaCena, IdDaTela, RotuloPronto } from './cena';
+import type { Cena, ChegadaDaCena, EstadoDaCena, IdDaTela, RotuloPronto } from './cena';
 import { criarAndamento, type FatiaDaCarga } from './andamento';
 import { carregarCena } from './rodizio';
 import type { DoTrabalhador, ParaOTrabalhador } from './trabalhador';
@@ -56,7 +56,8 @@ export interface Hospedeiro {
    */
   rotulos(novos: ReadonlyMap<string, RotuloPronto>): void;
   etapa(fatia: FatiaDaCarga): void;
-  terminou(): void;
+  /** a carga acabou; `chegada`: onde a cena que entra põe o Sol */
+  terminou(chegada?: ChegadaDaCena | null): void;
   tamanho(largura: number, altura: number, dpr: number): void;
   reduzir(sim: boolean): void;
   /** a carga falhou: a cena para no último quadro */
@@ -287,10 +288,11 @@ export function montarTela(palco: HTMLElement, o: OpcoesDaTela): Hospedeiro {
       enviar({ tipo: 'etapa', fatia });
       if (o.foto) agendar();
     },
-    terminou() {
+    terminou(chegada = null) {
       terminouEm ??= performance.now();
       andamento.terminou(terminouEm);
-      enviar({ tipo: 'terminou' });
+      if (chegada) cena?.chegada?.(chegada);
+      enviar({ tipo: 'terminou', chegada });
     },
     tamanho(largura, altura, dpr) {
       tamanho = { largura, altura, dpr };

@@ -9,7 +9,7 @@
 // (sem `/// <reference lib="webworker" />`, como `cargaEmWorker.ts`: o
 // tsconfig do app carrega a lib DOM para todo src/, e as assinaturas DOM
 // de `onmessage`/`postMessage` cobrem o que este arquivo usa.)
-import type { Cena, IdDaTela, RotuloPronto } from './cena';
+import type { Cena, ChegadaDaCena, IdDaTela, RotuloPronto } from './cena';
 import { criarAndamento, type Andamento, type FatiaDaCarga } from './andamento';
 import { carregarCena } from './rodizio';
 
@@ -31,7 +31,7 @@ export type ParaOTrabalhador =
   /** rótulos novos (ou refeitos) para o mapa da cena; os bitmaps vêm transferidos */
   | { tipo: 'rotulos'; rotulos: Map<string, RotuloPronto> }
   | { tipo: 'etapa'; fatia: FatiaDaCarga }
-  | { tipo: 'terminou' }
+  | { tipo: 'terminou'; chegada: ChegadaDaCena | null }
   | { tipo: 'tamanho'; largura: number; altura: number; dpr: number }
   | { tipo: 'reduzido'; sim: boolean }
   /** a carga falhou: o último quadro fica parado sob o painel */
@@ -147,6 +147,7 @@ onmessage = (ev: MessageEvent<ParaOTrabalhador>) => {
       break;
     case 'terminou':
       andamento?.terminou(agora);
+      if (m.chegada) cena?.chegada?.(m.chegada);
       break;
     case 'tamanho':
       tamanho = { largura: m.largura, altura: m.altura, dpr: m.dpr };
