@@ -78,19 +78,25 @@ export const ASPECTO_DA_TELA_ESTREITA = 1.25;
  * no mesmo lugar da mesa levada até o Sol a 3° abaixo do horizonte local,
  * as nuvens douradas do terminador na metade de baixo. Leve
  * (`performance`: Terra clássica, mapas de 1024, sem relevo nem nuvem de
- * volume): de longe (2,5 e 2,2 raios), o crescente com o Sol e a Via Láctea
- * — a 408 km o mapa de 1024 é um borrão — e SEM `lente`: vale a do nível
- * (nenhuma), a entrada não força uma lente cara.
+ * volume; 13/12): a Terra INTEIRA de manhã sobre a Ásia e a Oceania — a
+ * câmera sobre 12° N, 108° L, olhando o centro, norte para cima, o Sol atrás
+ * e à direita (62° de fase: China, Japão, Indonésia e Austrália de dia, a
+ * Índia no terminador). Na mesa a 2,6 raios, livre do relógio e da barra; em
+ * pé a 4,4, a largura da tela. SEM `lente`: vale a do nível (nenhuma), a
+ * entrada não força uma lente cara. Nesta data o miolo da Via Láctea fica a
+ * ~12° do Sol: ele só entra no quadro com a Terra em crescente
+ * (capturas/entrada-1212/f9-*.png).
  */
+const CAM_DA_ASIA_DE_MANHA = '-0.035895,-0.434642,-0.072933,0.896927,0,1';
 const POSES_DA_ENTRADA = {
   emPe: { ...ENTRADA_NA_TERRA.portas, cam: '0.413884,-0.468863,-0.737861,0.253829,1.144129,1' },
-  leve: { foco: 'terra', ver: 'corpo', d: '2.5', cam: '0.183452,-0.8113,-0.478703,0.281036,0.413141,1' },
-  leveEmPe: { foco: 'terra', ver: 'corpo', d: '2.2', cam: '0.457855,-0.683965,-0.558715,0.101971,0.478718,1' },
+  leve: { foco: 'terra', ver: 'corpo', d: '2.6', cam: CAM_DA_ASIA_DE_MANHA },
+  leveEmPe: { foco: 'terra', ver: 'corpo', d: '4.4', cam: CAM_DA_ASIA_DE_MANHA },
   // Alta (13/12): sem ladrilhos, relevo nem nuvem de volume, mapas de 2048 —
-  // a 408 km as nuvens viram borrão sépia. De 1,6 raios (em pé, 1,5) o limbo
-  // em arco com o terminador dourado, e o mapa de 2048 lê como tempo
-  // (capturas/entrada-1212/f8-alta*.png)
-  alta: { ...ENTRADA_NA_TERRA.portas, d: '1.6', cam: '0.319694,-0.649713,-0.615076,0.312009,0.849664,1' },
+  // a 408 km as nuvens viram borrão sépia. Na mesa a mesma Terra inteira do
+  // modo leve, um pouco maior (2,5 raios), com o terminador dourado; em pé,
+  // de 1,5 raios, o limbo em arco (capturas/entrada-1212/f8-alta*.png, f9-alta*)
+  alta: { ...ENTRADA_NA_TERRA.portas, d: '2.5', cam: CAM_DA_ASIA_DE_MANHA },
   altaEmPe: { ...ENTRADA_NA_TERRA.portas, d: '1.5', cam: '0.436155,-0.542788,-0.688397,0.203124,0.904261,1' },
 } as const;
 
