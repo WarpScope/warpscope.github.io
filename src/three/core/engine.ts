@@ -1308,6 +1308,11 @@ export class Engine {
     this.resizeFns.forEach((f) => f(w, h));
   };
 
+  /** a medida do Auto recomeça do zero (o laço que andou sem desenhar, `Director.suspenderDesenho`) */
+  recomecarMedida() {
+    this.medidor.zerar();
+  }
+
   start() {
     this.timer.reset();
     const loop = (timestamp: number) => {

@@ -159,6 +159,19 @@ export class LadrilhosDoCorpo {
   private pausaAte = 0;
   private quadroDaSubida = -1;
   private descartado = false;
+  /** a tela da última vista tem todo ladrilho no nível pedido e já fundido (ver `assentados`) */
+  private assentadosNaVista = false;
+
+  /**
+   * O SINAL PARA QUEM ESPERA A IMAGEM INTEIRA (a capa da entrada na Terra):
+   * com vista, nenhum ladrilho da tela falta no nível dela e nenhum está no
+   * meio da fusão. O que já falhou uma vez (404, sem rede, sem vaga) não se
+   * espera, nem nada durante a pausa das falhas seguidas: a nova tentativa
+   * vem depois, à vista. Sem vista é `false`: o globo ainda não pediu nada.
+   */
+  get assentados(): boolean {
+    return this.assentadosNaVista;
+  }
 
   constructor(opcoes: OpcoesDosLadrilhos) {
     this.opcoes = opcoes;
@@ -305,6 +318,9 @@ export class LadrilhosDoCorpo {
     }
     this.subir(todos, quadro);
     const agora = this.agora();
+    // com a rede em pausa (falhas seguidas) nada mais será pedido tão cedo
+    let assentados = vista !== null && (agora < this.pausaAte ||
+      ![...desejados.keys()].some((chave) => !this.tentarDepoisDe.has(chave)));
     const emUso = new Set<string>();
     let bytesEmUso = 0;
     for (const [i, malha] of this.malhas.entries()) {
@@ -331,9 +347,11 @@ export class LadrilhosDoCorpo {
         u[canal.peso].value = reserva
           ? THREE.MathUtils.clamp((agora - reserva.textura.userData.prontaEm) / FUSAO_MS, 0, 1)
           : 0;
+        if (reserva && u[canal.peso].value < 1) assentados = false;
         if (canal.passo) u[canal.passo].value = reserva ? (360 / largura) / ladoEmGraus(grade, reserva.nivel) : 0;
       }
     }
+    this.assentadosNaVista = assentados;
     this.opcoes.superficie.visible = ativas.length === 0;
     // Vagas em BYTES, o mesmo livro-caixa do orçamento: uma altura em RG8 custa
     // menos que uma cor, e contá-la como vaga inteira fechava a trava com o teto
@@ -447,7 +465,10 @@ export class LadrilhosDoCorpo {
   }
 
   private subir(desejados: ReadonlyMap<string, Desejo>, quadro: number): void {
-    if (this.opcoes.vez.temAVez || this.quadroDaSubida === quadro) return;
+    // cede ao QUADRO em que um mapa de corpo subiu, não à vez inteira: a
+    // decodificação de um 8192 vizinho (a Lua, ~2 s no trabalhador) prendia os
+    // ladrilhos do foco, que já chegaram decodificados (medido em 13/12)
+    if (this.opcoes.vez.subiuNesteQuadro || this.quadroDaSubida === quadro) return;
     this.quadroDaSubida = quadro;
     let subidas = 0;
     for (const [chave, { canal, ladrilho }] of desejados) {

@@ -1444,7 +1444,8 @@ it('trocar o ar ao vivo refaz os ladrilhos, que copiam o ar ao nascer, e só dec
   expect(terra.estadoDoArTabelado).toBe('gerando');
   expect(terra.arTabeladoEmUso).toBe(false);
   expect(terra.group.children).not.toContain(antes);
-  expect(ladrilho()).toBeDefined();
+  // enquanto o ar gera, nenhum ladrilho nasce: o que nascesse agora seria refeito (e rebaixado) quando ele ficar pronto
+  expect(ladrilho()).toBeUndefined();
   // descartada antes de a carga voltar: nada é buscado nem aplicado
   terra.dispose();
 });

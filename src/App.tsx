@@ -1213,21 +1213,32 @@ export default function App() {
    * da falha). No commit, antes de o motor pintar o 1º quadro da fase
    * nova — e antes da contagem da tela de carga, que é efeito passivo.
    */
+  //
+  // NA CHEGADA PELA TERRA o laço não para: anda SEM DESENHAR
+  // (`suspenderDesenho`), e o palco já pede, decodifica e sobe as texturas
+  // da vista enquanto o desfecho toca — a GPU fica com a cena, que só
+  // divide a placa com as subidas, uma por quadro. No `aquecendo` volta a
+  // desenhar pelo MESMO religamento (parar + start) das outras portas.
   const motorEspera = carga === 'no-ar' && !bareMode;
   const motorEsperando = useRef(false);
+  const preparaSobACapa = chegadaQuieta !== null;
   useLayoutEffect(() => {
-    const motor = directorRef.current?.engine;
-    if (!motor) return;
+    const d = directorRef.current;
+    const motor = d?.engine;
+    if (!d || !motor) return;
     if (!motorEsperando.current) {
       if (loaderState === 'done' && motorEspera && !shotMode) {
         motorEsperando.current = true;
-        motor.parar();
+        if (preparaSobACapa) d.suspenderDesenho(true);
+        else motor.parar();
       }
     } else if (!motorEspera && loaderState !== 'error') {
       motorEsperando.current = false;
+      d.suspenderDesenho(false);
+      motor.parar();
       motor.start();
     }
-  }, [loaderState, motorEspera, shotMode]);
+  }, [loaderState, motorEspera, shotMode, preparaSobACapa]);
 
   /**
    * A GPU DO MOTOR JÁ TERMINOU OS PRIMEIROS QUADROS? Uma cerca na fila
@@ -1249,6 +1260,8 @@ export default function App() {
     cercaDoMotor.current = null;
     return true;
   }, []);
+  /** a chegada pela Terra só se revela com a Terra inteira (a capa tem teto para isso) */
+  const terraInteira = useCallback(() => directorRef.current?.terraInteira ?? true, []);
   // Se a tela de carga sai pelo teto de tempo antes do sinal, ninguém
   // pergunta de novo: a cerca é apagada aqui, na saída e na desmontagem.
   const soltarCerca = useCallback(() => {
@@ -1495,7 +1508,7 @@ export default function App() {
               (`.free-hint.apagada`) para a câmera não pular */}
           {chegadaQuieta === 'atlas' && (
             <div className={`free-hint${dicaDaChegadaApagada ? ' apagada' : ''}`}>
-              {t(telaDeToque() ? 'convite.atlas.gestosToque' : 'convite.atlas.gestosMouse')}
+              {t('convite.atlas.chegada')}
             </div>
           )}
 
@@ -1809,6 +1822,7 @@ export default function App() {
           onRetry={recomecar}
           aoSair={setCarga}
           motorPronto={motorPronto}
+          cenaInteira={preparaSobACapa ? terraInteira : undefined}
         />
       )}
     </div>

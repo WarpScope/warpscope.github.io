@@ -512,6 +512,11 @@ export class TerraResolvida {
     return this.portaDosLadrilhos !== null && this.variante === 'profundidade';
   }
 
+  /** o chão de perto inteiro: sem ladrilhos em uso não há o que esperar (`LadrilhosDoCorpo.assentados`) */
+  get ladrilhosAssentados() {
+    return !this.ladrilhosEmUso || (this.ladrilhos?.assentados ?? false);
+  }
+
   /**
    * O RELEVO DA TERRA, TROCADO AO VIVO — só o fator do
    * uniform da superfície funda: sem recompilar, sem recarregar. Vale
@@ -703,8 +708,11 @@ export class TerraResolvida {
         })
         : null;
     }
-    // os ladrilhos compilam ao nascer: só com a Terra pronta, fora da espera
-    if (funda && this.portaDosLadrilhos && this.texturas.pronta) {
+    // os ladrilhos compilam ao nascer: só com a Terra pronta, fora da espera,
+    // e depois do ar tabelado em geração — nascidos antes, renasciam com ele
+    // e pediam de novo cada ladrilho já baixado
+    const arPorVir = this.querArTabelado && this.estadoDoArTabelado === 'gerando';
+    if (funda && this.portaDosLadrilhos && this.texturas.pronta && !arPorVir) {
       this.ladrilhos ??= new LadrilhosDoCorpo({
         grade: GRADE_GIBS_4326,
         faixa: this.faixaDosLadrilhos(),
@@ -826,6 +834,24 @@ export class TerraResolvida {
       centroPc: this.centro,
       diametroPx: Number.NaN,
     };
+  }
+
+  /**
+   * A CARGA ADIANTADA (`Director.adiantarATerra`, a entrada na Terra): antes
+   * do primeiro tick, o pedido que o foco do Atlas fará — os mapas no teto do
+   * tier — e, com eles prontos, o opcional que nasce na borda da prontidão.
+   * O relógio fica em 0, o mesmo do motor que ainda vai ligar.
+   */
+  adiantarCarga() {
+    if (this.disposto) return;
+    this.seguram.tela = false;
+    this.seguram.foco = true;
+    this.seguram.filme = false;
+    this.texturas.aoTick(this.seguram, 0);
+    if (this.texturas.pronta !== this.prontaAntes) {
+      this.prontaAntes = this.texturas.pronta;
+      if (this.prontaAntes) this.vestirVariante();
+    }
   }
 
   /**

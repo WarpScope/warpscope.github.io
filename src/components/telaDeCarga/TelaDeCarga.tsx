@@ -71,7 +71,8 @@ function fatiaDa(etapa: LoadStage): FatiaDaCarga {
  *     de opacidade — ver 05-loading.css) e espera o motor pintar DE
  *     VERDADE: a cerca da GPU (`motorPronto`, do App) e uma sequência de
  *     quadros sem tranco da página, alguns deles já com a cena parada, com
- *     um teto para não prender a camada num aparelho que nunca chegue lá;
+ *     um teto para não prender a camada num aparelho que nunca chegue lá —
+ *     e, na chegada pela Terra, a Terra inteira (`cenaInteira`, teto próprio);
  *  5. UMA fusão de `--tc-cruzar` (05-loading.css): a cena apaga enquanto a
  *     abertura entra por cima (`aoSair('saindo')`), e no fim dela a camada
  *     desmonta (`aoSair('fora')`).
@@ -94,6 +95,20 @@ const QUADROS_LISOS_COM_A_CENA_PARADA = 4;
  */
 const QUADRO_LISO_MS = 70;
 const TETO_DO_MOTOR_MS = 3000;
+/**
+ * O TETO DA CENA INTEIRA (`cenaInteira`, só a chegada pela Terra), contado
+ * do fim do desfecho: a cena parada segura até 3 s a mais. Numa rede lenta a
+ * capa sai no teto e a Terra termina à vista — capa parada por mais tempo já
+ * lê como travada.
+ */
+const TETO_DA_CENA_MS = 3000;
+/**
+ * Na chegada pela Terra o quadro "liso" é o SEM TRAVA: a Terra de perto em
+ * Cinema anda a ~10 quadros/s (90–150 ms, medido em 13/12 numa RTX 3070), e
+ * a régua de 70 ms nunca passaria; o que a fusão não pode pegar é a trava de
+ * 0,3–0,9 s de um aquecimento ou de uma subida grande.
+ */
+const QUADRO_SEM_TRAVA_MS = 250;
 /** o teto do desmonte, se o `transitionend` não vier (aba de fundo, transição zerada) */
 const TETO_DA_SAIDA_MS = 2500;
 
@@ -136,6 +151,7 @@ export function TelaDeCarga({
   onRetry,
   aoSair,
   motorPronto,
+  cenaInteira,
 }: {
   /** etapa viva do director (ou a fixada por `?loader=`) */
   etapa: LoadStage;
@@ -165,6 +181,8 @@ export function TelaDeCarga({
   aoSair: (fase: 'aquecendo' | 'saindo' | 'fora') => void;
   /** a GPU do motor do app já terminou os primeiros quadros dele */
   motorPronto: () => boolean;
+  /** a cena que entra já está inteira (a chegada pela Terra); ausente, não se espera por ela */
+  cenaInteira?: () => boolean;
 }) {
   // a língua entra como DEPENDÊNCIA de render (item 130)
   useIdioma();
@@ -177,7 +195,10 @@ export function TelaDeCarga({
   );
   const comCena = tela !== null && !semCena;
   const [escala] = useState(() =>
-    !foto && !reduzido && lerPreferencias().capaVista ? ESCALA_NA_VOLTA : 1
+    // na chegada pela Terra o desfecho toca inteiro também na volta: a Terra
+    // só fica inteira ~3 s depois do fim do desfecho curto, e desfecho
+    // tocando é melhor que capa parada (medido em 12/12)
+    !foto && !reduzido && !cenaInteira && lerPreferencias().capaVista ? ESCALA_NA_VOLTA : 1
   );
   const raizRef = useRef<HTMLDivElement>(null);
   const palcoRef = useRef<HTMLDivElement>(null);
@@ -328,15 +349,24 @@ export function TelaDeCarga({
     let lisos = 0;
     let lisosParada = 0;
     let anterior = desde;
+    let semTrava = 0;
+    let fimDoDesfecho = Number.NaN;
     const contar = (agora: number) => {
       gpu ||= motorPronto();
       const liso = gpu && agora - anterior < QUADRO_LISO_MS;
       lisos = liso ? lisos + 1 : 0;
       lisosParada = liso && acabouRef.current ? lisosParada + 1 : 0;
+      semTrava = gpu && acabouRef.current && agora - anterior < QUADRO_SEM_TRAVA_MS ? semTrava + 1 : 0;
       anterior = agora;
-      const pintando =
-        (lisos >= QUADROS_LISOS_PARA_REVELAR && lisosParada >= QUADROS_LISOS_COM_A_CENA_PARADA) ||
-        agora - desde > TETO_DO_MOTOR_MS;
+      if (acabouRef.current && Number.isNaN(fimDoDesfecho)) fimDoDesfecho = agora;
+      const lisa =
+        lisos >= QUADROS_LISOS_PARA_REVELAR && lisosParada >= QUADROS_LISOS_COM_A_CENA_PARADA;
+      // a chegada pela Terra: a cena inteira e o motor sem trava (a cerca e
+      // os quadros contam também depois do teto do motor), ou o teto da cena
+      const pintando = cenaInteira
+        ? ((lisa || semTrava >= QUADROS_LISOS_COM_A_CENA_PARADA) && cenaInteira()) ||
+          agora - fimDoDesfecho > TETO_DA_CENA_MS
+        : lisa || agora - desde > TETO_DO_MOTOR_MS;
       if (pintando && acabouRef.current) {
         setSaindo(true);
         aoSair('saindo');
@@ -344,7 +374,7 @@ export function TelaDeCarga({
     };
     raf = requestAnimationFrame(contar);
     return () => cancelAnimationFrame(raf);
-  }, [aquecendo, estado, aoSair, motorPronto]);
+  }, [aquecendo, estado, aoSair, motorPronto, cenaInteira]);
 
   useEffect(() => {
     const raiz = raizRef.current;

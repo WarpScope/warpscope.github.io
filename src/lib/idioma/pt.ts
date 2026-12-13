@@ -551,6 +551,8 @@ export const PT = {
   'convite.atlas.escolherToque': 'toque num nome para escolher o astro — toque duas vezes para ir até ele',
   'convite.atlas.gestosMouse': 'arraste para girar · a roda aproxima · shift + arrastar inclina a vista',
   'convite.atlas.gestosToque': 'arraste para girar · a pinça aproxima · dois dedos para cima inclinam a vista',
+  // a chegada pela Terra (`?entrada=terra`): só o primeiro gesto, igual no toque e no mouse
+  'convite.atlas.chegada': 'arraste para girar',
   'convite.atlas.busca': 'ou abra a Busca: destinos prontos, como os anéis de Saturno',
   'convite.conta': '{n} de {total}',
   'convite.pular': 'pular',

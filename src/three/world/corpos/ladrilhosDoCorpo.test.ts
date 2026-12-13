@@ -238,15 +238,19 @@ describe('ladrilhos sob demanda do corpo', () => {
     ]);
   });
 
-  it('reserva até doze buscas e sobe no máximo quatro texturas por quadro, cedendo à vez ocupada', async () => {
+  it('reserva até doze buscas e sobe no máximo quatro texturas por quadro, cedendo ao quadro em que a vez subiu', async () => {
     const b = bancada(8192);
     atualizar(b, VISTA_AMPLA, 1, SOL_NOITE);
     expect(b.chamadas).toHaveLength(12);
     await assentar();
+    b.vez.ligar({ initTexture: () => {} });
     await b.vez.vez();
+    void b.vez.subir(new THREE.Texture());
+    b.vez.aoQuadro();
     atualizar(b, VISTA_AMPLA, 2, SOL_NOITE);
     expect(b.uploads).toHaveLength(0);
     expect(b.chamadas).toHaveLength(12);
+    b.vez.aoQuadro();
     b.vez.liberar();
     for (let quadro = 3; quadro <= 10; quadro++) {
       const antes = b.uploads.length;

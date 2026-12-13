@@ -1016,6 +1016,13 @@ export class VezDaImagem {
     return this.ocupada;
   }
 
+  /** uma textura subiu no `aoQuadro` deste quadro (os ladrilhos cedem só a este quadro) */
+  private subiuAgora = false;
+
+  get subiuNesteQuadro(): boolean {
+    return this.subiuAgora;
+  }
+
   /** quem está ligado (null: ninguém) — o aquecimento dos programas usa o mesmo */
   get quem(): QuemSobe | null {
     return this.quemSobe;
@@ -1109,6 +1116,7 @@ export class VezDaImagem {
   aoQuadro(): void {
     const tex = this.aSubir;
     const quemSobe = this.quemSobe;
+    this.subiuAgora = tex !== null && quemSobe !== null;
     if (!tex || !quemSobe) return;
     const subiu = this.subiu;
     const caiu = this.caiu;

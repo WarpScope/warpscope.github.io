@@ -159,7 +159,7 @@ import {
   montarCenaDeAquecimento,
   montarCorposDoPalco,
 } from './director/carregamento';
-import { cenaDaAbertura, chegadaDaVisita } from './director/abertura';
+import { cenaDaAbertura, chegadaDaVisita, entradaPedida } from './director/abertura';
 import { construirIndice, resolverFoco } from '../lib/buscaEstrelas';
 import { LUGARES_DA_BUSCA } from './world/lugaresDoCeu';
 import { ID_DO_PONTO_DO_ANEL, PLANETA_DO_PONTO_DO_ANEL } from './world/pontoDoAnel';
@@ -386,8 +386,8 @@ type EntradaNoAtlas = {
   instantaneo?: boolean;
   momento?: number;
   aoChegar?: () => void;
-  /** a data pinada SÓ nesta entrada (`?entrada=terra`) — a volta à tela de
-   *  título a devolve (`partirDoAtlas`), e a próxima entrada abre ao vivo */
+  /** a data pinada SÓ nesta entrada (`?entrada=terra`) — qualquer saída do
+   *  Atlas a devolve (`devolverAEntrada`), e a próxima entrada abre ao vivo */
   jd?: number;
 };
 
@@ -795,6 +795,71 @@ export class Director {
     }
     return false;
   }
+
+  /**
+   * A TERRA DA ENTRADA ESTÁ INTEIRA (`?entrada=terra`, a capa espera por
+   * isto): o foco inteiro, a nuvem fina sem nada por chegar e o chão de
+   * perto no nível da tela e já fundido. Só os dois estados "por chegar" da
+   * nuvem seguram: sem pacote, placa pequena ou fora de alcance não há o que
+   * esperar.
+   */
+  get terraInteira(): boolean {
+    const terra = this.terra?.corpo;
+    if (!terra || !this.focoInteiro()) return false;
+    const nuvem = terra.estadoDaNuvemFina;
+    return nuvem !== 'esperando-indice' && nuvem !== 'carregando' && terra.ladrilhosAssentados;
+  }
+
+  /**
+   * O TICK SEM DESENHO (a entrada na Terra, sob a capa): o relógio, a câmera
+   * e o palco andam — os corpos pedem, decodificam e sobem as texturas da
+   * vista, uma por quadro (`VezDaImagem`) —, e o resto do quadro, que é o
+   * desenho, não roda. Quem liga e desliga é o App, pela capa.
+   */
+  private desenhoSuspenso = false;
+
+  suspenderDesenho(suspenso: boolean) {
+    // os quadros sem desenho não contam na medida do Auto: ela recomeça
+    // com o primeiro quadro desenhado
+    if (this.desenhoSuspenso && !suspenso) this.engine.recomecarMedida();
+    this.desenhoSuspenso = suspenso;
+  }
+
+  /**
+   * A TERRA ADIANTADA (`?entrada=terra`): a pose da entrada só é posta no
+   * fim do init, mas o que ela vai pedir à Terra já se sabe — o foco do
+   * Atlas no tier em uso, que é o teto dos mapas. Assim que a Terra existe,
+   * um laço de quadro (o motor ainda não anda) faz o papel do tick para
+   * ela: pede os mapas como foco e sobe à placa UMA imagem por quadro, a
+   * mesma regra de `VezDaImagem`. Com os mapas prontos nascem o volume, o ar
+   * tabelado e os ladrilhos; os ladrilhos e a nuvem fina da vista esperam a
+   * câmera, no primeiro tick. A efeméride também desce já. Para antes de o motor ligar
+   * (`pararATerraAdiantada`), que daí em diante sobe pelo tick.
+   */
+  private rafDaTerraAdiantada = 0;
+  /** a Terra da entrada ainda não ficou inteira: a vizinhança espera (ver o tick) */
+  private terraDaEntradaPorVir = false;
+
+  private adiantarATerra() {
+    const terra = this.terra?.corpo;
+    if (!terra) return;
+    this.terraDaEntradaPorVir = true;
+    // a data da entrada é lida da efeméride: chegando depois da pose, a Terra
+    // mudava de lugar e a câmera voava de volta a ela, pedindo tudo de novo
+    this.maquinaDoTempo.garantirEfemerides();
+    const passo = () => {
+      if (this.disposed || this.desistiu) return;
+      this.vezDaImagem.aoQuadro();
+      terra.adiantarCarga();
+      this.rafDaTerraAdiantada = requestAnimationFrame(passo);
+    };
+    this.rafDaTerraAdiantada = requestAnimationFrame(passo);
+  }
+
+  private pararATerraAdiantada() {
+    cancelAnimationFrame(this.rafDaTerraAdiantada);
+    this.rafDaTerraAdiantada = 0;
+  }
   /** o eixo da câmera, reescrito a cada tick para o degrau da tela */
   private readonly eixoDaCamera = new THREE.Vector3();
   /** quadros já gastos segurando a captura com a efeméride pedida
@@ -982,6 +1047,24 @@ export class Director {
   } | null = null;
   /** a data em cena é a que `?entrada=terra` pinou (`entrarNoAtlas`) */
   private dataDaEntrada = false;
+  /** a lente em uso é a da pose da entrada (`?entrada=terra`), não uma escolha do visitante */
+  private lenteDaEntrada = false;
+
+  /**
+   * A SAÍDA DA ENTRADA NA TERRA, num lugar só (`setPhase`, ao deixar o
+   * Atlas — Início, Voo livre, um filme): a data e a lente eram da foto da
+   * chegada, não do visitante. Quem sai reencontra o que uma visita nova
+   * teria: a época (a próxima entrada no Atlas abre ao vivo) e a lente do
+   * tier. Ficar no Atlas e trocar de corpo mantém a data, até o "Voltar ao
+   * presente"; uma lente escolhida nos Ajustes no caminho fica.
+   */
+  private devolverAEntrada() {
+    if (this.dataDaEntrada) {
+      this.dataDaEntrada = false;
+      this.maquinaDoTempo.voltarAEpoca();
+    }
+    if (this.lenteDaEntrada) this.definirLente(null);
+  }
 
   // ---- a máquina do tempo (Onda 5, F4/D2) --------------------------
   // O DIRECTOR É O DONO DO `jd`, e é dono sozinho: a camada de planetas
@@ -2448,6 +2531,7 @@ export class Director {
     // textura já sai na resolução de nuvens da variante
     this.aplicarTerra();
     this.terra?.corpo.definirRelevo(this.relevoDaTerra);
+    if (!this.shotMode && entradaPedida(window.location.search)) this.adiantarATerra();
     this.rochosos = corpos.rochosos;
     this.gigantes = corpos.gigantes;
     this.noPalco = corpos.noPalco;
@@ -2518,6 +2602,7 @@ export class Director {
     // começar" por "parou no meio". Depois do bloco do aquecimento para
     // cobrir também o `?shot=`.
     if (this.disposed || this.desistiu) return;
+    this.pararATerraAdiantada();
     this.setPhase('intro');
     this.engine.start();
     // A CORRIDA DO PAINEL ABERTO DURANTE A CARGA (`?ajustes=1`): um
@@ -2539,6 +2624,7 @@ export class Director {
    * teria resposta num lugar só. Agora tem: `ESCRITOR_DE_CAMERA`.
    */
   private setPhase(p: Phase) {
+    if (this.phase === 'atlas' && p !== 'atlas') this.devolverAEntrada();
     this.phase = p;
     // fase nova, tela nova: nada dela foi desenhado ainda (ver
     // `quadrosDaFase` — é o que mantém o deep-link seco)
@@ -3227,7 +3313,11 @@ export class Director {
       if (opcoes.jd !== undefined) {
         this.maquinaDoTempo.jdPedido = opcoes.jd;
         this.maquinaDoTempo.garantirEfemerides();
+        // a efeméride já adiantada (`adiantarATerra`) não publica de novo ao chegar
+        this.maquinaDoTempo.publicarTempo();
         this.dataDaEntrada = true;
+        // a lente já veio pela porta `?lente=` da pose (useDirector), antes desta entrada
+        this.lenteDaEntrada = this.lenteForcada !== null;
       } else this.aplicarPortaJd();
       if (
         opcoes.jd === undefined &&
@@ -3266,11 +3356,8 @@ export class Director {
    *
    * O `jdPedido` FICA: o instante escolhido é dado medido, viaja no link
    * (`urlComMomento`) e é a data em que os planetas estão. O que para é
-   * o relógio, não o calendário. A EXCEÇÃO é a data que a porta
-   * `?entrada=terra` pinou (`dataDaEntrada`): ela é da foto da chegada,
-   * não do visitante, e quem volta à tela de título reencontra a época,
-   * como numa visita nova — o voo livre não herda a data da foto, e a
-   * próxima entrada no Atlas abre ao vivo.
+   * o relógio, não o calendário. A EXCEÇÃO é a data e a lente que a porta
+   * `?entrada=terra` pôs (`devolverAEntrada`, em qualquer saída do Atlas).
    */
   partirDoAtlas() {
     if (this.phase !== 'atlas') return;
@@ -3279,10 +3366,6 @@ export class Director {
     this.veuDoAtlas.atravessar(this.reducedMotion || this.shotMode, () => {
       this.rig.reset();
       this.teletransportou();
-      if (this.dataDaEntrada) {
-        this.dataDaEntrada = false;
-        this.maquinaDoTempo.voltarAEpoca();
-      }
       if (!volta) {
         this.setPhase('intro');
         return;
@@ -3326,6 +3409,8 @@ export class Director {
   }
 
   voltarAoPresente() {
+    // o presente é escolha do visitante: a saída não devolve mais a data da entrada
+    this.dataDaEntrada = false;
     this.maquinaDoTempo.voltarAoPresente();
   }
 
@@ -3482,6 +3567,7 @@ export class Director {
    * roteiro (`aplicarLente`)
    */
   definirLente(modo: ModoDaLente | null) {
+    this.lenteDaEntrada = false;
     this.lenteForcada = modo;
     this.aplicarLente();
   }
@@ -4622,7 +4708,12 @@ export class Director {
       q.dtS = dt;
       q.pr = prAtual;
       q.salto = this.saltoDeCamera;
-      this.vizinhancaDesce = vizinhancaLiberada(
+      // na entrada na Terra a vizinhança espera a Terra inteira: a capa
+      // espera por ela, e a Lua no teto tomava a vez da imagem dos ladrilhos
+      if (this.terraDaEntradaPorVir && (this.phase !== 'atlas' || this.terraInteira)) {
+        this.terraDaEntradaPorVir = false;
+      }
+      this.vizinhancaDesce = !this.terraDaEntradaPorVir && vizinhancaLiberada(
         this.economiaDeDados,
         this.telaDeToque,
         this.telaDeToque && this.focoInteiro()
@@ -4669,6 +4760,9 @@ export class Director {
       this.quadrosTentandoFonte = 0;
     }
     this.saltoDeCamera = false;
+    // sob a capa da entrada na Terra o palco já pediu o que a vista quer:
+    // daqui para baixo é desenho (`suspenderDesenho`)
+    if (this.desenhoSuspenso) return;
     let superficie = this.palco.superficieMaisProxima(cam.position);
     // AS CAUDAS DOS COMETAS ANTES DO NEAR: o núcleo em foco sai da posição
     // DESTE quadro (com o relógio correndo, a do anterior cortava o núcleo)
@@ -5356,6 +5450,7 @@ export class Director {
   dispose() {
     if (this.disposed) return;
     this.disposed = true;
+    this.pararATerraAdiantada();
     window.clearTimeout(this.esperaDosSorteios);
     this.preferenciaDeMovimento?.removeEventListener('change', this.aoMudarMovimento);
     document.removeEventListener('visibilitychange', this.aoMudarVisibilidade);
