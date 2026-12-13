@@ -2575,6 +2575,8 @@ export class StellarBody {
   private readonly quadsDasCenas: THREE.Mesh[] = [];
   /** os materiais cujos programas ainda estão no driver (`montarProgramas`) */
   private readonly montando = new Set<THREE.Material>();
+  /** o resto da montagem do Sol adiado, que o `primar` roda depois da semente */
+  private concluir: (() => void) | null = null;
   /** a câmera relativa ao centro DESTA estrela (o Sol: a própria posição) */
   private readonly camRel = new THREE.Vector3();
   /** outra cor que não a do Sol (`teffK` ≠ 5.772 K): a matiz por quadro */
@@ -2623,7 +2625,9 @@ export class StellarBody {
     /**
      * A MONTAGEM EM SEGUNDO PLANO (as visitadas, 02/12): sem o `prime` aqui.
      * Quem cria pede `montarProgramas`, espera `programasProntos` e só então
-     * chama `primar` — o link dos programas sai da thread. O Sol não passa.
+     * chama `primar` — o link dos programas sai da thread. No Sol da abertura
+     * (fora de `?shot=`) as proeminências e o que vem depois delas também
+     * esperam o `primar`: a âncora delas lê o sim semeado (`concluir`).
      */
     adiarMontagem = false
   ) {
@@ -2890,14 +2894,25 @@ export class StellarBody {
     else ctx.spiculeUniforms = { uSimTex: { value: null } };
     ctx.sunMesh.rotation.z = params.tiltRad;
 
-    if (params.foraDaOrigem || this.outraCor) this.operarAsCamadas(ctx);
-    if (this.qEixo) this.girarPeloEixo(ctx);
-    this.operarOPesoDasCamadas(ctx);
-    // a atmosfera estendida: só quem a tem (o Sol nem a constrói). Depois
-    // das cirurgias das camadas — ela não usa mundo nem cor embutida
-    if ((this.raioDaBordaDifusa > 1 || (params.veu ?? 0) > 0 || params.gas) && this.filtroSolarLigado) {
-      this.criarABordaDifusa(ctx);
-    }
+    const concluir = () => {
+      if (!this.semDinamo) this.criarAsProeminencias(ctx);
+      if (params.foraDaOrigem || this.outraCor) this.operarAsCamadas(ctx);
+      if (this.qEixo) this.girarPeloEixo(ctx);
+      this.operarOPesoDasCamadas(ctx);
+      // a atmosfera estendida: só quem a tem (o Sol nem a constrói). Depois
+      // das cirurgias das camadas — ela não usa mundo nem cor embutida
+      if ((this.raioDaBordaDifusa > 1 || (params.veu ?? 0) > 0 || params.gas) && this.filtroSolarLigado) {
+        this.criarABordaDifusa(ctx);
+      }
+    };
+    // O SOL ADIADO (abertura, 12/12): a âncora das proeminências lê o sim
+    // SEMEADO (`samplePILAnchor`), e com o desenho suprimido ela leria o alvo
+    // vazio, cairia no campo analítico e deslocaria o `srand`. O resto da
+    // montagem espera o `primar`, que semeia antes — mesma ordem, mesmas
+    // entradas do caminho síncrono. As visitadas (`foraDaOrigem`) seguem
+    // como estão: os programas das proeminências delas saem no `montarProgramas`.
+    if (adiarMontagem && !params.foraDaOrigem) this.concluir = concluir;
+    else concluir();
 
     if (!adiarMontagem) this.prime(renderer);
   }
@@ -2909,8 +2924,9 @@ export class StellarBody {
    * deles e um alvo amarrado (saída linear, sem tom — a dos RTs onde
    * desenham), e o grupo com a câmera e a cena de verdade (luzes e névoa
    * entram na chave) e um alvo amarrado, porque na tela tudo desenha dentro
-   * do composer (o argumento do aquecimento do director). O grupo já tem de
-   * estar na cena.
+   * do composer (o argumento do aquecimento do director). O grupo só entra
+   * já na cena: fora dela (o Sol da abertura) quem o compila é o aquecimento
+   * do director, como sempre — pedi-lo cedo congelava a troca de qualidade.
    */
   montarProgramas(camera: THREE.Camera) {
     const ctx = this.ctx;
@@ -2923,9 +2939,7 @@ export class StellarBody {
     const cenas = new Set<THREE.Object3D>();
     for (const q of this.quadsDasCenas) if (q.parent) cenas.add(q.parent);
     for (const c of cenas) for (const m of renderer.compile(c, ctx.quadCamera)) this.montando.add(m);
-    for (const m of renderer.compile(this.group, camera, raiz instanceof THREE.Scene ? raiz : null)) {
-      this.montando.add(m);
-    }
+    if (raiz instanceof THREE.Scene) for (const m of renderer.compile(this.group, camera, raiz)) this.montando.add(m);
     renderer.setRenderTarget(antes);
     alvo.dispose();
   }
@@ -2942,7 +2956,17 @@ export class StellarBody {
 
   /** o `prime` adiado (`adiarMontagem`), com os programas já prontos */
   primar() {
-    this.prime(this.ctx.renderer);
+    const renderer: THREE.WebGLRenderer = this.ctx.renderer;
+    const concluir = this.concluir;
+    if (concluir) {
+      // a semente que `createActivity` desenharia, antes da leitura do PIL
+      const prev = renderer.getRenderTarget();
+      this.ctx.gran.seedSimulation();
+      this.concluir = null;
+      concluir();
+      renderer.setRenderTarget(prev);
+    }
+    this.prime(renderer);
   }
 
   /**
@@ -2996,6 +3020,11 @@ export class StellarBody {
     const particulas = ctx.cmePts?.ptsMat as THREE.ShaderMaterial | undefined;
     if (particulas) particulas.vertexShader = cirurgiaDasParticulas(particulas.vertexShader, this.scale);
     createSpicules(ctx);
+  }
+
+  /** o resto dela, a partir das proeminências (as que leem o sim semeado) */
+  private criarAsProeminencias(ctx: any) {
+    const params = this.params;
     ctx.prom = createProminences(ctx);
     // já o gêmeo que a curva viva escolhe (o mesmo de `update`): é ele que
     // o aquecimento compila, e não o que o primeiro quadro trocaria

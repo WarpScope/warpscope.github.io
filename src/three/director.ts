@@ -1442,16 +1442,24 @@ export class Director {
     // bola de 2.269 UA. Uma porta que só pode estar ligada não é porta;
     // manter `?solreal=1` viva depois disto seria manter um caminho
     // morto na URL e uma segunda lei de raio no construtor.
+    // O SOL MONTA EM SEGUNDO PLANO (abertura, 12/12): os programas dos quads
+    // dele vão ao driver aqui e o `prime` roda no `init` quando ficam prontos
+    // (`montarOSol`), em vez de a thread esperar cada link (~2 s). Sob
+    // `?shot=` (lido aqui: `shotMode` só nasce abaixo) segue síncrono.
+    const solAdiado = !this.debug.has('shot');
     this.sun = new StellarBody(
       SOL_PARAMS,
       this.engine.renderer,
       this.engine.camera,
       this.engine.quality,
-      // a fase do ciclo NO NASCIMENTO: o `prime` do construtor assa um
-      // retrato completo, e assá-lo na data certa é o que evita um
-      // re-bake no primeiro quadro de toda sessão
-      faseDoCiclo(this.maquinaDoTempo.jdVivo)
+      // a fase do ciclo NO NASCIMENTO: o `prime` assa um retrato completo,
+      // e assá-lo na data certa é o que evita um re-bake no primeiro
+      // quadro de toda sessão (a data não anda antes do primeiro quadro)
+      faseDoCiclo(this.maquinaDoTempo.jdVivo),
+      null,
+      solAdiado
     );
+    if (solAdiado) this.sun.montarProgramas(this.engine.camera);
     this.dust = new Dust();
     this.roam = new FreeRoam(canvas, this.engine.camera);
     this.engine.onQuality((quality) => {
@@ -2107,6 +2115,7 @@ export class Director {
   }
 
   async init() {
+    const solMontado = this.shotMode ? null : this.montarOSol();
     await this.stage('catalogs');
     const {
       stars: { stars: starArrays, meta },
@@ -2439,6 +2448,10 @@ export class Director {
     this.engine.scene.add(this.palco.group);
     this.engine.scene.background = this.nebula.texture;
     this.engine.scene.backgroundIntensity = 1.0;
+    // o Sol adiado montado ANTES do aquecimento (as proeminências e os laços
+    // nascem no `primar` e são compilados por ele) e de o motor ligar
+    await solMontado;
+    if (this.disposed || this.desistiu) return;
 
     // Pré-compilação sob o véu: sem ela, o primeiro uso de cada programa
     // espera o link do ANGLE/FXC bloqueando a thread (medido a frio:
@@ -3855,6 +3868,15 @@ export class Director {
       FRACAO_DE_PARTICULAS[this.particulasForcadas ?? this.engine.preset.particulas]
     );
     g.definirLaboratorio(this.laboratorio);
+  }
+
+  /** espera os programas do Sol adiado sem bloquear e roda o `prime` dele */
+  private async montarOSol() {
+    while (!this.sun.programasProntos()) {
+      await new Promise((r) => setTimeout(r, 16));
+      if (this.disposed || this.desistiu) return;
+    }
+    this.sun.primar();
   }
 
   private folego(sinal: AbortSignal): Promise<boolean> {
