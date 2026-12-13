@@ -223,7 +223,11 @@ export const HUD_POR_FASE = {
   intro: {
     sol: false,
     lente: false,
-    letterbox: true,
+    // SEM TARJA (12/12): a tela de escolha deixou o topo do véu
+    // transparente (dd26cb08) e a tarja de cima virou uma faixa preta
+    // cortando o Sol na mesa; a de baixo sumia sob o degradê. A tarja é
+    // do filme — entra nos 2,2 s de sempre quando ele começa.
+    letterbox: false,
     legenda: false,
     rumo: false,
     progresso: false,
