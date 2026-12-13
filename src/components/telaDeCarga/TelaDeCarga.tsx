@@ -331,7 +331,10 @@ export function TelaDeCarga({
       aoSair('fora');
       return;
     }
-    hostRef.current?.terminou(chegada?.());
+    const alvo = chegada?.() ?? null;
+    // com alvo o Sol da cena sobe até o da chegada: o título sai antes (CSS)
+    raizRef.current?.toggleAttribute('data-chegada', alvo !== null);
+    hostRef.current?.terminou(alvo);
   }, [estado, comCena, foto, aoSair, chegada]);
 
   // A PASSAGEM, passo 4: no fim do desfecho a cena para no quadro final

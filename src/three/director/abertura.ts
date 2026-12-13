@@ -98,13 +98,32 @@ const POSES_DA_ENTRADA = {
   // de 1,5 raios, o limbo em arco (capturas/entrada-1212/f8-alta*.png, f9-alta*)
   alta: { ...ENTRADA_NA_TERRA.portas, d: '2.5', cam: CAM_DA_ASIA_DE_MANHA },
   altaEmPe: { ...ENTRADA_NA_TERRA.portas, d: '1.5', cam: '0.436155,-0.542788,-0.688397,0.203124,0.904261,1' },
+  // tela baixa (telefone deitado, 13/12): a mesma Terra inteira mais longe, entre a barra e a fileira do relógio
+  leveBaixa: { foco: 'terra', ver: 'corpo', d: '3.2', cam: CAM_DA_ASIA_DE_MANHA },
+  altaBaixa: { ...ENTRADA_NA_TERRA.portas, d: '3.2', cam: CAM_DA_ASIA_DE_MANHA },
 } as const;
 
-/** as portas de URL da pose da entrada para esta tela e este nível */
-export function portasDaEntrada(aspecto: number, nivel: string): Readonly<Record<string, string>> {
+/**
+ * A TELA BAIXA, em px de CSS: o mesmo limiar da fileira compacta do relógio
+ * (06-responsivo.css, `max-height: 480px`). Ali a Terra inteira da mesa
+ * encosta na barra de cima e a fileira cobre a base dela.
+ */
+export const ALTURA_DA_TELA_BAIXA = 480;
+
+/** as portas de URL da pose da entrada para esta tela (proporção e altura em px de CSS) e este nível */
+export function portasDaEntrada(
+  aspecto: number,
+  nivel: string,
+  alturaCss = Infinity
+): Readonly<Record<string, string>> {
   const estreita = aspecto < ASPECTO_DA_TELA_ESTREITA;
-  if (nivel === 'performance') return estreita ? POSES_DA_ENTRADA.leveEmPe : POSES_DA_ENTRADA.leve;
-  if (nivel === 'alta') return estreita ? POSES_DA_ENTRADA.altaEmPe : POSES_DA_ENTRADA.alta;
+  const baixa = !estreita && alturaCss <= ALTURA_DA_TELA_BAIXA;
+  if (nivel === 'performance') {
+    return estreita ? POSES_DA_ENTRADA.leveEmPe : baixa ? POSES_DA_ENTRADA.leveBaixa : POSES_DA_ENTRADA.leve;
+  }
+  if (nivel === 'alta') {
+    return estreita ? POSES_DA_ENTRADA.altaEmPe : baixa ? POSES_DA_ENTRADA.altaBaixa : POSES_DA_ENTRADA.alta;
+  }
   return estreita ? POSES_DA_ENTRADA.emPe : ENTRADA_NA_TERRA.portas;
 }
 

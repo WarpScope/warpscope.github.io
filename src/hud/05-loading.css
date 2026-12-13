@@ -161,6 +161,17 @@
   text-shadow: 0 0 30px
     rgba(2, 3, 6, calc(0.6 * (1 - var(--tc-f2) * var(--tc-f2) * (3 - 2 * var(--tc-f2)))));
 }
+/* na chegada pela Terra (`data-chegada`) o Sol sobe de 0,2 a 0,9 do
+   desfecho até o Sol da chegada e no telefone passaria por trás do título:
+   o título sai antes dele, de 0,15 a 0,45, junto da frase */
+@media (prefers-reduced-motion: no-preference) {
+  .tc-tela[data-tela='nascer'][data-chegada] {
+    --tc-f3: clamp(0, (var(--tc-fim) - 0.15) / 0.3, 1);
+  }
+  .tc-tela[data-tela='nascer'][data-chegada] .tc-titulo {
+    opacity: calc(1 - var(--tc-f3) * var(--tc-f3) * (3 - 2 * var(--tc-f3)));
+  }
+}
 .tc-tela[data-tela='nascer'] .tc-baixo {
   margin-top: 1.35rem;
   opacity: calc(1 - var(--tc-f1) * var(--tc-f1) * (3 - 2 * var(--tc-f1)));

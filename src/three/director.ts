@@ -3405,7 +3405,7 @@ export class Director {
    * boot (`useDirector`) e guardada: é com ela que o giro da tela compara.
    */
   escolherPoseDaEntrada(): Readonly<Record<string, string>> {
-    this.poseDaEntrada = portasDaEntrada(this.engine.camera.aspect, this.engine.quality);
+    this.poseDaEntrada = portasDaEntrada(this.engine.camera.aspect, this.engine.quality, window.innerHeight);
     return this.poseDaEntrada;
   }
 
@@ -3419,7 +3419,7 @@ export class Director {
    */
   private reposarAEntrada() {
     if (!this.poseDaEntrada || this.phase !== 'atlas' || !this.sobrevoo.livre) return;
-    const nova = portasDaEntrada(this.engine.camera.aspect, this.engine.quality);
+    const nova = portasDaEntrada(this.engine.camera.aspect, this.engine.quality, window.innerHeight);
     if (nova.cam === this.poseDaEntrada.cam && nova.d === this.poseDaEntrada.d) return;
     const de = this.atlas.poseDoLink;
     const para = lerPortaCam(nova.cam);

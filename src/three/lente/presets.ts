@@ -269,8 +269,9 @@ function montar(nome: NomeDoPreset): Preset {
         derivado('redonda', 2, { miolo: 0.45, larguraBorda: 0.1, suaveFora: 0.1, intensidade: 0.018, cor: [1, 0.5, 0.62] }),
         // disco grande e fraco perto do centro, âmbar
         derivado('redonda', 6, { miolo: 0.85, larguraBorda: 0.1, suaveFora: 0.3, suaveDentro: 0.3, intensidade: 0.014, cor: [1, 0.72, 0.38], poeira: 0.35 }),
-        // fantasma verde do outro lado
-        derivado('redonda', 4, { miolo: 0.35, larguraBorda: 0.1, suaveFora: 0.06, intensidade: 0.04, cor: [0.5, 1, 0.38] }),
+        // fantasma verde do outro lado (13/12: metade da força e menos saturado — na Terra de perto
+        // ele lia como uma mancha verde sobre o chão escuro; capturas/entrada-1212/f11-lente.png)
+        derivado('redonda', 4, { miolo: 0.35, larguraBorda: 0.1, suaveFora: 0.06, intensidade: 0.02, cor: [0.66, 1, 0.5] }),
         // anel verde-água do outro lado
         derivado('redonda', 12, { miolo: 0.12, larguraBorda: 0.07, suaveFora: 0.05, intensidade: 0.026, cor: [0.35, 0.92, 0.62] }),
         // fantasma âmbar mais longe do outro lado
