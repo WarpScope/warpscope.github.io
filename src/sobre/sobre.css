@@ -25,6 +25,7 @@
   --t-assenta: 180ms;
   --largura: 1240px;
   --margem: clamp(20px, 5vw, 64px);
+  --respiro: clamp(56px, 9vw, 120px); /* entre o fim de um capítulo e o começo do seguinte */
 }
 * { box-sizing: border-box; }
 html { scroll-behavior: smooth; }
@@ -92,51 +93,35 @@ p { margin: 0; }
 .numeros span { display: block; margin-top: 8px; font-size: 14px; color: var(--texto-2); line-height: 1.45; }
 
 /* ---- capítulos ---- */
-.capitulo { padding: clamp(80px, 12vw, 150px) 0 0; }
-.capitulo header { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 24px 64px; align-items: end; }
+.capitulo { padding: var(--respiro) 0 0; }
 .capitulo h2 { font-size: clamp(34px, 4.6vw, 62px); line-height: 1.06; margin-top: 12px; }
-.capitulo header p { color: var(--texto-2); }
-.capitulo header p + p { margin-top: 14px; }
-.fichas { list-style: none; padding: 0; margin: 28px 0 0; display: flex; flex-wrap: wrap; gap: 8px; grid-column: 2; }
+.fichas { list-style: none; padding: 0; margin: 28px 0 0; display: flex; flex-wrap: wrap; gap: 8px; }
 .fichas li { font-size: 13px; padding: 6px 12px; border: 1px solid var(--borda); border-radius: 999px; color: var(--texto-2); }
 
-.quadro { margin-top: 44px; display: grid; gap: 14px; grid-template-columns: repeat(6, minmax(0, 1fr)); }
-.foto { position: relative; margin: 0; grid-column: span 3; }
-.foto.grande { grid-column: 1 / -1; }
-.foto.terco { grid-column: span 2; }
+.foto { position: relative; margin: 0; }
 .foto > button { all: unset; display: block; width: 100%; cursor: zoom-in; border-radius: 10px; overflow: hidden; background: #0a0d12; }
 .foto img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; transition: transform 900ms var(--curva), opacity 600ms; }
-.foto.panoramica img { aspect-ratio: 21 / 9; }
 .foto > button:hover img { transform: scale(1.025); }
 .foto figcaption { display: flex; gap: 16px; justify-content: space-between; align-items: baseline;
   margin-top: 10px; font-size: 13.5px; color: var(--texto-3); line-height: 1.5; }
 .foto figcaption a { color: var(--acento); text-decoration: none; white-space: nowrap; font-size: 13px; }
 .foto figcaption a:hover { text-decoration: underline; }
 
-/* ---- movimento ---- */
-.movimento { padding: clamp(80px, 12vw, 150px) 0 0; }
-.videos { margin-top: 44px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
-.videos figure { margin: 0; }
-.videos video { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 10px; background: #0a0d12; }
-.videos figcaption { display: flex; gap: 16px; justify-content: space-between; align-items: baseline; margin-top: 10px; font-size: 13.5px; color: var(--texto-3); line-height: 1.5; }
-.videos figcaption a { color: var(--acento); text-decoration: none; white-space: nowrap; font-size: 13px; }
-.videos figcaption a:hover { text-decoration: underline; }
-.videos figcaption b { color: var(--texto); font-weight: 500; }
-
-/* ---- por dentro ---- */
-.tecnica { margin-top: 44px; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr)); gap: 14px; }
-.tecnica article { padding: 26px; border: 1px solid var(--borda); border-radius: 12px; background: var(--fundo-painel); }
-.tecnica h3 { font-size: 22px; margin-bottom: 10px; }
-.tecnica p { font-size: 15px; color: var(--texto-2); line-height: 1.55; }
-
 /* ---- fim ---- */
-.convite { position: relative; margin-top: clamp(100px, 14vw, 180px); min-height: 70vh; display: grid; place-items: center; text-align: center; overflow: hidden; }
+.convite { position: relative; margin-top: var(--respiro); min-height: 70vh; display: grid; place-items: center; text-align: center; overflow: hidden; }
 .convite img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0.55; }
 .convite::after { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse at center, rgba(4,6,10,0.2), rgba(4,6,10,0.9) 75%); }
 .convite > div { position: relative; z-index: 1; padding: 0 var(--margem); }
 .convite h2 { font-size: clamp(40px, 6vw, 84px); line-height: 1.05; }
 .convite p { color: var(--texto-2); margin: 18px auto 0; max-width: 52ch; }
 .convite .acoes { justify-content: center; }
+.convite .gratis { margin-top: 16px; font-size: 13px; color: var(--texto-3); letter-spacing: 0.02em; }
+.convite .filme {
+  display: inline-flex; align-items: center; min-height: 44px; margin-top: 4px; font-size: 15px; color: var(--acento);
+  text-decoration: underline; text-decoration-color: rgba(226, 184, 114, 0.35); text-underline-offset: 5px;
+}
+.convite .filme:hover { text-decoration-color: currentColor; }
+.convite .filme:focus-visible { outline: 2px solid var(--foco); outline-offset: 2px; }
 
 .rodape { border-top: 1px solid var(--borda); padding: 56px 0 72px; font-size: 13.5px; color: var(--texto-3); }
 .rodape h3 { font: 500 13px/1 var(--fonte-ui); letter-spacing: 0.14em; text-transform: uppercase; color: var(--texto-2); margin-bottom: 16px; }
@@ -166,11 +151,6 @@ dialog.lupa::backdrop { background: rgba(2, 3, 6, 0.96); }
 @media (max-width: 960px) {
   .topo nav { display: none; }
   .topo .idioma { margin-left: auto; }
-  .capitulo header { grid-template-columns: 1fr; }
-  .fichas { grid-column: 1; }
-  .foto, .foto.terco { grid-column: 1 / -1; }
-  .foto.panoramica img { aspect-ratio: 16 / 9; }
-  .videos { grid-template-columns: 1fr; }
   .rodape .colunas { grid-template-columns: 1fr; }
 }
 @media (max-width: 520px) {

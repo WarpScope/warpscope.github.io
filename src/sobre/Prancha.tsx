@@ -1,10 +1,13 @@
 import { useState, type ReactNode } from 'react';
 import { TextoComGlossario } from '../components/TextoComGlossario';
+import Botao from './Botao';
 import { Foto, type Fotos } from './Capitulo';
 import { FOTOS, VIDEOS, type Foto as DadosDaFoto } from './listas';
 import type { Chave } from './textos';
 import { linkDoApp, VISTAS } from './vistas';
 import './prancha.css';
+
+type Video = (typeof VIDEOS)[number];
 
 function dados(id: string): DadosDaFoto {
   const foto = FOTOS.find((f) => f.id === id);
@@ -12,9 +15,12 @@ function dados(id: string): DadosDaFoto {
   return foto;
 }
 
+const palcoDe = (capitulo: string) => FOTOS.filter((f) => f.capitulo === capitulo && f.classe === 'palco');
+
 /**
  * Uma foto do palco, de ponta a ponta: a mesma anatomia das outras para a lupa (figure[data-id] >
- * button > img). A inativa (Saturno tem duas) fica por baixo, apagada, fora do leitor e do Tab.
+ * button > img). As inativas (Saturno tem duas, a Terra três) ficam por baixo, apagadas, fora do
+ * leitor e do Tab; a troca é uma fusão de opacidade.
  */
 function Cena({ foto, ativa = true, t, quebradas, aoAbrir, aoQuebrar }: Fotos & { foto: DadosDaFoto; ativa?: boolean }) {
   return (
@@ -34,30 +40,70 @@ function Cena({ foto, ativa = true, t, quebradas, aoAbrir, aoQuebrar }: Fotos & 
   );
 }
 
+/** A foto do palco e, por cima dela quando aparece, a cena do filme em movimento (o Sol, a galáxia). */
+function CenaComVideo({ foto, video, ...fotos }: Fotos & { foto: DadosDaFoto; video: Video }) {
+  const [tocando, setTocando] = useState(false);
+  return (
+    <>
+      <Cena foto={foto} {...fotos} />
+      {/* Sem pôster: o quadro dele é outro, e a foto fica até o vídeo tocar de verdade. */}
+      <video
+        className={tocando ? 'tocando' : undefined}
+        muted
+        loop
+        playsInline
+        preload="none"
+        src={video.src}
+        aria-hidden="true"
+        onPlaying={() => setTocando(true)}
+        onPause={() => setTocando(false)}
+      />
+    </>
+  );
+}
+
+/** Um trecho de filme na fileira: mudo, em laço, tocando só na tela (o observador mora em `Pagina`). */
+function FotoEmMovimento({ video, t, lingua }: Fotos & { video: Video }) {
+  return (
+    <figure className="foto surge">
+      <video muted loop playsInline preload="none" poster={video.poster} src={video.src} />
+      <figcaption>
+        {video.legenda && <span><TextoComGlossario texto={t[video.legenda]} idioma={lingua} /></span>}
+        <a href={linkDoApp(video.cena, lingua)}>{t['mov.ver']}</a>
+      </figcaption>
+    </figure>
+  );
+}
+
 type PropsDaPrancha = {
   fotos: Fotos;
   id: string;
   olho: Chave;
   titulo: Chave;
   paragrafos: Chave[];
-  fichas: Chave[];
+  fichas?: Chave[];
+  /** Os parágrafos à mostra, sem `<details>` (o Selo: ali o texto é o assunto). */
+  aberta?: boolean;
   /** As fotos (e o vídeo) do palco. */
   palco: ReactNode;
   /** A frase curta e as ações, sobre o pé do palco. */
-  frase: ReactNode;
-  acoes: ReactNode;
-  /** A legenda da foto do palco que está na tela. */
-  legenda: Chave;
+  frase?: ReactNode;
+  acoes?: ReactNode;
+  /** A linha da legenda da foto do palco que está na tela (a Terra não tem: a frase já é a legenda). */
+  legenda?: ReactNode;
+  /** Trechos de filme que entram na fileira depois das fotos. */
+  videos?: Video[];
 };
 
 /**
  * Uma prancha de destino: a foto manda (palco de ponta a ponta, com o texto curto no pé) e a
- * ciência fica numa segunda camada logo abaixo: as outras fotos numa fileira e os parágrafos
- * e as fichas num `<details>`, no HTML desde o início.
+ * ciência fica numa segunda camada logo abaixo: as outras fotos e os trechos de filme numa
+ * fileira e os parágrafos e as fichas num `<details>`, no HTML desde o início.
  */
-function Prancha({ fotos, id, olho, titulo, paragrafos, fichas, palco, frase, acoes, legenda }: PropsDaPrancha) {
+function Prancha({ fotos, id, olho, titulo, paragrafos, fichas = [], aberta, palco, frase, acoes, legenda, videos = [] }: PropsDaPrancha) {
   const { t, lingua } = fotos;
   const secundarias = FOTOS.filter((f) => f.capitulo === id && f.classe !== 'palco');
+  const texto = paragrafos.map((p) => <p key={p}><TextoComGlossario texto={t[p]} idioma={lingua} /></p>);
   return (
     <section className="capitulo prancha" id={id}>
       <div className="palco">
@@ -67,37 +113,63 @@ function Prancha({ fotos, id, olho, titulo, paragrafos, fichas, palco, frase, ac
             <p className="olho">{t[olho]}</p>
             <h2>{t[titulo]}</h2>
             {frase}
-            <div className="acoes-texto">{acoes}</div>
+            {acoes && <div className="acoes-texto">{acoes}</div>}
           </div>
         </div>
       </div>
       <div className="envelope camada">
-        <p className="legenda"><TextoComGlossario texto={t[legenda]} idioma={lingua} /></p>
-        {secundarias.length > 0 && (
+        {legenda && <p className="legenda">{legenda}</p>}
+        {aberta && <div className="aberta">{texto}</div>}
+        {secundarias.length + videos.length > 0 && (
           <div className="fileira">
             {secundarias.map((f) => <Foto key={f.id} foto={f} {...fotos} />)}
+            {videos.map((v) => <FotoEmMovimento key={v.src} video={v} {...fotos} />)}
           </div>
         )}
-        <details className="ciencia">
-          <summary>{t['prancha.ciencia']}</summary>
-          <div className="corpo">
-            {paragrafos.map((p) => <p key={p}><TextoComGlossario texto={t[p]} idioma={lingua} /></p>)}
-            <ul className="fichas">
-              {fichas.map((f) => <li key={f}><TextoComGlossario texto={t[f]} idioma={lingua} /></li>)}
-            </ul>
-          </div>
-        </details>
+        {!aberta && (
+          <details className="ciencia">
+            <summary>{t['prancha.ciencia']}</summary>
+            <div className="corpo">
+              {texto}
+              {fichas.length > 0 && (
+                <ul className="fichas">
+                  {fichas.map((f) => <li key={f}><TextoComGlossario texto={t[f]} idioma={lingua} /></li>)}
+                </ul>
+              )}
+            </div>
+          </details>
+        )}
       </div>
     </section>
   );
 }
 
+/** A frase curta de uma prancha, com os termos do glossário. */
+function Frase({ chave, fotos }: { chave: Chave; fotos: Fotos }) {
+  return <p className="frase"><TextoComGlossario texto={fotos.t[chave]} idioma={fotos.lingua} /></p>;
+}
+
+/** A legenda da foto do palco, com o link da cena do filme quando há um tocando sobre ela. */
+function Legenda({ foto, video, fotos }: { foto: DadosDaFoto; video?: Video; fotos: Fotos }) {
+  const { t, lingua } = fotos;
+  return (
+    <>
+      <TextoComGlossario texto={t[foto.legenda]} idioma={lingua} />
+      {video && <> <a className="cena-ao-vivo" href={linkDoApp(video.cena, lingua)}>{t['mov.ver']}</a></>}
+    </>
+  );
+}
+
+/** O "abrir ao vivo" da foto do palco; a que não tem vista (a captura do Selo) fica sem ele. */
+function VerAoVivo({ foto, fotos }: { foto: DadosDaFoto; fotos: Fotos }) {
+  const vista = VISTAS[foto.id];
+  return vista ? <a href={linkDoApp(vista, fotos.lingua)}>{fotos.t.ver}</a> : null;
+}
+
 /** O Sol: o limbo com a proeminência e, por cima dele quando aparece, a cena do filme em movimento. */
 export function PranchaDoSol(fotos: Fotos) {
   const { t, lingua } = fotos;
-  const [tocando, setTocando] = useState(false);
   const foto = dados('S04-sol-limbo');
-  const video = VIDEOS[0];
   return (
     <Prancha
       fotos={fotos}
@@ -106,30 +178,13 @@ export function PranchaDoSol(fotos: Fotos) {
       titulo="sol.titulo"
       paragrafos={['sol.p1', 'sol.p2']}
       fichas={['sol.f1', 'sol.f2', 'sol.f3']}
-      legenda={foto.legenda}
-      palco={(
-        <>
-          <Cena foto={foto} {...fotos} />
-          {/* Sem pôster: o quadro dele é outro, e a foto fica até o vídeo tocar de verdade. */}
-          <video
-            className={tocando ? 'tocando' : undefined}
-            muted
-            loop
-            playsInline
-            preload="none"
-            src={video.src}
-            aria-hidden="true"
-            onPlaying={() => setTocando(true)}
-            onPause={() => setTocando(false)}
-          />
-        </>
-      )}
-      frase={<p className="frase"><TextoComGlossario texto={t['sol.frase']} idioma={lingua} /></p>}
+      legenda={<Legenda foto={foto} video={VIDEOS[0]} fotos={fotos} />}
+      palco={<CenaComVideo foto={foto} video={VIDEOS[0]} {...fotos} />}
+      frase={<Frase chave="sol.frase" fotos={fotos} />}
       acoes={(
         <>
-          <a href={linkDoApp('?filme=solar&play=1', lingua)}>{t['cta.filme']}</a>
-          <a href={linkDoApp(VISTAS[foto.id], lingua)}>{t.ver}</a>
-          <a className="discreta" href={linkDoApp(video.cena, lingua)}>{t['mov.ver']}</a>
+          <Botao tipo="secundario" href={linkDoApp('?filme=solar&play=1', lingua)}>{t['cta.filme']}</Botao>
+          <VerAoVivo foto={foto} fotos={fotos} />
         </>
       )}
     />
@@ -138,10 +193,9 @@ export function PranchaDoSol(fotos: Fotos) {
 
 /** Saturno, a descoberta: de longe os anéis parecem faixas; um toque e se vê que são blocos de gelo. */
 export function PranchaDeSaturno(fotos: Fotos) {
-  const { t, lingua } = fotos;
+  const { t } = fotos;
   const [dentro, setDentro] = useState(false);
-  const longe = dados('S08-saturno');
-  const perto = dados('S07-aneis-contraluz');
+  const [longe, perto] = palcoDe('saturno');
   const ativa = dentro ? perto : longe;
   return (
     <Prancha
@@ -151,7 +205,8 @@ export function PranchaDeSaturno(fotos: Fotos) {
       titulo="saturno.titulo"
       paragrafos={['saturno.p1', 'saturno.p2']}
       fichas={['saturno.f1', 'saturno.f2', 'saturno.f3']}
-      legenda={ativa.legenda}
+      legenda={<Legenda foto={ativa} fotos={fotos} />}
+      videos={[VIDEOS[2]]}
       palco={(
         <>
           <Cena foto={longe} ativa={!dentro} {...fotos} />
@@ -164,9 +219,105 @@ export function PranchaDeSaturno(fotos: Fotos) {
           <button type="button" className="alternar" aria-pressed={dentro} onClick={() => setDentro((d) => !d)}>
             {t[dentro ? 'saturno.verLonge' : 'saturno.verDentro']}
           </button>
-          <a href={linkDoApp(VISTAS[ativa.id], lingua)}>{t.ver}</a>
+          <VerAoVivo foto={ativa} fotos={fotos} />
         </>
       )}
+    />
+  );
+}
+
+/** Uma prancha de uma foto só no palco, com a frase e o "abrir ao vivo" (Mundos, Estrelas). */
+function PranchaSimples({ fotos, id, fichas }: { fotos: Fotos; id: 'mundos' | 'estrelas'; fichas: Chave[] }) {
+  const [foto] = palcoDe(id);
+  return (
+    <Prancha
+      fotos={fotos}
+      id={id}
+      olho={`${id}.olho`}
+      titulo={`${id}.titulo`}
+      paragrafos={[`${id}.p1`, `${id}.p2`]}
+      fichas={fichas}
+      legenda={<Legenda foto={foto} fotos={fotos} />}
+      palco={<Cena foto={foto} {...fotos} />}
+      frase={<Frase chave={`${id}.frase`} fotos={fotos} />}
+      acoes={<VerAoVivo foto={foto} fotos={fotos} />}
+    />
+  );
+}
+
+export const PranchaDosMundos = (fotos: Fotos) => (
+  <PranchaSimples fotos={fotos} id="mundos" fichas={['mundos.f1', 'mundos.f2', 'mundos.f3', 'mundos.f4', 'mundos.f5', 'mundos.f6']} />
+);
+
+export const PranchaDasEstrelas = (fotos: Fotos) => (
+  <PranchaSimples fotos={fotos} id="estrelas" fichas={['estrelas.f1', 'estrelas.f2', 'estrelas.f3', 'estrelas.f4']} />
+);
+
+/** A galáxia: a espiral vista de fora e, por cima dela quando aparece, o trecho da Viagem galáctica. */
+export function PranchaDaGalaxia(fotos: Fotos) {
+  const [foto] = palcoDe('galaxia');
+  return (
+    <Prancha
+      fotos={fotos}
+      id="galaxia"
+      olho="galaxia.olho"
+      titulo="galaxia.titulo"
+      paragrafos={['galaxia.p1', 'galaxia.p2']}
+      fichas={['galaxia.f1', 'galaxia.f2', 'galaxia.f3']}
+      legenda={<Legenda foto={foto} video={VIDEOS[3]} fotos={fotos} />}
+      palco={<CenaComVideo foto={foto} video={VIDEOS[3]} {...fotos} />}
+      frase={<Frase chave="galaxia.frase" fotos={fotos} />}
+      acoes={<VerAoVivo foto={foto} fotos={fotos} />}
+    />
+  );
+}
+
+const MOMENTOS = ['terra.dia', 'terra.alvorada', 'terra.noite'] as const;
+
+/** A Terra, a volta para casa: a mesma altitude de dia, na alvorada e à noite, trocadas no palco. */
+export function PranchaDaTerra(fotos: Fotos) {
+  const { t } = fotos;
+  const [momento, setMomento] = useState(1); // a alvorada
+  const cenas = palcoDe('terra');
+  const ativa = cenas[momento];
+  return (
+    <Prancha
+      fotos={fotos}
+      id="terra"
+      olho="terra.olho"
+      titulo="terra.titulo"
+      paragrafos={['terra.p1', 'terra.p2']}
+      fichas={['terra.f1', 'terra.f2', 'terra.f3', 'terra.f4']}
+      videos={[VIDEOS[1]]}
+      palco={cenas.map((f, i) => <Cena key={f.id} foto={f} ativa={i === momento} {...fotos} />)}
+      frase={(
+        <>
+          <div className="momentos" role="group" aria-label={t['terra.momento']}>
+            {MOMENTOS.map((m, i) => (
+              <button key={m} type="button" aria-pressed={i === momento} onClick={() => setMomento(i)}>{t[m]}</button>
+            ))}
+          </div>
+          <p className="frase" aria-live="polite"><TextoComGlossario texto={t[ativa.legenda]} idioma={fotos.lingua} /></p>
+        </>
+      )}
+      acoes={<VerAoVivo foto={ativa} fotos={fotos} />}
+    />
+  );
+}
+
+/** O Selo: a ficha aberta sobre a cena e, logo abaixo, os dois parágrafos à mostra. */
+export function PranchaDoSelo(fotos: Fotos) {
+  const [foto] = palcoDe('honestidade');
+  return (
+    <Prancha
+      fotos={fotos}
+      id="honestidade"
+      olho="selo.olho"
+      titulo="selo.titulo"
+      paragrafos={['selo.p1', 'selo.p2']}
+      aberta
+      legenda={<Legenda foto={foto} fotos={fotos} />}
+      palco={<Cena foto={foto} {...fotos} />}
     />
   );
 }

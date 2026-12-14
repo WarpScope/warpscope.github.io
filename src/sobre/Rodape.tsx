@@ -13,11 +13,12 @@ export function Convite({ t, lingua }: { t: Textos; lingua: Lingua }) {
       <img src="img/S16-via-lactea-angulo-1280.webp" alt="" loading="lazy" />
       <div className="surge">
         <h2>{t['fim.titulo']}</h2>
-        <p><TextoComGlossario texto={t['fim.p']} idioma={lingua} /></p>
         <div className="acoes">
           <Botao tipo="primario" href={linkDoApp(ENTRADA, lingua)}>{t['cta.embarcar']}</Botao>
           <Botao tipo="secundario" href={linkDoApp('?atlas=1', lingua)}>{t['cta.atlas']}</Botao>
         </div>
+        <p className="gratis">{t['abertura.gratis']}</p>
+        <a className="filme" href={linkDoApp('?filme=solar&play=1', lingua)}>{t['cta.filme']}</a>
       </div>
     </section>
   );

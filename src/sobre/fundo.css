@@ -1,6 +1,5 @@
-/* Efeitos da página: o fundo (clima de luz por capítulo e céu fundo), a carta celeste de
-   "Por que é diferente" e "Por dentro", o holofote dos cartões, a inclinação e o reflexo das
-   fotos, e a lupa. Por cima de sobre.css, que vem antes na cascata. As variáveis --px, --py
+/* Efeitos da página: o fundo (clima de luz por capítulo e céu fundo), a inclinação e o reflexo
+   das fotos, e a lupa. Por cima de sobre.css, que vem antes na cascata. As variáveis --px, --py
    e --dentro vêm de usePonteiro e não existem no toque nem com menos movimento: todo uso
    leva o valor de repouso. */
 
@@ -56,45 +55,6 @@
   background:
     radial-gradient(110vmax 30vmax at 40% 62%, rgba(214, 168, 96, 0.9), rgba(214, 168, 96, 0.45) 25%, rgba(214, 168, 96, 0.15) 52%, rgba(214, 168, 96, 0.04) 74%, rgba(214, 168, 96, 0) 88%),
     radial-gradient(60vmax 40vmax at 90% 2%, rgba(226, 184, 114, 0.45), rgba(226, 184, 114, 0.18) 30%, rgba(226, 184, 114, 0.05) 60%, rgba(226, 184, 114, 0) 85%);
-}
-
-/* ---- carta celeste: raios de luz e órbitas atrás do texto ---- */
-.capitulo.com-ceu { position: relative; isolation: isolate; }
-.ceu { position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
-#tecnica .ceu { transform: scaleX(-1); }
-.ceu .raios {
-  position: absolute; inset: 0;
-  background: conic-gradient(from 140deg at 12% -25%,
-    rgba(226, 184, 114, 0) 0deg, rgba(226, 184, 114, 0.07) 8deg, rgba(226, 184, 114, 0) 13deg,
-    rgba(226, 184, 114, 0) 15deg, rgba(226, 184, 114, 0.045) 18deg, rgba(226, 184, 114, 0) 21deg,
-    rgba(226, 184, 114, 0) 23deg, rgba(226, 184, 114, 0.06) 28deg, rgba(226, 184, 114, 0) 33deg,
-    rgba(226, 184, 114, 0) 35deg, rgba(226, 184, 114, 0.04) 38deg, rgba(226, 184, 114, 0) 41deg,
-    rgba(226, 184, 114, 0) 360deg);
-  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 10%, rgba(0, 0, 0, 0.5) 45%, transparent 85%);
-  mask-image: linear-gradient(to bottom, transparent, #000 10%, rgba(0, 0, 0, 0.5) 45%, transparent 85%);
-}
-.ceu svg { position: absolute; inset: 0; width: 100%; height: 100%; color: var(--texto); opacity: 0.05; }
-
-/* ---- cartões: holofote que segue o ponteiro e borda acesa ---- */
-.tecnica article { position: relative; isolation: isolate; }
-.tecnica article::before,
-.tecnica article::after {
-  content: ''; position: absolute; z-index: -1; pointer-events: none; border-radius: inherit;
-  opacity: var(--dentro, 0); transition: opacity 500ms var(--curva);
-}
-.tecnica article::before {
-  inset: 0;
-  background: radial-gradient(420px circle at calc(var(--px, 0.5) * 100%) calc(var(--py, 0.5) * 100%),
-    rgba(226, 184, 114, 0.1), rgba(226, 184, 114, 0.035) 45%, rgba(226, 184, 114, 0) 75%);
-}
-.tecnica article::after {
-  inset: -1px; padding: 1px;
-  background: radial-gradient(260px circle at calc(var(--px, 0.5) * 100%) calc(var(--py, 0.5) * 100%),
-    rgba(226, 184, 114, 0.55), rgba(226, 184, 114, 0) 70%);
-  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-  mask-composite: exclude;
 }
 
 /* ---- fotos: inclinação para o ponteiro (2,5° no máximo) e um reflexo no "abrir ao vivo" ---- */

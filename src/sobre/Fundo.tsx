@@ -2,7 +2,7 @@ import Estrelas from './Estrelas';
 import './fundo.css';
 
 /** Um clima de luz por capítulo; o `neutro` vale para a capa e para os capítulos sem cor própria. */
-const CLIMAS = ['neutro', 'sol', 'terra', 'saturno', 'mundos', 'estrelas', 'galaxia'] as const;
+const CLIMAS = ['neutro', 'sol', 'saturno', 'mundos', 'estrelas', 'galaxia', 'terra'] as const;
 
 /**
  * O fundo da página inteira, atrás de tudo: a luz de cada capítulo (`capitulo` é o `id` da seção

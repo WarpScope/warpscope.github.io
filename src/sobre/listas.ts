@@ -6,33 +6,34 @@ export type Foto = { capitulo: string; id: string; classe: string; alt: Chave; l
 
 /** Na ordem do documento: é a ordem da lupa. */
 export const FOTOS: Foto[] = [
-  // As pranchas: a primeira de cada capítulo é o palco (as de Saturno são duas, longe e dentro);
-  // as outras vão para a fileira de baixo.
+  // As pranchas: as de `palco` ficam empilhadas no palco do capítulo (Saturno tem duas, a Terra
+  // três, na ordem dos botões); as outras vão para a fileira de baixo.
   { capitulo: 'sol', id: 'S04-sol-limbo', classe: 'palco', alt: 'sol.a1', legenda: 'sol.c1', ver: 'ver' },
   { capitulo: 'sol', id: 'S05-sol-superficie', classe: 'foto surge', alt: 'sol.a2', legenda: 'sol.c2', ver: 'ver' },
   { capitulo: 'sol', id: 'S06-sol-inteiro', classe: 'foto surge', alt: 'sol.a3', legenda: 'sol.c3', ver: 'ver' },
   { capitulo: 'saturno', id: 'S08-saturno', classe: 'palco', alt: 'saturno.a2', legenda: 'saturno.c2', ver: 'ver' },
   { capitulo: 'saturno', id: 'S07-aneis-contraluz', classe: 'palco', alt: 'saturno.a1', legenda: 'saturno.c1', ver: 'ver' },
   { capitulo: 'saturno', id: 'S09-hiperion', classe: 'foto surge', alt: 'saturno.a3', legenda: 'saturno.c3', ver: 'ver' },
-  { capitulo: 'terra', id: 'S01-terra-alvorecer', classe: 'foto grande panoramica surge', alt: 'terra.a2', legenda: 'terra.c2', ver: 'ver' },
-  { capitulo: 'terra', id: 'S03-terra-noite', classe: 'foto surge', alt: 'terra.a3', legenda: 'terra.c3', ver: 'ver' },
-  { capitulo: 'terra', id: 'S02-terra-montanhas', classe: 'foto surge', alt: 'terra.a1', legenda: 'terra.c1', ver: 'ver' },
-  { capitulo: 'mundos', id: 'S10-jupiter', classe: 'foto grande surge', alt: 'mundos.a1', legenda: 'mundos.c1', ver: 'ver' },
-  { capitulo: 'mundos', id: 'S13-lua-saturno', classe: 'foto terco surge', alt: 'mundos.a2', legenda: 'mundos.c2', ver: 'ver.curto' },
-  { capitulo: 'mundos', id: 'S11-lua', classe: 'foto terco surge', alt: 'mundos.a3', legenda: 'mundos.c3', ver: 'ver.curto' },
-  { capitulo: 'mundos', id: 'S12-marte', classe: 'foto terco surge', alt: 'mundos.a4', legenda: 'mundos.c4', ver: 'ver.curto' },
-  { capitulo: 'estrelas', id: 'S14-betelgeuse', classe: 'foto surge', alt: 'estrelas.a1', legenda: 'estrelas.c1', ver: 'ver' },
+  { capitulo: 'mundos', id: 'S10-jupiter', classe: 'palco', alt: 'mundos.a1', legenda: 'mundos.c1', ver: 'ver' },
+  { capitulo: 'mundos', id: 'S13-lua-saturno', classe: 'foto surge', alt: 'mundos.a2', legenda: 'mundos.c2', ver: 'ver.curto' },
+  { capitulo: 'mundos', id: 'S11-lua', classe: 'foto surge', alt: 'mundos.a3', legenda: 'mundos.c3', ver: 'ver.curto' },
+  { capitulo: 'mundos', id: 'S12-marte', classe: 'foto surge', alt: 'mundos.a4', legenda: 'mundos.c4', ver: 'ver.curto' },
+  { capitulo: 'estrelas', id: 'S14-betelgeuse', classe: 'palco', alt: 'estrelas.a1', legenda: 'estrelas.c1', ver: 'ver' },
   { capitulo: 'estrelas', id: 'S20-orion', classe: 'foto surge', alt: 'estrelas.a3', legenda: 'estrelas.c3', ver: 'ver' },
-  { capitulo: 'galaxia', id: 'S16-via-lactea-angulo', classe: 'foto grande panoramica surge', alt: 'galaxia.a1', legenda: 'galaxia.c1', ver: 'ver' },
-  { capitulo: 'galaxia', id: 'S18-buraco-negro', classe: 'foto grande surge', alt: 'galaxia.a2', legenda: 'galaxia.c2', ver: 'ver' },
-  { capitulo: 'honestidade', id: 'S22-produto', classe: 'foto grande surge', alt: 'selo.a1', legenda: 'selo.c1', ver: 'ver' },
+  { capitulo: 'galaxia', id: 'S16-via-lactea-angulo', classe: 'palco', alt: 'galaxia.a1', legenda: 'galaxia.c1', ver: 'ver' },
+  { capitulo: 'galaxia', id: 'S18-buraco-negro', classe: 'foto surge', alt: 'galaxia.a2', legenda: 'galaxia.c2', ver: 'ver' },
+  { capitulo: 'terra', id: 'S02-terra-montanhas', classe: 'palco', alt: 'terra.a1', legenda: 'terra.c1', ver: 'ver' },
+  { capitulo: 'terra', id: 'S01-terra-alvorecer', classe: 'palco', alt: 'terra.a2', legenda: 'terra.c2', ver: 'ver' },
+  { capitulo: 'terra', id: 'S03-terra-noite', classe: 'palco', alt: 'terra.a3', legenda: 'terra.c3', ver: 'ver' },
+  { capitulo: 'honestidade', id: 'S22-produto', classe: 'palco', alt: 'selo.a1', legenda: 'selo.c1', ver: 'ver' },
 ];
 
-export const VIDEOS: { poster: string; src: string; legenda: Chave; cena: string }[] = [
-  { poster: 'video/V1-sol.webp', src: 'video/V1-sol.mp4', legenda: 'mov.c1', cena: '?filme=solar&t=9&play=1' },
+/** O do Sol e o da galáxia tocam sobre a foto do palco; o da Terra e o de Saturno, na fileira. */
+export const VIDEOS: { poster: string; src: string; legenda?: Chave; cena: string }[] = [
+  { poster: 'video/V1-sol.webp', src: 'video/V1-sol.mp4', cena: '?filme=solar&t=9&play=1' },
   { poster: 'video/V2-terra.webp', src: 'video/V2-terra.mp4', legenda: 'mov.c2', cena: '?filme=solar&t=75&play=1' },
   { poster: 'video/V3-saturno.webp', src: 'video/V3-saturno.mp4', legenda: 'mov.c3', cena: '?filme=solar&t=222&play=1' },
-  { poster: 'video/V4-galaxia.webp', src: 'video/V4-galaxia.mp4', legenda: 'mov.c4', cena: '?t=144&play=1' },
+  { poster: 'video/V4-galaxia.webp', src: 'video/V4-galaxia.mp4', cena: '?t=144&play=1' },
 ];
 
 export const CREDITOS: { fonte: string; texto: Chave }[] = [
