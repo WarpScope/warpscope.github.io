@@ -823,6 +823,15 @@ export class Director {
   }
 
   /**
+   * A TERRA DA ENTRADA JÁ SE DESENHA (o piso dos mapas publicado: o grupo
+   * visível), mesmo sem estar inteira: o teto da capa só a solta com isto,
+   * para numa rede lenta não sair para um céu vazio (f19, 14/12).
+   */
+  get terraMostravel(): boolean {
+    return this.terra?.corpo.group.visible ?? false;
+  }
+
+  /**
    * O TICK SEM DESENHO (a entrada na Terra, sob a capa): o relógio, a câmera
    * e o palco andam — os corpos pedem, decodificam e sobem as texturas da
    * vista, uma por quadro (`VezDaImagem`) —, e o resto do quadro, que é o

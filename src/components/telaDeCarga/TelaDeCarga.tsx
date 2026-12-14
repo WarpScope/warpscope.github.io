@@ -97,11 +97,15 @@ const QUADRO_LISO_MS = 70;
 const TETO_DO_MOTOR_MS = 3000;
 /**
  * O TETO DA CENA INTEIRA (`cenaInteira`, só a chegada pela Terra), contado
- * do fim do desfecho: a cena parada segura até 3 s a mais. Numa rede lenta a
- * capa sai no teto e a Terra termina à vista — capa parada por mais tempo já
- * lê como travada.
+ * do fim do desfecho: a cena parada segura até 3 s a mais. Com os ladrilhos
+ * da NASA lentos a capa sai no teto e a Terra termina à vista — capa parada
+ * por mais tempo já lê como travada. Mas o teto só solta com a Terra já
+ * desenhada (`cenaMostravel`): com a conexão inteira lenta ela chegava ~4 s
+ * depois e a capa saía para um céu vazio (f19, 14/12). O teto de segurança
+ * solta de todo jeito, para uma carga quebrada não prender a capa.
  */
 const TETO_DA_CENA_MS = 3000;
+const TETO_DE_SEGURANCA_DA_CENA_MS = 15000;
 /**
  * Na chegada pela Terra o quadro "liso" é o SEM TRAVA: a Terra de perto em
  * Cinema anda a ~10 quadros/s (90–150 ms, medido em 13/12 numa RTX 3070), e
@@ -152,6 +156,7 @@ export function TelaDeCarga({
   aoSair,
   motorPronto,
   cenaInteira,
+  cenaMostravel,
   chegada,
 }: {
   /** etapa viva do director (ou a fixada por `?loader=`) */
@@ -184,6 +189,8 @@ export function TelaDeCarga({
   motorPronto: () => boolean;
   /** a cena que entra já está inteira (a chegada pela Terra); ausente, não se espera por ela */
   cenaInteira?: () => boolean;
+  /** a cena que entra já se desenha, inteira ou não (o teto da `cenaInteira` espera por isto) */
+  cenaMostravel?: () => boolean;
   /** onde a cena que entra põe o Sol, lido no fim da carga (`ChegadaDaCena`) */
   chegada?: () => ChegadaDaCena | null;
 }) {
@@ -369,9 +376,11 @@ export function TelaDeCarga({
         lisos >= QUADROS_LISOS_PARA_REVELAR && lisosParada >= QUADROS_LISOS_COM_A_CENA_PARADA;
       // a chegada pela Terra: a cena inteira e o motor sem trava (a cerca e
       // os quadros contam também depois do teto do motor), ou o teto da cena
+      // com ela já desenhada, ou o teto de segurança
       const pintando = cenaInteira
         ? ((lisa || semTrava >= QUADROS_LISOS_COM_A_CENA_PARADA) && cenaInteira()) ||
-          agora - fimDoDesfecho > TETO_DA_CENA_MS
+          (agora - fimDoDesfecho > TETO_DA_CENA_MS && (cenaMostravel?.() ?? true)) ||
+          agora - fimDoDesfecho > TETO_DE_SEGURANCA_DA_CENA_MS
         : lisa || agora - desde > TETO_DO_MOTOR_MS;
       if (pintando && acabouRef.current) {
         setSaindo(true);
@@ -380,7 +389,7 @@ export function TelaDeCarga({
     };
     raf = requestAnimationFrame(contar);
     return () => cancelAnimationFrame(raf);
-  }, [aquecendo, estado, aoSair, motorPronto, cenaInteira]);
+  }, [aquecendo, estado, aoSair, motorPronto, cenaInteira, cenaMostravel]);
 
   useEffect(() => {
     const raiz = raizRef.current;
