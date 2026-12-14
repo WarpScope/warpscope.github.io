@@ -52,6 +52,13 @@
   .abertura .vista-capa { font-size: 11.5px; margin-bottom: 10px; }
   .abertura .olho { font-size: 12px; }
 }
+/* Telefone em pé e curto: o texto começa no terço de cima, sobre as nuvens acesas; o véu sobe junto */
+@media (max-aspect-ratio: 1/1) and (max-height: 680px) {
+  section.abertura::after {
+    background: linear-gradient(180deg, rgba(4,6,10,0.45) 0%, rgba(4,6,10,0) 11%, rgba(4,6,10,0) 22%,
+                                rgba(4,6,10,0.6) 34%, rgba(4,6,10,0.86) 48%, #04060a 70%);
+  }
+}
 /* Telefone deitado (tela baixa): o texto encolhe para o botão caber na primeira tela, o
    "Capturado ao vivo" volta ao canto e o convite para rolar vai para a direita, longe da coluna. */
 @media (max-height: 520px) and (min-aspect-ratio: 1/1) {

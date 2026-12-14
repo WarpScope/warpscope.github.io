@@ -10,14 +10,14 @@ import { ENTRADA, linkDoApp } from './vistas';
 export function Convite({ t, lingua }: { t: Textos; lingua: Lingua }) {
   return (
     <section className="convite">
-      <img src="img/S16-via-lactea-angulo-1280.webp" alt="" loading="lazy" />
+      <img src="img/S16-via-lactea-angulo-1280.webp" alt="" width={1280} height={720} loading="lazy" decoding="async" />
       <div className="surge">
         <h2>{t['fim.titulo']}</h2>
         <div className="acoes">
           <Botao tipo="primario" href={linkDoApp(ENTRADA, lingua)}>{t['cta.embarcar']}</Botao>
           <Botao tipo="secundario" href={linkDoApp('?atlas=1', lingua)}>{t['cta.atlas']}</Botao>
         </div>
-        <p className="gratis">{t['abertura.gratis']}</p>
+        <p className="gratis">{t['fim.p']}</p>
         <a className="filme" href={linkDoApp('?filme=solar&play=1', lingua)}>{t['cta.filme']}</a>
       </div>
     </section>

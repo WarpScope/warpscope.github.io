@@ -38,6 +38,8 @@ export function Abertura({ t, lingua, acoes }: Props) {
           srcSet="img/S00-abertura-1280.webp 1280w, img/S00-abertura-2560.webp 2560w"
           sizes="(max-aspect-ratio: 1/1) 178vh, 100vw"
           alt={t['abertura.alt']}
+          width={2560}
+          height={1440}
           fetchPriority="high"
         />
       </div>

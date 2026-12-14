@@ -32,6 +32,8 @@ function Cena({ foto, ativa = true, t, quebradas, aoAbrir, aoQuebrar }: Fotos & 
           src={`img/${foto.id}-1280.webp`}
           srcSet={`img/${foto.id}-1280.webp 1280w, img/${foto.id}-2560.webp 2560w`}
           sizes="(max-aspect-ratio: 1/1) 222vw, 100vw"
+          width={1280}
+          height={720}
           alt={t[foto.alt]}
           onError={() => aoQuebrar(foto.id)}
         />
@@ -66,7 +68,7 @@ function CenaComVideo({ foto, video, ...fotos }: Fotos & { foto: DadosDaFoto; vi
 function FotoEmMovimento({ video, t, lingua }: Fotos & { video: Video }) {
   return (
     <figure className="foto surge">
-      <video muted loop playsInline preload="none" poster={video.poster} src={video.src} />
+      <video muted loop playsInline preload="none" width={1280} height={720} poster={video.poster} src={video.src} />
       <figcaption>
         {video.legenda && <span><TextoComGlossario texto={t[video.legenda]} idioma={lingua} /></span>}
         <a href={linkDoApp(video.cena, lingua)}>{t['mov.ver']}</a>

@@ -60,6 +60,8 @@ export function Foto({ foto, t, lingua, quebradas, aoAbrir, aoQuebrar }: Fotos &
           src={`img/${foto.id}-1280.webp`}
           srcSet={`img/${foto.id}-1280.webp 1280w, img/${foto.id}-2560.webp 2560w`}
           sizes="(max-width: 960px) 84vw, 620px"
+          width={1280}
+          height={720}
           alt={t[foto.alt]}
           onError={() => aoQuebrar(foto.id)}
         />
