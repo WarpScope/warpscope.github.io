@@ -2612,7 +2612,11 @@ export class Director {
         // `materialProperties.currentProgram`, e renderer.dispose()
         // apaga essas propriedades — o polling seguinte estoura com
         // "isReady of undefined", fora de qualquer try/catch nosso
-        const cena = this.engine.renderer.compileAsync(this.engine.scene, this.engine.camera);
+        // A LENTE DO NÍVEL, assada aqui sob a capa mesmo quando a chegada
+        // traz outra: sem isto a `?entrada=terra` só a assava (~145 ms de
+        // JS, na mesa) ao sair do Atlas, num quadro de véu fechado.
+        if (this.engine.preset.lente !== this.post.lente) this.post.definirLente(this.engine.preset.lente);
+        const cena =this.engine.renderer.compileAsync(this.engine.scene, this.engine.camera);
         // A LENTE DA CHEGADA, aquecida junto: as estrelas trocam de programa
         // com ela (`seguirALente`), e trocada depois do aquecimento a
         // `?lente=redonda` — a da entrada na Terra — compilava o campo

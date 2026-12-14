@@ -269,13 +269,13 @@ function montar(nome: NomeDoPreset): Preset {
         derivado('redonda', 2, { miolo: 0.45, larguraBorda: 0.1, suaveFora: 0.1, intensidade: 0.018, cor: [1, 0.5, 0.62] }),
         // disco grande e fraco perto do centro, âmbar
         derivado('redonda', 6, { miolo: 0.85, larguraBorda: 0.1, suaveFora: 0.3, suaveDentro: 0.3, intensidade: 0.014, cor: [1, 0.72, 0.38], poeira: 0.35 }),
-        // fantasma verde do outro lado (13/12: metade da força e menos saturado — na Terra de perto
-        // ele lia como uma mancha verde sobre o chão escuro; capturas/entrada-1212/f11-lente.png)
-        derivado('redonda', 4, { miolo: 0.35, larguraBorda: 0.1, suaveFora: 0.06, intensidade: 0.02, cor: [0.66, 1, 0.5] }),
-        // anel verde-água do outro lado
-        derivado('redonda', 12, { miolo: 0.12, larguraBorda: 0.07, suaveFora: 0.05, intensidade: 0.026, cor: [0.35, 0.92, 0.62] }),
-        // fantasma âmbar mais longe do outro lado
-        derivado('redonda', 0, { miolo: 0.45, larguraBorda: 0.12, suaveFora: 0.07, intensidade: 0.036, cor: [1, 0.55, 0.25] }),
+        // os três fantasmas do outro lado — verde, anel verde-água e âmbar mais longe (13/12: o verde com
+        // metade da força e menos saturado, f11-lente.png; depois os três com miolo cheio e borda macia, e os
+        // dois de fora mais fracos — o contorno lia como um círculo sobre o chão da noite e atrás do
+        // relógio; capturas/entrada-1212/f13-lente.png)
+        derivado('redonda', 4, { miolo: 0.7, larguraBorda: 0.1, suaveFora: 0.35, suaveDentro: 0.4, intensidade: 0.02, cor: [0.66, 1, 0.5] }),
+        derivado('redonda', 12, { miolo: 0.6, larguraBorda: 0.07, suaveFora: 0.35, suaveDentro: 0.4, intensidade: 0.012, cor: [0.35, 0.92, 0.62] }),
+        derivado('redonda', 0, { miolo: 0.7, larguraBorda: 0.12, suaveFora: 0.35, intensidade: 0.022, cor: [1, 0.55, 0.25] }),
         // sujeira sutil acesa pelo reflexo borrado
         sujeira({ intensidade: 0.25, cor: [1, 0.92, 0.82], semente: 2.1, manchas: 0.3, camadasDePo: PO_LEVE, arcos: 2, intArcos: 0.12 }),
       ],
