@@ -38,10 +38,11 @@ export function createProminences(ctx){
   // proeminências reais se sustentam) — amostragem por rejeição. Usada no
   // nascimento E em cada RENASCIMENTO: o campo evolui, a âncora nova
   // segue o campo do momento.
-  function sampleProminenceAnchor(){
+  function sampleProminenceAnchor(buf){
     // 1a escolha: linha de inversão do campo EVOLUÍDO (mesma física dos
-    // filamentos do bake); o campo analítico fica só de fallback
-    var pil = samplePILAnchor();
+    // filamentos do bake); o campo analítico fica só de fallback. `buf`: os
+    // bytes já lidos sem espera (`pedirPILBuffer`); sem ele, lê na hora
+    var pil = samplePILAnchor(buf);
     if (pil) return pil;
     var anchor = null;
     for (var tries=0; tries<48; tries++){

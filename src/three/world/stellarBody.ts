@@ -2607,6 +2607,15 @@ export class StellarBody {
   private readonly qEixo: THREE.Quaternion | null = null;
   private readonly qGiro = new THREE.Quaternion();
   private giro = 0;
+  /**
+   * O RENASCIMENTO DAS PROEMINÊNCIAS SEM ESPERAR A GPU (acabamento 5): o
+   * pedido sai no quadro em que a proeminência renasceria, com o blit do sim
+   * daquele quadro, e a âncora é escolhida quando os bytes chegam — em ordem
+   * de pedido, dentro do `update`. Sob `?shot=` a leitura é na hora, como antes.
+   */
+  private readonly leituraNaHora: boolean;
+  private readonly filaDoPIL: { ps: any; bytes: Uint8Array | null; estado: 'esperando' | 'pronto' | 'falhou' }[] = [];
+  private geracaoDoPIL = 0;
 
   constructor(
     params: StellarParams,
@@ -2662,6 +2671,7 @@ export class StellarBody {
     kn.spots *= params.activityLevel;
     kn.cycle *= params.activityLevel;
     const q = new URLSearchParams(window.location.search);
+    this.leituraNaHora = q.has('shot');
     for (const k of Object.keys(kn)) {
       const v = Number.parseFloat(q.get(params.knobPrefix + k) ?? '');
       if (Number.isFinite(v)) kn[k] = v;
@@ -4159,7 +4169,9 @@ ${glslDoGas(gas, rGas, kAch, true)}
     // --- flare de superfície (duas fases; sem CME na fase 1) ---
     if (delta > 0) {
       ctx.surfFlareCooldown -= delta;
-      if (ctx.surfFlareCooldown <= 0) {
+      // com um renascimento esperando os bytes do PIL o flare aguarda: os
+      // dois tiram do mesmo `srand`, e a ordem tem de ser a da leitura na hora
+      if (ctx.surfFlareCooldown <= 0 && this.filaDoPIL.length === 0) {
         if (ctx.triggerSurfaceFlare()) {
           ctx.surfFlareT = 0;
           // flare grande pode soltar CME (sorteio no stream próprio)
@@ -4199,12 +4211,40 @@ ${glslDoGas(gas, rGas, kAch, true)}
     ctx.updateCME(delta);
 
     // --- proeminências: ciclo de vida, campo, agitação, orientação ---
+    // os renascimentos cujos bytes chegaram, na ordem em que foram pedidos
+    // (uma leitura que falhou — contexto perdido — lê na hora)
+    while (this.filaDoPIL.length && this.filaDoPIL[0].estado !== 'esperando') {
+      const r = this.filaDoPIL.shift()!;
+      ctx.placeProminence(r.ps, ctx.sampleProminenceAnchor(r.bytes ?? undefined));
+    }
     ctx.promStates.forEach((ps: any) => {
       const lx = ((ctx.elapsed + ps.phase) % ps.period) / ps.period;
       ps.env = ctx.act.lifeEnvelope(lx);
       if (lx >= 0.9) {
         if (!ps.reborn) {
-          ctx.placeProminence(ps, ctx.sampleProminenceAnchor());
+          let pedido: Promise<unknown> | null = null;
+          if (!this.leituraNaHora) {
+            try {
+              pedido = ctx.pil.pedirPILBuffer();
+            } catch {
+              pedido = null;
+            }
+          }
+          if (pedido) {
+            const item: (typeof this.filaDoPIL)[number] = { ps, bytes: null, estado: 'esperando' };
+            this.filaDoPIL.push(item);
+            const geracao = this.geracaoDoPIL;
+            pedido.then(
+              (b) => {
+                if (geracao !== this.geracaoDoPIL) return;
+                item.bytes = b instanceof Uint8Array ? b : null;
+                item.estado = 'pronto';
+              },
+              () => {
+                if (geracao === this.geracaoDoPIL) item.estado = 'falhou';
+              }
+            );
+          } else ctx.placeProminence(ps, ctx.sampleProminenceAnchor());
           ps.reborn = true;
         }
       } else ps.reborn = false;
@@ -4338,6 +4378,8 @@ ${glslDoGas(gas, rGas, kAch, true)}
 
   dispose() {
     const ctx = this.ctx;
+    // uma leitura do PIL ainda no ar não escreve num corpo descartado
+    this.geracaoDoPIL++;
     // As proeminências são Object3D-PROXY com `material = { uniforms }`
     // (prominences.js): objeto simples, SEM dispose. Chamar dispose() em
     // qualquer material truthy estourava aqui e abortava todo o teardown

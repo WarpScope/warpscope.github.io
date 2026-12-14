@@ -50,9 +50,31 @@ export function createPIL(ctx){
     renderer.readRenderTargetPixels(pilRT, 0, 0, PIL_W, PIL_H, pilBuf);
     renderer.setRenderTarget(prevRT);
   }
-  function samplePILAnchor(){
+  // A LEITURA SEM ESPERA (acabamento 5, 13/12): a leitura síncrona acima
+  // espera a GPU terminar o quadro inteiro (~200 ms atrás da Terra). Aqui o
+  // MESMO blit do MESMO sim, no mesmo ponto do update, vai a um PBO com
+  // fence; os bytes chegam alguns quadros depois num buffer próprio, e quem
+  // pediu escolhe a âncora com eles (`samplePILAnchor(buf)`). Sem a função
+  // assíncrona (testes, contexto sem PBO) devolve null e o chamador lê na hora.
+  function pedirPILBuffer(){
+    if (typeof renderer.readRenderTargetPixelsAsync !== 'function') return null;
+    pilCopyUniforms.tSrc.value = simRTs[ctx.simIndex].texture;
+    var prevRT = renderer.getRenderTarget();
+    renderer.setRenderTarget(pilRT);
+    renderer.render(pilCopyScene, quadCamera);
+    var buf = new Uint8Array(PIL_W*PIL_H*4);
+    var p = renderer.readRenderTargetPixelsAsync(pilRT, 0, 0, PIL_W, PIL_H, buf);
+    // o three deixa o PBO amarrado até a fence: qualquer readPixels síncrono
+    // nesse intervalo (o do ar tabelado, este mesmo) daria INVALID_OPERATION.
+    // Ele reamarra o buffer dele antes de ler.
+    var gl = renderer.getContext();
+    gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
+    renderer.setRenderTarget(prevRT);
+    return p;
+  }
+  function samplePILAnchor(buf){
     try {
-      refreshPILBuffer();
+      if (buf) pilBuf.set(buf); else refreshPILBuffer();
       var cands = [];
       for (var y=7; y<PIL_H-7; y++){          // evita |lat| > ~70 graus
         var lat0 = ((y+0.5)/PIL_H - 0.5) * Math.PI;
@@ -90,6 +112,6 @@ export function createPIL(ctx){
     } catch{ pilStats.mode = 'fallback'; return null; }
   }
   ctx.PIL_W = PIL_W; ctx.PIL_H = PIL_H;
-  return { pilBrAt: pilBrAt, refreshPILBuffer: refreshPILBuffer,
+  return { pilBrAt: pilBrAt, refreshPILBuffer: refreshPILBuffer, pedirPILBuffer: pedirPILBuffer,
            samplePILAnchor: samplePILAnchor, pilStats: pilStats };
 }
