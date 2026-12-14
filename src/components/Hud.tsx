@@ -48,6 +48,8 @@ export function TitleVeil({
       className={`veil veil-${mode} ${visible ? '' : 'hidden-veil'}`}
       aria-live="polite"
       aria-hidden={!visible}
+      // escondida ela pode estar desenhada sob a capa (02-filme.css): fora do teclado
+      inert={!visible}
     >
       {mode === 'intro' && (
         <div className="abertura-coluna">

@@ -229,6 +229,14 @@ const CALIBRACAO_DA_CASA: CalibracaoDaCasa = {
 const RESERVA_DA_FICHA_RAMPA_S = 0.24;
 /** a passagem para a pose da outra proporção quando a tela gira na chegada (`reposarAEntrada`) */
 const REPOUSO_S = 1.6;
+/**
+ * ...para giros de câmera até este ângulo; acima dele a passagem alonga na
+ * proporção (até `REPOUSO_MAX_S`): na Alta o limbo em pé e a Terra inteira
+ * deitada distam ~100°, e em 1,6 s a Terra atravessava o quadro num tranco
+ * (capturas/entrada-1212/f12-giro-tira.png)
+ */
+const REPOUSO_GRAUS = 40;
+const REPOUSO_MAX_S = 3.6;
 
 // A fase e o inventário de quem decide por ela moram em `fases.ts` —
 // o App também os lê, e duplicar a união aqui era o começo da segunda
@@ -1060,7 +1068,8 @@ export class Director {
   /** a pose que a entrada na Terra escolheu para esta tela (`escolherPoseDaEntrada`) */
   private poseDaEntrada: Readonly<Record<string, string>> | null = null;
   /** a passagem suave para a pose da outra proporção (`reposarAEntrada`) */
-  private repouso: { de: PoseDoLink; para: PoseDoLink; dDe: number; dPara: number; t: number } | null = null;
+  private repouso: { de: PoseDoLink; para: PoseDoLink; dDe: number; dPara: number; t: number; dur: number } | null =
+    null;
   /** qualquer gesto do visitante acaba o sobrevoo: o dedo seco, o resto em rampa curta */
   private readonly aoGestoNoSobrevoo = (e: Event) => {
     this.repouso = null;
@@ -3426,7 +3435,10 @@ export class Director {
     const dDe = this.atlas.distanciaEmRaios ?? NaN;
     if (!de || !para || !(dDe > 0)) return;
     this.poseDaEntrada = nova;
-    this.repouso = { de, para, dDe, dPara: Number(nova.d), t: 0 };
+    const cos = Math.abs(new THREE.Quaternion(...de.giro).dot(new THREE.Quaternion(...para.giro)));
+    const graus = (2 * Math.acos(Math.min(1, cos)) * 180) / Math.PI;
+    const dur = Math.min(REPOUSO_MAX_S, REPOUSO_S * Math.max(1, graus / REPOUSO_GRAUS));
+    this.repouso = { de, para, dDe, dPara: Number(nova.d), t: 0, dur };
   }
 
   /** um quadro da passagem para a pose nova (giro em slerp, inclinação, lente e distância em log) */
@@ -3436,8 +3448,8 @@ export class Director {
       this.repouso = null;
       return;
     }
-    r.t = Math.min(REPOUSO_S, r.t + Math.min(dt, 0.25));
-    const x = r.t / REPOUSO_S;
+    r.t = Math.min(r.dur, r.t + Math.min(dt, 0.25));
+    const x = r.t / r.dur;
     const k = x * x * (3 - 2 * x);
     const a = new THREE.Quaternion(...r.de.giro);
     const b = new THREE.Quaternion(...r.para.giro);
@@ -3449,7 +3461,7 @@ export class Director {
       k: r.de.k + (r.para.k - r.de.k) * k,
     });
     this.perturbar();
-    if (r.t >= REPOUSO_S) this.repouso = null;
+    if (r.t >= r.dur) this.repouso = null;
   }
 
   private soltarOuvintesDoSobrevoo() {

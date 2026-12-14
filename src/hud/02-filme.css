@@ -470,6 +470,19 @@
 .hud-root.veu-atlas-em-curso .veil.veil-intro:not(.hidden-veil) {
   transition: none;
 }
+/* O PRIMEIRO DESENHO DA ABERTURA SOB A CAPA (acabamento 5): numa chegada que
+   não passa por ela (?entrada=terra) o navegador só a rasterizava no Início,
+   e esses quadros longos seguravam o véu preto. Enquanto a capa cobre (opaca,
+   acima) ela é desenhada a 1 % e inerte (Hud.tsx); quando a capa sai, some
+   no mesmo quadro. */
+.hud-root:has(.tc-tela:not(.tc-saindo)) .veil.veil-intro.hidden-veil {
+  visibility: visible;
+  opacity: 0.01;
+  transition: none;
+}
+.hud-root:has(.tc-saindo) .veil.veil-intro.hidden-veil {
+  transition: none;
+}
 
 /* O último plano é o retrato de família, e a câmera congela 0,5 s antes do
    fim; o véu subia quase em cima dele. Este atraso é GOSTO — o número está

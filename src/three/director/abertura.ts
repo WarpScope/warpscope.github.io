@@ -99,8 +99,8 @@ const POSES_DA_ENTRADA = {
   alta: { ...ENTRADA_NA_TERRA.portas, d: '2.5', cam: CAM_DA_ASIA_DE_MANHA },
   altaEmPe: { ...ENTRADA_NA_TERRA.portas, d: '1.5', cam: '0.436155,-0.542788,-0.688397,0.203124,0.904261,1' },
   // tela baixa (telefone deitado, 13/12): a mesma Terra inteira mais longe, entre a barra e a fileira do relógio
-  leveBaixa: { foco: 'terra', ver: 'corpo', d: '3.2', cam: CAM_DA_ASIA_DE_MANHA },
-  altaBaixa: { ...ENTRADA_NA_TERRA.portas, d: '3.2', cam: CAM_DA_ASIA_DE_MANHA },
+  leveBaixa: { foco: 'terra', ver: 'corpo', d: '4.0', cam: CAM_DA_ASIA_DE_MANHA },
+  altaBaixa: { ...ENTRADA_NA_TERRA.portas, d: '4.0', cam: CAM_DA_ASIA_DE_MANHA },
 } as const;
 
 /**
