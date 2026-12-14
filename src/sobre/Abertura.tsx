@@ -1,5 +1,4 @@
 import { Fragment, useEffect, useLayoutEffect, useRef, type RefObject } from 'react';
-import { TextoComGlossario } from '../components/TextoComGlossario';
 import Botao from './Botao';
 import Fita from './Fita';
 import Rolar from './Rolar';
@@ -9,8 +8,7 @@ import './capa.css';
 
 type Props = { t: Textos; lingua: Lingua; acoes: RefObject<HTMLDivElement | null> };
 
-const PASSO_TITULO = 0.12; // s entre uma palavra e a seguinte
-const PASSO_SUBTITULO = 0.05;
+const PASSO_TITULO = 0.09; // s entre uma palavra e a seguinte
 const INICIO = 0.1;
 
 /**
@@ -27,33 +25,33 @@ function Palavras({ texto, inicio, passo }: { texto: string; inicio: number; pas
   ));
 }
 
+/**
+ * A capa: a foto de ponta a ponta e, no pé, a promessa, o convite e o que tranquiliza. Em pé o
+ * Sol, a Via Láctea e o arco azul do ar ficam no alto, livres de texto (só o CSS decide o recorte).
+ */
 export function Abertura({ t, lingua, acoes }: Props) {
-  const palavrasDoTitulo = t.marca.split(' ').length;
   return (
     <section className="abertura">
       <div className="fundo">
         <img
           src="img/S00-abertura-2560.webp"
           srcSet="img/S00-abertura-1280.webp 1280w, img/S00-abertura-2560.webp 2560w"
-          sizes="100vw"
+          sizes="(max-aspect-ratio: 1/1) 178vh, 100vw"
           alt={t['abertura.alt']}
           fetchPriority="high"
         />
       </div>
       <div className="envelope">
+        <a className="vista-capa" href={linkDoApp(VISTAS['S00-abertura'], lingua)}>{t['abertura.vista']}</a>
         <p className="olho">{t['abertura.olho']}</p>
-        <h1><Palavras texto={t.marca} inicio={INICIO} passo={PASSO_TITULO} /></h1>
-        <p className="subtitulo">
-          <Palavras texto={t['abertura.titulo']} inicio={INICIO + palavrasDoTitulo * PASSO_TITULO + 0.1} passo={PASSO_SUBTITULO} />
-        </p>
-        <p className="lide"><TextoComGlossario texto={t['abertura.lide']} idioma={lingua} /></p>
+        <h1><Palavras texto={t['abertura.titulo']} inicio={INICIO} passo={PASSO_TITULO} /></h1>
+        <p className="lide">{t['abertura.lide']}</p>
         <div className="acoes" ref={acoes}>
           <Botao tipo="primario" href={linkDoApp(ENTRADA, lingua)}>{t['cta.embarcar']}</Botao>
-          <Botao tipo="secundario" href={linkDoApp('?filme=solar&play=1', lingua)}>{t['cta.filme']}</Botao>
           <a className="modo-leve" href={linkDoApp(`${ENTRADA}&q=performance`, lingua)}>{t['cta.leve']}</a>
         </div>
+        <p className="gratis">{t['abertura.gratis']}</p>
       </div>
-      <a className="vista-capa" href={linkDoApp(VISTAS['S00-abertura'], lingua)}>{t['abertura.vista']}</a>
       <Rolar t={t} />
     </section>
   );

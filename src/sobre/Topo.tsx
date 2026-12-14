@@ -8,7 +8,7 @@ import './capa.css';
 
 type Props = { t: Textos; lingua: Lingua; solido: boolean; aposCapa: boolean; capitulo: string | null; aoEscolher: (lingua: Lingua) => void };
 
-const SECOES = ['sol', 'terra', 'saturno', 'mundos', 'estrelas', 'galaxia', 'honestidade'] as const;
+const SECOES = ['sol', 'saturno', 'terra', 'mundos', 'estrelas', 'galaxia', 'honestidade'] as const;
 
 export default function Topo({ t, lingua, solido, aposCapa, capitulo, aoEscolher }: Props) {
   const nav = useRef<HTMLElement>(null);

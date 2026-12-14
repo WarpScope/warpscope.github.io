@@ -1,27 +1,22 @@
 import { Artigos, Capitulo, Quadro, type Fotos } from './Capitulo';
 
-/** Do "Por que é diferente" à galáxia: os capítulos antes dos filmes. */
+/** "Por que é diferente", depois dos números. */
+export function Diferente({ t, lingua }: Fotos) {
+  return (
+    <Capitulo id="diferente" t={t} lingua={lingua} olho="dif.olho" titulo="dif.titulo" paragrafos={['dif.p1']} ceu>
+      <Artigos t={t} lingua={lingua} prefixo="dif" />
+    </Capitulo>
+  );
+}
+
+/** Da Terra à galáxia: os capítulos depois das pranchas do Sol e de Saturno. */
 export function Capitulos(fotos: Fotos) {
   const { t, lingua } = fotos;
   return (
     <>
-      <Capitulo id="diferente" t={t} lingua={lingua} olho="dif.olho" titulo="dif.titulo" paragrafos={['dif.p1']} ceu>
-        <Artigos t={t} lingua={lingua} prefixo="dif" />
-      </Capitulo>
-
-      <Capitulo id="sol" t={t} lingua={lingua} olho="sol.olho" titulo="sol.titulo" paragrafos={['sol.p1', 'sol.p2']}
-        fichas={['sol.f1', 'sol.f2', 'sol.f3']}>
-        <Quadro capitulo="sol" {...fotos} />
-      </Capitulo>
-
       <Capitulo id="terra" t={t} lingua={lingua} olho="terra.olho" titulo="terra.titulo" paragrafos={['terra.p1', 'terra.p2']}
         fichas={['terra.f1', 'terra.f2', 'terra.f3', 'terra.f4']}>
         <Quadro capitulo="terra" {...fotos} />
-      </Capitulo>
-
-      <Capitulo id="saturno" t={t} lingua={lingua} olho="saturno.olho" titulo="saturno.titulo" paragrafos={['saturno.p1', 'saturno.p2']}
-        fichas={['saturno.f1', 'saturno.f2', 'saturno.f3']}>
-        <Quadro capitulo="saturno" {...fotos} />
       </Capitulo>
 
       <Capitulo id="mundos" t={t} lingua={lingua} olho="mundos.olho" titulo="mundos.titulo" paragrafos={['mundos.p1', 'mundos.p2']}

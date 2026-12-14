@@ -1,7 +1,7 @@
 import type { Textos } from './textos';
 
 /**
- * O convite para rolar, no pé da capa: um link de verdade para a faixa seguinte (`#numeros`),
+ * O convite para rolar, no pé da capa: um link de verdade para a primeira prancha (`#sol`),
  * com um desenho e uma palavra. Quem tem mouse vê um mouse com a roda descendo; quem tem tela de
  * toque vê uma mão que encosta e desliza. A escolha é só do CSS (a página é pré-montada por
  * língua), e o grupo escondido fica fora do nome do link, que é a palavra visível.
@@ -12,7 +12,7 @@ import type { Textos } from './textos';
  */
 export default function Rolar({ t }: { t: Textos }) {
   return (
-    <a className="rolar" href="#numeros">
+    <a className="rolar" href="#sol">
       <span className="de-mouse">
         <img src="img/mouse-scroll-cue.svg" alt="" width={69} height={80} />
         <span className="rotulo">{t['abertura.rolar.mouse']}</span>

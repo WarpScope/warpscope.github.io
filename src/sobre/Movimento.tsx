@@ -15,7 +15,8 @@ export default function Movimento({ t, lingua }: { t: Textos; lingua: Lingua }) 
           <h2 className="titulo-mov" style={TITULO}>{t['mov.titulo']}</h2>
         </header>
         <div className="videos">
-          {VIDEOS.map((v) => (
+          {/* O primeiro (o Sol) toca no palco da prancha dele. */}
+          {VIDEOS.slice(1).map((v) => (
             <figure key={v.src} className="surge">
               <video muted loop playsInline preload="none" poster={v.poster} src={v.src} />
               <figcaption>

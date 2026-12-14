@@ -113,7 +113,7 @@ export function Quadro({ capitulo, ...fotos }: Fotos & { capitulo: string }) {
 
 // As fotos: duas larguras, carregadas só perto da tela; a que não carrega some com a legenda.
 // A moldura se inclina de leve para o ponteiro (variáveis de `usePonteiro`, desenhadas no CSS).
-function Foto({ foto, t, lingua, quebradas, aoAbrir, aoQuebrar }: Fotos & { foto: DadosDaFoto }) {
+export function Foto({ foto, t, lingua, quebradas, aoAbrir, aoQuebrar }: Fotos & { foto: DadosDaFoto }) {
   const quadro = useRef<HTMLElement>(null);
   usePonteiro(quadro);
   const vista = VISTAS[foto.id];

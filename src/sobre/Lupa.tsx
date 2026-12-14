@@ -15,7 +15,7 @@ type Props = {
 
 /** A mesma foto na página, se já carregou: segura o lugar até a versão grande chegar. */
 function fotoDaPagina(id: string) {
-  const img = document.querySelector<HTMLImageElement>(`.foto[data-id="${id}"] img`);
+  const img = document.querySelector<HTMLImageElement>(`figure[data-id="${id}"] img`);
   return img?.complete && img.naturalWidth ? img.currentSrc : null;
 }
 

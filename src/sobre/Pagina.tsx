@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Abertura, Numeros } from './Abertura';
-import { Capitulos, CapitulosDoFim } from './Capitulos';
+import { Capitulos, CapitulosDoFim, Diferente } from './Capitulos';
 import { FOTOS } from './listas';
 import Fundo from './Fundo';
 import Lupa from './Lupa';
 import Movimento from './Movimento';
+import { PranchaDeSaturno, PranchaDoSol } from './Prancha';
 import { Convite, Rodape } from './Rodape';
 import { textosDe, type Lingua } from './textos';
 import Topo from './Topo';
@@ -60,13 +61,17 @@ export default function Pagina({ linguaInicial }: { linguaInicial: Lingua }) {
     }), { rootMargin: '0px 0px -8% 0px' });
     document.querySelectorAll('.surge').forEach((el) => olho.observe(el));
 
-    // Vídeos: tocam só quando aparecem na tela (e nunca com movimento reduzido).
+    // Vídeos (os da grade e o do palco do Sol): tocam só quando aparecem na tela, e nunca com
+    // movimento reduzido; aí só os da grade ganham os controles, e o palco fica com a foto.
     const calmo = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const olhoVideo = new IntersectionObserver((es) => es.forEach((e) => {
       const v = e.target as HTMLVideoElement;
       if (e.isIntersecting && !calmo) v.play().catch(() => {}); else v.pause();
     }), { threshold: 0.35 });
-    document.querySelectorAll<HTMLVideoElement>('.videos video').forEach((v) => { if (calmo) v.controls = true; olhoVideo.observe(v); });
+    document.querySelectorAll<HTMLVideoElement>('.videos video, .palco video').forEach((v) => {
+      if (calmo && v.closest('.videos')) v.controls = true;
+      olhoVideo.observe(v);
+    });
 
     return () => {
       window.removeEventListener('scroll', aoRolar);
@@ -118,8 +123,11 @@ export default function Pagina({ linguaInicial }: { linguaInicial: Lingua }) {
       <Topo t={t} lingua={lingua} solido={solido} aposCapa={aposCapa} capitulo={capitulo} aoEscolher={setLingua} />
       <main id="inicio">
         <Abertura t={t} lingua={lingua} acoes={acoes} />
-        <Numeros t={t} />
+        <PranchaDoSol {...fotos} />
+        <PranchaDeSaturno {...fotos} />
         <Capitulos {...fotos} />
+        <Numeros t={t} />
+        <Diferente {...fotos} />
         <Movimento t={t} lingua={lingua} />
         <CapitulosDoFim {...fotos} />
         <Convite t={t} lingua={lingua} />

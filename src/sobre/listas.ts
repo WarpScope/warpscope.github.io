@@ -6,15 +6,17 @@ export type Foto = { capitulo: string; id: string; classe: string; alt: Chave; l
 
 /** Na ordem do documento: é a ordem da lupa. */
 export const FOTOS: Foto[] = [
-  { capitulo: 'sol', id: 'S04-sol-limbo', classe: 'foto grande panoramica surge', alt: 'sol.a1', legenda: 'sol.c1', ver: 'ver' },
+  // As pranchas: a primeira de cada capítulo é o palco (as de Saturno são duas, longe e dentro);
+  // as outras vão para a fileira de baixo.
+  { capitulo: 'sol', id: 'S04-sol-limbo', classe: 'palco', alt: 'sol.a1', legenda: 'sol.c1', ver: 'ver' },
   { capitulo: 'sol', id: 'S05-sol-superficie', classe: 'foto surge', alt: 'sol.a2', legenda: 'sol.c2', ver: 'ver' },
   { capitulo: 'sol', id: 'S06-sol-inteiro', classe: 'foto surge', alt: 'sol.a3', legenda: 'sol.c3', ver: 'ver' },
+  { capitulo: 'saturno', id: 'S08-saturno', classe: 'palco', alt: 'saturno.a2', legenda: 'saturno.c2', ver: 'ver' },
+  { capitulo: 'saturno', id: 'S07-aneis-contraluz', classe: 'palco', alt: 'saturno.a1', legenda: 'saturno.c1', ver: 'ver' },
+  { capitulo: 'saturno', id: 'S09-hiperion', classe: 'foto surge', alt: 'saturno.a3', legenda: 'saturno.c3', ver: 'ver' },
   { capitulo: 'terra', id: 'S01-terra-alvorecer', classe: 'foto grande panoramica surge', alt: 'terra.a2', legenda: 'terra.c2', ver: 'ver' },
   { capitulo: 'terra', id: 'S03-terra-noite', classe: 'foto surge', alt: 'terra.a3', legenda: 'terra.c3', ver: 'ver' },
   { capitulo: 'terra', id: 'S02-terra-montanhas', classe: 'foto surge', alt: 'terra.a1', legenda: 'terra.c1', ver: 'ver' },
-  { capitulo: 'saturno', id: 'S07-aneis-contraluz', classe: 'foto grande panoramica surge', alt: 'saturno.a1', legenda: 'saturno.c1', ver: 'ver' },
-  { capitulo: 'saturno', id: 'S08-saturno', classe: 'foto surge', alt: 'saturno.a2', legenda: 'saturno.c2', ver: 'ver' },
-  { capitulo: 'saturno', id: 'S09-hiperion', classe: 'foto surge', alt: 'saturno.a3', legenda: 'saturno.c3', ver: 'ver' },
   { capitulo: 'mundos', id: 'S10-jupiter', classe: 'foto grande surge', alt: 'mundos.a1', legenda: 'mundos.c1', ver: 'ver' },
   { capitulo: 'mundos', id: 'S13-lua-saturno', classe: 'foto terco surge', alt: 'mundos.a2', legenda: 'mundos.c2', ver: 'ver.curto' },
   { capitulo: 'mundos', id: 'S11-lua', classe: 'foto terco surge', alt: 'mundos.a3', legenda: 'mundos.c3', ver: 'ver.curto' },
