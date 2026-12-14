@@ -5,7 +5,7 @@ import { EMAIL_DE_APOIO } from '../lib/apoio';
 import Botao from './Botao';
 import { CREDITOS } from './listas';
 import type { Lingua, Textos } from './textos';
-import { linkDoApp } from './vistas';
+import { ENTRADA, linkDoApp } from './vistas';
 
 export function Convite({ t, lingua }: { t: Textos; lingua: Lingua }) {
   return (
@@ -15,7 +15,7 @@ export function Convite({ t, lingua }: { t: Textos; lingua: Lingua }) {
         <h2>{t['fim.titulo']}</h2>
         <p><TextoComGlossario texto={t['fim.p']} idioma={lingua} /></p>
         <div className="acoes">
-          <Botao tipo="primario" href={linkDoApp('', lingua)}>{t['cta.embarcar']}</Botao>
+          <Botao tipo="primario" href={linkDoApp(ENTRADA, lingua)}>{t['cta.embarcar']}</Botao>
           <Botao tipo="secundario" href={linkDoApp('?atlas=1', lingua)}>{t['cta.atlas']}</Botao>
         </div>
       </div>

@@ -3,7 +3,7 @@ import Botao from './Botao';
 import { useBotao } from './botoes';
 import { usePreBusca } from './preBusca';
 import type { Lingua, Textos } from './textos';
-import { linkDoApp } from './vistas';
+import { ENTRADA, linkDoApp } from './vistas';
 import './capa.css';
 
 type Props = { t: Textos; lingua: Lingua; solido: boolean; aposCapa: boolean; capitulo: string | null; aoEscolher: (lingua: Lingua) => void };
@@ -53,7 +53,7 @@ export default function Topo({ t, lingua, solido, aposCapa, capitulo, aoEscolher
         <button type="button" aria-pressed={lingua === 'pt'} onClick={() => aoEscolher('pt')}>PT</button>
         <button type="button" aria-pressed={lingua === 'en'} onClick={() => aoEscolher('en')}>EN</button>
       </div>
-      <Botao tipo="primario" href={linkDoApp('', lingua)}>{t['cta.abrir']}</Botao>
+      <Botao tipo="primario" href={linkDoApp(ENTRADA, lingua)}>{t['cta.abrir']}</Botao>
     </header>
   );
 }

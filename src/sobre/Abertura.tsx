@@ -4,7 +4,7 @@ import Botao from './Botao';
 import Fita from './Fita';
 import Rolar from './Rolar';
 import type { Lingua, Textos } from './textos';
-import { linkDoApp, VISTAS } from './vistas';
+import { ENTRADA, linkDoApp, VISTAS } from './vistas';
 import './capa.css';
 
 type Props = { t: Textos; lingua: Lingua; acoes: RefObject<HTMLDivElement | null> };
@@ -48,9 +48,9 @@ export function Abertura({ t, lingua, acoes }: Props) {
         </p>
         <p className="lide"><TextoComGlossario texto={t['abertura.lide']} idioma={lingua} /></p>
         <div className="acoes" ref={acoes}>
-          <Botao tipo="primario" href={linkDoApp('', lingua)}>{t['cta.embarcar']}</Botao>
+          <Botao tipo="primario" href={linkDoApp(ENTRADA, lingua)}>{t['cta.embarcar']}</Botao>
           <Botao tipo="secundario" href={linkDoApp('?filme=solar&play=1', lingua)}>{t['cta.filme']}</Botao>
-          <a className="modo-leve" href={linkDoApp('?q=performance', lingua)}>{t['cta.leve']}</a>
+          <a className="modo-leve" href={linkDoApp(`${ENTRADA}&q=performance`, lingua)}>{t['cta.leve']}</a>
         </div>
       </div>
       <a className="vista-capa" href={linkDoApp(VISTAS['S00-abertura'], lingua)}>{t['abertura.vista']}</a>

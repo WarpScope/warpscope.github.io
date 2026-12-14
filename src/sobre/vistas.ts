@@ -22,6 +22,10 @@ export const VISTAS: Partial<Record<string, string>> = {
   'S20-orion': 'pos=44.055,406.77,-38.60&look=44.378,409.74,-38.884&q=cinema&noorbitas=1&jd=2460409.26395835',
 };
 
+// A porta dos links que só "abrem o app" (barra, os dois "Começar a viagem" e, com `q=performance`,
+// o modo leve): a chegada pela Terra (`abertura.ts`). Os de destino próprio não a levam.
+export const ENTRADA = 'entrada=terra';
+
 // Endereço do app: na publicação a página mora numa subpasta do site e o app é a pasta de cima.
 const APP = '../';
 

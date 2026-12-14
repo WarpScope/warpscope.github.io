@@ -1,5 +1,5 @@
-// Serve: chão — o pacote MONTADO (dist/) deixa o visitante entrar: endereço puro → apresentação, botão → app que desenha, link da Terra, modo leve, nada fora da subpasta
-// Custo: 1,4 min (medido 11/12/2026: 86 s verde, Windows com GPU; a capa do app sai em 15–36 s)
+// Serve: chão — o pacote MONTADO (dist/) deixa o visitante entrar: endereço puro → apresentação, os quatro links de abrir o app → a Terra (o modo leve em Performance), link do Atlas na Terra, `?q=performance` sem a entrada, nada fora da subpasta
+// Custo: 1,6 min (medido 13/12/2026: 94 s verde, Windows com GPU; seis cargas do app, a capa sai em 11–15 s)
 // O SMOKE DO PACOTE MONTADO — o que o visitante encontra no ar, e não no dev.
 //
 //   node scripts/visual/pacote-smoke.mjs            # serve o dist/ que já existe
@@ -29,14 +29,17 @@
 // reprova encerra a corrida (as seguintes dependeriam dela):
 //  1. endereço puro, primeira visita → `sobre/` em inglês; `sobre/pt.html` em português
 //  2. a apresentação hidrata sem grito; o termo do glossário abre a caixa;
-//     PT|EN troca de arquivo e volta; o link do modo leve leva `q=performance`
-//  3. o botão principal abre o app (sem voltar à apresentação): a capa
-//     aparece e sai, a cena desenha um quadro que não é cor chapada, sem
-//     exceção, sem 4xx nos arquivos do app
+//     PT|EN troca de arquivo (o botão leva `entrada=terra` e a língua) e volta
+//  3. os quatro links que abrem o app (barra, os dois "Começar a viagem",
+//     modo leve), cada um por clique de verdade: abrem o app com
+//     `entrada=terra`, a capa aparece e sai, a migalha do Atlas diz Earth
+//     como alvo atual, o modo leve chega em Performance; o botão do topo e o
+//     modo leve desenham um quadro que não é cor chapada; sem exceção, sem
+//     4xx nos arquivos do app
 //  4. `?atlas=1&foco=terra&ver=corpo&d=3` (a forma que o app escreve,
 //     `chaveDeLinkDoAlvo`): a ficha diz Earth e uma textura da Terra do
 //     manifesto (`textures/atlas/earth/…`) foi pedida e veio com 200
-//  5. `?q=performance` abre e desenha
+//  5. `?q=performance` (sem a entrada) abre e desenha
 //  6. nenhum pedido escapou da subpasta; nenhum arquivo do app deu 4xx/5xx
 import { createReadStream, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
@@ -224,11 +227,9 @@ async function main() {
       const aberta = await s.js(caixa);
       conferir(!!aberta, `o termo do glossário abre a caixa${aberta ? ` (${aberta})` : ''}`);
       await foto('2-apresentacao-glossario');
-      const leve = await s.js("(document.querySelector('.abertura a.modo-leve') || {}).href || ''");
-      conferir(/[?&]q=performance\b/.test(leve) && new URL(leve).pathname === RAIZ, `o link do modo leve existe e leva q=performance (${leve.replace(BASE, './')})`);
       await clicarEm('.idioma button:first-of-type');
-      const emPt = await esperar(`location.pathname === '${RAIZ}sobre/pt.html' && document.documentElement.lang === 'pt-BR' && /lang=pt-BR/.test(document.querySelector('.abertura .botao.primario').href)`, 5000);
-      conferir(emPt !== null, `PT|EN leva ao português (pt.html, botão com lang=pt-BR)${emPt === null ? ` — ficou em ${await s.js('location.pathname + " " + document.documentElement.lang')}` : ''}`);
+      const emPt = await esperar(`location.pathname === '${RAIZ}sobre/pt.html' && document.documentElement.lang === 'pt-BR' && /entrada=terra&lang=pt-BR/.test(document.querySelector('.abertura .botao.primario').href)`, 5000);
+      conferir(emPt !== null, `PT|EN leva ao português (pt.html, botão com entrada=terra&lang=pt-BR)${emPt === null ? ` — ficou em ${await s.js('location.pathname + " " + document.documentElement.lang')}` : ''}`);
       await clicarEm('.idioma button:last-of-type');
       const emEn = await esperar(`location.pathname === '${RAIZ}sobre/' && document.documentElement.lang === 'en'`, 5000);
       conferir(emEn !== null, 'e volta ao inglês');
@@ -236,20 +237,39 @@ async function main() {
       const avisos = s.gritos().filter((g) => /hydrat|#418|#423|#425/i.test(g));
       conferir(!avisos.length, `sem aviso de hidratação${avisos.length ? ` — ${avisos[0].slice(0, 200)}` : ''}`);
     }],
-    ['3 entrar pelo botão', async () => {
-      s.limparGritos();
-      const desde = registro.length;
-      await clicarEm('.abertura .botao.primario');
-      const ms = await esperar(`location.pathname === '${RAIZ}' && /lang=en/.test(location.search) && document.readyState === 'complete'`, 15000);
-      if (!conferir(ms !== null, `o botão principal abre o app e não volta à apresentação${ms === null ? ` — ficou em ${await s.js('location.href')}` : ''}`)) return;
-      const capa = await capaVemESai();
-      const ruins = erros4xx(desde);
-      if (!conferir(capa.ok, `${capa.texto}${!capa.ok && ruins.length ? ` · pedidos que falharam: ${ruins.slice(0, 4).join(', ')}` : ''}`)) return;
-      const cena = await cenaDesenhou();
-      conferir(cena.ok, cena.texto);
-      await foto('3-app-pelo-botao');
-      semExcecao('app');
-      conferir(!ruins.length, `nenhum arquivo do app deu 4xx/5xx${ruins.length ? ` — ${ruins.slice(0, 4).join(', ')}` : ''}`);
+    ['3 os quatro links chegam à Terra', async () => {
+      // O clique de verdade em cada link que "abre o app", e a CHEGADA julgada pelo que a tela
+      // diz (a migalha do Atlas com o alvo atual e o seletor de qualidade), não pela URL: a URL
+      // só ecoa o href, e o botão já passou aqui abrindo outra cena.
+      const LINKS = [
+        ['barra de cima', 'header.topo .botao.primario', '3-barra'],
+        ['Começar a viagem (topo)', '.abertura .botao.primario', '3-app-pelo-botao'],
+        ['Começar a viagem (convite)', '.convite .botao.primario', '3-convite'],
+        ['modo leve', '.abertura a.modo-leve', '3-modo-leve', 'performance'],
+      ];
+      for (const [rotulo, seletor, nomeDaFoto, qualidade] of LINKS) {
+        s.limparGritos();
+        await navegar(`${BASE}sobre/?lang=en`);
+        if (await esperar("!!document.querySelector('[role=tooltip].hud-dica')", 15000) === null) throw new Error('a apresentação não hidratou em 15 s');
+        const desde = registro.length;
+        await clicarEm(seletor);
+        const ms = await esperar(`location.pathname === '${RAIZ}' && /entrada=terra/.test(location.search) && /lang=en/.test(location.search) && document.readyState === 'complete'`, 15000);
+        if (!conferir(ms !== null, `${rotulo}: o clique abre o app com entrada=terra${ms === null ? ` — ficou em ${await s.js('location.href')}` : ''}`)) return;
+        const capa = await capaVemESai();
+        const ruins = erros4xx(desde);
+        if (!conferir(capa.ok, `${rotulo}: ${capa.texto}${!capa.ok && ruins.length ? ` · pedidos que falharam: ${ruins.slice(0, 4).join(', ')}` : ''}`)) return;
+        const naTerra = await esperar("/^Earth$/.test((document.querySelector('.atlas-contexto [aria-current=\"location\"]') || {}).textContent?.trim() || '')", 10000);
+        const ondeEsta = await s.js("[(document.querySelector('.atlas-contexto [aria-current=\"location\"]') || {}).textContent || 'sem alvo no Atlas', (document.querySelector('.chip-qualidade-envelope select') || {}).value || 'sem seletor']");
+        if (!conferir(naTerra !== null, `${rotulo}: chegou à Terra (alvo atual: ${ondeEsta[0]}; qualidade: ${ondeEsta[1]})`)) return;
+        if (qualidade) conferir(ondeEsta[1] === qualidade, `${rotulo}: a qualidade é ${qualidade} (${ondeEsta[1]})`);
+        if (nomeDaFoto === '3-app-pelo-botao' || qualidade) {
+          const cena = await cenaDesenhou();
+          conferir(cena.ok, `${rotulo}: ${cena.texto}`);
+        }
+        await foto(nomeDaFoto);
+        semExcecao(rotulo);
+        conferir(!ruins.length, `${rotulo}: nenhum arquivo do app deu 4xx/5xx${ruins.length ? ` — ${ruins.slice(0, 4).join(', ')}` : ''}`);
+      }
     }],
     ['4 link do Atlas na Terra', async () => {
       s.limparGritos();
@@ -270,7 +290,8 @@ async function main() {
       await foto('4-atlas-terra');
       semExcecao('Atlas na Terra');
     }],
-    ['5 modo leve', async () => {
+    ['5 modo leve sem a entrada', async () => {
+      // o endereço do app sem `entrada=terra` continua sendo uma porta própria
       s.limparGritos();
       await navegar(`${BASE}?q=performance`);
       const capa = await capaVemESai();
