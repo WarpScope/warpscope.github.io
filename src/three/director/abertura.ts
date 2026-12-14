@@ -90,13 +90,13 @@ export const ASPECTO_DA_TELA_ESTREITA = 1.25;
 const CAM_DA_ASIA_DE_MANHA = '-0.035895,-0.434642,-0.072933,0.896927,0,1';
 const POSES_DA_ENTRADA = {
   emPe: { ...ENTRADA_NA_TERRA.portas, cam: '0.413884,-0.468863,-0.737861,0.253829,1.144129,1' },
-  leve: { foco: 'terra', ver: 'corpo', d: '2.6', cam: CAM_DA_ASIA_DE_MANHA },
+  leve: { foco: 'terra', ver: 'corpo', d: '3.0', cam: CAM_DA_ASIA_DE_MANHA },
   leveEmPe: { foco: 'terra', ver: 'corpo', d: '4.4', cam: CAM_DA_ASIA_DE_MANHA },
   // Alta (13/12): sem ladrilhos, relevo nem nuvem de volume, mapas de 2048 —
   // a 408 km as nuvens viram borrão sépia. Na mesa a mesma Terra inteira do
   // modo leve, um pouco maior (2,5 raios), com o terminador dourado; em pé,
   // de 1,5 raios, o limbo em arco (capturas/entrada-1212/f8-alta*.png, f9-alta*)
-  alta: { ...ENTRADA_NA_TERRA.portas, d: '2.5', cam: CAM_DA_ASIA_DE_MANHA },
+  alta: { ...ENTRADA_NA_TERRA.portas, d: '2.9', cam: CAM_DA_ASIA_DE_MANHA },
   altaEmPe: { ...ENTRADA_NA_TERRA.portas, d: '1.5', cam: '0.436155,-0.542788,-0.688397,0.203124,0.904261,1' },
   // tela baixa (telefone deitado, 13/12): a mesma Terra inteira mais longe, entre a barra e a fileira do relógio
   leveBaixa: { foco: 'terra', ver: 'corpo', d: '4.0', cam: CAM_DA_ASIA_DE_MANHA },
