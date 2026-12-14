@@ -332,7 +332,7 @@ export function TelaDeCarga({
       return;
     }
     const alvo = chegada?.() ?? null;
-    // com alvo o Sol da cena sobe até o da chegada: o título sai antes (CSS)
+    // com alvo o Sol da cena sobe até o da chegada: título e andamento saem já (CSS)
     raizRef.current?.toggleAttribute('data-chegada', alvo !== null);
     hostRef.current?.terminou(alvo);
   }, [estado, comCena, foto, aoSair, chegada]);

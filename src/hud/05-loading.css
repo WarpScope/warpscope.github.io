@@ -162,14 +162,15 @@
     rgba(2, 3, 6, calc(0.6 * (1 - var(--tc-f2) * var(--tc-f2) * (3 - 2 * var(--tc-f2)))));
 }
 /* na chegada pela Terra (`data-chegada`) o Sol sobe de 0,2 a 0,9 do
-   desfecho até o Sol da chegada e no telefone passaria por trás do título:
-   o título sai antes dele, de 0,15 a 0,45, junto da frase */
+   desfecho até o Sol da chegada, e o clarão enche a tela antes disso: a
+   carga já acabou, e título, frase e porcentagem saem logo no começo do
+   desfecho, antes do clarão — no computador ele cobria o texto, e o Sol
+   passava pela linha de progresso; no telefone, por trás do título */
 @media (prefers-reduced-motion: no-preference) {
-  .tc-tela[data-tela='nascer'][data-chegada] {
-    --tc-f3: clamp(0, (var(--tc-fim) - 0.15) / 0.3, 1);
-  }
-  .tc-tela[data-tela='nascer'][data-chegada] .tc-titulo {
-    opacity: calc(1 - var(--tc-f3) * var(--tc-f3) * (3 - 2 * var(--tc-f3)));
+  .tc-tela[data-tela='nascer'][data-chegada] .tc-titulo,
+  .tc-tela[data-tela='nascer'][data-chegada] .tc-baixo {
+    opacity: 0;
+    transition: opacity 0.6s ease;
   }
 }
 .tc-tela[data-tela='nascer'] .tc-baixo {

@@ -166,8 +166,9 @@ export class LadrilhosDoCorpo {
    * O SINAL PARA QUEM ESPERA A IMAGEM INTEIRA (a capa da entrada na Terra):
    * com vista, nenhum ladrilho da tela falta no nível dela e nenhum está no
    * meio da fusão. O que já falhou uma vez (404, sem rede, sem vaga) não se
-   * espera, nem nada durante a pausa das falhas seguidas: a nova tentativa
-   * vem depois, à vista. Sem vista é `false`: o globo ainda não pediu nada.
+   * espera, nem nada durante a pausa das falhas seguidas, nem o que não cabe
+   * no teto com a tela já o enchendo: a nova tentativa vem depois, à vista.
+   * Sem vista é `false`: o globo ainda não pediu nada.
    */
   get assentados(): boolean {
     return this.assentadosNaVista;
@@ -319,8 +320,9 @@ export class LadrilhosDoCorpo {
     this.subir(todos, quadro);
     const agora = this.agora();
     // com a rede em pausa (falhas seguidas) nada mais será pedido tão cedo
-    let assentados = vista !== null && (agora < this.pausaAte ||
-      ![...desejados.keys()].some((chave) => !this.tentarDepoisDe.has(chave)));
+    const nadaPorVir = agora < this.pausaAte ||
+      ![...desejados.keys()].some((chave) => !this.tentarDepoisDe.has(chave));
+    let fundidos = vista !== null;
     const emUso = new Set<string>();
     let bytesEmUso = 0;
     for (const [i, malha] of this.malhas.entries()) {
@@ -347,11 +349,10 @@ export class LadrilhosDoCorpo {
         u[canal.peso].value = reserva
           ? THREE.MathUtils.clamp((agora - reserva.textura.userData.prontaEm) / FUSAO_MS, 0, 1)
           : 0;
-        if (reserva && u[canal.peso].value < 1) assentados = false;
+        if (reserva && u[canal.peso].value < 1) fundidos = false;
         if (canal.passo) u[canal.passo].value = reserva ? (360 / largura) / ladoEmGraus(grade, reserva.nivel) : 0;
       }
     }
-    this.assentadosNaVista = assentados;
     this.opcoes.superficie.visible = ativas.length === 0;
     // Vagas em BYTES, o mesmo livro-caixa do orçamento: uma altura em RG8 custa
     // menos que uma cor, e contá-la como vaga inteira fechava a trava com o teto
@@ -359,6 +360,12 @@ export class LadrilhosDoCorpo {
     // dado, todo ladrilho custa BYTES_POR_LADRILHO e a conta é a de vagas inteiras.
     const vagasLivres = (bytes: number) => Math.floor((teto.bytes - bytes) / BYTES_POR_LADRILHO);
     const limiteDePedidos = Math.min(12, vagasLivres(bytesEmUso));
+    // SEM VAGA PARA A TELA: as reservas da própria tela enchem o teto e nada
+    // dela está em voo — o que ela ainda quer nunca será pedido nesta vista e
+    // não se espera, como o "sem vaga" de `subir` (telefone deitado: 35 malhas
+    // passam dos 96 MiB e a capa esperava até o teto; medido em 13/12)
+    const semVaga = limiteDePedidos <= 0 && ![...desejados.keys()].some((chave) => this.pedidos.has(chave));
+    this.assentadosNaVista = fundidos && (nadaPorVir || semVaga);
     // A tela nunca espera pelo anel: o que falta de vaga para os desejos dela por
     // pedir sai da pré-busca em voo, só o que falta. Ceder tudo por um desejo só
     // abortava o anel a cada quadro de um giro, quando sempre entra ladrilho novo.
