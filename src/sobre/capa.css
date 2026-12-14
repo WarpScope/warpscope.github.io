@@ -4,7 +4,7 @@
 
 /* ---- capa ----
    --rolar é a altura real da caixa do convite para rolar (mouse ou mão), no pé da capa, no meio.
-   No computador o texto fica na coluna da esquerda e o "Capturado ao vivo" no canto direito, então
+   No computador o texto fica na coluna da esquerda e o "Imagem do próprio app" no canto direito, então
    o convite não encosta em nenhum dos dois. A capa tem altura mínima: se o conteúdo não couber,
    ela cresce em vez de sobrepor. */
 .abertura { --rolar: 113px; --rolar-baixo: 20px; }
@@ -23,12 +23,12 @@
 .abertura .botao.primario { padding: 16px 28px; font-size: 16px; }
 .abertura .gratis { width: max-content; max-width: 100%; font-size: 13px; color: var(--texto-3); letter-spacing: 0.02em; }
 .abertura .vista-capa {
-  display: inline-block; margin-bottom: 14px; font-size: 12px; color: var(--texto-2);
+  display: inline-block; margin-top: 14px; font-size: 12px; color: var(--texto-2);
   text-decoration: none; text-shadow: 0 1px 6px rgba(0, 0, 0, 0.8);
 }
 .abertura .vista-capa:hover { color: var(--texto); }
 .abertura .vista-capa:focus-visible, .abertura .modo-leve:focus-visible { outline: 2px solid var(--foco); outline-offset: 2px; }
-/* Tela larga: o "Capturado ao vivo" volta para o canto de baixo, à direita, longe do texto. */
+/* Tela larga: o "Imagem do próprio app" volta para o canto de baixo, à direita, longe do texto. */
 @media (min-width: 1000px) and (min-aspect-ratio: 1/1) {
   .abertura .vista-capa { position: absolute; right: var(--margem); bottom: 18px; margin: 0; }
 }
@@ -49,7 +49,7 @@
   .abertura .lide { font-size: 16px; line-height: 1.5; color: var(--texto); opacity: 0.86; text-shadow: 0 1px 12px rgba(4, 6, 10, 0.9); }
   .abertura .acoes { margin-top: 22px; }
   .abertura .botao.primario { width: 100%; justify-content: center; min-height: 52px; }
-  .abertura .vista-capa { font-size: 11.5px; margin-bottom: 10px; }
+  .abertura .vista-capa { font-size: 11.5px; margin: 6px 0 0; color: var(--texto-3); }
   .abertura .olho { font-size: 12px; }
 }
 /* Telefone em pé e curto: o texto começa no terço de cima, sobre as nuvens acesas; o véu sobe junto */
@@ -60,7 +60,7 @@
   }
 }
 /* Telefone deitado (tela baixa): o texto encolhe para o botão caber na primeira tela, o
-   "Capturado ao vivo" volta ao canto e o convite para rolar vai para a direita, longe da coluna. */
+   "Imagem do próprio app" volta ao canto e o convite para rolar vai para a direita, longe da coluna. */
 @media (max-height: 520px) and (min-aspect-ratio: 1/1) {
   .abertura .envelope { padding-top: 64px; padding-bottom: 22px; }
   .abertura h1 { font-size: clamp(30px, 8.6svh, 40px); max-width: 22ch; margin: 8px 0 8px; }

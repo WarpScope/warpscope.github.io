@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { TextoComGlossario } from '../components/TextoComGlossario';
 import Botao from './Botao';
 import { Foto, type Fotos } from './Capitulo';
@@ -17,21 +17,54 @@ function dados(id: string): DadosDaFoto {
 
 const palcoDe = (capitulo: string) => FOTOS.filter((f) => f.capitulo === capitulo && f.classe === 'palco');
 
+// A largura da caixa de cada foto do palco (`sizes`), não a da foto que passa dela: em pé a caixa
+// 4/5 corta a 16:9 pelos lados e só a faixa do meio aparece; a 1280 basta para ela até DPR 3
+// (prova lado a lado em capturas/landing-1214/final/nitidez-1280-2560-v2.png). Saturno de longe
+// passa da caixa (prancha.css); no computador, a largura da janela.
+const LARGURA: Record<string, string> = {
+  padrao: '100vw',
+  'S08-saturno': '((max-aspect-ratio: 1/1) or (max-width: 759px)) 130vw, 100vw',
+};
+
+/** As fotos do palco do capítulo que não falharam, na ordem dos botões. */
+const vivasDe = (capitulo: string, quebradas: ReadonlySet<string>) => palcoDe(capitulo).filter((f) => !quebradas.has(f.id));
+
+/**
+ * Verdadeiro depois que o elemento chega perto da tela (uma altura de janela antes), e fica: a
+ * cena escondida só pede a foto aí, para o toque não mostrar preto e o carregamento inicial não
+ * baixar o que não se vê.
+ */
+function usePerto(ref: RefObject<HTMLElement | null>) {
+  const [perto, setPerto] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || perto) return;
+    const olho = new IntersectionObserver(([e]) => {
+      if (e.isIntersecting) setPerto(true);
+    }, { rootMargin: '100% 0px' });
+    olho.observe(el);
+    return () => olho.disconnect();
+  }, [ref, perto]);
+  return perto;
+}
+
 /**
  * Uma foto do palco, de ponta a ponta: a mesma anatomia das outras para a lupa (figure[data-id] >
  * button > img). As inativas (Saturno tem duas, a Terra três) ficam por baixo, apagadas, fora do
- * leitor e do Tab; a troca é uma fusão de opacidade.
+ * leitor e do Tab, e só pedem a foto quando o palco chega perto; a troca é uma fusão de opacidade.
  */
 function Cena({ foto, ativa = true, t, quebradas, aoAbrir, aoQuebrar }: Fotos & { foto: DadosDaFoto; ativa?: boolean }) {
+  const quadro = useRef<HTMLElement>(null);
+  const carregar = usePerto(quadro) || ativa;
   return (
-    <figure className={ativa ? 'cena ativa' : 'cena'} data-id={foto.id} hidden={quebradas.has(foto.id)} aria-hidden={ativa ? undefined : true} inert={!ativa}>
+    <figure ref={quadro} className={ativa ? 'cena ativa' : 'cena'} data-id={foto.id} hidden={quebradas.has(foto.id)} aria-hidden={ativa ? undefined : true} inert={!ativa}>
       <button type="button" onClick={() => aoAbrir(foto.id)}>
         <img
           loading="lazy"
           decoding="async"
-          src={`img/${foto.id}-1280.webp`}
-          srcSet={`img/${foto.id}-1280.webp 1280w, img/${foto.id}-2560.webp 2560w`}
-          sizes="(max-aspect-ratio: 1/1) 222vw, 100vw"
+          src={carregar ? `img/${foto.id}-1280.webp` : undefined}
+          srcSet={carregar ? `img/${foto.id}-1280.webp 1280w, img/${foto.id}-2560.webp 2560w` : undefined}
+          sizes={LARGURA[foto.id] ?? LARGURA.padrao}
           width={1280}
           height={720}
           alt={t[foto.alt]}
@@ -45,11 +78,29 @@ function Cena({ foto, ativa = true, t, quebradas, aoAbrir, aoQuebrar }: Fotos & 
 /** A foto do palco e, por cima dela quando aparece, a cena do filme em movimento (o Sol, a galáxia). */
 function CenaComVideo({ foto, video, ...fotos }: Fotos & { foto: DadosDaFoto; video: Video }) {
   const [tocando, setTocando] = useState(false);
+  const filme = useRef<HTMLVideoElement>(null);
+  // Tocar e pausar pelo visitante: com menos movimento é o único jeito de ver o trecho; a pausa
+  // fica marcada, e o observador de `Pagina` não o retoma ao voltar à tela.
+  const alternar = () => {
+    const v = filme.current;
+    if (!v) return;
+    if (v.paused) {
+      delete v.dataset.pausado;
+      v.play().catch(() => {});
+    } else {
+      v.dataset.pausado = '1';
+      v.pause();
+    }
+  };
   return (
     <>
       <Cena foto={foto} {...fotos} />
+      <button type="button" className="tocar-filme" aria-pressed={tocando} aria-label={fotos.t[tocando ? 'mov.pausar' : 'mov.tocar']} onClick={alternar}>
+        <span aria-hidden="true">{tocando ? '❚❚' : '▶'}</span>
+      </button>
       {/* Sem pôster: o quadro dele é outro, e a foto fica até o vídeo tocar de verdade. */}
       <video
+        ref={filme}
         className={tocando ? 'tocando' : undefined}
         muted
         loop
@@ -106,9 +157,11 @@ function Prancha({ fotos, id, olho, titulo, paragrafos, fichas = [], aberta, pal
   const { t, lingua } = fotos;
   const secundarias = FOTOS.filter((f) => f.capitulo === id && f.classe !== 'palco');
   const texto = paragrafos.map((p) => <p key={p}><TextoComGlossario texto={t[p]} idioma={lingua} /></p>);
+  // Nenhuma foto do palco carregou: o palco encolhe e fica só o texto, sem a legenda da foto.
+  const vazio = vivasDe(id, fotos.quebradas).length === 0;
   return (
     <section className="capitulo prancha" id={id}>
-      <div className="palco">
+      <div className={vazio ? 'palco vazio' : 'palco'}>
         <div className="tela">{palco}</div>
         <div className="texto">
           <div className="envelope">
@@ -120,7 +173,7 @@ function Prancha({ fotos, id, olho, titulo, paragrafos, fichas = [], aberta, pal
         </div>
       </div>
       <div className="envelope camada">
-        {legenda && <p className="legenda">{legenda}</p>}
+        {legenda && !vazio && <p className="legenda">{legenda}</p>}
         {aberta && <div className="aberta">{texto}</div>}
         {secundarias.length + videos.length > 0 && (
           <div className="fileira">
@@ -162,10 +215,10 @@ function Legenda({ foto, video, fotos }: { foto: DadosDaFoto; video?: Video; fot
   );
 }
 
-/** O "abrir ao vivo" da foto do palco; a que não tem vista (a captura do Selo) fica sem ele. */
-function VerAoVivo({ foto, fotos }: { foto: DadosDaFoto; fotos: Fotos }) {
+/** O "explorar em 3D" da foto do palco; a que não tem vista (a captura do Selo) fica sem ele. */
+function VerAoVivo({ foto, fotos, rotulo = 'ver' }: { foto: DadosDaFoto; fotos: Fotos; rotulo?: Chave }) {
   const vista = VISTAS[foto.id];
-  return vista ? <a href={linkDoApp(vista, fotos.lingua)}>{fotos.t.ver}</a> : null;
+  return vista ? <a href={linkDoApp(vista, fotos.lingua)}>{fotos.t[rotulo]}</a> : null;
 }
 
 /** O Sol: o limbo com a proeminência e, por cima dele quando aparece, a cena do filme em movimento. */
@@ -186,7 +239,7 @@ export function PranchaDoSol(fotos: Fotos) {
       acoes={(
         <>
           <Botao tipo="secundario" href={linkDoApp('?filme=solar&play=1', lingua)}>{t['cta.filme']}</Botao>
-          <VerAoVivo foto={foto} fotos={fotos} />
+          <VerAoVivo foto={foto} fotos={fotos} rotulo="ver.sol" />
         </>
       )}
     />
@@ -198,7 +251,10 @@ export function PranchaDeSaturno(fotos: Fotos) {
   const { t } = fotos;
   const [dentro, setDentro] = useState(false);
   const [longe, perto] = palcoDe('saturno');
-  const ativa = dentro ? perto : longe;
+  // Se uma das duas falhou, o palco fica com a outra e a troca some.
+  const vivas = vivasDe('saturno', fotos.quebradas);
+  const ativa = vivas.length === 2 ? (dentro ? perto : longe) : (vivas[0] ?? longe);
+  const ehDentro = ativa === perto;
   return (
     <Prancha
       fotos={fotos}
@@ -211,16 +267,18 @@ export function PranchaDeSaturno(fotos: Fotos) {
       videos={[VIDEOS[2]]}
       palco={(
         <>
-          <Cena foto={longe} ativa={!dentro} {...fotos} />
-          <Cena foto={perto} ativa={dentro} {...fotos} />
+          <Cena foto={longe} ativa={!ehDentro} {...fotos} />
+          <Cena foto={perto} ativa={ehDentro} {...fotos} />
         </>
       )}
-      frase={<p className="frase" aria-live="polite">{t[dentro ? 'saturno.dentro' : 'saturno.longe']}</p>}
+      frase={<p className="frase" aria-live="polite">{t[ehDentro ? 'saturno.dentro' : 'saturno.longe']}</p>}
       acoes={(
         <>
-          <button type="button" className="alternar" aria-pressed={dentro} onClick={() => setDentro((d) => !d)}>
-            {t[dentro ? 'saturno.verLonge' : 'saturno.verDentro']}
-          </button>
+          {vivas.length === 2 && (
+            <button type="button" className="alternar" aria-pressed={dentro} onClick={() => setDentro((d) => !d)}>
+              {t[dentro ? 'saturno.verLonge' : 'saturno.verDentro']}
+            </button>
+          )}
           <VerAoVivo foto={ativa} fotos={fotos} />
         </>
       )}
@@ -228,7 +286,7 @@ export function PranchaDeSaturno(fotos: Fotos) {
   );
 }
 
-/** Uma prancha de uma foto só no palco, com a frase e o "abrir ao vivo" (Mundos, Estrelas). */
+/** Uma prancha de uma foto só no palco, com a frase e o "explorar em 3D" (Mundos, Estrelas). */
 function PranchaSimples({ fotos, id, fichas }: { fotos: Fotos; id: 'mundos' | 'estrelas'; fichas: Chave[] }) {
   const [foto] = palcoDe(id);
   return (
@@ -281,7 +339,9 @@ export function PranchaDaTerra(fotos: Fotos) {
   const { t } = fotos;
   const [momento, setMomento] = useState(1); // a alvorada
   const cenas = palcoDe('terra');
-  const ativa = cenas[momento];
+  // A cena escolhida que falhou dá lugar à primeira que carregou, e o botão dela some.
+  const vivas = vivasDe('terra', fotos.quebradas);
+  const ativa = vivas.includes(cenas[momento]) ? cenas[momento] : (vivas[0] ?? cenas[momento]);
   return (
     <Prancha
       fotos={fotos}
@@ -291,14 +351,16 @@ export function PranchaDaTerra(fotos: Fotos) {
       paragrafos={['terra.p1', 'terra.p2']}
       fichas={['terra.f1', 'terra.f2', 'terra.f3', 'terra.f4']}
       videos={[VIDEOS[1]]}
-      palco={cenas.map((f, i) => <Cena key={f.id} foto={f} ativa={i === momento} {...fotos} />)}
+      palco={cenas.map((f) => <Cena key={f.id} foto={f} ativa={f === ativa} {...fotos} />)}
       frase={(
         <>
-          <div className="momentos" role="group" aria-label={t['terra.momento']}>
-            {MOMENTOS.map((m, i) => (
-              <button key={m} type="button" aria-pressed={i === momento} onClick={() => setMomento(i)}>{t[m]}</button>
-            ))}
-          </div>
+          {vivas.length > 1 && (
+            <div className="momentos" role="group" aria-label={t['terra.momento']}>
+              {cenas.map((f, i) => vivas.includes(f) && (
+                <button key={f.id} type="button" aria-pressed={f === ativa} onClick={() => setMomento(i)}>{t[MOMENTOS[i]]}</button>
+              ))}
+            </div>
+          )}
           <p className="frase" aria-live="polite"><TextoComGlossario texto={t[ativa.legenda]} idioma={fotos.lingua} /></p>
         </>
       )}

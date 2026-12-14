@@ -17,6 +17,9 @@ function guardarLingua(lingua: Lingua) {
   try { window.localStorage.setItem(CHAVE_DA_LINGUA, lingua); } catch { /* sem armazenamento */ }
 }
 
+/** O conjunto das fotos quebradas com mais esta (o mesmo, se ela já estava: nada se redesenha). */
+const comMais = (id: string) => (q: ReadonlySet<string>) => (q.has(id) ? q : new Set(q).add(id));
+
 /**
  * `linguaInicial` vem de fora: no build, da língua do arquivo (`index.html` em inglês,
  * `pt.html` em português, os dois já desenhados); no dev, da escada do `<head>` de `sobre/index.html`.
@@ -48,6 +51,13 @@ export default function Pagina({ linguaInicial }: { linguaInicial: Lingua }) {
   }, [lingua]);
 
   useEffect(() => {
+    // A foto que falhou antes da hidratação: o `onError` dela chegou antes do React e se perdeu.
+    // Sem `currentSrc`, a imagem ainda não pediu nada (não é falha).
+    document.querySelectorAll<HTMLImageElement>('figure[data-id] img').forEach((img) => {
+      const id = img.closest<HTMLElement>('figure')?.dataset.id;
+      if (id && img.complete && !img.naturalWidth && img.currentSrc) setQuebradas(comMais(id));
+    });
+
     // Topo fica sólido depois da abertura.
     const aoRolar = () => setSolido(window.scrollY > 40);
     window.addEventListener('scroll', aoRolar, { passive: true });
@@ -61,12 +71,12 @@ export default function Pagina({ linguaInicial }: { linguaInicial: Lingua }) {
     document.querySelectorAll('.surge').forEach((el) => olho.observe(el));
 
     // Vídeos (os das fileiras e os dos palcos do Sol e da galáxia): tocam só quando aparecem na
-    // tela, e nunca com movimento reduzido; aí só os das fileiras ganham os controles, e o palco
-    // fica com a foto.
+    // tela, nunca com movimento reduzido e nunca depois que o visitante pausou; aí os das fileiras
+    // ganham os controles, e os do palco mostram a foto com o botão de tocar (`CenaComVideo`).
     const calmo = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const olhoVideo = new IntersectionObserver((es) => es.forEach((e) => {
       const v = e.target as HTMLVideoElement;
-      if (e.isIntersecting && !calmo) v.play().catch(() => {}); else v.pause();
+      if (e.isIntersecting && !calmo && !v.dataset.pausado) v.play().catch(() => {}); else v.pause();
     }), { threshold: 0.35 });
     document.querySelectorAll<HTMLVideoElement>('main video').forEach((v) => {
       if (calmo && v.closest('.fileira')) v.controls = true;
@@ -114,7 +124,7 @@ export default function Pagina({ linguaInicial }: { linguaInicial: Lingua }) {
     lingua,
     quebradas,
     aoAbrir: abrirFoto,
-    aoQuebrar: (id: string) => setQuebradas((q) => new Set(q).add(id)),
+    aoQuebrar: (id: string) => setQuebradas(comMais(id)),
   };
 
   return (

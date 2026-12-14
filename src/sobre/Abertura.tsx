@@ -28,6 +28,8 @@ function Palavras({ texto, inicio, passo }: { texto: string; inicio: number; pas
 /**
  * A capa: a foto de ponta a ponta e, no pé, a promessa, o convite e o que tranquiliza. Em pé o
  * Sol, a Via Láctea e o arco azul do ar ficam no alto, livres de texto (só o CSS decide o recorte).
+ * Em pé a foto é desenhada com 74% da altura da tela (132vh de largura): no telefone ela pede a
+ * 2560, porque nas nuvens a 1280 se vê mais mole (nitidez-1280-2560-v2.png).
  */
 export function Abertura({ t, lingua, acoes }: Props) {
   return (
@@ -36,7 +38,7 @@ export function Abertura({ t, lingua, acoes }: Props) {
         <img
           src="img/S00-abertura-2560.webp"
           srcSet="img/S00-abertura-1280.webp 1280w, img/S00-abertura-2560.webp 2560w"
-          sizes="(max-aspect-ratio: 1/1) 178vh, 100vw"
+          sizes="(max-aspect-ratio: 1/1) 132vh, 100vw"
           alt={t['abertura.alt']}
           width={2560}
           height={1440}
@@ -44,7 +46,6 @@ export function Abertura({ t, lingua, acoes }: Props) {
         />
       </div>
       <div className="envelope">
-        <a className="vista-capa" href={linkDoApp(VISTAS['S00-abertura'], lingua)}>{t['abertura.vista']}</a>
         <p className="olho">{t['abertura.olho']}</p>
         <h1><Palavras texto={t['abertura.titulo']} inicio={INICIO} passo={PASSO_TITULO} /></h1>
         <p className="lide">{t['abertura.lide']}</p>
@@ -53,6 +54,8 @@ export function Abertura({ t, lingua, acoes }: Props) {
           <a className="modo-leve" href={linkDoApp(`${ENTRADA}&q=performance`, lingua)}>{t['cta.leve']}</a>
         </div>
         <p className="gratis">{t['abertura.gratis']}</p>
+        {/* a legenda da foto vem depois do convite: no telefone fica no pé, discreta; no computador, no canto */}
+        <a className="vista-capa" href={linkDoApp(VISTAS['S00-abertura'], lingua)}>{t['abertura.vista']}</a>
       </div>
       <Rolar t={t} />
     </section>
