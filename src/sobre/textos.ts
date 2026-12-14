@@ -73,7 +73,7 @@ export const PT = {
   'sol.a3': 'O disco inteiro do Sol, cercado pela coroa',
   'sol.c3': 'O disco inteiro, com a coroa reagindo à atividade daquela data.',
   'terra.olho': 'A Terra · de volta para casa, a 408 km',
-  'terra.titulo': 'A Terra vista da estação espacial.',
+  'terra.titulo': 'A Terra como vista da estação espacial.',
   'terra.momento': 'Hora do dia',
   'terra.dia': 'Dia',
   'terra.alvorada': 'Alvorada',
