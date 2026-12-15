@@ -182,7 +182,8 @@ describe('os quatro estados do seletor (Ajustes D)', () => {
       | 'galaxiaViva'
       | 'galaxiaQueda'
       | 'laboratorio'
-      | 'galaxiaReassando';
+      | 'galaxiaReassando'
+      | 'lenteDaEntrada';
     const estado = (m: Omit<Estado, Gaveta> & Partial<Pick<Estado, Gaveta>>) =>
       rotuloDaQualidade({
         amostras: null,
@@ -201,6 +202,7 @@ describe('os quatro estados do seletor (Ajustes D)', () => {
         galaxiaQueda: null,
         laboratorio: LABORATORIO_PADRAO,
         galaxiaReassando: false,
+        lenteDaEntrada: null,
         ...m,
       });
     // manual, medida boa: nada a sugerir — o painel não inventa alarme

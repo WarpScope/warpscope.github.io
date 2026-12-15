@@ -872,6 +872,12 @@ export interface EstadoDaQualidade {
   laboratorio: Laboratorio;
   /** um mundo novo está sendo sorteado (galáxia ou sorteios trocados): o painel diz "aplicando…" */
   galaxiaReassando: boolean;
+  /**
+   * a lente que a entrada na Terra (`?entrada=terra`) pôs e que segue em cena
+   * (`null`: a do visitante ou a do tier) — o painel a marca enquanto o
+   * visitante não escolhe outra
+   */
+  lenteDaEntrada: ModoDaLente | null;
 }
 
 /**

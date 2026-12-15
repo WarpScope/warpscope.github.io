@@ -167,6 +167,31 @@ export function entradaPedida(search: string): 'terra' | null {
   return 'terra';
 }
 
+/** as portas de lugar que o espelho da URL escreve (`urlComMomento`) e que calam a entrada */
+const PORTAS_DO_LUGAR = ['pos', 'look', 'atlas', 'foco', 'ver', 'd', 'cam', 'anel', 'jd', 't', 'play'] as const;
+
+/**
+ * O ENDEREÇO DA CHEGADA AINDA NÃO MODIFICADA (o "Tentar novamente" depois de
+ * a placa cair): a porta da entrada de volta, sem o lugar que o espelho
+ * escreveu — a pose (e a data e a lente dela) é escolhida de novo para o
+ * nível do recomeço.
+ */
+export function enderecoDaEntrada(momento: URL): URL {
+  const url = new URL(momento);
+  for (const porta of PORTAS_DO_LUGAR) url.searchParams.delete(porta);
+  url.searchParams.set('entrada', 'terra');
+  return url;
+}
+
+/** o `search` sem a porta da entrada, para quando a chegada acaba; `null` se ela não está lá */
+export function semPortaDaEntrada(search: string): string | null {
+  const query = new URLSearchParams(search);
+  if (!query.has('entrada')) return null;
+  query.delete('entrada');
+  const resto = query.toString();
+  return resto ? `?${resto}` : '';
+}
+
 let chegada: ChegadaDaVisita | null = null;
 
 /**

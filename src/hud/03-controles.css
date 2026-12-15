@@ -617,6 +617,14 @@
   bottom: 5.5rem;
   max-width: min(22rem, 82vw);
 }
+/* o relógio de 20/11 (`.relogio-leitura`, 4,45rem + borda, sobre os 1,5rem
+   de `--selo-base`) chega a ~6,1rem: o cartão fica acima dele, com respiro.
+   Na tela baixa o relógio é a fileira compacta (04-atlas.css) e 5,5rem basta. */
+@media (min-height: 481px) {
+  .spotlight-cartao.solto {
+    bottom: 6.75rem;
+  }
+}
 @media (max-width: 760px) {
   /* mesmo raciocínio, no rodapé do telefone: grudado nas duas bordas,
      acima da fileira de alças (`--selo-base` já reserva a altura dela) —

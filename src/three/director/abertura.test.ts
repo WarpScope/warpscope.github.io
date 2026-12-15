@@ -4,7 +4,8 @@ import type { NamedStar } from '../config';
 
 // a cadeia do filme lê a URL da página no escopo do módulo
 (globalThis as unknown as { window: { location: { search: string } } }).window = { location: { search: '' } };
-const { cenaDaAbertura, chegadaDaVisita, lerChegada } = await import('./abertura');
+const { cenaDaAbertura, chegadaDaVisita, enderecoDaEntrada, entradaPedida, lerChegada, portasDaEntrada, semPortaDaEntrada } =
+  await import('./abertura');
 const { camadaWebgpuQuerida } = await import('../world/galaxy');
 
 const nasce = (search: string) =>
@@ -66,5 +67,29 @@ describe('a chegada da visita', () => {
     expect(chegadaDaVisita().comLugarDoRecomeco).toBe(true);
     expect(chegadaDaVisita().search).toBe('?pos=0,0,3000&recomeco=1');
     expect(gravados).toEqual(['/mar/#x']);
+  });
+
+  // auditoria da entrada na Terra (14/12): ao acabar a chegada a porta sai do endereço, o resto fica
+  it('o endereço perde só a porta da entrada, e nada muda sem ela', () => {
+    expect(semPortaDaEntrada('?entrada=terra&lang=pt&q=performance')).toBe('?lang=pt&q=performance');
+    expect(semPortaDaEntrada('?entrada=terra')).toBe('');
+    expect(semPortaDaEntrada('?lang=pt')).toBeNull();
+  });
+
+  // auditoria da entrada na Terra (14/12): a placa que cai na chegada recomeça pela entrada
+  it('o recomeço da chegada volta à porta da entrada, sem o lugar a 408 km', () => {
+    const lugar = new URL(
+      'https://x.test/?lang=pt&atlas=1&foco=terra&ver=corpo&d=1.064&cam=0.3,-0.5,-0.6,0.3,1.1,1&anel=1&jd=2461382.548&t=12&play=1&q=alta'
+    );
+    const volta = enderecoDaEntrada(lugar);
+    expect(entradaPedida(volta.search)).toBe('terra');
+    expect([...volta.searchParams.keys()].sort()).toEqual(['entrada', 'lang', 'q']);
+  });
+
+  // a lente da entrada é a da pose do nível: trocar para Performance na chegada a solta
+  it('a pose leve não força lente; a Alta e o Cinema, a redonda', () => {
+    expect(portasDaEntrada(16 / 9, 'performance').lente).toBeUndefined();
+    expect(portasDaEntrada(16 / 9, 'alta').lente).toBe('redonda');
+    expect(portasDaEntrada(16 / 9, 'cinema').lente).toBe('redonda');
   });
 });

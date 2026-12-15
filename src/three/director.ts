@@ -1618,6 +1618,15 @@ export class Director {
       // as amostras do alvo do composer (item 120, F1): o MSAA é do tier
       this.post.aplicarAmostras(quality);
       this.blackHole?.setQuality(quality);
+      // a lente da entrada na Terra é a da pose do NÍVEL (`portasDaEntrada`):
+      // trocar de tier na chegada troca a dela — a pose leve não força
+      // nenhuma, e vale a do tier. Antes da publicação, que o espelho lê.
+      if (this.lenteDaEntrada) {
+        this.lenteForcada = lerPortaLente(
+          portasDaEntrada(this.engine.camera.aspect, quality, window.innerHeight).lente
+        );
+        this.aplicarLente();
+      }
       this.publicarQualidade();
       // troca de tier muda pixelRatio e passos do raymarch: a contagem de
       // estabilidade da captura recomeça (ver o getter `captura`)
@@ -3379,8 +3388,11 @@ export class Director {
         // a efeméride já adiantada (`adiantarATerra`) não publica de novo ao chegar
         this.maquinaDoTempo.publicarTempo();
         this.dataDaEntrada = true;
-        // a lente já veio pela porta `?lente=` da pose (useDirector), antes desta entrada
-        this.lenteDaEntrada = this.lenteForcada !== null;
+        // a lente já veio pela porta `?lente=` da pose (useDirector), antes
+        // desta entrada; a pose sem lente (a leve) deixa a do tier, e a
+        // entrada segue dona dela — a não ser que o endereço tenha pedido outra
+        this.lenteDaEntrada = this.lenteForcada === lerPortaLente(this.poseDaEntrada?.lente);
+        this.publicarQualidade();
       } else this.aplicarPortaJd();
       if (
         opcoes.jd === undefined &&
@@ -3716,6 +3728,7 @@ export class Director {
       galaxiaQueda: this.quedaDaGalaxia(),
       laboratorio: this.laboratorio,
       galaxiaReassando: this.trocaPedida !== null || Boolean(this.esperaDosSorteios),
+      lenteDaEntrada: this.lenteDaEntradaEmUso,
     });
     // a variante do gás (um dos sete controles acima) decide o modo
     // efetivo da poeira (`Nebula.poeiraModoEfetivo`) — toda troca de
@@ -3734,6 +3747,11 @@ export class Director {
     this.publicarQualidade();
   }
 
+  /** a lente que a entrada na Terra pôs e que segue em cena (`null`: a do visitante ou a do tier) — o espelho da URL a mostra e a escreve no link */
+  get lenteDaEntradaEmUso(): ModoDaLente | null {
+    return this.lenteDaEntrada ? this.lenteForcada : null;
+  }
+
   /**
    * a lente de cinema escolhida em Ajustes · Lente (ou `?lente=`); `null`
    * volta à do tier. Ela é do VISITANTE e fica guardada aqui; a que a tela
@@ -3741,9 +3759,11 @@ export class Director {
    * roteiro (`aplicarLente`)
    */
   definirLente(modo: ModoDaLente | null) {
+    const eraDaEntrada = this.lenteDaEntrada;
     this.lenteDaEntrada = false;
     this.lenteForcada = modo;
     this.aplicarLente();
+    if (eraDaEntrada) this.publicarQualidade();
   }
 
   /**

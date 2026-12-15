@@ -8,7 +8,13 @@ import { lerPortaRotulos3d } from '../lib/beta';
 // ============================================================
 import { useLayoutEffect, useState } from 'react';
 import type { Director, EstadoDaQualidade, Phase } from '../three/director';
-import { ENTRADA_NA_TERRA, chegadaDaVisita, entradaPedida } from '../three/director/abertura';
+import {
+  ENTRADA_NA_TERRA,
+  chegadaDaVisita,
+  enderecoDaEntrada,
+  entradaPedida,
+  semPortaDaEntrada,
+} from '../three/director/abertura';
 import type {
   EscolhaDeQualidade,
   GasVolumetrico,
@@ -233,6 +239,20 @@ export function useEspelhoDaUrl(dep: {
     if (ceuDaChegada.estado === 'ligado') for (const f of ceuDaChegada.flags) d.setLayerHidden(f, true);
     else if (ceuDaChegada.estado === 'fim') for (const f of ceuDaChegada.soltas) d.setLayerHidden(f, false);
   }, [ceuDaChegada, directorRef]);
+  /**
+   * A CHEGADA NÃO MODIFICADA é a vida deste céu limpo: aberta pela porta da
+   * entrada, acaba ao sair do Atlas ou trocar de alvo. É nela, e só nela, que
+   * `?entrada=terra` vale — o link copiado não a leva para fora, o recomeço
+   * da placa a devolve, e ao acabar ela sai do endereço (o F5 de quem já foi
+   * ao Início ou ao Voo livre não volta à Terra a 408 km).
+   */
+  const naChegada = ceuDaChegada.estado !== 'fim';
+  useLayoutEffect(() => {
+    const limpo = ceuDaChegada.estado === 'fim' ? semPortaDaEntrada(window.location.search) : null;
+    if (limpo === null) return;
+    const { pathname, hash } = window.location;
+    window.history.replaceState(null, '', `${pathname}${limpo}${hash}`);
+  }, [ceuDaChegada]);
 
   /**
    * A URL de agora, com o MOMENTO da viagem dentro. Era o buraco comum de
@@ -263,6 +283,8 @@ export function useEspelhoDaUrl(dep: {
     // escreve, e um link copiado de quem chegou por `?pos=` reabriria a
     // câmera velha por cima de tudo (ela tem precedência no boot)
     for (const porta of ['pos', 'look', 'fov', 'freeze']) url.searchParams.delete(porta);
+    // a porta da entrada só viaja dentro da chegada não modificada (`naChegada`)
+    if (!naChegada) url.searchParams.delete('entrada');
     // O FILME ESCOLHIDO viaja junto, e só quando não é o padrão: a URL
     // espelha a ESCOLHA, nunca o padrão (um `?filme=` desconhecido já
     // caiu no galáctico e sai daqui)
@@ -321,6 +343,13 @@ export function useEspelhoDaUrl(dep: {
     const anel = ver === 'aneis' ? d.anelDoLink : null;
     if (anel !== null) url.searchParams.set('anel', formatarPortaAnel(anel));
     else url.searchParams.delete('anel');
+    // A LENTE QUE A ENTRADA PÔS (sem `?lente=` no endereço, a da pose): o
+    // link diz a lente que a cena desenha. A do visitante já está escrita.
+    if (lente === null) {
+      const daEntrada = d.lenteDaEntradaEmUso;
+      if (daEntrada) url.searchParams.set('lente', daEntrada);
+      else url.searchParams.delete('lente');
+    }
     // O INSTANTE DO CÉU (F4) viaja junto — pelo mesmo motivo do `t=`: o
     // "voltar ao brilho real" ainda pode RECARREGAR a página por esta
     // URL (e o F5 de quem trocou de tier a relê), e sem esta linha o
@@ -777,6 +806,12 @@ export function useEspelhoDaUrl(dep: {
     const url = urlComMomento();
     const d = directorRef.current;
     if (!d || phase === 'loading') return url;
+    // a lente que a entrada pôs vai no link, não no recomeço: no degrau de
+    // baixo ela viraria escolha do visitante (a pose de lá diz a dela)
+    if (d.lenteDaEntradaEmUso) url.searchParams.delete('lente');
+    // na chegada não modificada o recomeço é a ENTRADA de novo (a pose do
+    // nível de baixo), não o lugar a 408 km que o espelho escreveu
+    if (naChegada) return enderecoDaEntrada(url);
     if (phase === 'free') {
       if (chegadaDaVisita().comLugarDoRecomeco) return url;
       const camera = d.engine.camera;
@@ -794,7 +829,9 @@ export function useEspelhoDaUrl(dep: {
 
   return {
     tom,
-    lente,
+    // a escolhida; sem escolha, a que a entrada na Terra pôs (o painel marca a
+    // lente que a cena desenha); sem as duas, `null` = a do tier
+    lente: lente ?? quality.lenteDaEntrada,
     forcaDaLente,
     sujeiraDaLente,
     exposicao,

@@ -8,6 +8,10 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
+// a cadeia do filme (abertura.ts) lê a URL da página no escopo do módulo
+(globalThis as unknown as { window?: object }).window ??= { location: { search: '' } };
+const { enderecoDaEntrada, entradaPedida } = await import('./three/director/abertura');
+
 // o urlComMomento mudou de casa no corte 6 da onda da arquitetura — o
 // pino do "copiar link" segue a função para o hook do espelho da URL
 const ESPELHO = readFileSync(
@@ -29,6 +33,8 @@ describe('o endereço do recomeço leva o lugar (M11)', () => {
     'indice',
     'chaveDeLinkDoAlvo',
     'FILME_PADRAO',
+    'naChegada',
+    'lente',
     ESPELHO.slice(inicioDoMomento, fimDoMomento) + '    return url;\n  }; return urlComMomento;'
   );
   const inicio = ESPELHO.indexOf('  const urlDoRecomeco = () => {');
@@ -38,6 +44,8 @@ describe('o endereço do recomeço leva o lugar (M11)', () => {
     'directorRef',
     'phase',
     'chegadaDaVisita',
+    'naChegada',
+    'enderecoDaEntrada',
     corpo + ' return urlDoRecomeco;'
   );
   const camera = {
@@ -95,6 +103,44 @@ describe('o endereço do recomeço leva o lugar (M11)', () => {
     expect(segundo.has('pos')).toBe(false);
     expect(segundo.has('look')).toBe(false);
     expect(segundo.has('recomeco')).toBe(false);
+  });
+
+  // auditoria da entrada na Terra (14/12): `?entrada=terra` vale só na chegada não modificada
+  const naTerra = { location: { href: 'https://x.test/?entrada=terra&lang=pt&q=cinema' } };
+  const momentoDaChegada = (phase: string, d: object, naChegada: boolean, lente: string | null = null) =>
+    urlComMomento(naTerra, { current: d }, phase, null, null, null, 'galactico', naChegada, lente) as () => URL;
+
+  it('fora da chegada o link e o espelho não levam mais a porta da entrada', () => {
+    for (const phase of ['intro', 'free', 'journey', 'atlas']) {
+      expect(momentoDaChegada(phase, diretor({}), false)().searchParams.has('entrada')).toBe(false);
+    }
+    expect(momentoDaChegada('atlas', diretor({}), true)().searchParams.get('entrada')).toBe('terra');
+  });
+
+  it('o link de dentro da chegada leva a lente que a entrada pôs; a escolhida pelo visitante fica', () => {
+    expect(momentoDaChegada('atlas', diretor({ lenteDaEntradaEmUso: 'redonda' }), true)().searchParams.get('lente')).toBe('redonda');
+    expect(momentoDaChegada('atlas', diretor({ lenteDaEntradaEmUso: null }), true)().searchParams.has('lente')).toBe(false);
+    const escolhida = { location: { href: 'https://x.test/?entrada=terra&lente=anamorfica' } };
+    const d = diretor({ lenteDaEntradaEmUso: null });
+    const comEscolha = urlComMomento(escolhida, { current: d }, 'atlas', null, null, null, 'galactico', true, 'anamorfica') as () => URL;
+    expect(comEscolha().searchParams.get('lente')).toBe('anamorfica');
+  });
+
+  it('a placa que cai na chegada recomeça pela entrada; fora dela, no lugar — e a lente da entrada não vai junto', () => {
+    const lugar = { location: { href: 'https://x.test/?entrada=terra&lang=pt&atlas=1&foco=terra' } };
+    const directorRef = { current: diretor({ lenteDaEntradaEmUso: 'redonda' }) };
+    const recomecar = (naChegada: boolean) => {
+      const momento = urlComMomento(lugar, directorRef, 'atlas', null, null, null, 'galactico', naChegada, null);
+      const chegada = () => ({ comLugarDoRecomeco: false });
+      return (monta(momento, directorRef, 'atlas', chegada, naChegada, enderecoDaEntrada) as () => URL)();
+    };
+    const naChegada = recomecar(true);
+    expect(entradaPedida(naChegada.search)).toBe('terra');
+    expect(naChegada.searchParams.has('lente')).toBe(false);
+    const fora = recomecar(false);
+    expect(fora.searchParams.get('atlas')).toBe('1');
+    expect(fora.searchParams.has('entrada')).toBe(false);
+    expect(fora.searchParams.has('lente')).toBe(false);
   });
 });
 

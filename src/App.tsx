@@ -311,6 +311,7 @@ export default function App() {
     galaxiaQueda: null,
     laboratorio: LABORATORIO_PADRAO,
     galaxiaReassando: false,
+    lenteDaEntrada: null,
   });
   const [paused, setPaused] = useState(false);
   const [rate, setRate] = useState(1);
