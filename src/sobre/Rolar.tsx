@@ -8,13 +8,14 @@ import type { Textos } from './textos';
  * O mouse é arquivo de terceiros (`public/sobre/img/mouse-scroll-cue.svg`, CC BY 4.0): o crédito
  * está no comentário do próprio arquivo e em `LICENSE-mouse-scroll-cue.txt` ao lado dele. A mão é
  * o `hand-finger` do Tabler Icons (MIT, `LICENSE-tabler.txt` ao lado deste arquivo), com o anel
- * do toque acrescentado.
+ * do toque acrescentado. O mouse é `lazy`: no toque ele fica escondido e não baixa, e o React não
+ * o põe no `<head>` como preload.
  */
 export default function Rolar({ t }: { t: Textos }) {
   return (
     <a className="rolar" href="#sol">
       <span className="de-mouse">
-        <img src="img/mouse-scroll-cue.svg" alt="" width={69} height={80} />
+        <img src="img/mouse-scroll-cue.svg" alt="" width={69} height={80} loading="lazy" />
         <span className="rotulo">{t['abertura.rolar.mouse']}</span>
       </span>
       <span className="de-toque">

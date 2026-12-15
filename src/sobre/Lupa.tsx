@@ -73,6 +73,16 @@ export default function Lupa({ t, lingua, dialogo, foto, aoPassar }: Props) {
     if (velha && velha !== nova.src) cancelar.current = cruzar(v, nova, velha);
   });
 
+  // A grande não veio: a 1280 da mesma foto (a da página) a substitui; se nem ela vem, a lupa fecha
+  // (sem foto, o quadro ficaria vazio).
+  const semFoto = () => {
+    const img = imagem.current;
+    if (!img || !foto) return;
+    const menor = `img/${foto.id}-1280.webp`;
+    if (img.getAttribute('src') === menor) dialogo.current?.close();
+    else img.src = menor;
+  };
+
   const fechou = () => {
     cancelar.current?.();
     cancelar.current = null;
@@ -96,7 +106,7 @@ export default function Lupa({ t, lingua, dialogo, foto, aoPassar }: Props) {
       }}
     >
       <div className="palco">
-        <img ref={imagem} alt={foto ? t[foto.alt] : ''} src={src} />
+        <img ref={imagem} alt={foto ? t[foto.alt] : ''} src={src} onError={semFoto} />
         <img ref={veu} className="veu" alt="" aria-hidden="true" />
         <p>{foto ? t[foto.legenda] : ''}</p>
         <a className="vista" href={vista ? linkDoApp(vista, lingua) : '#'} hidden={Boolean(foto) && !vista}>{t.ver}</a>

@@ -78,6 +78,10 @@ function Cena({ foto, ativa = true, t, quebradas, aoAbrir, aoQuebrar }: Fotos & 
 /** A foto do palco e, por cima dela quando aparece, a cena do filme em movimento (o Sol, a galáxia). */
 function CenaComVideo({ foto, video, ...fotos }: Fotos & { foto: DadosDaFoto; video: Video }) {
   const [tocando, setTocando] = useState(false);
+  // O arquivo do trecho não veio (erro de rede ou de formato, não a recusa de tocar sozinho): o
+  // palco fica como foto, sem o botão. Entra nas quebradas pelo endereço, como as fotos (a falha
+  // de antes da hidratação, `Pagina` lê no próprio elemento).
+  const falhou = fotos.quebradas.has(video.src);
   const filme = useRef<HTMLVideoElement>(null);
   // Tocar e pausar pelo visitante: com menos movimento é o único jeito de ver o trecho; a pausa
   // fica marcada, e o observador de `Pagina` não o retoma ao voltar à tela.
@@ -95,9 +99,11 @@ function CenaComVideo({ foto, video, ...fotos }: Fotos & { foto: DadosDaFoto; vi
   return (
     <>
       <Cena foto={foto} {...fotos} />
-      <button type="button" className="tocar-filme" aria-pressed={tocando} aria-label={fotos.t[tocando ? 'mov.pausar' : 'mov.tocar']} onClick={alternar}>
-        <span aria-hidden="true">{tocando ? '❚❚' : '▶'}</span>
-      </button>
+      {!falhou && (
+        <button type="button" className="tocar-filme" aria-pressed={tocando} aria-label={fotos.t[tocando ? 'mov.pausar' : 'mov.tocar']} onClick={alternar}>
+          <span aria-hidden="true">{tocando ? '❚❚' : '▶'}</span>
+        </button>
+      )}
       {/* Sem pôster: o quadro dele é outro, e a foto fica até o vídeo tocar de verdade. */}
       <video
         ref={filme}
@@ -110,6 +116,7 @@ function CenaComVideo({ foto, video, ...fotos }: Fotos & { foto: DadosDaFoto; vi
         aria-hidden="true"
         onPlaying={() => setTocando(true)}
         onPause={() => setTocando(false)}
+        onError={() => fotos.aoQuebrar(video.src)}
       />
     </>
   );

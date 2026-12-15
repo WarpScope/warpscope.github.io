@@ -118,9 +118,10 @@ export function posicionarDica(entrada: {
   left = Math.min(Math.max(left, janelaMin), janelaMax);
 
   const cabeAbaixo = ancora.bottom + DICA_GAP_PX + caixa.altura <= janela.altura - DICA_MARGEM_PX;
+  // em tela baixa a caixa que sobe não passa da margem de cima
   const top = cabeAbaixo
     ? ancora.bottom + DICA_GAP_PX
-    : ancora.top - DICA_GAP_PX - caixa.altura;
+    : Math.max(DICA_MARGEM_PX, ancora.top - DICA_GAP_PX - caixa.altura);
 
   return { top, left, largura };
 }

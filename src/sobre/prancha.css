@@ -38,9 +38,11 @@
 }
 .prancha .palco video.tocando { opacity: 1; }
 /* tocar/pausar o trecho do palco: discreto no canto de cima, abaixo de onde a borda some; com
-   menos movimento é o único jeito de ver o trecho, e fica mais aceso */
+   menos movimento é o único jeito de ver o trecho, e fica mais aceso. Nunca a menos de 72 px do
+   alto do palco: quem chega pela âncora tem o palco colado no alto da tela, e o topo fixo ocupa
+   ~62 px; assim o toque inteiro fica abaixo dele. */
 .tocar-filme {
-  all: unset; box-sizing: border-box; position: absolute; z-index: 2; top: calc(10% + 8px); right: var(--margem);
+  all: unset; box-sizing: border-box; position: absolute; z-index: 2; top: max(calc(10% + 8px), 72px); right: var(--margem);
   display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; cursor: pointer;
   background: rgba(4, 6, 10, 0.45); color: var(--texto); font: 500 13px/1 var(--fonte-ui); opacity: 0.6;
   transition: opacity 200ms var(--curva);

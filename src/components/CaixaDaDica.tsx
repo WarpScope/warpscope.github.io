@@ -15,7 +15,7 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { PointerEvent, ReactNode, RefObject } from 'react';
 import { createPortal } from 'react-dom';
-import { posicionarDica, useAlgumaDicaPresa } from '../hooks/useDicaPresa';
+import { posicionarDica, soltarDicaPresa, useAlgumaDicaPresa } from '../hooks/useDicaPresa';
 import { escalaDaUi } from '../lib/uiScale';
 
 // A CAIXA DA VEZ (10/12) — uma VISÍVEL no app inteiro, mesmo entre caixas
@@ -96,6 +96,15 @@ export function CaixaDaDica({
     if (!botao || !caixa) return;
     const posicionar = () => {
       const ancoraRet = botao.getBoundingClientRect();
+      // A PALAVRA SUMIU (o <details> dela fechou, ou ela rolou para fora da
+      // tela): a presa se solta, a aberta por foco se esconde — nunca uma
+      // caixa órfã no canto (o conteúdo do <details> fechado continua medindo onde estava).
+      const sumiu = !botao.checkVisibility() || ancoraRet.bottom < 0 || ancoraRet.top > window.innerHeight;
+      caixa.style.visibility = sumiu ? 'hidden' : '';
+      if (sumiu) {
+        if (presa) soltarDicaPresa();
+        return;
+      }
       const painel = botao.closest('.hud-dialogo');
       const limite = painel
         ? painel.getBoundingClientRect()
@@ -130,11 +139,14 @@ export function CaixaDaDica({
     posicionar();
     window.addEventListener('resize', posicionar);
     window.addEventListener('scroll', posicionar, true);
+    // `toggle` não sobe pela bolha: a captura o ouve de qualquer <details>
+    document.addEventListener('toggle', posicionar, true);
     return () => {
       window.removeEventListener('resize', posicionar);
       window.removeEventListener('scroll', posicionar, true);
+      document.removeEventListener('toggle', posicionar, true);
     };
-  }, [aberta, ancora, noNavegador]);
+  }, [aberta, presa, ancora, noNavegador]);
 
   // no servidor e na hidratação, nada: `document` não existe lá, e a
   // caixa nasceria só de um lado (o botão já diz `aria-controls` dela)

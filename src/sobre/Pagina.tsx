@@ -17,7 +17,7 @@ function guardarLingua(lingua: Lingua) {
   try { window.localStorage.setItem(CHAVE_DA_LINGUA, lingua); } catch { /* sem armazenamento */ }
 }
 
-/** O conjunto das fotos quebradas com mais esta (o mesmo, se ela já estava: nada se redesenha). */
+/** O conjunto das fotos (e dos trechos de filme do palco, pelo endereço) quebradas com mais esta (o mesmo, se ela já estava: nada se redesenha). */
 const comMais = (id: string) => (q: ReadonlySet<string>) => (q.has(id) ? q : new Set(q).add(id));
 
 /**
@@ -72,14 +72,30 @@ export default function Pagina({ linguaInicial }: { linguaInicial: Lingua }) {
 
     // Vídeos (os das fileiras e os dos palcos do Sol e da galáxia): tocam só quando aparecem na
     // tela, nunca com movimento reduzido e nunca depois que o visitante pausou; aí os das fileiras
-    // ganham os controles, e os do palco mostram a foto com o botão de tocar (`CenaComVideo`).
+    // ganham os controles, e os do palco mostram a foto com o botão de tocar (`CenaComVideo`). Se
+    // o navegador recusa tocar sozinho, o da fileira também ganha os controles. O da fileira cujo
+    // arquivo não veio (antes ou depois da hidratação) fica só com o pôster, sem controles que não
+    // tocam nada.
     const calmo = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const semArquivo = (v: HTMLVideoElement) => !!v.error || v.networkState === HTMLMediaElement.NETWORK_NO_SOURCE;
     const olhoVideo = new IntersectionObserver((es) => es.forEach((e) => {
       const v = e.target as HTMLVideoElement;
-      if (e.isIntersecting && !calmo && !v.dataset.pausado) v.play().catch(() => {}); else v.pause();
+      if (e.isIntersecting && !calmo && !v.dataset.pausado) {
+        v.play().catch((erro: unknown) => {
+          if (erro instanceof DOMException && erro.name === 'NotAllowedError' && v.closest('.fileira') && !semArquivo(v)) v.controls = true;
+        });
+      } else v.pause();
     }), { threshold: 0.35 });
+    const aoFalhar = (e: Event) => { (e.target as HTMLVideoElement).controls = false; };
+    const fileira = [...document.querySelectorAll<HTMLVideoElement>('.fileira video')];
+    fileira.forEach((v) => {
+      v.addEventListener('error', aoFalhar);
+      if (calmo && !semArquivo(v)) v.controls = true;
+    });
     document.querySelectorAll<HTMLVideoElement>('main video').forEach((v) => {
-      if (calmo && v.closest('.fileira')) v.controls = true;
+      // o do palco que falhou antes da hidratação: o `onError` dele chegou antes do React
+      const src = v.getAttribute('src');
+      if (src && v.closest('.palco') && semArquivo(v)) setQuebradas(comMais(src));
       olhoVideo.observe(v);
     });
 
@@ -88,6 +104,7 @@ export default function Pagina({ linguaInicial }: { linguaInicial: Lingua }) {
       capa.disconnect();
       olho.disconnect();
       olhoVideo.disconnect();
+      fileira.forEach((v) => v.removeEventListener('error', aoFalhar));
     };
   }, []);
 

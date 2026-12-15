@@ -18,7 +18,7 @@ export const GLOSSARIO_EN: Record<keyof typeof GLOSSARIO_PT, string> = {
   'glossario.magnitudeAparente.formas': 'apparent magnitude|apparent magnitudes',
   'glossario.magnitude.titulo': 'Magnitude',
   'glossario.magnitude.texto':
-    'The brightness scale for objects in the sky. It runs backwards: the smaller the number, the brighter. Every 5 steps mean 100 times more light.',
+    'The brightness scale for objects in the sky. It runs backward: the smaller the number, the brighter. Every 5 steps mean 100 times more light.',
   'glossario.magnitude.formas': 'magnitude|magnitudes',
   'glossario.perielio.titulo': 'Perihelion',
   'glossario.perielio.texto':
@@ -62,7 +62,7 @@ export const GLOSSARIO_EN: Record<keyof typeof GLOSSARIO_PT, string> = {
   'glossario.heliopausa.formas': 'heliopause',
   'glossario.tipoEspectral.titulo': 'Spectral type',
   'glossario.tipoEspectral.texto':
-    'The class of a star by colour and temperature: O, B, A, F, G, K, M, from the hottest and bluest to the coolest and reddest. The Sun is a G.',
+    'The class of a star by color and temperature: O, B, A, F, G, K, M, from the hottest and bluest to the coolest and reddest. The Sun is a G.',
   'glossario.tipoEspectral.formas': 'spectral type|spectral types|spectral class',
   'glossario.supergigante.titulo': 'Supergiant',
   'glossario.supergigante.texto':
@@ -90,7 +90,7 @@ export const GLOSSARIO_EN: Record<keyof typeof GLOSSARIO_PT, string> = {
   'glossario.aglomerado.formas': 'star cluster|star clusters|cluster|clusters',
   'glossario.bojo.titulo': 'Bulge',
   'glossario.bojo.texto':
-    'The rounded core, packed with old stars, at the centre of the galaxy, around which the disc turns.',
+    'The rounded core, packed with old stars, at the center of the galaxy, around which the disk turns.',
   'glossario.bojo.formas': 'bulge',
   'glossario.halo.titulo': 'Galactic halo',
   'glossario.halo.texto':
@@ -102,7 +102,7 @@ export const GLOSSARIO_EN: Record<keyof typeof GLOSSARIO_PT, string> = {
   'glossario.paralaxe.formas': 'parallax|parallaxes',
   'glossario.velocidadeRadial.titulo': 'Radial velocity',
   'glossario.velocidadeRadial.texto':
-    'How fast an object is moving towards us or away from us, measured by the shift in the colour of its light.',
+    'How fast an object is moving toward us or away from us, measured by the shift in the color of its light.',
   'glossario.velocidadeRadial.formas': 'radial velocity|radial velocities',
   'glossario.precessao.titulo': 'Precession',
   'glossario.precessao.texto':
@@ -150,7 +150,7 @@ export const GLOSSARIO_EN: Record<keyof typeof GLOSSARIO_PT, string> = {
   'glossario.ejecta.formas': 'ejecta',
   'glossario.planetaAnao.titulo': 'Dwarf planet',
   'glossario.planetaAnao.texto':
-    'A body that orbits the Sun and is round under its own gravity, but has not cleared the neighbourhood of its orbit. Pluto and Ceres are examples.',
+    'A body that orbits the Sun and is round under its own gravity, but has not cleared the neighborhood of its orbit. Pluto and Ceres are examples.',
   'glossario.planetaAnao.formas': 'dwarf planet|dwarf planets',
   'glossario.cinturaoDeKuiper.titulo': 'Kuiper belt',
   'glossario.cinturaoDeKuiper.texto':
@@ -218,7 +218,7 @@ export const GLOSSARIO_EN: Record<keyof typeof GLOSSARIO_PT, string> = {
   'glossario.kelvin.formas': 'kelvin',
   'glossario.sagitarioA.titulo': 'Sagittarius A*',
   'glossario.sagitarioA.texto':
-    'The giant black hole at the centre of the Milky Way, with about 4 million times the mass of the Sun.',
+    'The giant black hole at the center of the Milky Way, with about 4 million times the mass of the Sun.',
   'glossario.sagitarioA.formas': 'Sagittarius A*|Sgr A*',
   'glossario.epoca.titulo': 'Epoch',
   'glossario.epoca.texto':
@@ -226,7 +226,7 @@ export const GLOSSARIO_EN: Record<keyof typeof GLOSSARIO_PT, string> = {
   'glossario.epoca.formas': 'epoch|epochs',
   'glossario.limbo.titulo': 'Limb',
   'glossario.limbo.texto':
-    'The edge of the disc of a body seen from afar. On the Sun, it is where prominences show in profile.',
+    'The edge of the disk of a body seen from afar. On the Sun, it is where prominences show in profile.',
   'glossario.limbo.formas': 'limb',
   'glossario.proeminencia.titulo': 'Prominence',
   'glossario.proeminencia.texto':
@@ -254,7 +254,7 @@ export const GLOSSARIO_EN: Record<keyof typeof GLOSSARIO_PT, string> = {
   'glossario.cicloSolar.formas': 'solar cycle|solar cycles',
   'glossario.diagramaDeBorboleta.titulo': 'Butterfly diagram',
   'glossario.diagramaDeBorboleta.texto':
-    'The chart of where sunspots appear over the years. Since they start far from the equator and creep towards it, the drawing looks like butterfly wings.',
+    'The chart of where sunspots appear over the years. Since they start far from the equator and creep toward it, the drawing looks like butterfly wings.',
   'glossario.diagramaDeBorboleta.formas': 'butterfly diagram',
   'glossario.maser.titulo': 'Maser',
   'glossario.maser.texto':
@@ -274,11 +274,11 @@ export const GLOSSARIO_EN: Record<keyof typeof GLOSSARIO_PT, string> = {
   'glossario.regiaoHII.formas': 'H II region|H II regions',
   'glossario.nuvensDeMagalhaes.titulo': 'Magellanic Clouds',
   'glossario.nuvensDeMagalhaes.texto':
-    'Two small galaxies, neighbours of the Milky Way, visible to the naked eye in the southern sky.',
+    'Two small galaxies, neighbors of the Milky Way, visible to the naked eye in the southern sky.',
   'glossario.nuvensDeMagalhaes.formas': 'Magellanic Clouds',
   'glossario.estrelasS.titulo': 'S stars',
   'glossario.estrelasS.texto':
-    'The stars that orbit very close to the black hole at the centre of the galaxy. Following their orbits is how the black hole was weighed.',
+    'The stars that orbit very close to the black hole at the center of the galaxy. Following their orbits is how the black hole was weighed.',
   'glossario.estrelasS.formas': 'S stars|S-stars|S-star',
   'glossario.terminador.titulo': 'Terminator',
   'glossario.terminador.texto':
@@ -306,7 +306,7 @@ export const GLOSSARIO_EN: Record<keyof typeof GLOSSARIO_PT, string> = {
   'glossario.anamorfica.formas': 'anamorphic',
   'glossario.shader.titulo': 'Shader',
   'glossario.shader.texto':
-    'A small program that runs on the graphics card and works out the colour of each point on the screen.',
+    'A small program that runs on the graphics card and works out the color of each point on the screen.',
   'glossario.shader.formas': 'shader|shaders',
   'glossario.webgl.titulo': 'WebGL2 and WebGPU',
   'glossario.webgl.texto':

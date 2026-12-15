@@ -145,6 +145,7 @@ dialog.lupa::backdrop { background: rgba(2, 3, 6, 0.96); }
 .lupa .vista:hover { text-decoration: underline; }
 .lupa button { all: unset; position: absolute; cursor: pointer; color: var(--texto-2); font-size: 28px; line-height: 1; padding: 14px; }
 .lupa button:hover { color: var(--texto); }
+.lupa button:focus-visible { color: var(--texto); outline: 2px solid var(--foco); outline-offset: -4px; border-radius: 6px; }
 .lupa .fechar { top: 6px; right: 12px; }
 .lupa .antes { left: 8px; top: 50%; transform: translateY(-50%); }
 .lupa .depois { right: 8px; top: 50%; transform: translateY(-50%); }

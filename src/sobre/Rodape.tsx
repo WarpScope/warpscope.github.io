@@ -18,7 +18,7 @@ export function Convite({ t, lingua }: { t: Textos; lingua: Lingua }) {
           <Botao tipo="secundario" href={linkDoApp('?atlas=1', lingua)}>{t['cta.atlas']}</Botao>
         </div>
         <p className="gratis">{t['fim.p']}</p>
-        <a className="filme" href={linkDoApp('?filme=solar&play=1', lingua)}>{t['cta.filme']}</a>
+        <a className="filme" href={linkDoApp('?filme=solar&play=1', lingua)}>{t['cta.viagem']}</a>
       </div>
     </section>
   );

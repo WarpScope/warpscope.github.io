@@ -129,7 +129,7 @@ export function Numeros({ t }: { t: Textos }) {
       <ul>
         <li className="surge"><Contagem valor={t['numeros.estrelas.n']} /><span>{t['numeros.estrelas']}</span></li>
         <li className="surge"><Contagem valor={t['numeros.particulas.n']} casas={1} /><span>{t['numeros.particulas']}</span></li>
-        <li className="surge"><Contagem valor="54" /><span>{t['numeros.corpos']}</span></li>
+        <li className="surge"><Contagem valor="48" /><span>{t['numeros.corpos']}</span></li>
         <li className="surge"><Contagem valor="408 km" /><span>{t['numeros.terra']}</span></li>
         <li className="surge"><strong>{t['numeros.precisao.n']}</strong><span>{t['numeros.precisao']}</span></li>
       </ul>
