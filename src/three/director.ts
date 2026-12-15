@@ -1079,8 +1079,16 @@ export class Director {
   /** a passagem suave para a pose da outra proporção (`reposarAEntrada`) */
   private repouso: { de: PoseDoLink; para: PoseDoLink; dDe: number; dPara: number; t: number; dur: number } | null =
     null;
+  /**
+   * A CHEGADA AINDA É INTOCADA? (15/12) — separada do sobrevoo correr: com
+   * movimento reduzido não há animação, e depois que ela acaba sozinha a
+   * câmera continua sendo a da chegada até o primeiro gesto. É isto que deixa
+   * o giro do aparelho recompor a pose (`reposarAEntrada`).
+   */
+  private chegada: 'antes' | 'intocada' | 'tocada' = 'antes';
   /** qualquer gesto do visitante acaba o sobrevoo: o dedo seco, o resto em rampa curta */
   private readonly aoGestoNoSobrevoo = (e: Event) => {
+    this.chegada = 'tocada';
     this.repouso = null;
     this.sobrevoo.interromper(e.type === 'pointerdown' || e.type === 'touchstart');
     this.soltarOuvintesDoSobrevoo();
@@ -2694,6 +2702,7 @@ export class Director {
   private setPhase(p: Phase) {
     if (this.phase === 'atlas' && p !== 'atlas') {
       this.devolverAEntrada();
+      this.chegada = 'tocada';
       this.sobrevoo.interromper(true);
       this.soltarOuvintesDoSobrevoo();
     }
@@ -3428,10 +3437,12 @@ export class Director {
    * ou ser interrompido — quem fotografa espera isso, ou usa `?shot=`.
    */
   iniciarSobrevoo() {
-    if (this.shotMode || this.reducedMotion || this.phase !== 'atlas') return;
-    if (!entradaPedida(window.location.search) || this.sobrevoo.andando) return;
-    this.sobrevoo.iniciar();
-    if (!this.sobrevoo.andando) return;
+    if (this.shotMode || this.phase !== 'atlas' || this.chegada !== 'antes') return;
+    if (!entradaPedida(window.location.search)) return;
+    // com movimento reduzido não há animação, mas a chegada é a mesma: a
+    // escuta fica, para o giro do aparelho saber se ela ainda é intocada
+    this.chegada = 'intocada';
+    if (!this.reducedMotion) this.sobrevoo.iniciar();
     for (const tipo of ['pointerdown', 'wheel', 'keydown', 'touchstart']) {
       window.addEventListener(tipo, this.aoGestoNoSobrevoo, { capture: true, passive: true });
     }
@@ -3449,13 +3460,14 @@ export class Director {
   /**
    * O APARELHO GIROU NO MEIO DA CHEGADA (13/12). A pose é escolhida uma vez,
    * no boot; se a outra proporção pede outra pose (a da mesa, em pé, deixa o
-   * Sol fora do quadro), a câmera passa a ela em `REPOUSO_S`, suave — mas SÓ
-   * enquanto o sobrevoo anda e ninguém tocou em nada (`sobrevoo.livre`).
+   * Sol fora do quadro), a câmera passa a ela em `REPOUSO_S`, suave (com
+   * movimento reduzido, direto) — mas SÓ enquanto ninguém tocou em nada
+   * (`chegada`), com o sobrevoo correndo ou não.
    * Depois de qualquer gesto a câmera é do visitante e não se move sozinha;
    * a nova proporção só reenquadra o que já está lá.
    */
   private reposarAEntrada() {
-    if (!this.poseDaEntrada || this.phase !== 'atlas' || !this.sobrevoo.livre) return;
+    if (!this.poseDaEntrada || this.phase !== 'atlas' || this.chegada !== 'intocada') return;
     const nova = portasDaEntrada(this.engine.camera.aspect, this.engine.quality, window.innerHeight);
     if (nova.cam === this.poseDaEntrada.cam && nova.d === this.poseDaEntrada.d) return;
     const de = this.atlas.poseDoLink;
@@ -3465,7 +3477,7 @@ export class Director {
     this.poseDaEntrada = nova;
     const cos = Math.abs(new THREE.Quaternion(...de.giro).dot(new THREE.Quaternion(...para.giro)));
     const graus = (2 * Math.acos(Math.min(1, cos)) * 180) / Math.PI;
-    const dur = Math.min(REPOUSO_MAX_S, REPOUSO_S * Math.max(1, graus / REPOUSO_GRAUS));
+    const dur = this.reducedMotion ? 0 : Math.min(REPOUSO_MAX_S, REPOUSO_S * Math.max(1, graus / REPOUSO_GRAUS));
     this.repouso = { de, para, dDe, dPara: Number(nova.d), t: 0, dur };
   }
 
@@ -3477,7 +3489,8 @@ export class Director {
       return;
     }
     r.t = Math.min(r.dur, r.t + Math.min(dt, 0.25));
-    const x = r.t / r.dur;
+    // sem duração (movimento reduzido) a pose nova entra no primeiro quadro
+    const x = r.dur > 0 ? r.t / r.dur : 1;
     const k = x * x * (3 - 2 * x);
     const a = new THREE.Quaternion(...r.de.giro);
     const b = new THREE.Quaternion(...r.para.giro);
@@ -3511,14 +3524,14 @@ export class Director {
    * chega depois da pose reenquadra a câmera) e não anda com a aba escondida.
    */
   private andarOSobrevoo(dt: number) {
+    // a escuta dos gestos fica quando a animação acaba: ela é da chegada
+    // intocada (`chegada`), não do movimento
     if (this.reducedMotion) {
       this.sobrevoo.interromper(true);
-      this.soltarOuvintesDoSobrevoo();
       return;
     }
     if (document.hidden || this.maquinaDoTempo.faseDaEfemeride === 'buscando') return;
     const radianos = this.sobrevoo.passo(dt);
-    if (!this.sobrevoo.andando) this.soltarOuvintesDoSobrevoo();
     const freio = this.atlas.freioDoSolo;
     if (!(radianos > 0) || !(freio > 0)) return;
     this.atlas.addOrbitDelta(0, radianos / (ARRASTO_RAD_POR_PX * freio));

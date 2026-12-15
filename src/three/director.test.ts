@@ -22,7 +22,10 @@ import {
   S_DO_TERMINADOR,
 } from '../lib/atlas/luzDaVisita';
 import type { PoliticaDeLuz } from '../lib/atlas/luz';
-import { lerPortaLuz } from './selo';
+import { lerPortaCam, lerPortaLuz } from './selo';
+import { Sobrevoo } from './director/sobrevoo';
+import { entradaPedida, portasDaEntrada } from './director/abertura';
+import type { PoseDoLink } from './cinematic/atlasRig';
 import { JD_DO_FILME_TDB, LUA_PC } from './cinematic/journey';
 import { filmeDe } from './cinematic/filme';
 import { EPOCA_JD_TDB } from './world/planetas/retrato2026';
@@ -877,5 +880,90 @@ describe('o salto da câmera chega ao palco: o seek e o corte declarado estalam 
     const { tick } = bancada();
     expect(tick(true)).toBe(true);
     expect(tick()).toBe(false);
+  });
+});
+
+describe('o giro do aparelho na chegada pela Terra: recompõe enquanto ela é intocada, com ou sem animação (15/12)', () => {
+  // Os métodos REAIS do director.ts, rodados num Director de mentira (como a
+  // bancada do seek acima): o tick é DOM + WebGL, a decisão é só isto.
+  const corpo = (assinatura: string) => {
+    const i = FONTE.indexOf(`\n  ${assinatura} {\n`);
+    expect(i, `\`${assinatura}\` sumiu do director.ts`).toBeGreaterThan(0);
+    const ini = i + assinatura.length + 6;
+    return FONTE.slice(ini, FONTE.indexOf('\n  }', ini)).replace(/const pose: PoseDoLink =/, 'const pose =');
+  };
+  const INICIAR = corpo('iniciarSobrevoo()');
+  const REPOSAR = corpo('private reposarAEntrada()');
+  const ANDAR = corpo('private andarORepouso(dt: number)');
+  const GESTO = FONTE.match(/aoGestoNoSobrevoo = \(e: Event\) => \{\n([\s\S]*?)\n {2}\};/)![1];
+  const AMBIENTE = ['window', 'entradaPedida', 'portasDaEntrada', 'lerPortaCam', 'THREE', 'REPOUSO_S', 'REPOUSO_GRAUS', 'REPOUSO_MAX_S'];
+
+  const bancada = (reducedMotion: boolean) => {
+    const janela = { location: { search: '?entrada=terra' }, innerHeight: 844, addEventListener() {}, removeEventListener() {} };
+    const ambiente = [janela, entradaPedida, portasDaEntrada, lerPortaCam, THREE, 1.6, 40, 3.6];
+    const roda = (codigo: string, alvo: object, nomes: string[] = [], valores: unknown[] = []) =>
+      new Function(...AMBIENTE, ...nomes, codigo).call(alvo, ...ambiente, ...valores);
+    const emPe = lerPortaCam(portasDaEntrada(390 / 844, 'cinema').cam)!;
+    const d: Record<string, unknown> & { atlas: { aplicada: PoseDoLink | null } & Record<string, unknown> } = {
+      shotMode: false,
+      phase: 'atlas',
+      chegada: 'antes',
+      reducedMotion,
+      sobrevoo: new Sobrevoo(),
+      repouso: null,
+      engine: { camera: { aspect: 390 / 844 }, quality: 'cinema' },
+      poseDaEntrada: portasDaEntrada(390 / 844, 'cinema', 844),
+      atlas: {
+        aplicada: null,
+        poseDoLink: emPe,
+        distanciaEmRaios: 1.064,
+        herdarInclinacaoDaChegada() {},
+        aplicarPoseDoLink(p: PoseDoLink) { this.aplicada = p; },
+      },
+      escada: { pinarEmRaios() {} },
+      perturbar() {},
+      soltarOuvintesDoSobrevoo() {},
+    };
+    d.aoGestoNoSobrevoo = (e: Event) => roda(GESTO, d, ['e'], [e]);
+    return {
+      d,
+      iniciar: () => roda(INICIAR, d),
+      deitar: () => {
+        (d.engine as { camera: { aspect: number } }).camera.aspect = 844 / 390;
+        janela.innerHeight = 390;
+        roda(REPOSAR, d);
+      },
+      quadro: () => roda(ANDAR, d, ['dt'], [1 / 60]),
+      tocar: () => (d.aoGestoNoSobrevoo as (e: Event) => void)({ type: 'touchstart' } as Event),
+    };
+  };
+  const deitada = () => lerPortaCam(portasDaEntrada(844 / 390, 'cinema', 390).cam)!;
+
+  it('com movimento reduzido não há sobrevoo, e girar troca a pose direto, no primeiro quadro', () => {
+    const b = bancada(true);
+    b.iniciar();
+    expect((b.d.sobrevoo as Sobrevoo).andando).toBe(false);
+    b.deitar();
+    b.quadro();
+    expect(b.d.atlas.aplicada).toEqual(deitada());
+    expect(b.d.repouso).toBeNull();
+  });
+
+  it('com o sobrevoo correndo, girar recompõe pela rampa suave', () => {
+    const b = bancada(false);
+    b.iniciar();
+    expect((b.d.sobrevoo as Sobrevoo).andando).toBe(true);
+    b.deitar();
+    expect((b.d.repouso as { dur: number }).dur).toBeGreaterThan(0);
+  });
+
+  it('depois de um gesto do visitante, girar não recompõe nada', () => {
+    for (const reduzido of [false, true]) {
+      const b = bancada(reduzido);
+      b.iniciar();
+      b.tocar();
+      b.deitar();
+      expect(b.d.repouso, String(reduzido)).toBeNull();
+    }
   });
 });
