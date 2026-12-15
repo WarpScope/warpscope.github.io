@@ -82,6 +82,11 @@
                 linear-gradient(180deg, rgba(4,6,10,0.5) 0%, rgba(4,6,10,0) 22%);
   }
 }
+/* Deitado e estreito (568–639 px): a palavra do convite invadia o modo leve; fica só o desenho, e a
+   palavra continua sendo o nome do link para o leitor de tela. */
+@media (max-height: 520px) and (min-aspect-ratio: 1/1) and (max-width: 639px) {
+  .rolar .rotulo { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
 @keyframes rolar-entra-lado { from { opacity: 0; translate: 0 8px; } }
 /* Telefone em pé: a mão do convite encolhe para caber sob o texto. */
 @media (hover: none) and (pointer: coarse) and (max-aspect-ratio: 1/1) {

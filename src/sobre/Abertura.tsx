@@ -1,4 +1,5 @@
 import { Fragment, useEffect, useLayoutEffect, useRef, type RefObject } from 'react';
+import { preload } from 'react-dom';
 import Botao from './Botao';
 import Fita from './Fita';
 import Rolar from './Rolar';
@@ -8,6 +9,14 @@ import './capa.css';
 
 type Props = { t: Textos; lingua: Lingua; acoes: RefObject<HTMLDivElement | null> };
 
+// Em pé estreito (a caixa da foto mais alta que larga) o recorte de 1396 px traz o mesmo enquadramento
+// da 2560 com `object-position: 78%` (ele começa no px 908 = 0,78 × 1164); acima de 7/10 a caixa já é
+// mais larga que o recorte. O React não emite o preload de um <img> dentro de <picture>: os dois vêm
+// daqui, com as mesmas condições dos <source>, um por orientação.
+const RETRATO = '(max-aspect-ratio: 7/10)';
+const CAPA_RETRATO = 'img/S00-abertura-retrato-1396.webp';
+const CAPA_SRCSET = 'img/S00-abertura-1280.webp 1280w, img/S00-abertura-2560.webp 2560w';
+const CAPA_SIZES = '(max-aspect-ratio: 1/1) 132vh, 100vw';
 const PASSO_TITULO = 0.09; // s entre uma palavra e a seguinte
 const INICIO = 0.1;
 
@@ -28,22 +37,28 @@ function Palavras({ texto, inicio, passo }: { texto: string; inicio: number; pas
 /**
  * A capa: a foto de ponta a ponta e, no pé, a promessa, o convite e o que tranquiliza. Em pé o
  * Sol, a Via Láctea e o arco azul do ar ficam no alto, livres de texto (só o CSS decide o recorte).
- * Em pé a foto é desenhada com 74% da altura da tela (132vh de largura): no telefone ela pede a
- * 2560, porque nas nuvens a 1280 se vê mais mole (nitidez-1280-2560-v2.png).
+ * Em pé a foto é desenhada com 74% da altura da tela (132vh de largura), na resolução da 2560
+ * (nas nuvens a 1280 se vê mais mole, nitidez-1280-2560-v2.png); no telefone em pé vem só o recorte
+ * dela que aparece (110 kB contra 162 kB: LCP de 6,2 para 4,8 s no Slow 4G, capa-vertical-controlada-v5.png).
  */
 export function Abertura({ t, lingua, acoes }: Props) {
+  preload(CAPA_RETRATO, { as: 'image', media: RETRATO, fetchPriority: 'high' });
+  preload('img/S00-abertura-2560.webp', { as: 'image', media: `not all and ${RETRATO}`, imageSrcSet: CAPA_SRCSET, imageSizes: CAPA_SIZES, fetchPriority: 'high' });
   return (
     <section className="abertura">
       <div className="fundo">
-        <img
-          src="img/S00-abertura-2560.webp"
-          srcSet="img/S00-abertura-1280.webp 1280w, img/S00-abertura-2560.webp 2560w"
-          sizes="(max-aspect-ratio: 1/1) 132vh, 100vw"
-          alt={t['abertura.alt']}
-          width={2560}
-          height={1440}
-          fetchPriority="high"
-        />
+        <picture>
+          <source media={RETRATO} srcSet={CAPA_RETRATO} width={1396} height={1440} />
+          <img
+            src="img/S00-abertura-2560.webp"
+            srcSet={CAPA_SRCSET}
+            sizes={CAPA_SIZES}
+            alt={t['abertura.alt']}
+            width={2560}
+            height={1440}
+            fetchPriority="high"
+          />
+        </picture>
       </div>
       <div className="envelope">
         <p className="olho">{t['abertura.olho']}</p>
