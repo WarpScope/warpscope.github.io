@@ -6,7 +6,7 @@
 
 /* o respiro entre o fim de um capítulo e o palco seguinte: a borda de cima do palco já some no
    fundo da página, então o espaço de fora é menor que o respiro que se vê */
-.prancha { padding-top: calc(var(--respiro) - 40px); scroll-margin-top: 0; }
+.prancha { padding-top: calc(var(--respiro) - 40px); scroll-margin-top: -76px; }
 #sol.prancha { padding-top: 0; }
 
 .prancha .palco { position: relative; }

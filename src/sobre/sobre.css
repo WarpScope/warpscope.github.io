@@ -28,7 +28,10 @@
   --respiro: clamp(56px, 9vw, 120px); /* entre o fim de um capítulo e o começo do seguinte */
 }
 * { box-sizing: border-box; }
-html { scroll-behavior: smooth; }
+/* a faixa do topo fixo (63 px) não conta como "à vista": o Tab de volta (Shift+Tab) não deixa o
+   foco debaixo dele; os capítulos devolvem essa folga (`.prancha` em prancha.css), e as âncoras
+   caem onde sempre caíram */
+html { scroll-behavior: smooth; scroll-padding-top: 76px; }
 body {
   margin: 0; background: var(--fundo); color: var(--texto);
   font: 400 17px/1.6 var(--fonte-ui); -webkit-font-smoothing: antialiased;
