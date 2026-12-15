@@ -178,6 +178,8 @@ type PropsDaPrancha = {
   fotos: Fotos;
   id: string;
   olho: Chave;
+  /** O olho de onde o texto editorial da fileira não aparece (telefone, janela estreita): ali é ele que guarda a ideia que o texto leva no computador largo. */
+  olhoEstreito?: Chave;
   titulo: Chave;
   paragrafos: Chave[];
   fichas?: Chave[];
@@ -199,7 +201,7 @@ type PropsDaPrancha = {
  * ciência fica numa segunda camada logo abaixo: as outras fotos e os trechos de filme numa
  * fileira e os parágrafos e as fichas num `<details>`, no HTML desde o início.
  */
-function Prancha({ fotos, id, olho, titulo, paragrafos, fichas = [], aberta, palco, frase, acoes, legenda, videos = [] }: PropsDaPrancha) {
+function Prancha({ fotos, id, olho, olhoEstreito, titulo, paragrafos, fichas = [], aberta, palco, frase, acoes, legenda, videos = [] }: PropsDaPrancha) {
   const { t, lingua } = fotos;
   const secundarias = FOTOS.filter((f) => f.capitulo === id && f.classe !== 'palco');
   const texto = paragrafos.map((p) => <p key={p}><TextoComGlossario texto={t[p]} idioma={lingua} /></p>);
@@ -213,7 +215,7 @@ function Prancha({ fotos, id, olho, titulo, paragrafos, fichas = [], aberta, pal
         <div className="tela">{palco}</div>
         <div className="texto">
           <div className="envelope">
-            <p className="olho">{t[olho]}</p>
+            <p className="olho">{olhoEstreito ? <><span className="olho-largo">{t[olho]}</span><span className="olho-estreito">{t[olhoEstreito]}</span></> : t[olho]}</p>
             <h2>{t[titulo]}</h2>
             {frase}
             {acoes && <div className="acoes-texto">{acoes}</div>}
@@ -407,6 +409,7 @@ export function PranchaDaTerra(fotos: Fotos) {
       fotos={fotos}
       id="terra"
       olho="terra.olho"
+      olhoEstreito="terra.olho.estreito"
       titulo="terra.titulo"
       paragrafos={['terra.p1', 'terra.p2']}
       fichas={['terra.f1', 'terra.f2', 'terra.f3', 'terra.f4']}

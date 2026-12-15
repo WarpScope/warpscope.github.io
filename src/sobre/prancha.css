@@ -104,6 +104,8 @@
 .fileira { margin-top: 26px; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 14px; }
 /* o texto do momento editorial (Órion, Sagitário A*, a Terra) só existe ao lado da figura, no computador largo */
 .editorial-texto { display: none; }
+/* o olho do palco tem duas versões quando o texto editorial repete a ideia dele (a Terra): a larga só onde esse texto aparece */
+.olho-largo { display: none; }
 .foto video { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 10px; background: #0a0d12; }
 .ciencia { margin-top: 26px; border-top: 1px solid var(--borda); }
 .ciencia summary {
@@ -266,6 +268,8 @@
   .fileira.editorial > .foto { width: auto; justify-self: stretch; }
   .fileira.editorial > .foto figcaption { display: none; }
   .editorial-texto { display: block; }
+  .olho-largo { display: inline; }
+  .olho-estreito { display: none; }
   /* Órion: a coluna do texto termina na margem direita do envelope */
   .fileira.editorial:not(.foto-a-direita) .editorial-texto { justify-self: end; }
   .editorial-texto h3 { font-size: clamp(28px, 2.3vw, 38px); line-height: 1.06; margin-top: 14px; text-wrap: balance; }
