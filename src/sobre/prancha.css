@@ -60,13 +60,13 @@
 .prancha h2 { font-size: clamp(34px, 9vw, 72px); line-height: 1.04; margin-top: 12px; max-width: 15ch; text-wrap: balance; }
 .prancha .frase { margin-top: 14px; max-width: 36ch; font-size: clamp(17px, 1.4vw, 20px); line-height: 1.5; color: var(--texto); text-wrap: pretty; }
 .acoes-texto { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 26px; margin-top: 14px; }
-.acoes-texto > a:not(.botao), .acoes-texto .alternar, .camada .cena-ao-vivo {
+.acoes-texto > a:not(.botao), .acoes-texto .alternar, .camada .cena-ao-vivo, .editorial-texto a {
   all: unset; box-sizing: border-box; display: inline-flex; align-items: center; min-height: 44px; cursor: pointer;
   font: 500 15px/1.3 var(--fonte-ui); color: var(--acento); text-decoration: underline;
   text-decoration-color: rgba(226, 184, 114, 0.35); text-underline-offset: 5px;
 }
-.acoes-texto > a:not(.botao):hover, .acoes-texto .alternar:hover, .camada .cena-ao-vivo:hover { text-decoration-color: currentColor; }
-.acoes-texto > a:not(.botao):focus-visible, .acoes-texto .alternar:focus-visible, .camada .cena-ao-vivo:focus-visible { outline: 2px solid var(--foco); outline-offset: 2px; }
+.acoes-texto > a:not(.botao):hover, .acoes-texto .alternar:hover, .camada .cena-ao-vivo:hover, .editorial-texto a:hover { text-decoration-color: currentColor; }
+.acoes-texto > a:not(.botao):focus-visible, .acoes-texto .alternar:focus-visible, .camada .cena-ao-vivo:focus-visible, .editorial-texto a:focus-visible { outline: 2px solid var(--foco); outline-offset: 2px; }
 .acoes-texto .botao { min-height: 44px; }
 /* o link da cena do filme, na linha da legenda: discreto, do tamanho dela */
 .camada .cena-ao-vivo { display: inline; min-height: 0; font-weight: 400; font-size: inherit; color: var(--texto-2); text-decoration-color: rgba(185, 178, 166, 0.35); white-space: nowrap; }
@@ -100,8 +100,11 @@
 .camada .aberta p { font-size: clamp(17px, 1.4vw, 19px); line-height: 1.6; color: var(--texto-2); }
 .camada .aberta p + p { margin-top: 14px; }
 .fileira { margin-top: 26px; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 14px; }
-/* um item só não fica do tamanho da página: metade, alinhado com o texto */
-.fileira > :only-child { width: calc(50% - 7px); }
+/* um item só não fica do tamanho da página: metade, alinhado com o texto (a foto do momento
+   editorial também, quando o texto dela está escondido) */
+.fileira > :only-child, .fileira.editorial > .foto { width: calc(50% - 7px); }
+/* o texto do momento editorial (Órion, Sagitário A*) só existe ao lado da foto, no computador largo */
+.editorial-texto { display: none; }
 .foto video { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 10px; background: #0a0d12; }
 .ciencia { margin-top: 26px; border-top: 1px solid var(--borda); }
 .ciencia summary {
@@ -225,7 +228,7 @@
   }
   .fileira::-webkit-scrollbar { display: none; }
   .fileira .foto { flex: 0 0 84%; scroll-snap-align: start; }
-  .fileira > :only-child { flex-basis: 100%; width: auto; }
+  .fileira > :only-child, .fileira.editorial > .foto { flex-basis: 100%; width: auto; }
 }
 
 /* telefone em pé e curto: a caixa da foto fica quadrada para o texto caber na mesma tela */
@@ -243,6 +246,28 @@
   .prancha .frase { margin-top: 8px; font-size: 15px; line-height: 1.45; }
   .momentos { margin-top: 6px; }
   .acoes-texto { margin-top: 4px; }
+}
+
+/* ---- o momento editorial: a foto de um lado (56% do envelope) e, do outro, o texto no lugar da
+   legenda, centrado na altura dela e encostado na margem do envelope. O limiar é o mesmo de
+   `DUAS_COLUNAS` (Prancha.tsx); abaixo dele, a fileira de sempre ---- */
+@media (min-width: 1000px) and (min-aspect-ratio: 1/1) and (min-height: 521px) {
+  .fileira.editorial {
+    grid-auto-flow: row; grid-template-columns: 56% minmax(0, 1fr); column-gap: clamp(40px, 4vw, 56px);
+    align-items: center; margin-top: clamp(48px, 4.6vw, 64px);
+  }
+  .fileira.editorial.foto-a-direita { grid-template-columns: minmax(0, 1fr) 56%; }
+  /* o mesmo respiro em cima (da legenda do palco) e embaixo (até a ciência) */
+  .fileira.editorial + .ciencia { margin-top: clamp(48px, 4.6vw, 64px); }
+  .fileira.editorial > .foto { width: auto; }
+  .fileira.editorial > .foto figcaption { display: none; }
+  .editorial-texto { display: block; }
+  /* Órion: a coluna do texto termina na margem direita do envelope */
+  .fileira.editorial:not(.foto-a-direita) .editorial-texto { justify-self: end; }
+  .editorial-texto h3 { font-size: clamp(28px, 2.3vw, 38px); line-height: 1.06; margin-top: 14px; text-wrap: balance; }
+  .editorial-texto p:not(.olho) { margin-top: 17px; max-width: 40ch; font-size: 17px; line-height: 1.6; color: var(--texto-2); text-wrap: pretty; }
+  /* o link tem 44 px de toque: 10 px de margem dão ~24 px de texto a texto */
+  .editorial-texto a { margin-top: 10px; }
 }
 
 /* a foto do palco não carregou e não há outra (Prancha): o palco encolhe e fica só o texto */

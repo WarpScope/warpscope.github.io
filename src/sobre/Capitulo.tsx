@@ -47,7 +47,8 @@ export function PorDentro({ t, lingua, prefixo }: { t: Textos; lingua: Lingua; p
 
 // As fotos: duas larguras, carregadas só perto da tela; a que não carrega some com a legenda.
 // A moldura se inclina de leve para o ponteiro (variáveis de `usePonteiro`, desenhadas no CSS).
-export function Foto({ foto, t, lingua, quebradas, aoAbrir, aoQuebrar }: Fotos & { foto: DadosDaFoto }) {
+// `sizes` só muda onde a foto tem outra largura no computador (as do momento editorial, `Prancha`).
+export function Foto({ foto, t, lingua, quebradas, aoAbrir, aoQuebrar, sizes = '(max-width: 960px) 84vw, 620px' }: Fotos & { foto: DadosDaFoto; sizes?: string }) {
   const quadro = useRef<HTMLElement>(null);
   usePonteiro(quadro);
   const vista = VISTAS[foto.id];
@@ -59,7 +60,7 @@ export function Foto({ foto, t, lingua, quebradas, aoAbrir, aoQuebrar }: Fotos &
           decoding="async"
           src={`img/${foto.id}-1280.webp`}
           srcSet={`img/${foto.id}-1280.webp 1280w, img/${foto.id}-2560.webp 2560w`}
-          sizes="(max-width: 960px) 84vw, 620px"
+          sizes={sizes}
           width={1280}
           height={720}
           alt={t[foto.alt]}

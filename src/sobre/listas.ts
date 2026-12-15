@@ -2,7 +2,10 @@ import type { Chave } from './textos';
 
 // As peças repetidas da página, tiradas do HTML de `public/sobre/index.html` (c5739c77).
 
-export type Foto = { capitulo: string; id: string; classe: string; alt: Chave; legenda: Chave; ver: Chave };
+/** Uma foto da fileira que vira um momento editorial no computador: a foto de um lado e, do outro, o texto. */
+export type Editorial = { olho: Chave; titulo: Chave; texto: Chave; ver: Chave; lado: 'esquerda' | 'direita' };
+
+export type Foto = { capitulo: string; id: string; classe: string; alt: Chave; legenda: Chave; ver: Chave; editorial?: Editorial };
 
 /** Na ordem do documento: é a ordem da lupa. */
 export const FOTOS: Foto[] = [
@@ -19,9 +22,11 @@ export const FOTOS: Foto[] = [
   { capitulo: 'mundos', id: 'S11-lua', classe: 'foto surge', alt: 'mundos.a3', legenda: 'mundos.c3', ver: 'ver.curto' },
   { capitulo: 'mundos', id: 'S12-marte', classe: 'foto surge', alt: 'mundos.a4', legenda: 'mundos.c4', ver: 'ver.curto' },
   { capitulo: 'estrelas', id: 'S14-betelgeuse', classe: 'palco', alt: 'estrelas.a1', legenda: 'estrelas.c1', ver: 'ver' },
-  { capitulo: 'estrelas', id: 'S20-orion', classe: 'foto surge', alt: 'estrelas.a3', legenda: 'estrelas.c3', ver: 'ver' },
+  { capitulo: 'estrelas', id: 'S20-orion', classe: 'foto surge', alt: 'estrelas.a3', legenda: 'estrelas.c3', ver: 'ver',
+    editorial: { olho: 'estrelas.ed.olho', titulo: 'estrelas.ed.titulo', texto: 'estrelas.ed.texto', ver: 'estrelas.ed.ver', lado: 'esquerda' } },
   { capitulo: 'galaxia', id: 'S16-via-lactea-angulo', classe: 'palco', alt: 'galaxia.a1', legenda: 'galaxia.c1', ver: 'ver' },
-  { capitulo: 'galaxia', id: 'S18-buraco-negro', classe: 'foto surge', alt: 'galaxia.a2', legenda: 'galaxia.c2', ver: 'ver' },
+  { capitulo: 'galaxia', id: 'S18-buraco-negro', classe: 'foto surge', alt: 'galaxia.a2', legenda: 'galaxia.c2', ver: 'ver',
+    editorial: { olho: 'galaxia.ed.olho', titulo: 'galaxia.ed.titulo', texto: 'galaxia.ed.texto', ver: 'galaxia.ed.ver', lado: 'direita' } },
   { capitulo: 'terra', id: 'S02-terra-montanhas', classe: 'palco', alt: 'terra.a1', legenda: 'terra.c1', ver: 'ver' },
   { capitulo: 'terra', id: 'S01-terra-alvorecer', classe: 'palco', alt: 'terra.a2', legenda: 'terra.c2', ver: 'ver' },
   { capitulo: 'terra', id: 'S03-terra-noite', classe: 'palco', alt: 'terra.a3', legenda: 'terra.c3', ver: 'ver' },

@@ -1,8 +1,8 @@
-import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { Fragment, useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { TextoComGlossario } from '../components/TextoComGlossario';
 import Botao from './Botao';
 import { Foto, type Fotos } from './Capitulo';
-import { FOTOS, VIDEOS, type Foto as DadosDaFoto } from './listas';
+import { FOTOS, VIDEOS, type Editorial, type Foto as DadosDaFoto } from './listas';
 import type { Chave } from './textos';
 import { linkDoApp, VISTAS } from './vistas';
 import './prancha.css';
@@ -135,6 +135,28 @@ function FotoEmMovimento({ video, t, lingua }: Fotos & { video: Video }) {
   );
 }
 
+/** Onde o momento editorial tem duas colunas: o mesmo limiar de `prancha.css` (`.fileira.editorial`). */
+const DUAS_COLUNAS = '(min-width: 1000px) and (min-aspect-ratio: 1/1) and (min-height: 521px)';
+// A foto do momento editorial ocupa 56% do envelope (até 1240 px, menos as margens de 5vw): 50vw,
+// e 623 px daí para cima; no telefone e abaixo do limiar, o mesmo das outras fotos da fileira.
+const LARGURA_EDITORIAL = `(max-width: 960px) 84vw, ${DUAS_COLUNAS} and (max-width: 1240px) 50vw, ${DUAS_COLUNAS} 623px, 620px`;
+
+/**
+ * O texto do momento editorial, ao lado da foto no computador: olho, título, um parágrafo e o mesmo
+ * "explorar em 3D" da legenda. Abaixo do limiar ele some e a foto fica como as outras, com a legenda.
+ */
+function TextoEditorial({ foto, editorial, t, lingua }: Fotos & { foto: DadosDaFoto; editorial: Editorial }) {
+  const vista = VISTAS[foto.id];
+  return (
+    <div className="editorial-texto surge">
+      <p className="olho">{t[editorial.olho]}</p>
+      <h3>{t[editorial.titulo]}</h3>
+      <p><TextoComGlossario texto={t[editorial.texto]} idioma={lingua} /></p>
+      {vista && <a href={linkDoApp(vista, lingua)}>{t[editorial.ver]}</a>}
+    </div>
+  );
+}
+
 type PropsDaPrancha = {
   fotos: Fotos;
   id: string;
@@ -166,6 +188,8 @@ function Prancha({ fotos, id, olho, titulo, paragrafos, fichas = [], aberta, pal
   const texto = paragrafos.map((p) => <p key={p}><TextoComGlossario texto={t[p]} idioma={lingua} /></p>);
   // Nenhuma foto do palco carregou: o palco encolhe e fica só o texto, sem a legenda da foto.
   const vazio = vivasDe(id, fotos.quebradas).length === 0;
+  // A foto do momento editorial que não carregou leva o texto junto: a fileira volta a ser a de sempre.
+  const editorial = secundarias.find((f) => f.editorial && !fotos.quebradas.has(f.id))?.editorial;
   return (
     <section className="capitulo prancha" id={id}>
       <div className={vazio ? 'palco vazio' : 'palco'}>
@@ -183,8 +207,19 @@ function Prancha({ fotos, id, olho, titulo, paragrafos, fichas = [], aberta, pal
         {legenda && !vazio && <p className="legenda">{legenda}</p>}
         {aberta && <div className="aberta">{texto}</div>}
         {secundarias.length + videos.length > 0 && (
-          <div className="fileira">
-            {secundarias.map((f) => <Foto key={f.id} foto={f} {...fotos} />)}
+          <div className={editorial ? `fileira editorial${editorial.lado === 'direita' ? ' foto-a-direita' : ''}` : 'fileira'}>
+            {secundarias.map((f) => {
+              const texto = f.editorial && !fotos.quebradas.has(f.id) && <TextoEditorial foto={f} editorial={f.editorial} {...fotos} />;
+              // A ordem no documento é a da leitura (e a do Tab): o texto antes da foto quando ela fica à direita.
+              const direita = f.editorial?.lado === 'direita';
+              return (
+                <Fragment key={f.id}>
+                  {direita && texto}
+                  <Foto foto={f} sizes={f.editorial && LARGURA_EDITORIAL} {...fotos} />
+                  {!direita && texto}
+                </Fragment>
+              );
+            })}
             {videos.map((v) => <FotoEmMovimento key={v.src} video={v} {...fotos} />)}
           </div>
         )}
