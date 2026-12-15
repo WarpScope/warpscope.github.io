@@ -18,6 +18,7 @@ import {
   K_PISO_DO_CORPO,
   LENTE_MINIMA_DA_LUNETA_GRAUS,
   CEU_ALEM_DO_HORIZONTE_RAD,
+  INCLINAR_QUE_APAGA_A_CHEGADA_RAD,
   AtlasRig,
   LARGURA_DE_MESA_PX,
   LARGURA_UTIL_MINIMA_PX,
@@ -2902,6 +2903,137 @@ describe('a inclinação θ (07/10) — o olhar sai do centro do corpo e sobe ao
       // quadro com mais de 0,1 rad seria o salto que a partida inclinada evita
       expect(maiorPasso, troca).toBeLessThan(0.1);
       expect(rig.inclinacao, troca).toBe(0);
+    }
+  });
+});
+
+describe('a inclinação herdada da chegada (15/12) — afastar devolve o globo inteiro ao centro útil', () => {
+  const QUADRO = 1 / 60;
+  const R = 2e-10;
+  const alvo = new THREE.Vector3(4.8e-6, 2e-7, 1e-7);
+  const tetoEm = (d: number) => Math.asin(Math.min(1, R / d)) + CEU_ALEM_DO_HORIZONTE_RAD;
+  // a pose da entrada em pé (abertura.ts, `POSES_DA_ENTRADA.emPe`), a 1,064 raios
+  const q = new THREE.Quaternion(0.413884, -0.468863, -0.737861, 0.253829).normalize();
+  const TELAS = [
+    { nome: '390×844', largura: 390, aspecto: 390 / 844 },
+    { nome: '844×390', largura: 844, aspecto: 844 / 390 },
+  ];
+  const chegada = (marca: boolean, largura = 390, aspecto = 390 / 844) => {
+    const cam = new THREE.PerspectiveCamera(ATLAS_FOV_GRAUS, aspecto, 1e-14, 1);
+    const rig = new AtlasRig();
+    rig.focar(alvo, R, alvo, { pisoRaio: R, kDoPiso: 1.01 });
+    rig.apply(cam, 1, largura, QUADRO);
+    rig.pinarDistancia(1.064 * R);
+    const pose = { giro: [q.x, q.y, q.z, q.w] as [number, number, number, number], incl: 1.144129, k: 1 };
+    if (marca) rig.herdarInclinacaoDaChegada(pose);
+    rig.aplicarPoseDoLink(pose);
+    rig.apply(cam, 1, largura, QUADRO);
+    return { cam, rig, pose };
+  };
+  /** afasta em passos de 0,5% até `ate` raios; devolve o maior recuo de θ por unidade de ln d */
+  const afastar = (rig: AtlasRig, cam: THREE.PerspectiveCamera, largura: number, ate: number) => {
+    let maiorTaxa = 0;
+    while (rig.distancia < ate * R) {
+      const antes = rig.inclinacao;
+      const dAntes = rig.distancia;
+      rig.pinarDistancia(dAntes * 1.005);
+      rig.apply(cam, 1, largura, QUADRO);
+      // só desce, nunca sobe
+      expect(rig.inclinacao).toBeLessThanOrEqual(antes);
+      maiorTaxa = Math.max(maiorTaxa, (antes - rig.inclinacao) / Math.log(rig.distancia / dAntes));
+    }
+    return maiorTaxa;
+  };
+
+  it('a pose da chegada, com a marca, sai no primeiro quadro idêntica à de hoje', () => {
+    const com = chegada(true);
+    const sem = chegada(false);
+    expect(com.rig.inclinacao).toBe(sem.rig.inclinacao);
+    expect(com.rig.inclinacao).toBeCloseTo(1.144129, 12);
+    expect(com.cam.position.equals(sem.cam.position)).toBe(true);
+    expect(com.cam.quaternion.equals(sem.cam.quaternion)).toBe(true);
+  });
+
+  it('afastando, θ desce contínuo e chega a zero com o globo inteiro centrado na área útil', () => {
+    for (const { nome, largura, aspecto } of TELAS) {
+      const { cam, rig } = chegada(true, largura, aspecto);
+      const taxa = afastar(rig, cam, largura, 6);
+      // sem degrau: θ recua no máximo 6 rad por unidade de ln d (passo de
+      // 0,5% ⇒ < 0,03 rad por quadro): o smoothstep de 0,5 a 1,1 do "cabe"
+      expect(taxa, nome).toBeLessThan(6);
+      expect(rig.inclinacao, nome).toBe(0);
+      // o centro do globo no centro do retângulo útil (os giros do HUD)...
+      const ret = retanguloUtilDoAtlas(1, largura);
+      const centro = alvo.clone().project(cam);
+      expect(centro.x, nome).toBeCloseTo(ret.esquerda - ret.direita, 3);
+      expect(centro.y, nome).toBeCloseTo(ret.base - ret.topo, 3);
+      // ...e o limbo inteiro dentro dele, com ≥ 8% de margem
+      const D = cam.position.distanceTo(alvo);
+      const u = cam.position.clone().sub(alvo).normalize();
+      const w1 = new THREE.Vector3(0, 0, 1).cross(u).normalize();
+      const w2 = u.clone().cross(w1);
+      const meiaX = 1 - ret.esquerda - ret.direita;
+      const meiaY = 1 - ret.topo - ret.base;
+      for (let i = 0; i < 64; i++) {
+        const fi = (i / 64) * 2 * Math.PI;
+        const w = w1.clone().multiplyScalar(Math.cos(fi)).addScaledVector(w2, Math.sin(fi));
+        const p = alvo.clone()
+          .addScaledVector(u, (R * R) / D)
+          .addScaledVector(w, R * Math.sqrt(1 - (R / D) ** 2))
+          .project(cam);
+        expect(Math.abs(p.x - centro.x) / meiaX, nome).toBeLessThan(0.92);
+        expect(Math.abs(p.y - centro.y) / meiaY, nome).toBeLessThan(0.92);
+      }
+    }
+  });
+
+  it('sem a marca, o mesmo afastamento guarda o teto de hoje — sobram os 10° de céu', () => {
+    const { cam, rig } = chegada(false);
+    afastar(rig, cam, 390, 6);
+    expect(rig.inclinacao).toBeCloseTo(tetoEm(rig.distancia), 12);
+    expect(rig.inclinacao).toBeGreaterThan(CEU_ALEM_DO_HORIZONTE_RAD);
+  });
+
+  it('inclinar de propósito apaga a marca e devolve o teto de hoje', () => {
+    const { cam, rig } = chegada(true);
+    rig.addTiltDelta((-2 * INCLINAR_QUE_APAGA_A_CHEGADA_RAD) / ARRASTO_RAD_POR_PX);
+    // sem relógio o passo entra inteiro e sem inércia (ver `consumirOGiro`)
+    rig.apply(cam, 1, 390, 0);
+    afastar(rig, cam, 390, 6);
+    expect(rig.inclinacao).toBeCloseTo(tetoEm(rig.distancia), 12);
+  });
+
+  it('o tremor vertical da pinça não apaga a marca; passar do limiar líquido apaga', () => {
+    const limiarPx = INCLINAR_QUE_APAGA_A_CHEGADA_RAD / ARRASTO_RAD_POR_PX;
+    // vai e volta, cada ida quase no limiar: a soma líquida não passa dele
+    const tremido = chegada(true);
+    for (let i = 0; i < 20; i++) {
+      tremido.rig.addTiltDelta(i % 2 === 0 ? 0.9 * limiarPx : -0.9 * limiarPx);
+      tremido.rig.apply(tremido.cam, 1, 390, 0);
+    }
+    afastar(tremido.rig, tremido.cam, 390, 6);
+    expect(tremido.rig.inclinacao).toBe(0);
+    // a mesma deriva toda para um lado só: é inclinar de propósito
+    const inclinado = chegada(true);
+    for (let i = 0; i < 2; i++) {
+      inclinado.rig.addTiltDelta(-0.9 * limiarPx);
+      inclinado.rig.apply(inclinado.cam, 1, 390, 0);
+    }
+    afastar(inclinado.rig, inclinado.cam, 390, 6);
+    expect(inclinado.rig.inclinacao).toBeCloseTo(tetoEm(inclinado.rig.distancia), 12);
+  });
+
+  it('reaproximar depois de afastar não levanta θ', () => {
+    // no meio da cessão e depois de ela acabar
+    for (const ate of [4.2, 6]) {
+      const { cam, rig } = chegada(true);
+      afastar(rig, cam, 390, ate);
+      const longe = rig.inclinacao;
+      while (rig.distancia > 1.064 * R) {
+        rig.pinarDistancia(Math.max(1.064 * R, rig.distancia / 1.005));
+        rig.apply(cam, 1, 390, QUADRO);
+        expect(rig.inclinacao, String(ate)).toBe(longe);
+      }
     }
   });
 });

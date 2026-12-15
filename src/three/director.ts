@@ -3158,6 +3158,9 @@ export class Director {
 
   /** a porta `?cam=` do boot — ver `Escada.aplicarCamDoLink`. */
   aplicarCamDoLink(cam: PoseDoLink) {
+    // a pose da entrada pela Terra (ela sobrescreve o `?cam=` do endereço):
+    // a inclinação dela cede ao afastar (`AtlasRig.herdarInclinacaoDaChegada`)
+    if (this.poseDaEntrada) this.atlas.herdarInclinacaoDaChegada(cam);
     this.escada.aplicarCamDoLink(cam);
     this.perturbar();
   }
@@ -3480,11 +3483,15 @@ export class Director {
     const b = new THREE.Quaternion(...r.para.giro);
     a.slerp(b, k);
     if (r.dDe !== r.dPara) this.escada.pinarEmRaios(Math.exp((1 - k) * Math.log(r.dDe) + k * Math.log(r.dPara)));
-    this.atlas.aplicarPoseDoLink({
+    const pose: PoseDoLink = {
       giro: [a.x, a.y, a.z, a.w],
       incl: r.de.incl + (r.para.incl - r.de.incl) * k,
       k: r.de.k + (r.para.k - r.de.k) * k,
-    });
+    };
+    // a passagem é ainda a chegada intocada (um gesto a cancela): a
+    // inclinação dela também cede ao afastar
+    this.atlas.herdarInclinacaoDaChegada(pose);
+    this.atlas.aplicarPoseDoLink(pose);
     this.perturbar();
     if (r.t >= r.dur) this.repouso = null;
   }

@@ -19,6 +19,7 @@ import {
   ATLAS_FOV_GRAUS,
   GIRO_MORTO_RAD,
   GRAU,
+  MARGEM_DE_ENQUADRAMENTO,
   POLO_ECLIPTICO,
   SUAVIZACAO_DO_GIRO,
   desvioDaOrientacao,
@@ -250,6 +251,29 @@ function lenteDoFator(k: number): number {
 export const CEU_ALEM_DO_HORIZONTE_RAD = 10 * GRAU;
 
 /**
+ * A FOLGA DA INCLINAÇÃO HERDADA (15/12) — ver `cedenciaDaChegada`: a
+ * inclinação da pose de chegada acaba em zero quando a câmera está esta
+ * fração mais longe do que a distância em que o limbo toca a borda da área
+ * útil. Ali o seno do raio do disco é 1/1,1 do da meia-abertura útil: o
+ * globo inteiro dentro dela, com ~10% de margem.
+ */
+export const FOLGA_DA_INCLINACAO_HERDADA = 1.1;
+
+/**
+ * ONDE A CEDÊNCIA COMEÇA, em frações da distância em que o limbo toca a
+ * borda útil: dali até a folga o teto herdado desce por smoothstep — o globo
+ * vai centrando enquanto encolhe, em vez de subir de uma vez nos últimos 10%.
+ */
+export const INICIO_DA_INCLINACAO_HERDADA = 0.5;
+
+/**
+ * QUANTO O VISITANTE TEM DE INCLINAR para a vista deixar de ser a da
+ * chegada: a soma LÍQUIDA dos pedidos desde que a marca ligou. O tremor
+ * vertical dos dois dedos numa pinça vai e volta e não chega lá.
+ */
+export const INCLINAR_QUE_APAGA_A_CHEGADA_RAD = 4 * GRAU;
+
+/**
  * O FREIO PERTO DO SOLO, em raios do alvo — de quantos raios de ALTURA
  * o giro precisa para andar pleno. Item 102, P3: no NASA Eyes o giro
  * desacelera ao raspar a superfície (fator altura/raio), e aqui o ganho
@@ -447,6 +471,18 @@ export class AtlasRig {
    * `[0, tetoDaInclinacao]`; trocar de alvo a devolve a zero pela rampa.
    */
   private incl = 0;
+  /**
+   * A INCLINAÇÃO É HERDADA DA CHEGADA? (15/12) — ligada quando a pose
+   * aplicada é a da entrada pela Terra (`herdarInclinacaoDaChegada`);
+   * com ela o teto cede até zero conforme o globo passa a caber na área
+   * útil (`cedenciaDaChegada`). Apaga ao inclinar de propósito, ao trocar
+   * de alvo, quando um filme pousa ou quando θ chega a zero.
+   */
+  private inclHerdada = false;
+  /** a pose da chegada que liga a marca — a mesma que a escada reaplica com a efeméride tardia */
+  private poseDaChegada: PoseDoLink | null = null;
+  /** a inclinação pedida pelo dedo desde que a marca ligou, líquida (ver `INCLINAR_QUE_APAGA_A_CHEGADA_RAD`) */
+  private inclPedidaNaChegada = 0;
   /**
    * O POLO DO ANEL enquanto a chegada pela face iluminada ainda é a pose
    * (ver `chegarPeloLadoIluminado`): o boot por `?ver=corpo` foca ANTES de o
@@ -727,6 +763,9 @@ export class AtlasRig {
     // alvo novo nasce olhando o alvo: a rampa (se houver) leva a
     // inclinação da partida a zero, junto com o resto da pose
     this.incl = 0;
+    // a marca da chegada cai com o foco; a escada a religa se reaplicar a
+    // MESMA pose da chegada (a efeméride que chega tarde refaz o foco)
+    this.inclHerdada = false;
     // ...e a inércia do gesto anterior não atravessa a troca de alvo: o
     // resto de um giro em Marte não tem o que fazer chegando em Saturno
     this.esquecerOGiro();
@@ -844,6 +883,7 @@ export class AtlasRig {
     // a câmera não sai do LUGAR, mas volta a olhar o alvo: a inclinação
     // da partida desliza a zero pela mesma rampa da re-mira
     this.incl = 0;
+    this.esquecerAChegada();
     // 3. a MESMA pose, escrita no referencial novo
     _dirB.copy(_posPartida).sub(this.alvo);
     const distancia = _dirB.length();
@@ -962,6 +1002,7 @@ export class AtlasRig {
     this.polo.copy(polo);
     this.guardarSolo(opcoes);
     this.incl = 0;
+    this.esquecerAChegada();
     this.rampaT = 1;
     this.pouso = null;
     // 3. a MESMA pose, escrita no referencial novo
@@ -1320,6 +1361,49 @@ export class AtlasRig {
     this.giro.set(p.giro[0], p.giro[1], p.giro[2], p.giro[3]).normalize();
     this.incl = Math.max(0, p.incl);
     this.kLente = this.aceitaLuneta ? THREE.MathUtils.clamp(p.k, K_MIN_DA_LUNETA, 1) : 1;
+    // só a pose da chegada liga a marca; qualquer outra (a passagem do giro
+    // da tela na chegada) a deixa como está
+    if (p === this.poseDaChegada) {
+      this.inclHerdada = this.incl > 0;
+      this.inclPedidaNaChegada = 0;
+    }
+  }
+
+  /**
+   * A POSE DA ENTRADA PELA TERRA (15/12): o Director a registra antes de
+   * aplicá-la (`aplicarPoseDoLink`), e é ela, e só ela, que liga a marca
+   * `inclHerdada`. Um `?cam=` do visitante nunca passa por aqui.
+   */
+  herdarInclinacaoDaChegada(p: PoseDoLink) {
+    this.poseDaChegada = p;
+  }
+
+  /** a marca da chegada apaga de vez — a pose dela não a religa mais */
+  private esquecerAChegada() {
+    this.inclHerdada = false;
+    this.poseDaChegada = null;
+  }
+
+  /**
+   * QUANTO DO TETO A INCLINAÇÃO HERDADA AINDA TEM, em [0, 1] (15/12): 1
+   * até `INICIO_DA_INCLINACAO_HERDADA` da distância em que o globo cabe na
+   * área útil, 0 quando ele cabe nela com folga
+   * (`FOLGA_DA_INCLINACAO_HERDADA`), smoothstep entre os dois. A
+   * distância em que o limbo toca a borda útil sai do `fatorDeEnquadramento`
+   * (`MARGEM / sen(meia-abertura útil menor)`, a conta de `enquadrar`).
+   * Sem quadro registrado ainda, 1: não se cede sem medida.
+   */
+  private get cedenciaDaChegada(): number {
+    const regua = this.reguaDoSolo;
+    const fator = this.fatorDeEnquadramento;
+    const d = this.distancia;
+    if (!(regua > 0 && fator > 0 && d > 0)) return 1;
+    const toca = (regua * fator) / MARGEM_DE_ENQUADRAMENTO;
+    return 1 - THREE.MathUtils.smoothstep(
+      d,
+      toca * INICIO_DA_INCLINACAO_HERDADA,
+      toca * FOLGA_DA_INCLINACAO_HERDADA
+    );
   }
 
   /**
@@ -1510,6 +1594,14 @@ export class AtlasRig {
     const e = this.entradaDaIncl;
     const entrada = e.caixa;
     e.caixa = 0;
+    // inclinar de propósito: a vista é do visitante, o teto volta ao de
+    // sempre. O tremor dos dedos na pinça vai e volta e não soma
+    if (entrada !== 0) {
+      this.inclPedidaNaChegada += entrada;
+      if (!this.inclHerdada || Math.abs(this.inclPedidaNaChegada) > INCLINAR_QUE_APAGA_A_CHEGADA_RAD) {
+        this.esquecerAChegada();
+      }
+    }
     let passo: number;
     if (dt > 0) {
       const quadros = dt * 60;
@@ -1521,12 +1613,19 @@ export class AtlasRig {
       passo = entrada + e.suav;
       e.suav = 0;
     }
-    if (passo === 0 && this.incl === 0) return;
-    const teto = this.tetoDaInclinacao;
+    if (passo === 0 && this.incl === 0) {
+      if (this.inclHerdada) this.esquecerAChegada();
+      return;
+    }
+    // a inclinação herdada da chegada cede com o globo cabendo na área útil
+    const teto = this.inclHerdada
+      ? this.tetoDaInclinacao * this.cedenciaDaChegada
+      : this.tetoDaInclinacao;
     this.incl = THREE.MathUtils.clamp(this.incl + passo, 0, teto);
     // na parede a inércia morre — senão a primeira volta do dedo seria
     // gasta desfazendo embalo contra o grampo
     if (this.incl === 0 || this.incl === teto) e.suav = 0;
+    if (this.incl === 0 && this.inclHerdada) this.esquecerAChegada();
   }
 
   /**
