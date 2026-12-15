@@ -485,3 +485,9 @@ ADENDO 15/12 (rodada editorial; soma-se aos anteriores): último commit de códi
 - Vídeo da fileira que falha não recolhe o texto (fica caixa escura ao lado); o vídeo da Terra segue marcado para regravar.
 - `npm run done` 201/201; verificador PASSA no `dist-landing10`; contratos l9 × l10 em `capturas/landing-1214/acabamento/contratos/`.
 - Prévias: 4174 = `dist-landing10` (novo), 4175 = `dist-landing9` (antes desta rodada), 4173 = landing antiga. Nada publicado; `main` intocada.
+
+## Adendo de 15/12 (fecho da rodada de direção de arte) — o dono encerrou a rodada; sem novas frentes de redesenho
+- Aprovado por ele: as três composições editoriais e a centralização em telas intermediárias. Título da Terra fica "De volta para casa." / "Back home."; o olho do palco tem duas versões (larga só onde o texto editorial aparece).
+- Pacote final `dist-landing11` na 4174; 4175 = `dist-landing9`; 4173 = landing antiga. Verificador PASSA; provas em `capturas/landing-1214/acabamento/final-textos/`.
+- Para a próxima rodada (palavra dele): regravar o vídeo da Terra; tratar a falha simultânea do vídeo e do pôster na fileira (hoje o texto fica ao lado de uma caixa escura).
+- Publicar e juntar na `main` seguem aguardando a autorização dele.
