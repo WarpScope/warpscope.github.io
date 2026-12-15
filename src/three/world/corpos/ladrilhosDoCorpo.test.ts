@@ -49,7 +49,9 @@ function bancada(
   largura: number,
   faixa: 'cinema' | 'padrao' | 'telefone' = 'cinema',
   buscarOverride?: Bancada['buscar'],
-  decodificarOverride?: (blob: Blob, opcoes: ImageBitmapOptions) => Promise<ImageBitmap>
+  decodificarOverride?: (blob: Blob, opcoes: ImageBitmapOptions) => Promise<ImageBitmap>,
+  /** a cor e a noite de outro servidor, como as da NASA na Terra */
+  externo = false,
 ): Bancada {
   const cena = new THREE.Group();
   const texturaDoGlobo = new THREE.Texture();
@@ -88,10 +90,10 @@ function bancada(
     canais: [
       {
         nome: 'cor', url: chaveDoLadrilho, mapaDoGlobo: 'uMapaDia', sampler: 'uMapaLadrilho',
-        janela: 'uJanelaDaCor', peso: 'uPesoDaCor', passo: 'uPassoDoGloboNoLadrilho',
+        janela: 'uJanelaDaCor', peso: 'uPesoDaCor', passo: 'uPassoDoGloboNoLadrilho', externo,
       },
       {
-        nome: 'noite', url: (l) => `noite/${chaveDoLadrilho(l)}`, mapaDoGlobo: 'uMapaNoite',
+        nome: 'noite', url: (l) => `noite/${chaveDoLadrilho(l)}`, mapaDoGlobo: 'uMapaNoite', externo,
         sampler: 'uMapaNoiteDoLadrilho', janela: 'uJanelaDaNoite', peso: 'uPesoDaNoite',
         querPedir: (cosseno, raio) => cosseno < 0.105 + Math.sin(raio),
       },
@@ -566,6 +568,76 @@ describe('ladrilhos sob demanda do corpo', () => {
     b.agora.valor = 60_000;
     atualizar(b, VISTA_AMPLA, 4);
     expect(b.chamadas.length).toBeGreaterThan(total);
+  });
+
+  describe('fonte externa lenta ou fora do ar', () => {
+    const VISTA_LARGA: VistaDosLadrilhos = {
+      posicao: [1.05, 0, 0], eixo: [-Math.cos(0.3), 0, Math.sin(0.3)], meioAngulo: 1.25, pxPorRadiano: 1500,
+    };
+    const eAltura = (url: string) => url.startsWith('altura/');
+    /** a cor e a noite externas respondem como `externa` manda; a altura, do site, responde na hora */
+    function comExterna(externa: () => Promise<Response>) {
+      const chamadas: Bancada['chamadas'] = [];
+      const b = bancada(8192, 'cinema', async (url, init) => {
+        chamadas.push({ url, signal: init.signal as AbortSignal });
+        if (!eAltura(url)) return externa();
+        return { ok: true, status: 200, blob: async () => ({ url } as unknown as Blob) } as Response;
+      }, undefined, true);
+      b.comTerra = { has: () => true } as unknown as Set<string>;
+      const externas = () => chamadas.filter(({ url }) => !eAltura(url));
+      const alturas = () => chamadas.filter(({ url }) => eAltura(url));
+      return { b, externas, alturas };
+    }
+
+    it('a externa leva no máximo oito vagas: as outras quatro ficam para o site', () => {
+      const { b, externas, alturas } = comExterna(() => new Promise<Response>(() => {}));
+      atualizar(b, VISTA_LARGA, 1);
+      expect(externas()).toHaveLength(8);
+      expect(alturas()).toHaveLength(4);
+    });
+
+    it('pedido externo sem resposta no prazo devolve a vaga e o site segue servido', async () => {
+      const { b, externas, alturas } = comExterna(() => new Promise<Response>(() => {}));
+      atualizar(b, VISTA_LARGA, 1);
+      const presas = externas();
+      let quadro = 1;
+      for (const ms of [5000, 10_000, 14_999]) {
+        b.agora.valor = ms;
+        atualizar(b, VISTA_LARGA, ++quadro);
+        await assentar();
+      }
+      expect(presas.some(({ signal }) => signal.aborted)).toBe(false);
+      const alturasAntes = alturas().length;
+      b.agora.valor = 15_000;
+      atualizar(b, VISTA_LARGA, ++quadro);
+      expect(presas.every(({ signal }) => signal.aborted)).toBe(true);
+      // as oito vagas voltam; oito estouros são oito falhas, e a externa entra na pausa
+      const pedidos = (b.sut as unknown as { pedidos: Map<string, unknown> }).pedidos;
+      expect([...pedidos.keys()].filter((chave) => !chave.startsWith('altura/'))).toEqual([]);
+      expect(externas()).toHaveLength(presas.length);
+      await assentar();
+      atualizar(b, VISTA_LARGA, ++quadro);
+      expect(alturas().length).toBeGreaterThan(alturasAntes);
+      expect(b.uploads.some((t) => eAltura((t.image as BitmapFalso).url))).toBe(true);
+    });
+
+    it('oito falhas da externa pausam só a externa: a altura do site continua chegando', async () => {
+      const { b, externas, alturas } = comExterna(() => Promise.reject(new Error('NASA fora do ar')));
+      atualizar(b, VISTA_LARGA, 1);
+      await assentar();
+      expect(externas()).toHaveLength(8);
+      const alturasAntes = alturas().length;
+      for (let quadro = 2; quadro <= 10; quadro++) {
+        b.agora.valor = quadro * 5000;
+        atualizar(b, VISTA_LARGA, quadro);
+        await assentar();
+      }
+      expect(externas()).toHaveLength(8);
+      expect(alturas().length).toBeGreaterThan(alturasAntes);
+      b.agora.valor = 60_000;
+      atualizar(b, VISTA_LARGA, 11);
+      expect(externas().length).toBeGreaterThan(8);
+    });
   });
 
   it('aborta buscas que saíram da vista por trinta quadros e fecha bitmap tardio', async () => {

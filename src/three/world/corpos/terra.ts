@@ -720,6 +720,7 @@ export class TerraResolvida {
           {
             nome: 'cor',
             url: (l) => `https://gibs.earthdata.nasa.gov/wmts/epsg4326/best/BlueMarble_NextGeneration/default/default/500m/${chaveDoLadrilho(l)}.jpg`,
+            externo: true,
             mapaDoGlobo: 'uMapaDia',
             sampler: 'uMapaLadrilho',
             janela: 'uJanelaDaCor',
@@ -729,6 +730,7 @@ export class TerraResolvida {
           {
             nome: 'noite',
             url: (l) => `https://gibs.earthdata.nasa.gov/wmts/epsg4326/best/VIIRS_Black_Marble/default/2016-01-01/500m/${chaveDoLadrilho(l)}.png`,
+            externo: true,
             mapaDoGlobo: 'uMapaNoite',
             sampler: 'uMapaNoiteDoLadrilho',
             janela: 'uJanelaDaNoite',

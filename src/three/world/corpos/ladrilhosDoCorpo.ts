@@ -23,6 +23,18 @@ const FUSAO_MS = 200;
 const MARGEM_DO_ANEL_RAD = 0.2;
 const LADRILHOS_DO_ANEL = 32;
 const FOLGA_DA_PRE_BUSCA = 16;
+/**
+ * Rede: buscas simultâneas, das quais a fonte externa (a NASA) ocupa no máximo
+ * oito — as outras quatro ficam para o que o próprio site serve. Pedido sem
+ * resposta (nem cabeçalho) no prazo é falha: um servidor pendurado prendia as
+ * vagas para sempre. O prazo do site é folgado para um 3G não derrubar a altura.
+ */
+const PEDIDOS_SIMULTANEOS = 12;
+const PEDIDOS_EXTERNOS = 8;
+const PRAZO_EXTERNO_MS = 15_000;
+const PRAZO_DO_SITE_MS = 45_000;
+const FALHAS_ATE_A_PAUSA = 8;
+const PAUSA_MS = 60_000;
 const TETOS = {
   cinema: { bytes: 384 * MIB, malhas: 160, nivel: 7 },
   padrao: { bytes: 192 * MIB, malhas: 96, nivel: 7 },
@@ -41,6 +53,8 @@ interface CanalDosLadrilhos {
   existe?: (ladrilho: Ladrilho) => boolean;
   /** DADO, não imagem: sem espaço de cor, sem mipmaps, filtro linear */
   dado?: boolean;
+  /** de outro servidor: falhas e pausa à parte, prazo curto e no máximo PEDIDOS_EXTERNOS em voo */
+  externo?: boolean;
   sampler: string;
   janela: string;
   /** uniform 0..1 da fusão entre a imagem inteira e o ladrilho */
@@ -68,6 +82,9 @@ interface OpcoesDosLadrilhos {
 interface Pedido {
   aborto: AbortController;
   ultimoQuadro: number;
+  externo: boolean;
+  desde: number;
+  respondeu: boolean;
   bitmap?: ImageBitmap;
 }
 
@@ -155,8 +172,8 @@ export class LadrilhosDoCorpo {
   private readonly tentarDepoisDe = new Map<string, { ate: number; falhou: boolean }>();
   private orcamento = new OrcamentoLRU(0);
   private faixa: FaixaDosLadrilhos | null = null;
-  private falhasSeguidas = 0;
-  private pausaAte = 0;
+  /** falhas seguidas e pausa de cada fonte: a NASA caída não pausa o site */
+  private readonly rede = { externo: { falhas: 0, pausaAte: 0 }, site: { falhas: 0, pausaAte: 0 } };
   private quadroDaSubida = -1;
   private descartado = false;
   /** a tela da última vista tem todo ladrilho no nível pedido e já fundido (ver `assentados`) */
@@ -166,7 +183,7 @@ export class LadrilhosDoCorpo {
    * O SINAL PARA QUEM ESPERA A IMAGEM INTEIRA (a capa da entrada na Terra):
    * com vista, nenhum ladrilho da tela falta no nível dela e nenhum está no
    * meio da fusão. O que já falhou uma vez (404, sem rede, sem vaga) não se
-   * espera, nem nada durante a pausa das falhas seguidas, nem o que não cabe
+   * espera, nem o que é da fonte em pausa pelas falhas seguidas, nem o que não cabe
    * no teto com a tela já o enchendo: a nova tentativa vem depois, à vista.
    * Sem vista é `false`: o globo ainda não pediu nada.
    */
@@ -307,8 +324,14 @@ export class LadrilhosDoCorpo {
     for (const [chave, { canal }] of anel) if (this.orcamento.usar(chave, quadro - 1)) bytesDoAnelPronto += this.custoDoCanal(canal);
     const desejados = desejosDe(ativas, true);
     const todos = new Map([...desejados, ...anel]);
+    const agora = this.agora();
     for (const [chave, pedido] of this.pedidos) {
-      if (todos.has(chave)) pedido.ultimoQuadro = quadro;
+      if (!pedido.respondeu && agora - pedido.desde >= (pedido.externo ? PRAZO_EXTERNO_MS : PRAZO_DO_SITE_MS)) {
+        pedido.aborto.abort();
+        this.pedidos.delete(chave);
+        this.preBusca.delete(chave);
+        this.registrarFalha(chave, pedido.externo);
+      } else if (todos.has(chave)) pedido.ultimoQuadro = quadro;
       else if (quadro - pedido.ultimoQuadro >= 30) {
         pedido.aborto.abort();
         if (pedido.bitmap) {
@@ -318,10 +341,9 @@ export class LadrilhosDoCorpo {
       }
     }
     this.subir(todos, quadro);
-    const agora = this.agora();
-    // com a rede em pausa (falhas seguidas) nada mais será pedido tão cedo
-    const nadaPorVir = agora < this.pausaAte ||
-      ![...desejados.keys()].some((chave) => !this.tentarDepoisDe.has(chave));
+    // o que é de uma fonte em pausa (falhas seguidas) não será pedido tão cedo
+    const nadaPorVir = ![...desejados].some(([chave, { canal }]) =>
+      !this.tentarDepoisDe.has(chave) && agora >= this.redeDo(canal).pausaAte);
     let fundidos = vista !== null;
     const emUso = new Set<string>();
     let bytesEmUso = 0;
@@ -359,7 +381,7 @@ export class LadrilhosDoCorpo {
     // ainda livre (malhas no globo para sempre, de câmera parada). Sem canal de
     // dado, todo ladrilho custa BYTES_POR_LADRILHO e a conta é a de vagas inteiras.
     const vagasLivres = (bytes: number) => Math.floor((teto.bytes - bytes) / BYTES_POR_LADRILHO);
-    const limiteDePedidos = Math.min(12, vagasLivres(bytesEmUso));
+    const limiteDePedidos = Math.min(PEDIDOS_SIMULTANEOS, vagasLivres(bytesEmUso));
     // SEM VAGA PARA A TELA: as reservas da própria tela enchem o teto e nada
     // dela está em voo — o que ela ainda quer nunca será pedido nesta vista e
     // não se espera, como o "sem vaga" de `subir` (telefone deitado: 35 malhas
@@ -369,15 +391,23 @@ export class LadrilhosDoCorpo {
     // A tela nunca espera pelo anel: o que falta de vaga para os desejos dela por
     // pedir sai da pré-busca em voo, só o que falta. Ceder tudo por um desejo só
     // abortava o anel a cada quadro de um giro, quando sempre entra ladrilho novo.
-    const porPedirNaTela = [...desejados.keys()].filter((chave) => this.podePedir(chave, agora)).length;
-    if (porPedirNaTela > 0) this.cederPreBusca(desejados, porPedirNaTela - (limiteDePedidos - this.pedidos.size));
+    // O mesmo para as vagas da fonte externa, que o anel também pode encher.
+    const porPedirNaTela = [...desejados].filter(([chave, { canal }]) => this.podePedir(chave, canal, agora));
+    if (porPedirNaTela.length > 0) {
+      const externosPorPedir = porPedirNaTela.filter(([, { canal }]) => canal.externo).length;
+      this.cederPreBusca(
+        desejados,
+        porPedirNaTela.length - (limiteDePedidos - this.pedidos.size),
+        externosPorPedir - (PEDIDOS_EXTERNOS - this.externosEmVoo()),
+      );
+    }
     this.pedir(desejados, quadro, limiteDePedidos);
     // O anel pede quando a tela não tem mais nada por pedir, mesmo com pedidos dela
     // em voo (esperar a tela inteira baixada travava a pré-busca em movimento
     // contínuo, que sempre tem algo da tela em voo), e só até a folga: tela + anel
     // cabem juntos no teto (o que ele despeja são sobras de vistas passadas, nunca a
     // tela nem o próprio anel).
-    if ([...desejados.keys()].some((chave) => this.podePedir(chave, agora))) return;
+    if ([...desejados].some(([chave, { canal }]) => this.podePedir(chave, canal, agora))) return;
     // pedido em voo conta como ladrilho inteiro, por prudência
     const vagas = vagasLivres(bytesEmUso + bytesDoAnelPronto) - FOLGA_DA_PRE_BUSCA - this.pedidos.size;
     if (vagas <= 0) return;
@@ -385,8 +415,11 @@ export class LadrilhosDoCorpo {
     for (const chave of anel.keys()) if (this.pedidos.has(chave)) this.preBusca.add(chave);
   }
 
-  /** aborta até `falta` pedidos da pré-busca, primeiro os ainda sem bitmap (na ordem em que saíram) */
-  private cederPreBusca(desejados: ReadonlyMap<string, Desejo>, falta: number): void {
+  /**
+   * aborta até `falta` pedidos da pré-busca, primeiro os ainda sem bitmap (na ordem
+   * em que saíram), e entre eles antes os externos até `faltaExterna`
+   */
+  private cederPreBusca(desejados: ReadonlyMap<string, Desejo>, falta: number, faltaExterna: number): void {
     const cedentes: string[] = [];
     for (const chave of this.preBusca) {
       const pedido = this.pedidos.get(chave);
@@ -394,13 +427,25 @@ export class LadrilhosDoCorpo {
       else cedentes.push(chave);
     }
     cedentes.sort((a, b) => Number(!!this.pedidos.get(a)!.bitmap) - Number(!!this.pedidos.get(b)!.bitmap));
-    for (const chave of cedentes.slice(0, Math.max(0, falta))) {
+    const externos = cedentes.filter((chave) => this.pedidos.get(chave)!.externo).slice(0, Math.max(0, faltaExterna));
+    const resto = cedentes.filter((chave) => !externos.includes(chave));
+    for (const chave of [...externos, ...resto.slice(0, Math.max(0, falta - externos.length))]) {
       const pedido = this.pedidos.get(chave)!;
       this.preBusca.delete(chave);
       pedido.aborto.abort();
       pedido.bitmap?.close();
       this.pedidos.delete(chave);
     }
+  }
+
+  private redeDo(canal: CanalDosLadrilhos) {
+    return canal.externo ? this.rede.externo : this.rede.site;
+  }
+
+  private externosEmVoo(): number {
+    let n = 0;
+    for (const pedido of this.pedidos.values()) if (pedido.externo) n++;
+    return n;
   }
 
   private reserva(canal: CanalDosLadrilhos, l: Ladrilho, quadro: number) {
@@ -422,8 +467,9 @@ export class LadrilhosDoCorpo {
     return canal.dado ? (this.opcoes.grade.pxDoLadrilho + 2) ** 2 * 2 : BYTES_POR_LADRILHO;
   }
 
-  private podePedir(chave: string, agora: number): boolean {
-    return !this.prontas.has(chave) && !this.pedidos.has(chave) && agora >= (this.tentarDepoisDe.get(chave)?.ate ?? 0);
+  private podePedir(chave: string, canal: CanalDosLadrilhos, agora: number): boolean {
+    return !this.prontas.has(chave) && !this.pedidos.has(chave) && agora >= this.redeDo(canal).pausaAte &&
+      agora >= (this.tentarDepoisDe.get(chave)?.ate ?? 0);
   }
 
   private ancestralPronto(canal: CanalDosLadrilhos, l: Ladrilho): THREE.Texture | undefined {
@@ -435,11 +481,13 @@ export class LadrilhosDoCorpo {
 
   private pedir(desejados: ReadonlyMap<string, Desejo>, quadro: number, limite: number): void {
     const agora = this.agora();
-    if (agora < this.pausaAte) return;
+    let externos = this.externosEmVoo();
     for (const [chave, desejo] of desejados) {
       if (this.pedidos.size >= limite) break;
-      if (!this.podePedir(chave, agora)) continue;
-      const pedido = { aborto: new AbortController(), ultimoQuadro: quadro };
+      const externo = desejo.canal.externo === true;
+      if (!this.podePedir(chave, desejo.canal, agora) || (externo && externos >= PEDIDOS_EXTERNOS)) continue;
+      if (externo) externos++;
+      const pedido = { aborto: new AbortController(), ultimoQuadro: quadro, externo, desde: agora, respondeu: false };
       this.pedidos.set(chave, pedido);
       void this.baixar(chave, desejo, pedido);
     }
@@ -454,6 +502,7 @@ export class LadrilhosDoCorpo {
         credentials: 'omit',
         referrerPolicy: 'no-referrer',
       });
+      pedido.respondeu = true;
       if (!resposta.ok) throw new Error(`HTTP ${resposta.status}`);
       const bytes = await resposta.blob();
       if (signal.aborted) return;
@@ -465,7 +514,7 @@ export class LadrilhosDoCorpo {
       if (signal.aborted) bitmap.close();
       else pedido.bitmap = bitmap;
     } catch {
-      if (!signal.aborted) this.registrarFalha(chave);
+      if (!signal.aborted) this.registrarFalha(chave, canal.externo === true);
     } finally {
       if (!pedido.bitmap && this.pedidos.get(chave) === pedido) this.pedidos.delete(chave);
     }
@@ -514,11 +563,11 @@ export class LadrilhosDoCorpo {
         this.opcoes.quemSobe.initTexture(textura);
         this.prontas.set(chave, textura);
         this.tentarDepoisDe.delete(chave);
-        this.falhasSeguidas = 0;
+        this.redeDo(canal).falhas = 0;
       } catch {
         this.orcamento.soltar(chave);
         textura.dispose();
-        this.registrarFalha(chave);
+        this.registrarFalha(chave, canal.externo === true);
       } finally {
         bitmap.close();
       }
@@ -526,13 +575,14 @@ export class LadrilhosDoCorpo {
     }
   }
 
-  private registrarFalha(chave: string): void {
+  private registrarFalha(chave: string, externo: boolean): void {
     const agora = this.agora();
     const ate = this.tentarDepoisDe.get(chave)?.falhou ? Infinity : agora + 5000;
     this.tentarDepoisDe.set(chave, { ate, falhou: true });
-    if (++this.falhasSeguidas === 8) {
-      this.pausaAte = agora + 60000;
-      this.falhasSeguidas = 0;
+    const rede = externo ? this.rede.externo : this.rede.site;
+    if (++rede.falhas === FALHAS_ATE_A_PAUSA) {
+      rede.pausaAte = agora + PAUSA_MS;
+      rede.falhas = 0;
     }
   }
 
