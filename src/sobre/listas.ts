@@ -33,10 +33,11 @@ export const FOTOS: Foto[] = [
   { capitulo: 'honestidade', id: 'S22-produto', classe: 'palco', alt: 'selo.a1', legenda: 'selo.c1', ver: 'ver' },
 ];
 
-/** O do Sol e o da galáxia tocam sobre a foto do palco; o da Terra e o de Saturno, na fileira. */
-export const VIDEOS: { poster: string; src: string; legenda?: Chave; cena: string }[] = [
+/** O do Sol e o da galáxia tocam sobre a foto do palco; o da Terra e o de Saturno, na fileira (o da Terra é um momento editorial). */
+export const VIDEOS: { poster: string; src: string; legenda?: Chave; cena: string; editorial?: Editorial }[] = [
   { poster: 'video/V1-sol.webp', src: 'video/V1-sol.mp4', cena: '?filme=solar&t=9&play=1' },
-  { poster: 'video/V2-terra.webp', src: 'video/V2-terra.mp4', legenda: 'mov.c2', cena: '?filme=solar&t=75&play=1' },
+  { poster: 'video/V2-terra.webp', src: 'video/V2-terra.mp4', legenda: 'mov.c2', cena: '?filme=solar&t=75&play=1',
+    editorial: { olho: 'terra.ed.olho', titulo: 'terra.ed.titulo', texto: 'terra.ed.texto', ver: 'terra.ed.ver', lado: 'esquerda' } },
   { poster: 'video/V3-saturno.webp', src: 'video/V3-saturno.mp4', legenda: 'mov.c3', cena: '?filme=solar&t=222&play=1' },
   { poster: 'video/V4-galaxia.webp', src: 'video/V4-galaxia.mp4', cena: '?t=144&play=1' },
 ];

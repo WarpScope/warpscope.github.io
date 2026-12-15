@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { TextoComGlossario } from '../components/TextoComGlossario';
 import Botao from './Botao';
 import { Foto, type Fotos } from './Capitulo';
@@ -122,11 +122,14 @@ function CenaComVideo({ foto, video, ...fotos }: Fotos & { foto: DadosDaFoto; vi
   );
 }
 
-/** Um trecho de filme na fileira: mudo, em laço, tocando só na tela (o observador mora em `Pagina`). */
+/**
+ * Um trecho de filme na fileira: mudo, em laço, tocando só na tela (o observador mora em `Pagina`).
+ * O do momento editorial leva a legenda no nome, porque no computador largo ela some.
+ */
 function FotoEmMovimento({ video, t, lingua }: Fotos & { video: Video }) {
   return (
     <figure className="foto surge">
-      <video muted loop playsInline preload="none" width={1280} height={720} poster={video.poster} src={video.src} />
+      <video muted loop playsInline preload="none" width={1280} height={720} poster={video.poster} src={video.src} aria-label={video.editorial && video.legenda ? t[video.legenda] : undefined} />
       <figcaption>
         {video.legenda && <span><TextoComGlossario texto={t[video.legenda]} idioma={lingua} /></span>}
         <a href={linkDoApp(video.cena, lingua)}>{t['mov.ver']}</a>
@@ -138,22 +141,36 @@ function FotoEmMovimento({ video, t, lingua }: Fotos & { video: Video }) {
 /** Onde o momento editorial tem duas colunas: o mesmo limiar de `prancha.css` (`.fileira.editorial`). */
 const DUAS_COLUNAS = '(min-width: 1000px) and (min-aspect-ratio: 1/1) and (min-height: 521px)';
 // A foto do momento editorial ocupa 56% do envelope (até 1240 px, menos as margens de 5vw): 50vw,
-// e 623 px daí para cima; no telefone e abaixo do limiar, o mesmo das outras fotos da fileira.
-const LARGURA_EDITORIAL = `(max-width: 960px) 84vw, ${DUAS_COLUNAS} and (max-width: 1240px) 50vw, ${DUAS_COLUNAS} 623px, 620px`;
+// e 623 px daí para cima; abaixo do limiar, no computador, a caixa centrada de `prancha.css` (760 px,
+// o envelope de 90vw ou o que a altura da janela deixa); no telefone, o mesmo das outras fotos.
+const LARGURA_EDITORIAL = `${DUAS_COLUNAS} and (max-width: 1240px) 50vw, ${DUAS_COLUNAS} 623px, `
+  + '(min-width: 760px) and (min-aspect-ratio: 1/1) min(760px, 90vw, calc((100vh - 140px) * 16 / 9)), 84vw';
 
 /**
- * O texto do momento editorial, ao lado da foto no computador: olho, título, um parágrafo e o mesmo
- * "explorar em 3D" da legenda. Abaixo do limiar ele some e a foto fica como as outras, com a legenda.
+ * O texto do momento editorial, ao lado da foto (ou do vídeo) no computador: olho, título, um
+ * parágrafo e o mesmo destino do link da legenda. Abaixo do limiar ele some e a figura fica como as
+ * outras, com a legenda.
  */
-function TextoEditorial({ foto, editorial, t, lingua }: Fotos & { foto: DadosDaFoto; editorial: Editorial }) {
-  const vista = VISTAS[foto.id];
+function TextoEditorial({ href, editorial, t, lingua }: Fotos & { href?: string; editorial: Editorial }) {
   return (
     <div className="editorial-texto surge">
       <p className="olho">{t[editorial.olho]}</p>
       <h3>{t[editorial.titulo]}</h3>
       <p><TextoComGlossario texto={t[editorial.texto]} idioma={lingua} /></p>
-      {vista && <a href={linkDoApp(vista, lingua)}>{t[editorial.ver]}</a>}
+      {href && <a href={href}>{t[editorial.ver]}</a>}
     </div>
+  );
+}
+
+/** A figura e o texto do momento editorial, na ordem da leitura (e do Tab): o texto antes quando a figura fica à direita. */
+function ComTexto({ editorial, texto, children }: { editorial?: Editorial; texto: ReactNode; children: ReactNode }) {
+  const direita = editorial?.lado === 'direita';
+  return (
+    <>
+      {direita && texto}
+      {children}
+      {!direita && texto}
+    </>
   );
 }
 
@@ -189,7 +206,7 @@ function Prancha({ fotos, id, olho, titulo, paragrafos, fichas = [], aberta, pal
   // Nenhuma foto do palco carregou: o palco encolhe e fica só o texto, sem a legenda da foto.
   const vazio = vivasDe(id, fotos.quebradas).length === 0;
   // A foto do momento editorial que não carregou leva o texto junto: a fileira volta a ser a de sempre.
-  const editorial = secundarias.find((f) => f.editorial && !fotos.quebradas.has(f.id))?.editorial;
+  const editorial = secundarias.find((f) => f.editorial && !fotos.quebradas.has(f.id))?.editorial ?? videos.find((v) => v.editorial)?.editorial;
   return (
     <section className="capitulo prancha" id={id}>
       <div className={vazio ? 'palco vazio' : 'palco'}>
@@ -209,18 +226,19 @@ function Prancha({ fotos, id, olho, titulo, paragrafos, fichas = [], aberta, pal
         {secundarias.length + videos.length > 0 && (
           <div className={editorial ? `fileira editorial${editorial.lado === 'direita' ? ' foto-a-direita' : ''}` : 'fileira'}>
             {secundarias.map((f) => {
-              const texto = f.editorial && !fotos.quebradas.has(f.id) && <TextoEditorial foto={f} editorial={f.editorial} {...fotos} />;
-              // A ordem no documento é a da leitura (e a do Tab): o texto antes da foto quando ela fica à direita.
-              const direita = f.editorial?.lado === 'direita';
+              const vista = VISTAS[f.id];
+              const texto = f.editorial && !fotos.quebradas.has(f.id) && <TextoEditorial href={vista && linkDoApp(vista, lingua)} editorial={f.editorial} {...fotos} />;
               return (
-                <Fragment key={f.id}>
-                  {direita && texto}
+                <ComTexto key={f.id} editorial={f.editorial} texto={texto}>
                   <Foto foto={f} sizes={f.editorial && LARGURA_EDITORIAL} {...fotos} />
-                  {!direita && texto}
-                </Fragment>
+                </ComTexto>
               );
             })}
-            {videos.map((v) => <FotoEmMovimento key={v.src} video={v} {...fotos} />)}
+            {videos.map((v) => (
+              <ComTexto key={v.src} editorial={v.editorial} texto={v.editorial && <TextoEditorial href={linkDoApp(v.cena, lingua)} editorial={v.editorial} {...fotos} />}>
+                <FotoEmMovimento video={v} {...fotos} />
+              </ComTexto>
+            ))}
           </div>
         )}
         {!aberta && (

@@ -102,10 +102,7 @@
 .camada .aberta p { font-size: clamp(17px, 1.4vw, 19px); line-height: 1.6; color: var(--texto-2); }
 .camada .aberta p + p { margin-top: 14px; }
 .fileira { margin-top: 26px; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 14px; }
-/* um item só não fica do tamanho da página: metade, alinhado com o texto (a foto do momento
-   editorial também, quando o texto dela está escondido) */
-.fileira > :only-child, .fileira.editorial > .foto { width: calc(50% - 7px); }
-/* o texto do momento editorial (Órion, Sagitário A*) só existe ao lado da foto, no computador largo */
+/* o texto do momento editorial (Órion, Sagitário A*, a Terra) só existe ao lado da figura, no computador largo */
 .editorial-texto { display: none; }
 .foto video { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 10px; background: #0a0d12; }
 .ciencia { margin-top: 26px; border-top: 1px solid var(--borda); }
@@ -145,6 +142,11 @@
   .prancha .palco .texto { position: absolute; inset: auto 0 0; padding-bottom: clamp(28px, 5vh, 56px); }
   .prancha h2 { font-size: clamp(40px, min(5.2vw, 8.4vh), 80px); }
   .camada { padding-top: 22px; }
+  /* um item só na fileira (e a figura do momento editorial, quando o texto dela está escondido):
+     centrado, com a largura de leitura (760 px) ou a que a altura da janela permite, para a figura,
+     a legenda e o link caberem numa tela abaixo do topo fixo, até no telefone deitado. O `sizes`
+     dessa caixa mora em `LARGURA_EDITORIAL` (Prancha.tsx) */
+  .fileira > :only-child, .fileira.editorial > .foto { justify-self: center; width: min(100%, 760px, calc((100svh - 140px) * 16 / 9)); }
   /* Mundos: Júpiter enche a esquerda da foto; o texto passa para a direita, onde é só céu. A foto
      anda para a esquerda (o planeta perde a borda de fora e fica maior que a tela) e o lado direito
      dela se desfaz no preto, sem emenda nas estrelas */
@@ -261,7 +263,7 @@
   .fileira.editorial.foto-a-direita { grid-template-columns: minmax(0, 1fr) 56%; }
   /* o mesmo respiro em cima (da legenda do palco) e embaixo (até a ciência) */
   .fileira.editorial + .ciencia { margin-top: clamp(48px, 4.6vw, 64px); }
-  .fileira.editorial > .foto { width: auto; }
+  .fileira.editorial > .foto { width: auto; justify-self: stretch; }
   .fileira.editorial > .foto figcaption { display: none; }
   .editorial-texto { display: block; }
   /* Órion: a coluna do texto termina na margem direita do envelope */

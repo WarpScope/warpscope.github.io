@@ -162,6 +162,10 @@ export const PT = {
   'galaxia.ed.texto': 'No coração da nossa galáxia está Sagitário A*, um buraco negro supermassivo. Sua gravidade desvia a luz do disco ao redor, fazendo com que ele pareça envolver a própria sombra do buraco negro.',
   'galaxia.ed.ver': 'Explorar o buraco negro em 3D ↗',
   'mov.c2': 'Rasante pela Terra, entre as nuvens e o arco azul do ar.',
+  'terra.ed.olho': 'Nosso planeta',
+  'terra.ed.titulo': 'De volta para casa.',
+  'terra.ed.texto': 'Depois de atravessar a Via Láctea, volte à Terra. Acompanhe as nuvens, reconheça os continentes e observe a fina linha azul da atmosfera contra a escuridão do espaço.',
+  'terra.ed.ver': 'Assistir ao sobrevoo ↗',
   'mov.c3': 'Chegada a Saturno, rasando os anéis quase de perfil.',
   'mov.tocar': 'Tocar o trecho do filme',
   'mov.pausar': 'Pausar o trecho do filme',
@@ -321,6 +325,9 @@ export const EN: Textos = {
   'galaxia.ed.ver': 'Explore the black hole in 3D ↗',
 
   'mov.c2': 'Skimming Earth’s cloud tops and the blue arc of the air.',
+  'terra.ed.olho': 'Our planet', 'terra.ed.titulo': 'Back home.',
+  'terra.ed.texto': 'After crossing the Milky Way, return to Earth. Follow the clouds, recognize the continents, and notice the thin blue line of the atmosphere against the darkness of space.',
+  'terra.ed.ver': 'Watch the flyover ↗',
   'mov.c3': 'Arriving at Saturn, its rings almost edge-on.',
   'mov.tocar': 'Play the film clip', 'mov.pausar': 'Pause the film clip',
 
