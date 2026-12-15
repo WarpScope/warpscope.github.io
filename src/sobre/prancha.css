@@ -73,6 +73,8 @@
 /* o link da legenda é pequeno no texto, mas o toque alcança 44 px de altura */
 .camada .cena-ao-vivo { position: relative; }
 .camada .cena-ao-vivo::after { content: ''; position: absolute; inset: -14px -4px; }
+/* onde esse alcance cobre um termo do glossário da linha de cima, o toque é do termo */
+.camada .legenda .hud-termo { position: relative; z-index: 1; }
 /* a descoberta de Saturno: o único botão da prancha, com a seta de quem passa para o outro lado */
 .acoes-texto .alternar { font-size: 17px; text-decoration-color: currentColor; }
 .acoes-texto .alternar::after { content: '→'; margin-left: 0.45em; text-decoration: none; transition: transform 300ms var(--curva); }
