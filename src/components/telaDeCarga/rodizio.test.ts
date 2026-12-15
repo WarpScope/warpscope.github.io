@@ -7,7 +7,9 @@
 // ============================================================
 import { afterEach, describe, expect, it } from 'vitest';
 import { ORDEM_DAS_TELAS, TELAS_PRONTAS, escolherTela, proximaTela } from './rodizio';
-import type { IdDaTela } from './cena';
+import { RETRATO_ABAIXO_DE, type IdDaTela } from './cena';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 
 const QUATRO: readonly IdDaTela[] = ['nascer', 'ceu', 'bercario', 'galaxia'];
 
@@ -92,6 +94,16 @@ describe('escolherTela', () => {
     expect(escolherTela('?tela=nascer')).toBe('nascer');
     expect(JSON.parse(storage.gravado ?? '{}').ultimaTelaDeCarga).toBe('nascer');
     expect(escolherTela('?tela=nada')).toBe(proximaTela('nascer'));
+  });
+
+  it('a antessala do index.html prevê com a mesma ordem, o mesmo retrato e as mesmas chaves', () => {
+    const html = readFileSync(fileURLToPath(new URL('../../../index.html', import.meta.url)), 'utf8');
+    const ordem = /var ordem = (\[[^\]]*\]);/.exec(html)?.[1].replace(/'/g, '"');
+    const retrato = /var retrato = (\{[^}]*\});/.exec(html)?.[1].replace(/(\w+):/g, '"$1":');
+    expect(JSON.parse(ordem ?? 'null')).toEqual(ORDEM_DAS_TELAS);
+    expect(JSON.parse(retrato ?? 'null')).toEqual(RETRATO_ABAIXO_DE);
+    expect(html).toContain("localStorage.getItem('viagem-prefs')");
+    expect(html).toContain("localStorage.getItem('viagem-idioma')");
   });
 
   it('?shot= mostra sempre a primeira e não mexe no rodízio', () => {

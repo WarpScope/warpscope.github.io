@@ -338,6 +338,10 @@
     opacity: 0;
   }
 }
+/* vindo da antessala (`.tc-continua`), o bloco já estava na tela: entrar de novo seria piscar */
+.tc-tela.tc-continua[data-tela='galaxia'] .tc-texto {
+  animation: none;
+}
 .tc-tela[data-tela='galaxia'] .tc-titulo {
   font-size: clamp(2.75rem, calc(4.6vw * var(--ui)), 5.25rem);
   line-height: 1.04;
@@ -385,6 +389,68 @@
 }
 .tc-tela[data-tela='galaxia'][data-retrato] .tc-baixo {
   margin-top: 10px;
+}
+
+/* --- o sinal de atividade ----------------------------------------------
+   Três pontos que acendem em sequência: na antessala (index.html, no lugar
+   da porcentagem que vem depois) e na espera do quadro final (`.tc-espera`:
+   a cena parada à espera do motor ou da Terra), que aparece depois de 0,6 s
+   de parada e apaga com a fusão. Só andam onde aparecem; com movimento
+   reduzido, parados. */
+.tc-sinal {
+  display: inline-flex;
+  gap: 5px;
+  align-items: center;
+  vertical-align: middle;
+}
+.tc-sinal > i {
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.3;
+  animation: tc-sinal 1.4s ease-in-out infinite paused;
+}
+.tc-sinal > i:nth-child(2) {
+  animation-delay: 0.2s;
+}
+.tc-sinal > i:nth-child(3) {
+  animation-delay: 0.4s;
+}
+@keyframes tc-sinal {
+  40% {
+    opacity: 0.95;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tc-sinal > i {
+    animation: none;
+    opacity: 0.6;
+  }
+}
+.tc-espera {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(max(28px, 6vh) + env(safe-area-inset-bottom, 0px));
+  display: flex;
+  justify-content: center;
+  color: var(--texto-2);
+  filter: drop-shadow(0 0 6px rgba(2, 3, 6, 0.9));
+  opacity: 0;
+  transition: opacity 0.4s ease;
+}
+.tc-tela.tc-parada:not(.tc-saindo) .tc-espera {
+  opacity: 1;
+  transition-delay: 0.6s;
+}
+.tc-tela.tc-parada .tc-espera .tc-sinal > i {
+  animation-play-state: running;
+}
+@media (prefers-reduced-motion: reduce) {
+  .tc-espera {
+    transition: none;
+  }
 }
 
 /* região viva só com a etapa: sem reler o título a cada troca */

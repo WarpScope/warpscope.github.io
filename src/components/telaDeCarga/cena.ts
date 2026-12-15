@@ -15,6 +15,8 @@ export type IdDaTela = 'nascer' | 'ceu' | 'bercario' | 'galaxia';
  * texto em HTML por cima (`data-retrato`, 05-loading.css) e o tamanho
  * dos rótulos (`rotulos.ts`), para os três trocarem juntos. O nascer não
  * tem degrau: mistura as duas composições pela proporção (0 = nunca).
+ * A antessala do `index.html` tem uma cópia (ela pinta antes do JS); o
+ * `rodizio.test.ts` cobra que as duas sejam iguais.
  */
 export const RETRATO_ABAIXO_DE: Readonly<Record<IdDaTela, number>> = {
   nascer: 0,

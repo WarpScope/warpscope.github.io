@@ -61,6 +61,8 @@ export function proximaTela(
  * pronta sem mexer no rodízio (instrumento de foto e de juiz, como o
  * `?lang=`); `?shot=` também não mexe e mostra sempre a primeira, para
  * a foto da tela não depender do que o perfil do navegador viu antes.
+ * A antessala do `index.html` prevê esta mesma escolha antes do JS, sem
+ * gravar: mudou a regra aqui, muda lá (`rodizio.test.ts` cobra a ordem).
  */
 export function escolherTela(
   busca: string,

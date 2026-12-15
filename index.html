@@ -11,6 +11,8 @@
           var chave = 'warpscope:embarcou';
           try {
             if (location.search === '' && location.hash === '' && !sessionStorage.getItem(chave)) {
+              // a antessala lê isto e não pinta: a página segue sendo lida até a troca chegar
+              document.documentElement.setAttribute('data-desvio', '');
               location.replace('sobre/');
               return;
             }
@@ -63,13 +65,287 @@
     <style>
       html,
       body {
-        background: #010208;
+        background: #020306;
+      }
+    </style>
+    <!-- antessala: 05-loading.css -->
+    <style>
+      /* A ANTESSALA: o que o visitante vê entre o toque e a tela de carga do app, pintado só com
+         o que está neste arquivo. Escondida por padrão: só o script dela, logo depois dela no
+         <body>, a liga — nunca no desvio para sobre/, em foto (?shot) nem com ?ui=. O lugar da
+         marca e da frase é o da tela de carga (o 05-loading.css embutido acima pelo
+         vite.config.ts, com .tc-tela trocado por .ant-tela); daqui só o que ele lê de fora. */
+      #antessala {
+        display: none;
+      }
+      html.antessala-ligada #antessala {
+        display: block;
+      }
+      /* as duas faces que a tela de carga usa (as mesmas de src/hud/01-base.css, mesmo arquivo:
+         um pedido só); sem elas a marca trocaria de fonte na passagem */
+      @font-face {
+        font-family: 'Fraunces';
+        font-style: normal;
+        font-weight: 300;
+        font-display: swap;
+        src: url('./src/assets/fonts/fraunces-300.woff2') format('woff2');
+      }
+      @font-face {
+        font-family: 'Inter';
+        font-style: normal;
+        font-weight: 400;
+        font-display: swap;
+        src: url('./src/assets/fonts/inter-400.woff2') format('woff2');
+      }
+      /* os tokens e a raiz que o 05-loading.css lê (01-base.css e index.css), só aqui dentro */
+      .ant-tela {
+        --ui: 1;
+        --fonte-ui: 'Inter', system-ui, sans-serif;
+        --fonte-display: 'Fraunces', Georgia, serif;
+        --texto: #f3eee4;
+        --texto-2: #b9b2a6;
+        --texto-3: #85807a;
+        color: #f5f1e8;
+        font-family: var(--fonte-ui);
+        font-synthesis: none;
+        text-rendering: optimizeLegibility;
+        -webkit-font-smoothing: antialiased;
+      }
+      .ant-tela * {
+        box-sizing: border-box;
+      }
+      .ant-tela .tc-sinal > i {
+        animation-play-state: running;
+      }
+      /* a marca está na tela desde o primeiro quadro: sem a entrada em fade da galáxia */
+      #antessala .tc-texto {
+        animation: none;
+      }
+      /* a falha: o programa não chegou (ou o JavaScript está desligado) */
+      .ant-tela[data-falhou] .tc-texto {
+        display: none;
+      }
+      /* com uma folha do app faltando o React ainda monta, sem estilo, e alargava a página no
+         telefone (a falha saía do quadro): fica fora até o visitante escolher */
+      #antessala[data-falhou] ~ #root {
+        display: none;
+      }
+      .ant-falha {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 1.75rem;
+        padding: max(24px, env(safe-area-inset-top)) 8vw max(24px, env(safe-area-inset-bottom));
+        text-align: center;
+        pointer-events: auto;
+      }
+      .ant-falha p {
+        margin: 0;
+        max-width: 22em;
+        font: 300 clamp(1.5rem, 5vw, 2.25rem) / 1.2 var(--fonte-display);
+        color: var(--texto);
+        text-wrap: balance;
+      }
+      .ant-falha p + p {
+        font-size: clamp(1.125rem, 3.6vw, 1.5rem);
+        color: var(--texto-2);
+      }
+      .ant-botoes {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 12px;
+      }
+      .ant-botoes > * {
+        min-height: 44px;
+        padding: 0 20px;
+        display: inline-flex;
+        align-items: center;
+        border: 1px solid rgba(255, 246, 232, 0.28);
+        border-radius: 8px;
+        background: transparent;
+        color: var(--texto);
+        font: 400 0.9375rem var(--fonte-ui);
+        text-decoration: none;
+        cursor: pointer;
+      }
+      .ant-botoes > :first-child {
+        border-color: #e2b872;
+        color: #e2b872;
+      }
+      .ant-botoes > :focus-visible {
+        outline: 2px solid #9cc4f0;
+        outline-offset: 2px;
       }
     </style>
     <link rel="icon" href="data:," />
     <title>WarpScope — A Journey through the Milky Way</title>
   </head>
   <body>
+    <div id="antessala" class="ant-tela" data-tela="nascer">
+      <div class="tc-texto">
+        <div class="tc-titulo">WarpScope</div>
+        <div class="tc-baixo">
+          <div class="tc-etapa"><span class="tc-atual"></span><span></span></div>
+          <span class="tc-sep" aria-hidden="true" hidden>·</span>
+          <div class="tc-pct"><span class="tc-sinal" aria-hidden="true"><i></i><i></i><i></i></span></div>
+        </div>
+      </div>
+    </div>
+    <script>
+      // A ANTESSALA LIGA AQUI (ver o <style> dela no <head>). Quem a tira é o App, no mesmo commit
+      // em que a tela de carga monta (App.tsx); a falha fica até o visitante escolher.
+      (function () {
+        var raiz = document.documentElement;
+        var sala = document.getElementById('antessala');
+        var q = new URLSearchParams(location.search);
+        if (raiz.hasAttribute('data-desvio') || q.has('shot') || q.has('ui')) {
+          sala.remove();
+          return;
+        }
+        // A LÍNGUA, com a mesma escada de iniciarIdioma (src/lib/idioma.ts): ?lang= > a guardada
+        // (localStorage viagem-idioma) > inglês. Mudou lá, muda aqui.
+        var normalizar = function (bruto) {
+          var limpo = (bruto || '').trim().toLowerCase();
+          if (limpo === 'pt' || limpo.indexOf('pt-') === 0) return 'pt-BR';
+          if (limpo === 'en' || limpo.indexOf('en-') === 0) return 'en';
+          return null;
+        };
+        var guardada = null;
+        try {
+          guardada = normalizar(localStorage.getItem('viagem-idioma'));
+        } catch (e) {
+          /* storage bloqueado: segue o padrão */
+        }
+        var lingua = normalizar(q.get('lang')) || guardada || 'en';
+        var pt = lingua === 'pt-BR';
+        var textos = pt
+          ? {
+              frase: 'preparando a viagem…',
+              lenta: 'a conexão está lenta — ainda carregando…',
+              falha: 'O WarpScope não conseguiu carregar.',
+              tentar: 'Tentar novamente',
+              voltar: 'Voltar à apresentação',
+            }
+          : {
+              frase: 'preparing the journey…',
+              lenta: 'slow connection — still loading…',
+              falha: 'WarpScope could not load.',
+              tentar: 'Try again',
+              voltar: 'Back to the introduction',
+            };
+        // a página de apresentação na língua certa: a regra de enderecoDaApresentacao (idioma.ts)
+        var apresentacao = !%PROD%
+          ? 'sobre/index.html?lang=' + lingua
+          : pt
+            ? 'sobre/pt.html?lang=pt-BR'
+            : 'sobre/?lang=en';
+        // A TELA que escolherTela (src/components/telaDeCarga/rodizio.ts) vai escolher, sem gravar:
+        // ?tela= > a seguinte à última vista (viagem-prefs) na ORDEM_DAS_TELAS. O degrau do
+        // retrato é o RETRATO_ABAIXO_DE de cena.ts. Mudou lá, muda aqui.
+        var ordem = ['nascer', 'ceu', 'bercario', 'galaxia'];
+        var retrato = { nascer: 0, ceu: 0.85, bercario: 0.8, galaxia: 0.9 };
+        var tela = q.get('tela');
+        if (ordem.indexOf(tela) < 0) {
+          var ultima = null;
+          try {
+            var prefs = JSON.parse(localStorage.getItem('viagem-prefs'));
+            if (prefs && typeof prefs.ultimaTelaDeCarga === 'string') ultima = prefs.ultimaTelaDeCarga;
+          } catch (e) {
+            /* lixo ou storage bloqueado: a primeira */
+          }
+          var lugar = ordem.indexOf(ultima);
+          tela = ordem[lugar < 0 ? 0 : (lugar + 1) % ordem.length];
+        }
+        sala.setAttribute('data-tela', tela);
+        sala.lang = lingua;
+        var frase = sala.querySelector('.tc-atual');
+        frase.textContent = textos.frase;
+        if (tela === 'galaxia') sala.querySelector('.tc-sep').hidden = false;
+        if (tela === 'ceu') sala.querySelector('.tc-pct').className = 'tc-contador';
+        var medir = function () {
+          var proporcao = innerWidth / innerHeight;
+          sala.style.setProperty('--tc-proporcao', proporcao.toFixed(4));
+          sala.toggleAttribute('data-retrato', proporcao < retrato[tela]);
+        };
+        medir();
+        addEventListener('resize', medir);
+        raiz.classList.add('antessala-ligada');
+        // pintou de verdade (num carregamento rápido o app monta antes do primeiro quadro, e a
+        // tela de carga entra como sempre, com a entrada dela)
+        requestAnimationFrame(function () {
+          sala.setAttribute('data-pintou', '');
+        });
+
+        var viva = function () {
+          return sala.isConnected && !sala.hasAttribute('data-falhou');
+        };
+        // rede lenta não é falha: só a frase muda
+        setTimeout(function () {
+          if (viva()) frase.textContent = textos.lenta;
+        }, 12000);
+        // O PROGRAMA NÃO CHEGOU: o <script type="module">, um modulepreload ou uma folha do app
+        // deram erro (captura: o erro de recurso não sobe), ou um pedaço dinâmico falhou
+        // (vite:preloadError). Os dados antecipados (preload as=fetch) não contam.
+        var falhar = function () {
+          if (!viva()) return;
+          sala.setAttribute('data-falhou', '');
+          var painel = document.createElement('div');
+          painel.className = 'ant-falha';
+          painel.setAttribute('role', 'alert');
+          var p = document.createElement('p');
+          p.textContent = textos.falha;
+          var botoes = document.createElement('div');
+          botoes.className = 'ant-botoes';
+          var tentar = document.createElement('button');
+          tentar.type = 'button';
+          tentar.textContent = textos.tentar;
+          tentar.onclick = function () {
+            location.reload();
+          };
+          var voltar = document.createElement('a');
+          voltar.href = apresentacao;
+          voltar.textContent = textos.voltar;
+          botoes.append(tentar, voltar);
+          painel.append(p, botoes);
+          sala.append(painel);
+        };
+        addEventListener(
+          'error',
+          function (e) {
+            var alvo = e.target;
+            if (!alvo || !alvo.tagName) return;
+            var rel = alvo.tagName === 'LINK' ? alvo.rel : '';
+            if (alvo.tagName === 'SCRIPT' || rel === 'modulepreload' || rel === 'stylesheet') falhar();
+          },
+          true
+        );
+        // o programa chegou e quebrou antes de montar a tela de carga: sem isto a frase da rede
+        // lenta ficaria para sempre. Espera 3 s — se o app montar mesmo assim, a antessala já saiu.
+        addEventListener('error', function (e) {
+          if (e.target === window && e.filename && e.filename.indexOf(location.origin) === 0) {
+            setTimeout(falhar, 3000);
+          }
+        });
+        addEventListener('vite:preloadError', falhar);
+      })();
+    </script>
+    <noscript>
+      <div class="ant-tela" lang="en">
+        <div class="ant-falha">
+          <p>WarpScope could not load.</p>
+          <p lang="pt-BR">O WarpScope não conseguiu carregar.</p>
+          <div class="ant-botoes">
+            <a href="sobre/">Back to the introduction</a>
+            <a href="sobre/pt.html" lang="pt-BR">Voltar à apresentação</a>
+          </div>
+        </div>
+      </div>
+    </noscript>
+    <!-- as folhas do app entram aqui no build -->
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

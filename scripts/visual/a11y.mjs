@@ -2117,7 +2117,7 @@ try {
     };
   })()`);
   conferir(
-    carga.etapa.trim() === 'semeando o disco galáctico…' && carga.contagem === '5/7'
+    carga.etapa.trim() === 'povoando a Via Láctea…' && carga.contagem === '5/7'
       && carga.texto.includes(carga.etapa.trim()),
     `carregamento (?loader=galaxy): etapa "${carga.etapa.trim()}", contagem "${carga.contagem}"`
       + ` (${carga.texto})`

@@ -59,9 +59,62 @@ const semGemeosDoWebp: Plugin = {
   },
 };
 
+/** só a página do app (a `sobre/` não tem antessala) */
+const ehOApp = (caminho: string) => caminho === '/index.html' || caminho === '/';
+
+/**
+ * A ANTESSALA (`#antessala` no `index.html`) pinta antes de qualquer JS ou CSS externo chegar, e
+ * a marca dela tem de estar onde a `.tc-titulo` da tela de carga vai aparecer. Para não haver duas
+ * cópias das regras de lugar, o `05-loading.css` inteiro entra embutido no HTML, com `.tc-tela`
+ * trocado por `.ant-tela` (a classe da antessala: os juízes leem `.tc-tela` como "a capa do app
+ * montou"). A cópia embutida vem antes das folhas do app na cascata, e é idêntica: não muda nada
+ * para o app. Em `pre`, para o Vite ainda processar o `<style>` como os outros do HTML.
+ */
+const cssDaCargaNaAntessala: Plugin = {
+  name: 'css-da-carga-na-antessala',
+  transformIndexHtml: {
+    order: 'pre',
+    handler(html, ctx) {
+      if (!ehOApp(ctx.path)) return html;
+      const css = readFileSync(fileURLToPath(new URL('./src/hud/05-loading.css', import.meta.url)), 'utf8')
+        .replace(/\/\*[\s\S]*?\*\//g, '')
+        .replace(/\.tc-tela\b/g, '.ant-tela')
+        .replace(/\n\s*\n/g, '\n');
+      const marca = '<!-- antessala: 05-loading.css -->';
+      if (!html.includes(marca)) throw new Error(`index.html sem a marca "${marca}"`);
+      return html.replace(marca, `<style>${css}</style>`);
+    },
+  },
+};
+
+/**
+ * As folhas do app saem do `<head>` para logo depois da antessala no `<body>`: no `<head>` elas
+ * seguravam a primeira pintura até os ~100 kB chegarem (15,8 s numa rede de 1,5 Mbit/s, medido em
+ * 15/12). No `<body>` só seguram o que vem depois delas — e o `<script type="module">` do app, que
+ * por regra do HTML espera toda folha do parser antes de rodar: o React nunca pinta sem estilo.
+ */
+const folhasDepoisDaAntessala: Plugin = {
+  name: 'folhas-depois-da-antessala',
+  apply: 'build',
+  transformIndexHtml: {
+    order: 'post',
+    handler(html, ctx) {
+      if (!ehOApp(ctx.path)) return html;
+      const folhas: string[] = [];
+      const semFolhas = html.replace(/[ \t]*<link rel="stylesheet"[^>]*>\n?/g, (tag) => {
+        folhas.push(tag.trim());
+        return '';
+      });
+      const lugar = '<!-- as folhas do app entram aqui no build -->';
+      if (!semFolhas.includes(lugar)) throw new Error(`index.html sem a marca "${lugar}"`);
+      return semFolhas.replace(lugar, folhas.join('\n    '));
+    },
+  },
+};
+
 export default defineConfig({
   base: './',
-  plugins: [react(), semGemeosDoWebp, sobrePreRenderizada()],
+  plugins: [react(), semGemeosDoWebp, sobrePreRenderizada(), cssDaCargaNaAntessala, folhasDepoisDaAntessala],
   // O worker da carga (cargaEmWorker) usa import DINÂMICO — é o que
   // deixa o `window` falso valer antes da avaliação da cadeia (os
   // knobs ?tune/?warpamp da página). Import dinâmico dentro de worker

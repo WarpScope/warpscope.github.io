@@ -82,6 +82,8 @@ export function normalizarIdioma(bruto: string | null | undefined): Idioma | nul
  * grava nada — recarregar sem a porta devolve a língua do visitante — e
  * não aparece em nenhum lugar da UI: a URL desta casa é espelho da
  * VISTA, não painel de controle (decisão do dono, item 76).
+ * A antessala do `index.html` repete esta escada (e `normalizarIdioma`)
+ * antes do JS chegar: mudou aqui, muda lá.
  */
 export function iniciarIdioma(busca?: string): Idioma {
   const daPorta = normalizarIdioma(new URLSearchParams(busca ?? '').get('lang'));

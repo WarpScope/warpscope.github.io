@@ -204,6 +204,8 @@ export function TelaDeCarga({
     semCena ? null : escolherTela(window.location.search)
   );
   const comCena = tela !== null && !semCena;
+  // a antessala do index.html já pintou (o App a tira no mesmo commit): o texto continua
+  const [continua] = useState(() => !!document.getElementById('antessala')?.hasAttribute('data-pintou'));
   const [escala] = useState(() =>
     // na chegada pela Terra o desfecho toca inteiro também na volta: a Terra
     // só fica inteira ~3 s depois do fim do desfecho curto, e desfecho
@@ -435,6 +437,7 @@ export function TelaDeCarga({
   });
   const classes = [
     'tc-tela',
+    continua ? 'tc-continua' : '',
     falhou ? 'tc-falhou' : estado === 'done' ? 'tc-desfecho' : 'tc-carregando',
     emVoo ? 'tc-em-voo' : '',
     pronta ? 'tc-pronta' : '',
@@ -478,6 +481,18 @@ export function TelaDeCarga({
               {textoDoAndamento(tela, 0)}
             </div>
           </div>
+        </div>
+      )}
+
+      {/* a cena parada no quadro final, à espera do motor ou da Terra: um sinal de que segue viva
+          (aparece só em `.tc-parada`, 05-loading.css) */}
+      {comCena && !falhou && (
+        <div className="tc-espera" aria-hidden="true">
+          <span className="tc-sinal">
+            <i />
+            <i />
+            <i />
+          </span>
         </div>
       )}
 

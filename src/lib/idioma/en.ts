@@ -100,13 +100,13 @@ export const EN: Record<keyof typeof PT, string> = {
   'hud.capitulos': '{total} chapters',
 
   // ---- loading stages ----------------------------------------------
-  'etapa.catalogs': 'receiving the catalogs…',
-  'etapa.stars': 'waking 328,749 stars…',
-  'etapa.dust': 'baking the disk dust…',
-  'etapa.structure': 'fitting arms and warp…',
-  'etapa.galaxy': 'seeding the galactic disk…',
-  'etapa.layers': 'revealing the disk slices…',
-  'etapa.shaders': 'compiling the shaders…',
+  'etapa.catalogs': 'receiving the star map…',
+  'etapa.stars': 'lighting 328,749 stars…',
+  'etapa.dust': "mapping the Milky Way's dust…",
+  'etapa.structure': "drawing the galaxy's arms…",
+  'etapa.galaxy': 'populating the Milky Way…',
+  'etapa.layers': 'assembling the galactic disk…',
+  'etapa.shaders': 'preparing the first view…',
 
   // ---- the control bar -----------------------------------------------
   // GLYPHS ARE GONE (Lote 4, item 2): `<Icone>` (SVG) draws next to plain

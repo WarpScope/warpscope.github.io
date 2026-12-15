@@ -98,13 +98,13 @@ export const PT = {
   'hud.capitulos': '{total} capítulos',
 
   // ---- as etapas do carregamento (`three/director.ts`) --------------
-  'etapa.catalogs': 'recebendo os catálogos…',
-  'etapa.stars': 'acordando 328.749 estrelas…',
-  'etapa.dust': 'assando a poeira do disco…',
-  'etapa.structure': 'acoplando braços e warp…',
-  'etapa.galaxy': 'semeando o disco galáctico…',
-  'etapa.layers': 'revelando as lâminas do disco…',
-  'etapa.shaders': 'compilando os shaders…',
+  'etapa.catalogs': 'recebendo o mapa das estrelas…',
+  'etapa.stars': 'acendendo 328.749 estrelas…',
+  'etapa.dust': 'mapeando a poeira da Via Láctea…',
+  'etapa.structure': 'desenhando os braços da galáxia…',
+  'etapa.galaxy': 'povoando a Via Láctea…',
+  'etapa.layers': 'montando o disco da galáxia…',
+  'etapa.shaders': 'preparando a primeira vista…',
 
   // ---- a barra de controles (`components/BarraOuAlcas.tsx`) ---------
   // OS GLIFOS SAÍRAM (Lote 4, item 2): as chaves abaixo hospedam texto

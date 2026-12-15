@@ -1212,6 +1212,18 @@ export default function App() {
   // nem monta, e não cobre nada)
   const cargaCobre = (carga === 'no-ar' || carga === 'aquecendo') && !bareMode;
 
+  // A ANTESSALA DO index.html SAI NO PRIMEIRO COMMIT, o mesmo em que a tela
+  // de carga monta (os efeitos de layout dos filhos rodam antes, no mesmo
+  // quadro): nem quadro com as duas, nem quadro sem nenhuma. Com a falha à
+  // mostra ela fica — uma folha do app que não veio deixaria o app sem estilo
+  // por baixo, e a escolha é do visitante.
+  useLayoutEffect(() => {
+    const antessala = document.getElementById('antessala');
+    if (antessala?.hasAttribute('data-falhou')) return;
+    antessala?.remove();
+    document.documentElement.classList.remove('antessala-ligada');
+  }, []);
+
   /**
    * O MOTOR ESPERA O DESFECHO DA TELA DE CARGA. O Director liga o motor
    * na fase 'intro', e o desfecho da cena (2,8 s) roda por cima dele com
