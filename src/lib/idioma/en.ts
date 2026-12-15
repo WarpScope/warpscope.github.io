@@ -520,9 +520,11 @@ export const EN: Record<keyof typeof PT, string> = {
   'convite.atlas.escolherToque': 'tap a name to choose it — double-tap to travel there',
   'convite.atlas.gestosMouse': 'drag to orbit · the wheel zooms · shift + drag tilts the view',
   'convite.atlas.gestosToque': 'drag to orbit · pinch to zoom · two fingers up tilt the view',
-  // the arrival by the Earth (`?entrada=terra`): just the first gesture, on mouse and on touch
-  'convite.atlas.chegada': 'drag to orbit',
-  'convite.atlas.chegadaToque': 'swipe to orbit',
+  // the arrival by the Earth (`?entrada=terra`): both gestures, on mouse and on touch, and
+  // after the first gesture the hint of the next step — one line at 360 px
+  'convite.atlas.chegada': 'drag to orbit · scroll to zoom out',
+  'convite.atlas.chegadaToque': 'swipe to orbit · pinch to zoom out',
+  'convite.atlas.chegadaPista': 'Search takes you elsewhere · Films tell the journey',
   'convite.atlas.busca': "or open Search for ready-made trips, like Saturn's rings",
   'convite.conta': '{n} of {total}',
   'convite.pular': 'skip',

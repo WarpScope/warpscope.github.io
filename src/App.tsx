@@ -88,6 +88,8 @@ import './hud/09-celular.css';
 const CONVITE_DO_ATLAS_MS = 30_000;
 /** quanto a linha dos gestos da chegada pela Terra fica sem gesto nenhum */
 const DICA_DA_CHEGADA_MS = 8_000;
+/** quanto a pista do próximo passo (Buscar · Filmes) fica depois do primeiro gesto */
+const PISTA_DA_CHEGADA_MS = 6_000;
 
 /**
  * O QUE OS RÓTULOS CONTORNAM — a lista de peças de HUD cujo retângulo o
@@ -474,19 +476,35 @@ export default function App() {
     fichaExpandida,
     alternarFichaExpandida,
   } = useGavetas(escada, phase, celular, chegadaQuieta !== null);
-  // a linha dos gestos da chegada apaga no primeiro gesto (arrastar,
-  // abrir uma gaveta) ou sozinha (abaixo) — por opacidade, sem sair do
-  // rodapé, que é altura de câmera
-  const [dicaDaChegadaApagada, setDicaDaChegadaApagada] = useState(false);
-  if (chegadaQuieta === 'atlas' && !dicaDaChegadaApagada && (girouNoAtlas || gaveta !== null)) {
-    setDicaDaChegadaApagada(true);
+  // A LINHA DA CHEGADA: primeiro os gestos; o primeiro arrasto troca a
+  // frase, UMA vez, pela pista do próximo passo (Buscar · Filmes), que
+  // apaga sozinha. Abrir uma gaveta ou o menu Filmes encerra tudo — quem
+  // já achou os painéis não precisa da pista. Apaga por opacidade, sem
+  // sair do rodapé, que é altura de câmera; `pistaApagada` guarda a frase
+  // da pista enquanto ela esmaece.
+  const [dicaDaChegada, setDicaDaChegada] = useState<
+    'gestos' | 'apagada' | 'pista' | 'pistaApagada' | 'fim'
+  >('gestos');
+  if (chegadaQuieta === 'atlas' && (gaveta !== null || maisAberto)) {
+    if (dicaDaChegada === 'pista') setDicaDaChegada('pistaApagada');
+    else if (dicaDaChegada === 'gestos' || dicaDaChegada === 'apagada') setDicaDaChegada('fim');
+  } else if (chegadaQuieta === 'atlas' && girouNoAtlas && (dicaDaChegada === 'gestos' || dicaDaChegada === 'apagada')) {
+    setDicaDaChegada('pista');
   }
   // o tempo dela conta da CAPA FORA: o Atlas abre por baixo da capa
   useEffect(() => {
     if (chegadaQuieta !== 'atlas' || carga !== 'fora') return;
-    const id = window.setTimeout(() => setDicaDaChegadaApagada(true), DICA_DA_CHEGADA_MS);
+    const id = window.setTimeout(
+      () => setDicaDaChegada((d) => (d === 'gestos' ? 'apagada' : d)),
+      DICA_DA_CHEGADA_MS
+    );
     return () => window.clearTimeout(id);
   }, [chegadaQuieta, carga]);
+  useEffect(() => {
+    if (dicaDaChegada !== 'pista') return;
+    const id = window.setTimeout(() => setDicaDaChegada('pistaApagada'), PISTA_DA_CHEGADA_MS);
+    return () => window.clearTimeout(id);
+  }, [dicaDaChegada]);
   // o sobrevoo da chegada começa com a capa se dissolvendo: o 1º quadro visto já anda
   useEffect(() => {
     if (chegadaQuieta === 'atlas' && carga === 'saindo') directorRef.current?.iniciarSobrevoo();
@@ -1540,8 +1558,16 @@ export default function App() {
               linha, montada desde o primeiro quadro e apagada por opacidade
               (`.free-hint.apagada`) para a câmera não pular */}
           {chegadaQuieta === 'atlas' && (
-            <div className={`free-hint${dicaDaChegadaApagada ? ' apagada' : ''}`}>
-              {t(telaDeToque() ? 'convite.atlas.chegadaToque' : 'convite.atlas.chegada')}
+            <div
+              className={`free-hint${dicaDaChegada === 'gestos' || dicaDaChegada === 'pista' ? '' : ' apagada'}`}
+            >
+              {t(
+                dicaDaChegada.startsWith('pista')
+                  ? 'convite.atlas.chegadaPista'
+                  : telaDeToque()
+                    ? 'convite.atlas.chegadaToque'
+                    : 'convite.atlas.chegada'
+              )}
             </div>
           )}
 

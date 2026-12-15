@@ -9,17 +9,10 @@ import { useIdioma } from '../hooks/useIdioma';
 import { FILMES_EM_CARTAZ, filmeDe } from '../three/cinematic/filme';
 import { Icone } from './Icone';
 import {
+  duracaoPorExtenso,
   textoDoEncerramento,
   ATRASO_DA_LINHA, ATRASO_DA_ATRIBUICAO, ATRASO_DO_RODAPE,
 } from './encerramento';
-
-/** "3 min 13 s" — ou "6 min", quando o filme fecha o minuto redondo */
-function duracaoPorExtenso(duracao: number) {
-  const total = Math.round(duracao);
-  const min = Math.floor(total / 60);
-  const seg = total % 60;
-  return seg > 0 ? t('hud.duracaoCom', { min, seg }) : t('hud.duracaoMin', { min });
-}
 
 export function TitleVeil({
   visible,

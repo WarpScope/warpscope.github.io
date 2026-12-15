@@ -53,6 +53,17 @@ function linhasDaCitacao(): readonly string[] {
   return idiomaAtual() === 'en' ? roteiro.en.linhas : roteiro.linhas;
 }
 
+/**
+ * "3 min 13 s" — ou "6 min", quando o filme fecha o minuto redondo; a
+ * mesma no Início (Hud.tsx) e no menu Filmes (BarraOuAlcas.tsx)
+ */
+export function duracaoPorExtenso(duracao: number) {
+  const total = Math.round(duracao);
+  const min = Math.floor(total / 60);
+  const seg = total % 60;
+  return seg > 0 ? t('hud.duracaoCom', { min, seg }) : t('hud.duracaoMin', { min });
+}
+
 /** o texto da tela final de um filme, na língua do visitante */
 export interface TextoDoEncerramento {
   /** uma entrada na tela por linha; a citação já vem com as aspas nas pontas */

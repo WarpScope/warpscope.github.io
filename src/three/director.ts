@@ -1776,6 +1776,12 @@ export class Director {
       // objeto escolhido nunca troca sozinho — a queixa "nem conseguimos
       // mais selecionar para onde vamos" morre aqui, não num remendo.
       zoom: (estalos) => {
+        // a pinça e a roda também são o primeiro gesto útil: a dica dos
+        // gestos sai como no primeiro arrasto (o mesmo aviso, uma vez)
+        if (!this.jaGirouNoAtlas) {
+          this.jaGirouNoAtlas = true;
+          this.events.onGirou();
+        }
         // a coordenada é o ZOOM (distância × lente): num alvo com luneta
         // a roda passa do piso para a lente, e a parede é o batente dela
         const antes = this.atlas.zoomEfetivo;

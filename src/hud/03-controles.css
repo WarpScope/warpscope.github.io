@@ -289,6 +289,13 @@
   color: var(--texto);
   cursor: default;
 }
+/* a duração e a nota do filme, as mesmas do Início, abaixo do título */
+.filme-mais-nota {
+  grid-column: 2;
+  color: var(--texto-2);
+  font-size: 0.75rem;
+  line-height: 1.35;
+}
 .filme-mais-atual {
   grid-column: 2;
   color: var(--acento);

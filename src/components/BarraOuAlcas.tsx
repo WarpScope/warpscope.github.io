@@ -35,6 +35,7 @@ import { FILMES_EM_CARTAZ, filmeDe } from '../three/cinematic/filme';
 import { BotaoDaGaveta, BotaoDoTempo } from './HudDoAtlas';
 import { BotaoDaBusca } from './PaletaDeBusca';
 import { BotaoDaFicha } from './FichaDoObjeto';
+import { duracaoPorExtenso } from './encerramento';
 import { Icone } from './Icone';
 import type { NomeDoIcone } from './Icone';
 
@@ -449,7 +450,8 @@ export function BarraOuAlcas({
   );
 
   const botoesDosFilmes = FILMES_EM_CARTAZ.map((id) => {
-    const nome = t(filmeDe(id).titulo);
+    const filme = filmeDe(id);
+    const nome = t(filme.titulo);
     const tocando = inJourney && id === filmeEmCartaz;
     const rotulo = t(tocando ? 'barra.filmeTocandoAria' : 'barra.filmeAria', { nome });
     return (
@@ -462,10 +464,15 @@ export function BarraOuAlcas({
         }}
         disabled={tocando}
         aria-label={rotulo}
+        aria-describedby={`filme-mais-nota-${id}`}
         title={tocando ? rotulo : undefined}
       >
         <Icone nome={ICONE_DO_FILME[id] ?? 'play'} tamanho={16} />
         <span>{nome}</span>
+        {/* a duração e a nota que o Início já mostra (Hud.tsx), da mesma fonte */}
+        <span className="filme-mais-nota" id={`filme-mais-nota-${id}`}>
+          {duracaoPorExtenso(filme.journey.duration)} · {t(filme.nota)}
+        </span>
         {tocando && <span className="filme-mais-atual">{t('barra.filmeTocando')}</span>}
       </button>
     );

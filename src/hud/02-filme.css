@@ -77,12 +77,14 @@
    `capturas/ponto-de-luz/e4-legenda-sombra.jpg`). Uma regra só para as
    três linhas claras do pé do filme: a legenda, a dica do rodapé
    (pausar-e-olhar no filme, os gestos no voo livre) e a linha da lente;
-   a dica do Atlas (`.atlas-rodape`) fica de fora. A lente leva
+   a linha da chegada pela Terra (`.atlas-rodape`, 15/12) entrou: sobre as
+   nuvens claras ela media 2:1 contra o fundo. A lente leva
    `.hud-root` no seletor para vencer a sombra dela em 03-controles.css,
    que vem depois na cascata. */
 .caption-title,
 .caption-sub,
 .filme-rodape .free-hint,
+.atlas-rodape .free-hint,
 .hud-root .lente-line {
   text-shadow:
     0 0 1px #000,
@@ -96,6 +98,7 @@
    dica aos 390 s). Sobre o céu preto o contorno não aparece. */
 .caption-sub,
 .filme-rodape .free-hint,
+.atlas-rodape .free-hint,
 .hud-root .lente-line {
   text-shadow:
     0 0 1px #000,

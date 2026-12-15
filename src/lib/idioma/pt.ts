@@ -552,9 +552,11 @@ export const PT = {
   'convite.atlas.escolherToque': 'toque num nome para escolher o astro — toque duas vezes para ir até ele',
   'convite.atlas.gestosMouse': 'arraste para girar · a roda aproxima · shift + arrastar inclina a vista',
   'convite.atlas.gestosToque': 'arraste para girar · a pinça aproxima · dois dedos para cima inclinam a vista',
-  // a chegada pela Terra (`?entrada=terra`): só o primeiro gesto, no mouse e no toque
-  'convite.atlas.chegada': 'arraste para girar',
-  'convite.atlas.chegadaToque': 'deslize o dedo para girar',
+  // a chegada pela Terra (`?entrada=terra`): os dois gestos, no mouse e no toque, e
+  // depois do primeiro gesto a pista do próximo passo — uma linha a 360 px
+  'convite.atlas.chegada': 'arraste para girar · role para afastar',
+  'convite.atlas.chegadaToque': 'deslize para girar · pinça para afastar',
+  'convite.atlas.chegadaPista': 'Buscar leva a outro lugar · Filmes contam a viagem',
   'convite.atlas.busca': 'ou abra a Busca: destinos prontos, como os anéis de Saturno',
   'convite.conta': '{n} de {total}',
   'convite.pular': 'pular',
