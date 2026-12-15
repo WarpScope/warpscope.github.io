@@ -624,6 +624,13 @@
   .spotlight-cartao.solto {
     bottom: 6.75rem;
   }
+  /* com o "Voltar ao presente" o relógio ganha por cima uma linha da altura
+     de um botão dele (`.relogio button`, 44px): o cartão sobe junto. Sem as
+     alças, que é quando o relógio mora no rodapé (09-celular.css). */
+  .hud-root:not(:has(.atlas-alcas)):has(.atlas-rodape .relogio-extras > .relogio-agora)
+    .spotlight-cartao.solto {
+    bottom: calc(6.75rem + 44px);
+  }
 }
 @media (max-width: 760px) {
   /* mesmo raciocínio, no rodapé do telefone: grudado nas duas bordas,
