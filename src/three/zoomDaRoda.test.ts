@@ -344,6 +344,8 @@ describe('Director — a roda está ligada, e ligada do jeito que funciona', () 
       gestos: { esquecerRoda: () => roda.esquecer() },
       escada: { esquecerPinoDoLink: () => {} },
       perturbar: () => {},
+      // o primeiro zoom avisa a dica dos gestos, como o primeiro arrasto
+      events: { onGirou: () => {} },
     };
     const zoom = fioDeZoom(alvo);
     roda.empurrar(-ESTALO_EM_PX * detentes); // negativo APROXIMA
@@ -403,6 +405,8 @@ describe('Director — a roda está ligada, e ligada do jeito que funciona', () 
       gestos: { esquecerRoda: () => roda.esquecer() },
       escada: { esquecerPinoDoLink: () => {} },
       perturbar: () => {},
+      // o primeiro zoom avisa a dica dos gestos, como o primeiro arrasto
+      events: { onGirou: () => {} },
     });
     roda.empurrar(-ESTALO_EM_PX * 10);
     const QUADRO = 1 / 60;
