@@ -13,7 +13,7 @@ import {
   type Ladrilho,
   type VistaDosLadrilhos,
 } from '../../../lib/atlas/gradeDeLadrilhos';
-import { ANISOTROPIA_DOS_MAPAS, type QuemSobe, type VezDaImagem } from './texturas';
+import { ANISOTROPIA_DOS_MAPAS, aquecerProgramas, type QuemSobe, type VezDaImagem } from './texturas';
 
 const MIB = 1024 ** 2;
 const BYTES_POR_LADRILHO = 1_398_101;
@@ -73,7 +73,7 @@ interface OpcoesDosLadrilhos {
   fragmentShader: string;
   vez: VezDaImagem;
   /** o renderer; sem `compile`, as malhas compilam no primeiro quadro em que aparecem */
-  quemSobe: QuemSobe & Partial<Pick<THREE.WebGLRenderer, 'compile' | 'getRenderTarget' | 'setRenderTarget'>>;
+  quemSobe: QuemSobe & Partial<Pick<THREE.WebGLRenderer, 'compile' | 'getRenderTarget' | 'setRenderTarget' | 'properties'>>;
   buscar: (url: string, opcoes: RequestInit) => Promise<Response>;
   decodificar: (blob: Blob, opcoes: ImageBitmapOptions) => Promise<ImageBitmap>;
   agora?: () => number;
@@ -176,6 +176,8 @@ export class LadrilhosDoCorpo {
   private readonly rede = { externo: { falhas: 0, pausaAte: 0 }, site: { falhas: 0, pausaAte: 0 } };
   private quadroDaSubida = -1;
   private descartado = false;
+  /** o aquecimento do programa das malhas em curso; enquanto houver, elas não aparecem */
+  private aquecendo: Promise<void> | null = null;
   /** a tela da última vista tem todo ladrilho no nível pedido e já fundido (ver `assentados`) */
   private assentadosNaVista = false;
 
@@ -244,24 +246,26 @@ export class LadrilhosDoCorpo {
   }
 
   /**
-   * Compila o par de shaders ao criar as malhas, não no primeiro quadro em
-   * que elas aparecem: na descida ao vivo esse link custava ~0,7 s de quadro
-   * parado (D3D11, cache frio). Uma malha basta, todas partilham o programa.
-   * O alvo amarrado repete o do composer, como o `montarProgramas` do
-   * stellarBody; síncrono, sem espera pendurada para o `descartar` cortar.
+   * Compila o par de shaders ao criar as malhas (`aquecerProgramas`, o mesmo
+   * da Terra, com o alvo amarrado do composer) e só as mostra quando o driver
+   * terminou de ligar: só compilar não bastava, o primeiro quadro com elas
+   * esperava a ligação no `getProgramInfoLog` (~0,6 s no telefone, 4G e CPU
+   * 4×, medido em 16/12). Uma malha basta, todas partilham o programa. Até
+   * lá fica o globo e os pedidos andam. A espera nunca rejeita nem fica
+   * pendurada; a que resolve depois de `descartar` ou de outra faixa não vale.
    */
   private aquecer(): void {
-    const r = this.opcoes.quemSobe;
-    if (!r.compile || !r.getRenderTarget || !r.setRenderTarget) return;
-    const alvo = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType });
-    const antes = r.getRenderTarget();
-    r.setRenderTarget(alvo);
-    try {
-      r.compile(this.malhas[0]!, new THREE.PerspectiveCamera());
-    } finally {
-      r.setRenderTarget(antes);
-      alvo.dispose();
-    }
+    const aquecendo = aquecerProgramas(this.opcoes.quemSobe, this.malhas[0] ?? null);
+    this.aquecendo = aquecendo;
+    void aquecendo?.then(() => {
+      if (this.descartado || this.aquecendo !== aquecendo) return;
+      this.aquecendo = null;
+      // o que subiu na espera nunca apareceu: a fusão começa agora, sem estalo
+      const agora = this.agora();
+      for (const textura of this.prontas.values()) {
+        textura.userData.prontaEm = Math.max(textura.userData.prontaEm as number, agora);
+      }
+    });
   }
 
   atualizar(vista: VistaDosLadrilhos | null, quadro: number, sol: THREE.Vector3): void {
@@ -344,13 +348,15 @@ export class LadrilhosDoCorpo {
     // o que é de uma fonte em pausa (falhas seguidas) não será pedido tão cedo
     const nadaPorVir = ![...desejados].some(([chave, { canal }]) =>
       !this.tentarDepoisDe.has(chave) && agora >= this.redeDo(canal).pausaAte);
-    let fundidos = vista !== null;
+    // com o programa ainda ligando, a tela é o globo: nada assentado nela
+    const mostraveis = this.aquecendo === null;
+    let fundidos = vista !== null && (mostraveis || ativas.length === 0);
     const emUso = new Set<string>();
     let bytesEmUso = 0;
     for (const [i, malha] of this.malhas.entries()) {
       const l = ativas[i];
       const u = malha.material.uniforms;
-      malha.visible = l !== undefined;
+      malha.visible = l !== undefined && mostraveis;
       if (!l) {
         for (const { canal } of canais) u[canal.sampler].value = null;
         continue;
@@ -375,7 +381,7 @@ export class LadrilhosDoCorpo {
         if (canal.passo) u[canal.passo].value = reserva ? (360 / largura) / ladoEmGraus(grade, reserva.nivel) : 0;
       }
     }
-    this.opcoes.superficie.visible = ativas.length === 0;
+    this.opcoes.superficie.visible = ativas.length === 0 || !mostraveis;
     // Vagas em BYTES, o mesmo livro-caixa do orçamento: uma altura em RG8 custa
     // menos que uma cor, e contá-la como vaga inteira fechava a trava com o teto
     // ainda livre (malhas no globo para sempre, de câmera parada). Sem canal de

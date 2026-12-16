@@ -52,6 +52,8 @@ function bancada(
   decodificarOverride?: (blob: Blob, opcoes: ImageBitmapOptions) => Promise<ImageBitmap>,
   /** a cor e a noite de outro servidor, como as da NASA na Terra */
   externo = false,
+  /** o renderer, para os testes do aquecimento (sem `compile`, as malhas aparecem logo) */
+  quemSobe: ConstructorParameters<typeof LadrilhosDoCorpo>[0]['quemSobe'] = { initTexture: () => {} },
 ): Bancada {
   const cena = new THREE.Group();
   const texturaDoGlobo = new THREE.Texture();
@@ -108,7 +110,7 @@ function bancada(
     vertexShader: GLSL,
     fragmentShader: GLSL,
     vez: b.vez,
-    quemSobe: { initTexture: (t) => uploads.push(t) },
+    quemSobe: { ...quemSobe, initTexture: (t) => uploads.push(t) },
     buscar: b.buscar,
     decodificar: decodificarOverride ?? (async (blob) => {
       const bitmap = new BitmapFalso((blob as unknown as { url: string }).url);
@@ -132,6 +134,7 @@ async function assentar() {
 afterEach(() => {
   for (const b of resolvidas.splice(0)) b.sut.descartar();
   vi.restoreAllMocks();
+  vi.useRealTimers();
 });
 
 describe('ladrilhos sob demanda do corpo', () => {
@@ -198,6 +201,7 @@ describe('ladrilhos sob demanda do corpo', () => {
         getRenderTarget: () => amarrado,
         setRenderTarget: (alvo) => { amarrado = alvo as THREE.WebGLRenderTarget | null; },
         compile: (objeto) => { compilados.push([objeto, amarrado]); return new Set(); },
+        properties: { get: () => ({}) } as unknown as THREE.WebGLRenderer['properties'],
       },
       buscar: () => Promise.reject(new Error('sem rede')),
       decodificar: () => Promise.reject(new Error('sem bitmap')),
@@ -213,6 +217,44 @@ describe('ladrilhos sob demanda do corpo', () => {
     sut.descartar();
     sut.definirFaixa('padrao');
     expect(compilados).toHaveLength(2);
+  });
+
+  it('mostra as malhas só com o programa ligado, sem segurar os pedidos, e ignora a espera de outra faixa', async () => {
+    vi.useFakeTimers();
+    const compilados: THREE.Material[] = [];
+    const ligados = new Set<THREE.Material>();
+    const b = bancada(8192, 'cinema', undefined, undefined, false, {
+      initTexture: () => {},
+      getRenderTarget: () => null,
+      setRenderTarget: () => {},
+      compile: (objeto) => {
+        const material = (objeto as THREE.Mesh).material as THREE.Material;
+        compilados.push(material);
+        return new Set([material]);
+      },
+      properties: {
+        get: (m: THREE.Material) => ({ currentProgram: { isReady: () => ligados.has(m) } }),
+      } as unknown as THREE.WebGLRenderer['properties'],
+    });
+    const malhasVisiveis = () => b.superficie.parent!.children.slice(1).some((m) => m.visible);
+    atualizar(b, VISTA_PERTO, 1);
+    expect(b.chamadas.length).toBeGreaterThan(0);
+    expect(malhasVisiveis()).toBe(false);
+    expect(b.superficie.visible).toBe(true);
+    expect(b.sut.assentados).toBe(false);
+
+    b.sut.definirFaixa('telefone');
+    ligados.add(compilados[0]!);
+    await vi.advanceTimersByTimeAsync(20);
+    atualizar(b, VISTA_PERTO, 2);
+    expect(malhasVisiveis()).toBe(false);
+    expect(b.superficie.visible).toBe(true);
+
+    ligados.add(compilados[1]!);
+    await vi.advanceTimersByTimeAsync(20);
+    atualizar(b, VISTA_PERTO, 3);
+    expect(malhasVisiveis()).toBe(true);
+    expect(b.superficie.visible).toBe(false);
   });
 
   it('só pede cor com o Sol alto sobre a vista', async () => {
