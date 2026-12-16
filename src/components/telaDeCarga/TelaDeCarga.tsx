@@ -9,13 +9,13 @@
 // (a passagem, abaixo).
 // ============================================================
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { assinarIdioma, idiomaAtual, t } from '../../lib/idioma';
+import { assinarIdioma, enderecoDaApresentacao, idiomaAtual, t } from '../../lib/idioma';
 import { useIdioma } from '../../hooks/useIdioma';
 import { gravarPreferencia, lerPreferencias } from '../../lib/preferencias';
 import { LOAD_STAGES } from '../../three/director';
 import type { LoadStage, LoadStageId } from '../../three/director';
 import { RETRATO_ABAIXO_DE, type ChegadaDaCena, type EstadoDaCena, type IdDaTela } from './cena';
-import type { FatiaDaCarga } from './andamento';
+import { saidaDaChegada, type FatiaDaCarga } from './andamento';
 import { montarTela, type Hospedeiro } from './hospedeiro';
 import { chaveDosRotulos, rasterizarRotulos } from './rotulos';
 import { escolherTela } from './rodizio';
@@ -113,6 +113,10 @@ const TETO_DE_SEGURANCA_DA_CENA_MS = 15000;
  * 0,3–0,9 s de um aquecimento ou de uma subida grande.
  */
 const QUADRO_SEM_TRAVA_MS = 250;
+/** a sonda da rede do "Tentar novamente" na queda (uma rede pendurada também é "sem conexão") */
+const TETO_DA_SONDA_MS = 8000;
+/** quanto o "Ainda sem conexão." fica na tela */
+const AVISO_SEM_CONEXAO_MS = 4000;
 /** o teto do desmonte, se o `transitionend` não vier (aba de fundo, transição zerada) */
 const TETO_DA_SAIDA_MS = 2500;
 
@@ -226,6 +230,12 @@ export function TelaDeCarga({
   const [acabou, setAcabou] = useState(false);
   const acabouRef = useRef(false);
   const [saindo, setSaindo] = useState(false);
+  // a rede caiu no meio da chegada: a capa espera a Terra com o aviso (`saidaDaChegada`)
+  const [caiu, setCaiu] = useState(false);
+  const caiuRef = useRef(false);
+  // "Tentar novamente" sem rede: o aviso curto, e nada de recarregar
+  const [semConexao, setSemConexao] = useState(false);
+  const [sondando, setSondando] = useState(false);
 
   // A FRASE DA ETAPA TROCA EM CRUZ: duas vagas no mesmo lugar, a nova
   // entra enquanto a velha sai (o CSS faz o fade pela classe)
@@ -383,13 +393,24 @@ export function TelaDeCarga({
       // os quadros contam também depois do teto do motor) — ou já desenhada,
       // quando é certo que a inteira não chega no teto —, ou o teto da cena
       // com ela já desenhada, ou o teto de segurança
-      const semFolga = () => cenaSemFolga?.(TETO_DA_CENA_MS - (agora - fimDoDesfecho)) ?? false;
-      const pintando = cenaInteira
-        ? ((lisa || semTrava >= QUADROS_LISOS_COM_A_CENA_PARADA) &&
-            (cenaInteira() || (acabouRef.current && semFolga() && (cenaMostravel?.() ?? true)))) ||
-          (agora - fimDoDesfecho > TETO_DA_CENA_MS && (cenaMostravel?.() ?? true)) ||
-          agora - fimDoDesfecho > TETO_DE_SEGURANCA_DA_CENA_MS
-        : lisa || agora - desde > TETO_DO_MOTOR_MS;
+      // o teto de segurança sem a Terra desenhada cai no estado recuperável (`saidaDaChegada`)
+      const saida = cenaInteira
+        ? saidaDaChegada({
+            acabou: acabouRef.current,
+            semTrava: lisa || semTrava >= QUADROS_LISOS_COM_A_CENA_PARADA,
+            caiu: caiuRef.current,
+            passouTetoDaCena: agora - fimDoDesfecho > TETO_DA_CENA_MS,
+            passouTetoDeSeguranca: agora - fimDoDesfecho > TETO_DE_SEGURANCA_DA_CENA_MS,
+            inteira: cenaInteira,
+            mostravel: () => cenaMostravel?.() ?? true,
+            semFolga: () => cenaSemFolga?.(TETO_DA_CENA_MS - (agora - fimDoDesfecho)) ?? false,
+          })
+        : null;
+      if (saida === 'caiu' && !caiuRef.current) {
+        caiuRef.current = true;
+        setCaiu(true);
+      }
+      const pintando = saida ? saida === 'sai' : lisa || agora - desde > TETO_DO_MOTOR_MS;
       if (pintando && acabouRef.current) {
         setSaindo(true);
         aoSair('saindo');
@@ -435,6 +456,26 @@ export function TelaDeCarga({
     window.addEventListener('resize', medir);
     return () => window.removeEventListener('resize', medir);
   }, [tela]);
+
+  // RECARREGAR SEM REDE mostraria a página de erro do navegador: primeiro uma
+  // sonda (o manifesto das texturas, sem cache); respondeu, o recomeço de
+  // sempre (guarda endereço, qualidade e modo leve); não, o aviso curto
+  const sondarERecomecar = async () => {
+    setSondando(true);
+    const controle = new AbortController();
+    const teto = window.setTimeout(() => controle.abort(), TETO_DA_SONDA_MS);
+    try {
+      await fetch(`${import.meta.env.BASE_URL}data/atlas/texturas.json`, { cache: 'no-store', signal: controle.signal });
+      onRetry();
+      return;
+    } catch {
+      setSemConexao(true);
+      window.setTimeout(() => setSemConexao(false), AVISO_SEM_CONEXAO_MS);
+    } finally {
+      window.clearTimeout(teto);
+    }
+    setSondando(false);
+  };
 
   const anuncio = t('hud.etapaAnuncio', {
     i: etapa.index,
@@ -492,7 +533,7 @@ export function TelaDeCarga({
 
       {/* a cena parada no quadro final, à espera do motor ou da Terra: um sinal de que segue viva
           (aparece só em `.tc-parada`, 05-loading.css) */}
-      {comCena && !falhou && (
+      {comCena && !falhou && !caiu && (
         <div className="tc-espera" aria-hidden="true">
           <span className="tc-sinal">
             <i />
@@ -542,6 +583,27 @@ export function TelaDeCarga({
                 casa afunda o filho (`> *`) */}
             <span>{t('hud.tentarNovamente')}</span>
           </button>
+        </div>
+      )}
+
+      {/* a rede caiu no meio da chegada: as tentativas seguem por baixo e a capa sai
+          sozinha quando a Terra se desenhar; o botão só recarrega com a rede de volta */}
+      {caiu && !falhou && (
+        <div className="tc-falha tc-caiu" role="alert">
+          <div className="title-big error-title">{t('hud.quedaTitulo')}</div>
+          <div className="tc-falha-detalhe">{t('hud.quedaNota')}</div>
+          <div className="title-rule tc-falha-regua" />
+          <div className="tc-caiu-botoes">
+            <button className="hud-btn" onClick={() => void sondarERecomecar()} disabled={sondando}>
+              <span>{t('hud.tentarNovamente')}</span>
+            </button>
+            <a className="hud-btn" href={enderecoDaApresentacao(idiomaAtual())}>
+              <span>{t('hud.quedaVoltar')}</span>
+            </a>
+          </div>
+          <div className="tc-falha-detalhe" aria-live="polite">
+            {semConexao ? t('hud.quedaAindaSem') : ''}
+          </div>
         </div>
       )}
     </div>

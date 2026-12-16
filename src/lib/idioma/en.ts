@@ -54,6 +54,10 @@ export const EN: Record<keyof typeof PT, string> = {
   'hud.falhaMaisLeve': 'trying again restarts the journey with lighter images',
   'hud.tentarNovamente': 'Try again',
   'hud.falhaDetalhes': 'Technical details',
+  'hud.quedaTitulo': "Earth hasn't arrived yet.",
+  'hud.quedaNota': 'The connection dropped or is very slow. WarpScope keeps trying — the journey resumes as soon as it can.',
+  'hud.quedaVoltar': 'Back to the introduction',
+  'hud.quedaAindaSem': 'Still offline.',
   'hud.fatalTick': 'The Journey stopped drawing: ',
   'hud.semWebgl2':
     'This browser only has WebGL 1, and the Journey needs WebGL 2 to draw the galaxy. Update the browser (or turn hardware acceleration on) and try again.',

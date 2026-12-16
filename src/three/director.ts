@@ -906,6 +906,7 @@ export class Director {
     const passo = () => {
       if (this.disposed || this.desistiu) return;
       this.vezDaImagem.aoQuadro();
+      this.maquinaDoTempo.tentarDeNovo(performance.now() / 1000);
       terra.adiantarCarga();
       this.rafDaTerraAdiantada = requestAnimationFrame(passo);
     };
@@ -1167,7 +1168,7 @@ export class Director {
   private readonly maquinaDoTempo = new MaquinaDoTempo({
     onTempo: (e) => this.events.onTempo(e),
     perturbar: () => this.perturbar(),
-    aoChegarFonte: () => this.escada.reenquadrarAposEfemeride(),
+    aoChegarFonte: () => this.aoChegarAEfemeride(),
     signal: () => this.abortController.signal,
     disposed: () => this.disposed,
   });
@@ -3516,6 +3517,37 @@ export class Director {
     if (!this.poseDaEntrada || this.phase !== 'atlas' || this.chegada !== 'intocada') return;
     const nova = portasDaEntrada(this.engine.camera.aspect, this.engine.quality, window.innerHeight);
     if (nova.cam === this.poseDaEntrada.cam && nova.d === this.poseDaEntrada.d) return;
+    this.passarAPose(nova);
+  }
+
+  /**
+   * A EFEMÉRIDE CHEGOU (`aoChegarFonte`). Com a chegada pela Terra ainda
+   * `antes` (sob a capa) ou fora dela, o caminho de sempre: o degrau vivo
+   * se reaplica (`reenquadrarAposEfemeride`). Chegando DEPOIS de a capa
+   * sair (a rede caiu e a repetição a trouxe, 15/12), aquele caminho mirava
+   * errado: o `?cam=` do link já foi esquecido pelo sobrevoo ou pelo gesto
+   * (`esquecerCamDoLink`), e sobrava o enquadramento cru do corpo — as
+   * nuvens vistas de cima. Então: o alvo segue a Terra no lugar do dia;
+   * intocada, a vista passa à pose da chegada pelo caminho do giro da tela;
+   * tocada, a câmera fica onde o visitante a deixou e só a luz muda.
+   */
+  private aoChegarAEfemeride() {
+    if (this.chegada === 'antes' || this.phase !== 'atlas') {
+      this.escada.reenquadrarAposEfemeride();
+      return;
+    }
+    if (this.chegada === 'tocada') {
+      this.escada.recomporAlvoSemMover();
+      this.perturbar();
+      return;
+    }
+    this.escada.recomporAlvo();
+    if (this.poseDaEntrada) this.passarAPose(this.poseDaEntrada);
+    this.perturbar();
+  }
+
+  /** a passagem da vista de agora para a pose `nova` da entrada (em rampa; direto com movimento reduzido) */
+  private passarAPose(nova: Readonly<Record<string, string>>) {
     const de = this.atlas.poseDoLink;
     const para = lerPortaCam(nova.cam);
     const dDe = this.atlas.distanciaEmRaios ?? NaN;
@@ -4720,6 +4752,7 @@ export class Director {
     // (o estado de nascimento, e o do filme inteiro) o método devolve
     // na primeira linha.
     this.maquinaDoTempo.andarORelogio(dt);
+    this.maquinaDoTempo.tentarDeNovo(performance.now() / 1000);
 
     // ...e o ENQUADRAMENTO DO ATLAS segue o corpo no instante novo
     // (Onda 7). Aqui, e não dentro do ramo da fase, porque tem de vir

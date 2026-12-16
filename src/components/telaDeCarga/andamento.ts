@@ -108,3 +108,34 @@ export function criarAndamento(inicio: number, foto: boolean, escala: number): A
     },
   };
 }
+
+/**
+ * A SAÍDA DA CAPA NA CHEGADA PELA TERRA, um quadro: `sai`, `espera` ou
+ * `caiu`. Sai com a cena inteira e o motor sem trava, ou já desenhada
+ * quando é certo que a inteira não chega no teto, ou no teto da cena com
+ * ela desenhada. O TETO DE SEGURANÇA sem a cena desenhada não sai mais
+ * para um céu vazio (a rede caiu no meio, 15/12): a capa CAI no estado
+ * recuperável, e dele sai sozinha quando a cena se desenhar com o motor sem
+ * trava — as tentativas da rede continuam por baixo. Os termos caros entram
+ * como funções, lidos só quando a conta precisa deles.
+ */
+export function saidaDaChegada(q: {
+  /** o desfecho da capa acabou (o quadro final está parado) */
+  acabou: boolean;
+  /** o motor pinta liso, ou sem trava com a cena parada */
+  semTrava: boolean;
+  /** a capa já está no estado recuperável */
+  caiu: boolean;
+  passouTetoDaCena: boolean;
+  passouTetoDeSeguranca: boolean;
+  inteira: () => boolean;
+  mostravel: () => boolean;
+  semFolga: () => boolean;
+}): 'sai' | 'espera' | 'caiu' {
+  if (!q.acabou) return 'espera';
+  if (q.caiu) return q.semTrava && q.mostravel() ? 'sai' : 'caiu';
+  const pronta =
+    (q.semTrava && (q.inteira() || (q.semFolga() && q.mostravel()))) || (q.passouTetoDaCena && q.mostravel());
+  if (pronta) return 'sai';
+  return q.passouTetoDeSeguranca ? 'caiu' : 'espera';
+}

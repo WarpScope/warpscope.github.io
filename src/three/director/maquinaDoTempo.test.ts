@@ -13,8 +13,11 @@
 // ============================================================
 import { describe, expect, it, vi } from 'vitest';
 import { MaquinaDoTempo } from './maquinaDoTempo';
+import { carregarEfemerides } from '../config';
 import { DEGRAUS_DE_TEMPO, JANELA_EFEMERIDES } from '../tempoDoAtlas';
 import type { EstadoDoTempo } from '../tempoDoAtlas';
+
+vi.mock('../config', () => ({ carregarEfemerides: vi.fn() }));
 
 function bancada(jdPedido: number) {
   const publicados: EstadoDoTempo[] = [];
@@ -214,5 +217,48 @@ describe('os saltos da data — o que a vista dos anéis usa para recomeçar em 
     expect(maquina.saltos).toBe(antes + 1);
     maquina.jdPedido = JANELA_EFEMERIDES.jdFim - 10;
     expect(maquina.saltos).toBe(antes + 2);
+  });
+});
+
+describe('a efeméride que falhou tenta de novo sozinha (15/12) — sem segurar de novo a capa', () => {
+  it('falha → espera de 5 s pelo relógio da nova tentativa → repete com a fase em indisponível → viva', async () => {
+    const pedidos: Array<{ ok: (v: unknown) => void; falha: (e: unknown) => void }> = [];
+    vi.mocked(carregarEfemerides).mockImplementation(
+      () => new Promise((ok, falha) => pedidos.push({ ok, falha })) as never
+    );
+    let chegou = 0;
+    const maquina = new MaquinaDoTempo({
+      onTempo: () => {},
+      perturbar: () => {},
+      aoChegarFonte: () => chegou++,
+      signal: () => new AbortController().signal,
+      disposed: () => false,
+    });
+    const fluir = () => new Promise((r) => setTimeout(r, 0));
+
+    // a PRIMEIRA busca segura (é ela que `horaDaEntrada` espera)
+    maquina.garantirEfemerides();
+    expect(maquina.faseDaEfemeride).toBe('buscando');
+    pedidos[0].falha(new TypeError('Failed to fetch'));
+    await fluir();
+    expect(maquina.faseDaEfemeride).toBe('indisponivel');
+
+    // o primeiro tick marca a falha; a repetição vem 5 s depois, não antes
+    maquina.tentarDeNovo(100);
+    maquina.tentarDeNovo(104.9);
+    expect(pedidos).toHaveLength(1);
+    maquina.tentarDeNovo(105);
+    expect(pedidos).toHaveLength(2);
+    // a repetição NÃO volta a 'buscando' (não segura a capa nem as capturas)
+    expect(maquina.faseDaEfemeride).toBe('indisponivel');
+    // e com ela no ar ninguém pede uma terceira
+    maquina.tentarDeNovo(200);
+    maquina.garantirEfemerides();
+    expect(pedidos).toHaveLength(2);
+
+    pedidos[1].ok({ motor: {} });
+    await fluir();
+    expect(maquina.faseDaEfemeride).toBe('viva');
+    expect(chegou).toBe(1);
   });
 });

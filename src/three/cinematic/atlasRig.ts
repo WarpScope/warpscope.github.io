@@ -1091,6 +1091,28 @@ export class AtlasRig {
   }
 
   /**
+   * O `recompor` COM A CÂMERA PARADA NO MUNDO em volta do alvo (15/12): a
+   * efeméride que chega tarde muda o eixo do Sol, e a pose é guardada
+   * CONTRA esse eixo — o `recompor` puro arrastaria a vista do visitante
+   * sobre o chão junto com a luz. Aqui a direção e o alto de antes são
+   * reescritos no eixo novo (a conta do `pousar`); a inclinação, a lente e
+   * a distância ficam como estavam.
+   */
+  recomporSemMover(
+    alvo: THREE.Vector3,
+    raio: number,
+    eixoDe: THREE.Vector3,
+    opcoes: { pai?: THREE.Vector3 | null; polo?: THREE.Vector3 | null } = {}
+  ) {
+    this.repousoDe(this.eixoDe, this.alvo, this.pai, this.polo, _dirAgora);
+    poseDoVisitante(_dirAgora, this.polo, this.giro, _dirAgora, _upAgora);
+    this.recompor(alvo, raio, eixoDe, opcoes);
+    if (this.anelDaChegada) return;
+    this.repousoDe(this.eixoDe, this.alvo, this.pai, this.polo, _repouso);
+    giroQueProduz(_dirAgora, _upAgora, _repouso, this.polo, this.giro);
+  }
+
+  /**
    * A POSE QUE ESTÁ NA TELA com a rampa EM VOO — posição, mira e alto,
    * mais a distância interpolada ao alvo (o retorno). Só faz sentido
    * com `rampaT < 1`; assentada, a pose da tela é a do próprio estado.

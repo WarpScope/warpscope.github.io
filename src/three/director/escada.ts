@@ -1838,6 +1838,14 @@ export class Escada {
     this.atlas.recompor(e.alvo, e.raio, e.eixoDe, { pai: e.pai, polo: e.polo });
   }
 
+  /** o mesmo alvo vivo, com a câmera parada no mundo em volta dele (`AtlasRig.recomporSemMover`) */
+  recomporAlvoSemMover() {
+    if (this.phase !== 'atlas') return;
+    const e = this.enquadreVivo();
+    if (!e) return;
+    this.atlas.recomporSemMover(e.alvo, e.raio, e.eixoDe, { pai: e.pai, polo: e.polo });
+  }
+
   /**
    * A SUBIDA da escada (D7): Esc e o botão "sistema". Esc sobe UM
    * degrau — lua → corpo do pai → órbita → sistema; estrela → sistema.

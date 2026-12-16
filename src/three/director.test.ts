@@ -894,6 +894,8 @@ describe('o giro do aparelho na chegada pela Terra: recompõe enquanto ela é in
   };
   const INICIAR = corpo('iniciarSobrevoo()');
   const REPOSAR = corpo('private reposarAEntrada()');
+  const PASSAR = corpo('private passarAPose(nova: Readonly<Record<string, string>>)');
+  const CHEGOU = corpo('private aoChegarAEfemeride()');
   const ANDAR = corpo('private andarORepouso(dt: number)');
   const GESTO = FONTE.match(/aoGestoNoSobrevoo = \(e: Event\) => \{\n([\s\S]*?)\n {2}\};/)![1];
   const AMBIENTE = ['window', 'entradaPedida', 'portasDaEntrada', 'lerPortaCam', 'THREE', 'REPOUSO_S', 'REPOUSO_GRAUS', 'REPOUSO_MAX_S'];
@@ -925,9 +927,11 @@ describe('o giro do aparelho na chegada pela Terra: recompõe enquanto ela é in
       soltarOuvintesDoSobrevoo() {},
     };
     d.aoGestoNoSobrevoo = (e: Event) => roda(GESTO, d, ['e'], [e]);
+    d.passarAPose = (nova: Readonly<Record<string, string>>) => roda(PASSAR, d, ['nova'], [nova]);
     return {
       d,
       iniciar: () => roda(INICIAR, d),
+      chegouAEfemeride: () => roda(CHEGOU, d),
       deitar: () => {
         (d.engine as { camera: { aspect: number } }).camera.aspect = 844 / 390;
         janela.innerHeight = 390;
@@ -965,5 +969,47 @@ describe('o giro do aparelho na chegada pela Terra: recompõe enquanto ela é in
       b.deitar();
       expect(b.d.repouso, String(reduzido)).toBeNull();
     }
+  });
+
+  // a efeméride que chega depois de a capa sair (a rede caiu e a repetição a trouxe)
+  const chamadas = (b: ReturnType<typeof bancada>) => {
+    const conta = { reenquadrar: 0, recompor: 0, semMover: 0 };
+    Object.assign(b.d.escada as object, {
+      reenquadrarAposEfemeride: () => conta.reenquadrar++,
+      recomporAlvo: () => conta.recompor++,
+      recomporAlvoSemMover: () => conta.semMover++,
+    });
+    return conta;
+  };
+
+  it('efeméride tardia com a chegada intocada: o alvo segue a Terra e a vista passa à pose da chegada', () => {
+    const b = bancada(false);
+    const conta = chamadas(b);
+    b.iniciar();
+    // a vista andou (o sobrevoo, o retrato da época): não é mais a da chegada
+    b.d.atlas.poseDoLink = deitada();
+    b.chegouAEfemeride();
+    expect(conta).toEqual({ reenquadrar: 0, recompor: 1, semMover: 0 });
+    const r = b.d.repouso as { para: PoseDoLink; dPara: number };
+    expect(r.para).toEqual(lerPortaCam(portasDaEntrada(390 / 844, 'cinema', 844).cam));
+    expect(r.dPara).toBe(Number(portasDaEntrada(390 / 844, 'cinema', 844).d));
+  });
+
+  it('efeméride tardia com a chegada tocada: a câmera não se move — só o alvo, parado no mundo', () => {
+    const b = bancada(false);
+    const conta = chamadas(b);
+    b.iniciar();
+    b.tocar();
+    b.chegouAEfemeride();
+    expect(conta).toEqual({ reenquadrar: 0, recompor: 0, semMover: 1 });
+    expect(b.d.repouso).toBeNull();
+    expect(b.d.atlas.aplicada).toBeNull();
+  });
+
+  it('efeméride sob a capa (chegada ainda `antes`): o caminho de sempre, o degrau vivo se reaplica', () => {
+    const b = bancada(false);
+    const conta = chamadas(b);
+    b.chegouAEfemeride();
+    expect(conta).toEqual({ reenquadrar: 1, recompor: 0, semMover: 0 });
   });
 });

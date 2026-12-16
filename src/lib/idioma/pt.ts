@@ -51,6 +51,10 @@ export const PT = {
   'hud.falhaMaisLeve': 'ao tentar de novo, a viagem recomeça com imagens mais leves',
   'hud.tentarNovamente': 'Tentar novamente',
   'hud.falhaDetalhes': 'Detalhes técnicos',
+  'hud.quedaTitulo': 'A Terra ainda não chegou.',
+  'hud.quedaNota': 'A conexão caiu ou está muito lenta. O WarpScope continua tentando — a viagem segue assim que der.',
+  'hud.quedaVoltar': 'Voltar à apresentação',
+  'hud.quedaAindaSem': 'Ainda sem conexão.',
   'hud.fatalTick': 'A Viagem parou de desenhar: ',
   'hud.semWebgl2':
     'Este navegador só tem WebGL 1, e a Viagem precisa de WebGL 2 para desenhar a galáxia. Atualize o navegador (ou ative a aceleração de hardware) e tente de novo.',

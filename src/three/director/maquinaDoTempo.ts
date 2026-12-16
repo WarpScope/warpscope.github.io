@@ -21,6 +21,7 @@ import { dateToTDB } from '../../lib/atlas/time';
 import { EPOCA_JD_TDB } from '../world/planetas/retrato2026';
 import type { MotorEfemerides } from '../../lib/atlas/efemerides';
 import { carregarEfemerides } from '../config';
+import { RelogioDaNovaTentativa } from '../world/corpos/texturas';
 
 /**
  * De quanto em quanto tempo o modo AO VIVO relê o relógio do visitante,
@@ -181,12 +182,20 @@ export class MaquinaDoTempo {
    * O juiz atlas-smoke pina exatamente esse aviso, e nada além dele.
    */
   garantirEfemerides() {
-    if (this.efemeride || this.faseDaEfemeride === 'buscando') return;
-    this.faseDaEfemeride = 'buscando';
-    this.publicarTempo();
+    if (this.efemeride || this.faseDaEfemeride === 'buscando' || this.repetindo) return;
+    // A PRIMEIRA busca segura a capa (`horaDaEntrada` lê 'buscando'); a
+    // REPETIÇÃO de uma que falhou corre com a fase em 'indisponivel', para
+    // não segurar de novo a capa, as capturas nem o sobrevoo (15/12)
+    if (this.faseDaEfemeride === 'indisponivel') this.repetindo = true;
+    else {
+      this.faseDaEfemeride = 'buscando';
+      this.publicarTempo();
+    }
     carregarEfemerides(this.fios.signal())
       .then(({ motor }) => {
         if (this.fios.disposed()) return;
+        this.repetindo = false;
+        this.novaBusca.zerar();
         this.efemeride = motor;
         this.faseDaEfemeride = 'viva';
         // o instante vai ser reescrito no tick seguinte: a imagem pode
@@ -201,9 +210,26 @@ export class MaquinaDoTempo {
       .catch((error: unknown) => {
         if (this.fios.disposed()) return;
         if (error instanceof DOMException && error.name === 'AbortError') return;
+        this.repetindo = false;
         this.faseDaEfemeride = 'indisponivel';
         this.publicarTempo();
       });
+  }
+
+  /** uma repetição da busca está no ar (a fase continua 'indisponivel') */
+  private repetindo = false;
+  /** o ritmo das repetições — a política única de `novaTentativa` (texturas.ts) */
+  private readonly novaBusca = new RelogioDaNovaTentativa();
+
+  /**
+   * A EFEMÉRIDE QUE FALHOU TENTA DE NOVO SOZINHA (15/12), a cada tick: 5 s
+   * no primeiro minuto, depois dobrando até 60 s; sem rede não tenta, e a
+   * rede que volta tenta na hora. Antes, a falha ficava até recarregar: luz
+   * e "!" errados para sempre. `tS` é o relógio do quadro, em segundos.
+   */
+  tentarDeNovo(tS: number) {
+    if (this.faseDaEfemeride !== 'indisponivel' || this.repetindo || this.efemeride) return;
+    if (this.novaBusca.vence(tS)) this.garantirEfemerides();
   }
 
   /**
