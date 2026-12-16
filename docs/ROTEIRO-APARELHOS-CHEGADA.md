@@ -43,7 +43,7 @@ Endereço (mesma rede Wi‑Fi do computador, com as prévias ligadas): versão a
 Nesta versão um dos catálogos da Via Láctea chega depois da Terra, para a espera ser mais curta em rede lenta (medido: uns 14 s a menos em 3G).
 
 1. Entre nas duas versões, uma depois da outra, e olhe a faixa da Via Láctea acima do horizonte logo na chegada. **Para o seu olho:** alguma diferença?
-2. Na experimental, fique sem tocar por meio minuto (em Wi‑Fi a troca vem uns 5 s depois da chegada; em rede lenta, bem mais tarde). **Para o seu olho:** percebe um tranco ou algo mudando no céu?
+2. Na experimental, fique sem tocar por meio minuto (em Wi‑Fi a troca vem uns 5 s depois da chegada; em rede lenta, bem mais tarde). **Para o seu olho:** percebe um tranco ou algo mudando no céu? (No computador com processador freado o pior quadro da troca ficou igual ao da versão aprovada; o seu telefone é quem confirma.)
 3. Na experimental, logo depois da chegada abra **Filmes** e comece a viagem galáctica. **Para o seu olho:** algum tranco na primeira metade do filme? A galáxia aparece completa?
 Aviso: as prévias só respondem dentro do Wi‑Fi de casa, e em Wi‑Fi as duas versões chegam praticamente juntas (0,4 s de diferença). O ganho de ~14 s só existe em rede lenta e foi medido no computador, com rede simulada; no telefone, aqui, o que dá para julgar é a imagem e o tranco da troca.
 
