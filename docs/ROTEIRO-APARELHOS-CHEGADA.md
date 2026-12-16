@@ -2,7 +2,7 @@
 
 Para o dono, com o telefone na mão. Leva uns 15 minutos. Tudo aqui já foi conferido em Chrome simulado nesta máquina; o que só um aparelho de verdade mostra é o que está pedido abaixo. Em cada passo, basta dizer "ok" ou mandar uma foto/gravação de tela do que estranhou.
 
-Endereço: o da prévia que o relatório final indicar (mesma rede Wi‑Fi do computador). Abra sempre pela página de apresentação e toque em **Começar a viagem**.
+Endereço (mesma rede Wi‑Fi do computador, com as prévias ligadas): versão aprovada em `http://192.168.1.210:4190/sobre/`; versão experimental da galáxia (seção 6) em `http://192.168.1.210:4191/sobre/`. Abra sempre pela página de apresentação e toque em **Começar a viagem**.
 
 ## 1. A espera (iPhone e Android, Wi‑Fi)
 
@@ -10,11 +10,12 @@ Endereço: o da prévia que o relatório final indicar (mesma rede Wi‑Fi do co
 2. Observe a passagem para a tela de carga animada. **Esperado:** o nome não pula de lugar nem pisca; as frases mudam ("recebendo o mapa das estrelas…", "povoando a Via Láctea…") e a porcentagem só sobe.
 3. Quando a animação termina e a Terra ainda não entrou, **esperado:** três pontinhos discretos embaixo, mostrando que não travou.
 
-## 2. A espera em rede ruim (um aparelho, dados móveis fracos ou o modo "rede lenta" do telefone)
+## 2. A espera em rede ruim (no Wi‑Fi de casa, longe do roteador, ou com o modo "rede lenta" do telefone; as prévias não respondem por dados móveis)
 
 1. Repita o passo 1. **Esperado:** depois de uns 12 s a frase vira "a conexão está lenta — ainda carregando…".
 2. Ligue o modo avião no meio da espera e aguarde. **Esperado:** aparece "O WarpScope não conseguiu carregar." com os botões "Tentar novamente" e "Voltar à apresentação". Desligue o modo avião e toque em "Tentar novamente": deve carregar.
-3. Segunda visita (feche e abra de novo, com rede): **esperado:** bem mais rápida que a primeira.
+3. Entre de novo e ligue o modo avião uns 5 s depois do toque; espere. **Esperado:** em vez de um céu vazio, aparece "A Terra ainda não chegou." com "Tentar novamente" e "Voltar à apresentação". (Se o corte pegar o programa ainda descendo, aparece a outra tela, "O WarpScope não conseguiu carregar." — também está certo.) Toque em "Tentar novamente" ainda sem rede: aparece "Ainda sem conexão." e nada recarrega. Desligue o modo avião sem tocar em nada: a tela sai sozinha e a Terra chega com o Sol e a Via Láctea no lugar, sem "!" no relógio. **Para o seu olho:** o texto e os botões dessa tela.
+4. Segunda visita (feche e abra de novo, com rede): **esperado:** bem mais rápida que a primeira.
 
 ## 3. A primeira vista e os gestos (telefone em pé)
 
@@ -37,6 +38,15 @@ Endereço: o da prévia que o relatório final indicar (mesma rede Wi‑Fi do co
 - Android barato (se houver um): a espera total, do toque à Terra, em segundos.
 - Com o telefone deitado e tela pequena: algum botão cortado?
 
-## 6. O que NÃO precisa conferir
+## 6. Experimento da galáxia (endereço da porta 4191; ainda não está no código aprovado)
+
+Nesta versão um dos catálogos da Via Láctea chega depois da Terra, para a espera ser mais curta em rede lenta (medido: uns 14 s a menos em 3G).
+
+1. Entre nas duas versões, uma depois da outra, e olhe a faixa da Via Láctea acima do horizonte logo na chegada. **Para o seu olho:** alguma diferença?
+2. Na experimental, fique sem tocar por meio minuto (em Wi‑Fi a troca vem uns 5 s depois da chegada; em rede lenta, bem mais tarde). **Para o seu olho:** percebe um tranco ou algo mudando no céu?
+3. Na experimental, logo depois da chegada abra **Filmes** e comece a viagem galáctica. **Para o seu olho:** algum tranco na primeira metade do filme? A galáxia aparece completa?
+Aviso: as prévias só respondem dentro do Wi‑Fi de casa, e em Wi‑Fi as duas versões chegam praticamente juntas (0,4 s de diferença). O ganho de ~14 s só existe em rede lenta e foi medido no computador, com rede simulada; no telefone, aqui, o que dá para julgar é a imagem e o tranco da troca.
+
+## 7. O que NÃO precisa conferir
 
 A página de apresentação (não mudou nesta rodada), os filmes por dentro e o Atlas longe da Terra.
