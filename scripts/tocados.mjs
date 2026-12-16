@@ -26,6 +26,8 @@ const TESTE = /\.test\.(ts|mjs)$/;
 
 /** Testes que varrem uma pasta sem escrever o caminho dela no texto. */
 export const VARREDORES = {
+  // lê o index.html da raiz (a antessala) e o confere contra a pasta das telas
+  'src/components/telaDeCarga/rodizio.test.ts': ['src/components/telaDeCarga/'],
   'src/semCiclos.test.ts': ['src/'],
   'src/three/cadastroDeRepresentacoes.test.ts': ['src/'],
 };
