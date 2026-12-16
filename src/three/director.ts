@@ -160,7 +160,15 @@ import {
   montarCenaDeAquecimento,
   montarCorposDoPalco,
 } from './director/carregamento';
-import { cenaDaAbertura, chegadaDaVisita, entradaPedida, lenteDaChegada, portasDaEntrada } from './director/abertura';
+import {
+  cenaDaAbertura,
+  chegadaDaVisita,
+  entradaPedida,
+  lenteDaChegada,
+  portasDaEntrada,
+  semFolgaNoTeto,
+  vazaoDosCatalogos,
+} from './director/abertura';
 import { construirIndice, resolverFoco } from '../lib/buscaEstrelas';
 import { LUGARES_DA_BUSCA } from './world/lugaresDoCeu';
 import { ID_DO_PONTO_DO_ANEL, PLANETA_DO_PONTO_DO_ANEL } from './world/pontoDoAnel';
@@ -817,7 +825,7 @@ export class Director {
    */
   get terraInteira(): boolean {
     const terra = this.terra?.corpo;
-    if (!terra || !this.focoInteiro()) return false;
+    if (!terra || !this.horaDaEntrada() || !this.focoInteiro()) return false;
     const nuvem = terra.estadoDaNuvemFina;
     return nuvem !== 'esperando-indice' && nuvem !== 'carregando' && terra.ladrilhosAssentados;
   }
@@ -828,7 +836,34 @@ export class Director {
    * para numa rede lenta não sair para um céu vazio (f19, 14/12).
    */
   get terraMostravel(): boolean {
-    return this.terra?.corpo.group.visible ?? false;
+    return (this.terra?.corpo.group.visible ?? false) && this.horaDaEntrada();
+  }
+
+  /**
+   * A HORA DA ENTRADA JÁ ESTÁ NO CÉU: sem a efeméride a camada fica no
+   * retrato da época e a Terra mostrava o lado da noite até ela chegar,
+   * com um salto na tela (3G, 15/12). Só a busca em curso segura: a que
+   * falhou não prende a capa.
+   */
+  private horaDaEntrada(): boolean {
+    return this.maquinaDoTempo.faseDaEfemeride !== 'buscando';
+  }
+
+  /** a vazão medida nos catálogos (bytes/ms), lida uma vez; `null` sem dado confiável */
+  private vazaoDaCarga: number | null | undefined;
+
+  /**
+   * A TERRA NÃO CHEGA NO TETO DA CAPA (`semFolgaNoTeto`): com `restanteMs`
+   * do teto, o lote do teto dos mapas ainda pede mais que o dobro disso. A
+   * capa então sai assim que a Terra se desenha, sem gastar o teto.
+   */
+  terraSemFolga(restanteMs: number): boolean {
+    const lote = this.terra?.corpo.loteDoTeto();
+    if (!lote) return false;
+    if (this.vazaoDaCarga === undefined) {
+      this.vazaoDaCarga = vazaoDosCatalogos(performance.getEntriesByType('resource') as PerformanceResourceTiming[], location.origin);
+    }
+    return semFolgaNoTeto(lote.bytes, this.vazaoDaCarga, performance.now() - lote.desdeMs, restanteMs);
   }
 
   /**
@@ -2281,6 +2316,11 @@ export class Director {
     // as lâminas e os corpos sobre o contexto morto, com a etapa andando
     // debaixo do véu
     if (this.disposed || this.desistiu) return;
+    // a efeméride da entrada na Terra desce JÁ, com os catálogos em mãos: daqui
+    // até o manifesto das texturas a rede fica parada ~6 s (medido em 3G,
+    // 15/12), e pedida só em `adiantarATerra` ela disputava a banda com os
+    // mapas e chegava depois da capa — a Terra saía pelo lado da noite
+    if (!this.shotMode && entradaPedida(window.location.search)) this.maquinaDoTempo.garantirEfemerides();
     // as anfitriãs de exoplanetas que o catálogo não nomeia (TRAPPIST-1,
     // Kepler-186, HD 189733) entram nas nomeadas pela posição medida —
     // daqui em diante a busca, os rótulos e as fichas as conhecem

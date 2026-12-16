@@ -157,6 +157,7 @@ export function TelaDeCarga({
   motorPronto,
   cenaInteira,
   cenaMostravel,
+  cenaSemFolga,
   chegada,
 }: {
   /** etapa viva do director (ou a fixada por `?loader=`) */
@@ -191,6 +192,8 @@ export function TelaDeCarga({
   cenaInteira?: () => boolean;
   /** a cena que entra já se desenha, inteira ou não (o teto da `cenaInteira` espera por isto) */
   cenaMostravel?: () => boolean;
+  /** com `restanteMs` do teto, a cena inteira certamente não chega nele: sai assim que se desenhar */
+  cenaSemFolga?: (restanteMs: number) => boolean;
   /** onde a cena que entra põe o Sol, lido no fim da carga (`ChegadaDaCena`) */
   chegada?: () => ChegadaDaCena | null;
 }) {
@@ -377,10 +380,13 @@ export function TelaDeCarga({
       const lisa =
         lisos >= QUADROS_LISOS_PARA_REVELAR && lisosParada >= QUADROS_LISOS_COM_A_CENA_PARADA;
       // a chegada pela Terra: a cena inteira e o motor sem trava (a cerca e
-      // os quadros contam também depois do teto do motor), ou o teto da cena
+      // os quadros contam também depois do teto do motor) — ou já desenhada,
+      // quando é certo que a inteira não chega no teto —, ou o teto da cena
       // com ela já desenhada, ou o teto de segurança
+      const semFolga = () => cenaSemFolga?.(TETO_DA_CENA_MS - (agora - fimDoDesfecho)) ?? false;
       const pintando = cenaInteira
-        ? ((lisa || semTrava >= QUADROS_LISOS_COM_A_CENA_PARADA) && cenaInteira()) ||
+        ? ((lisa || semTrava >= QUADROS_LISOS_COM_A_CENA_PARADA) &&
+            (cenaInteira() || (acabouRef.current && semFolga() && (cenaMostravel?.() ?? true)))) ||
           (agora - fimDoDesfecho > TETO_DA_CENA_MS && (cenaMostravel?.() ?? true)) ||
           agora - fimDoDesfecho > TETO_DE_SEGURANCA_DA_CENA_MS
         : lisa || agora - desde > TETO_DO_MOTOR_MS;
@@ -391,7 +397,7 @@ export function TelaDeCarga({
     };
     raf = requestAnimationFrame(contar);
     return () => cancelAnimationFrame(raf);
-  }, [aquecendo, estado, aoSair, motorPronto, cenaInteira, cenaMostravel]);
+  }, [aquecendo, estado, aoSair, motorPronto, cenaInteira, cenaMostravel, cenaSemFolga]);
 
   useEffect(() => {
     const raiz = raizRef.current;

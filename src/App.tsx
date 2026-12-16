@@ -1306,6 +1306,7 @@ export default function App() {
   const terraInteira = useCallback(() => directorRef.current?.terraInteira ?? true, []);
   /** o teto da capa na chegada pela Terra só a solta com a Terra já desenhada */
   const terraMostravel = useCallback(() => directorRef.current?.terraMostravel ?? true, []);
+  const terraSemFolga = useCallback((restanteMs: number) => directorRef.current?.terraSemFolga(restanteMs) ?? false, []);
   /** onde o Sol e o limbo da chegada aparecem, para a capa terminar o clarão ali */
   const chegadaDaCapa = useCallback(() => {
     const motor = directorRef.current?.engine;
@@ -1885,6 +1886,7 @@ export default function App() {
           motorPronto={motorPronto}
           cenaInteira={preparaSobACapa ? terraInteira : undefined}
           cenaMostravel={preparaSobACapa ? terraMostravel : undefined}
+          cenaSemFolga={preparaSobACapa ? terraSemFolga : undefined}
           chegada={preparaSobACapa ? chegadaDaCapa : undefined}
         />
       )}

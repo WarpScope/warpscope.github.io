@@ -4,8 +4,17 @@ import type { NamedStar } from '../config';
 
 // a cadeia do filme lê a URL da página no escopo do módulo
 (globalThis as unknown as { window: { location: { search: string } } }).window = { location: { search: '' } };
-const { cenaDaAbertura, chegadaDaVisita, enderecoDaEntrada, entradaPedida, lerChegada, portasDaEntrada, semPortaDaEntrada } =
-  await import('./abertura');
+const {
+  cenaDaAbertura,
+  chegadaDaVisita,
+  enderecoDaEntrada,
+  entradaPedida,
+  lerChegada,
+  portasDaEntrada,
+  semFolgaNoTeto,
+  semPortaDaEntrada,
+  vazaoDosCatalogos,
+} = await import('./abertura');
 const { camadaWebgpuQuerida } = await import('../world/galaxy');
 
 const nasce = (search: string) =>
@@ -91,5 +100,37 @@ describe('a chegada da visita', () => {
     expect(portasDaEntrada(16 / 9, 'performance').lente).toBeUndefined();
     expect(portasDaEntrada(16 / 9, 'alta').lente).toBe('redonda');
     expect(portasDaEntrada(16 / 9, 'cinema').lente).toBe('redonda');
+  });
+});
+
+describe('a capa da chegada não espera a Terra que não chega no teto', () => {
+  const o = 'https://x.io';
+  const r = (caminho: string, startTime: number, responseEnd: number, transferSize: number) => ({
+    name: `${o}${caminho}`,
+    startTime,
+    responseEnd,
+    transferSize,
+  });
+  it('mede a vazão na janela dos catálogos, e sem dado confiável não mede', () => {
+    const cat = [r('/data/stars.bin.gz', 0, 10000, 1_000_000), r('/data/galaxy/dust-density.bin.gz', 0, 8000, 500_000)];
+    // o de outra origem e o que passa da janela não contam
+    const resto = [r('/assets/a.js', 100, 900, 500_000), r('/x.webp', 9000, 12000, 9e9), { ...r('/y', 1, 2, 9e9), name: 'https://n.gov/y' }];
+    expect(vazaoDosCatalogos([...cat, ...resto], o)).toBe(200);
+    expect(vazaoDosCatalogos([{ ...cat[0], transferSize: 0 }, cat[1]], o)).toBeNull();
+    expect(vazaoDosCatalogos([r('/data/stars.bin.gz', 0, 300, 1e6)], o)).toBeNull();
+    expect(vazaoDosCatalogos(resto, o)).toBeNull();
+  });
+  it('sai cedo só quando o lote pede mais que o dobro do que resta do teto', () => {
+    // 9 MB a 1 MB/s: 9 s, contra 2 × 3 s
+    expect(semFolgaNoTeto(9e6, 1000, Number.NaN, 3000)).toBe(true);
+    // já descendo há 4 s: faltam 5 s, menos que 6
+    expect(semFolgaNoTeto(9e6, 1000, 4000, 3000)).toBe(false);
+    // a mesma conta com o teto acabando: 5 s contra 2 × 2 s
+    expect(semFolgaNoTeto(9e6, 1000, 4000, 2000)).toBe(true);
+    // rede boa, sem vazão, sem lote ou teto vencido: o comportamento de hoje
+    expect(semFolgaNoTeto(9e6, 100_000, Number.NaN, 3000)).toBe(false);
+    expect(semFolgaNoTeto(9e6, null, Number.NaN, 3000)).toBe(false);
+    expect(semFolgaNoTeto(0, 1000, Number.NaN, 3000)).toBe(false);
+    expect(semFolgaNoTeto(9e6, 1000, Number.NaN, 0)).toBe(false);
   });
 });

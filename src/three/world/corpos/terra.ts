@@ -517,6 +517,11 @@ export class TerraResolvida {
     return !this.ladrilhosEmUso || (this.ladrilhos?.assentados ?? false);
   }
 
+  /** o lote do teto dos mapas que falta (`TexturasDoCorpo.loteDoTeto`) */
+  loteDoTeto() {
+    return this.texturas.loteDoTeto();
+  }
+
   /**
    * O RELEVO DA TERRA, TROCADO AO VIVO — só o fator do
    * uniform da superfície funda: sem recompilar, sem recarregar. Vale

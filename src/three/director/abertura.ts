@@ -242,3 +242,47 @@ export function cenaDaAbertura(
   // com filme em cena a regra não lê a distância
   return { fase: tocando ? 'journey' : 'intro', revealT, dHomePc: 0 };
 }
+
+/** os catálogos que a carga baixa juntos (`startLoading`): a janela em que a vazão é medida */
+const CATALOGOS_DA_CARGA = /\/data\/(stars|galaxy\/dust-density|galaxy\/gaia-ob-proxy-stars)\.bin(\.gz)?$/;
+/** janela mais curta que isto (cache, rede local) não mede a rede */
+const JANELA_MINIMA_DA_VAZAO_MS = 500;
+/** quantas vezes o que resta do teto a Terra precisa passar para a capa não esperar por ela */
+const FOLGA_DO_TETO = 2;
+
+type EntradaDeRecurso = Pick<PerformanceResourceTiming, 'name' | 'startTime' | 'responseEnd' | 'transferSize'>;
+
+/**
+ * A VAZÃO DA REDE (bytes/ms) medida nos catálogos da carga: tudo que desceu
+ * da própria origem dentro da janela deles, sobre a janela. `null` sem dado
+ * confiável — catálogo vindo do cache (0 bytes) ou janela curta demais.
+ */
+export function vazaoDosCatalogos(entradas: readonly EntradaDeRecurso[], origem: string): number | null {
+  const daCasa = entradas.filter((e) => e.name.startsWith(`${origem}/`));
+  const catalogos = daCasa.filter((e) => CATALOGOS_DA_CARGA.test(new URL(e.name).pathname));
+  if (catalogos.length === 0 || catalogos.some((e) => !(e.transferSize > 0))) return null;
+  const inicio = Math.min(...catalogos.map((e) => e.startTime));
+  const fim = Math.max(...catalogos.map((e) => e.responseEnd));
+  if (!(fim - inicio >= JANELA_MINIMA_DA_VAZAO_MS)) return null;
+  let bytes = 0;
+  for (const e of daCasa) if (e.startTime >= inicio && e.responseEnd <= fim) bytes += e.transferSize;
+  return bytes / (fim - inicio);
+}
+
+/**
+ * A TERRA NÃO CHEGA NO TETO DA CAPA? O tempo que o lote do teto ainda pede
+ * (bytes sobre a vazão, menos o que ele já desce) passa de `FOLGA_DO_TETO`
+ * vezes o que resta do teto. É um piso do tempo verdadeiro — a vazão é a da
+ * rede inteira, e os ladrilhos e as nuvens finas nem contam —, então só diz
+ * sim quando é certo; sem vazão, sem lote ou sem teto, não.
+ */
+export function semFolgaNoTeto(
+  bytesDoLote: number,
+  bytesPorMs: number | null,
+  msDesdeOLote: number,
+  restanteMs: number
+): boolean {
+  if (bytesPorMs === null || !(bytesPorMs > 0) || !(bytesDoLote > 0) || !(restanteMs > 0)) return false;
+  const precisaMs = bytesDoLote / bytesPorMs - (msDesdeOLote > 0 ? msDesdeOLote : 0);
+  return precisaMs > FOLGA_DO_TETO * restanteMs;
+}

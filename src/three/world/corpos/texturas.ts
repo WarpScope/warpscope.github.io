@@ -208,6 +208,8 @@ export interface EntradaDeTextura {
   canal: string;
   arquivo: string;
   larguraPx: number;
+  /** o tamanho do arquivo (a capa da chegada estima o que falta descer) */
+  bytes?: number;
   origem?: OrigemDaTextura;
   /** o vocabulário do selo, mais o `nao-resolvida` da política do dono */
   proveniencia?: 'medido' | 'derivado' | 'nao-resolvida';
@@ -1657,6 +1659,8 @@ export class TexturasDoCorpo {
   /** o manifest do carregador, guardado no primeiro lote: o pouso compara
    *  os arquivos do piso e do alvo por ele (`mesmosArquivos`) */
   private manifest: ManifestDeTexturas | null = null;
+  /** quando o lote em voo foi à rede (`baixar`): a régua do `loteDoTeto` */
+  private desceDesdeMs = Number.NaN;
   /** o pedido que vale; qualquer outro que chegue é descartado */
   private geracao = 0;
   /**
@@ -2092,6 +2096,7 @@ export class TexturasDoCorpo {
     const tier = this.tierEmVoo;
     if (this.disposto || this.lugar !== lugar || tier === null) return;
     const degrau = this.degrauEmVoo;
+    this.desceDesdeMs = performance.now();
     const daPrimeiraVez = this.estado !== 'pronta';
     const { corpo, canais, rede, publicar } = this.pedido;
     // o MESMO manifest que a carga lê (o cache): guardado aqui por um ramo
@@ -2282,6 +2287,29 @@ export class TexturasDoCorpo {
       escolherVariante(m.entradas, corpo, c.canal, alvoDoLote(tier, c, rede.maxTextureSize, degrau))
         ?.arquivo;
     return canais.every((c) => arquivo(c, a) === arquivo(c, b));
+  }
+
+  /**
+   * O LOTE DO TETO QUE FALTA (a capa da chegada pela Terra): os bytes do
+   * manifest dos arquivos do teto do tier e, se é ele que já desce, desde
+   * quando. `null` com o teto já na tela ou sem manifest em mãos.
+   */
+  loteDoTeto(): { bytes: number; desdeMs: number } | null {
+    const m = this.manifest;
+    if (!m) return null;
+    const { corpo, canais, rede } = this.pedido;
+    const tier = rede.tier();
+    const teto = this.degrauPara(tier, Number.POSITIVE_INFINITY, 0);
+    if (this.estado === 'pronta' && tier === this.tierVivo && this.mesmosArquivos(tier, this.degrauVivo, teto)) {
+      return null;
+    }
+    let bytes = 0;
+    for (const c of canais) {
+      bytes += escolherVariante(m.entradas, corpo, c.canal, alvoDoLote(tier, c, rede.maxTextureSize, teto))?.bytes ?? 0;
+    }
+    const desce =
+      this.lugar?.descendo === true && tier === this.tierEmVoo && this.mesmosArquivos(tier, this.degrauEmVoo, teto);
+    return { bytes, desdeMs: desce ? this.desceDesdeMs : Number.NaN };
   }
 
   dispose(): void {
