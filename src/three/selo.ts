@@ -598,6 +598,8 @@ export const ARQUIVOS_GOVERNADOS = [
   'hooks/useDirector.ts',
   'hooks/useEspelhoDaUrl.ts',
   'three/director.ts',
+  // a chegada (`?entrada=`, `?recomeco=`) é lida aqui, fora do director
+  'three/director/abertura.ts',
   'three/core/engine.ts',
   'three/core/post.ts',
   'three/atlasConfig.ts',
@@ -1247,6 +1249,14 @@ export const REGISTRO: readonly CaminhoDoSelo[] = [
   neutra('atlas', 'abrir no modo Atlas'),
   neutra('pos', 'posição da câmera'),
   neutra('look', 'mira da câmera'),
+  // `?entrada=terra` (`director/abertura.ts`) escolhe o lugar, a pose e a data
+  // da chegada, como `foco`/`ver`/`d`/`cam`/`jd`. O ajuste de imagem que ela
+  // traz já se declara pelo ESTADO, sem precisar da URL: a lente de cinema
+  // pela linha `lente`, o céu limpo pelas linhas de camada.
+  neutra('entrada', 'chegada por um lugar (pose e data da abertura)'),
+  // `?recomeco=1`, escrita pelo "Tentar novamente" junto com `pos`/`look`:
+  // só marca que o lugar veio de um recomeço
+  neutra('recomeco', 'lugar de um recomeço (Tentar novamente)'),
   neutra('shot', 'modo foto (congela o tempo visual, não a luz)'),
   neutra('loader', 'fixar uma etapa do carregamento'),
   // A PORTA DE CAPTURA DA LÍNGUA (item 130). Ela é NEUTRA e é declarada

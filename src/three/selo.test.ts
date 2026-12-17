@@ -307,6 +307,21 @@ describe('2. nenhum controle desmente o selo', () => {
     ]);
   });
 
+  // A CHEGADA PELA TERRA (`?entrada=terra`, `director/abertura.ts`) escolhe
+  // lugar, pose e data — não é desvio por si. O ajuste que ela traz (a lente
+  // de cinema, o céu sem camadas) se declara pelo ESTADO, e tem de seguir lá.
+  it('`?entrada=` é porta DECLARADA e NEUTRA, e a lente que a chegada liga continua acusada', () => {
+    const v = estadoDoSelo(com({ portas: ['entrada'] }));
+    expect(v.brilho).toBe('real');
+    expect(v.desvios).toEqual([]);
+    expect(estadoDoSelo(com({ portas: ['entrada', 'lingua'] })).desvios.map((d) => d.rotulo)).toEqual([
+      'porta não declarada: ?lingua',
+    ]);
+    const comLente = estadoDoSelo(com({ portas: ['entrada'], lente: 'redonda' }));
+    expect(comLente.brilho).toBe('assistido');
+    expect(comLente.desvios.map((c) => c.chave)).toEqual(['lente']);
+  });
+
   // ============================================================
   // A POEIRA PERTO DE CASA (pedido do dono, 27/09) — o sexto controle
   // da gaveta virou entrada VIVA, no molde do gás: a variante escolhida
