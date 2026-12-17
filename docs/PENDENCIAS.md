@@ -6,12 +6,14 @@ Número é identidade, não posição: item novo entra no fim da sua seção. **
 
 ## O BASTÃO — onde a rodada parou (16/12) — a fila e o estado estão no `PLAN.md`
 
-**No ar:** o que `git ls-remote origin main` disser, em `https://warpscope.github.io/`. Última publicação conferida:
+**No ar:** em `https://warpscope.github.io/`. `git ls-remote origin main` diz só o que foi enviado; publicado é
+quando o deploy desse commit termina com sucesso e o site público é conferido. Última publicação conferida:
 `b18f7c17`, de 10/12 (o glossário na página de apresentação). O bastão de antes, com a história das publicações de
 02/12 a 10/12 e a fila da auditoria de 01/12, está em `git show 262b859f:docs/PENDENCIAS.md`.
 
 **Candidata à publicação (16/12), à espera da avaliação dele no telefone e da palavra dele:** a ponta do ramo
-`landing-aaa` (código de `1bc27479`), com 91 commits sobre o que está no ar: a página de apresentação nova, a entrada
+`landing-aaa` (código de `1bc27479`; a contagem sobre o que foi enviado sai de
+`git rev-list --count origin/main..landing-aaa`): a página de apresentação nova, a entrada
 pela Terra, a chegada no celular, a recuperação de queda de conexão e o catálogo de estrelas jovens que chega depois da
 capa. Cópias no GitHub: `backup` (a `main` local) e `landing-aaa` (o ramo). Roteiro do telefone:
 `docs/ROTEIRO-APARELHOS-CHEGADA.md`. Publicar é `git push origin main` no terminal dele.
@@ -23,6 +25,9 @@ dados dependem da minha aprovação no momento adequado." "Concordo em deixar os
 etapa técnica da próxima rodada." "Concordo em preservar Tritão, o piloto da tabela de controles e o trabalho do Traycer."
 "Não precisamos de dois coordenadores trabalhando em paralelo." "O arquivo src/__tmp_ids.test.ts continua fora desta
 entrega. Não incluir, apagar ou modificar esse arquivo."
+
+**Dito por ele em 17/12:** "Concluí a avaliação no aparelho real e aprovo a versão candidata para integração na main
+local." "Não publique ainda."
 
 **Próxima frente, nas palavras dele (16/12):** "uma reformulação cinematográfica profunda dos três filmes do WarpScope";
 "A primeira etapa técnica prevista será investigar o desempenho na abertura e nos primeiros segundos dos filmes, antes

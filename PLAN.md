@@ -3,8 +3,8 @@ WarpScope — encerramento da rodada landing + entrada na Terra + chegada no cel
 O plano inteiro de antes (550 linhas, com a história de cada rodada) está em `git show 262b859f:PLAN.md`. Aqui fica só o que uma sessão nova precisa.
 
 ## Estado
-- **No ar:** o que `git ls-remote origin main` disser. Última publicação conferida: `b18f7c17` (10/12).
-- **Candidata à publicação:** a ponta do ramo `landing-aaa`. O código é o de `1bc27479`; os commits depois dele só mexem em documentos. São 91 commits sobre o que está no ar (51 que já estavam na `main` local + 40 do ramo, em linha reta). Se `origin/main` já contém `1bc27479`, ela foi publicada.
+- **No ar:** `git ls-remote origin main` diz só o que foi ENVIADO. Publicado é quando o workflow de deploy desse commit termina com sucesso (`gh run list --workflow=deploy.yml --branch main --limit 1`) e o site público `https://warpscope.github.io/` mostra a versão nova. Última publicação conferida assim: `b18f7c17` (10/12).
+- **Candidata à publicação:** a ponta do ramo `landing-aaa`. O código é o de `1bc27479`; os commits depois dele só mexem em documentos. Quantos commits ela tem sobre o que foi enviado: `git rev-list --count origin/main..HEAD` (depois de `git fetch`); em linha reta, sem merge.
 - **Cópias fora deste disco:** `origin/backup` guarda a `main` local; `origin/landing-aaa` guarda o ramo (enviado em 16/12, não publica).
 - **O que a candidata traz:** landing nova com três momentos editoriais (Órion, Sgr A*, Terra); entrada pela Terra a partir da landing; abertura mais rápida; testes enxugados; chegada no celular (resposta em 0,2 s depois do toque, aviso de rede lenta, pinça, giro do aparelho, dicas); recuperação de queda de conexão (`e613fd83`); ladrilhos da Terra sem engasgo (`834fc983`); catálogo de estrelas jovens que chega depois da capa (`1a852e0a`, "C5"), selo corrigido (`4a8e34b7`), toque preso (`1bc27479`).
 - **Só falta para publicar:** o dono avaliar no telefone de verdade e dar a palavra. Roteiro: `docs/ROTEIRO-APARELHOS-CHEGADA.md`.
