@@ -2,7 +2,7 @@
 
 Para o dono, com o telefone na mão. Leva uns 15 minutos. Tudo aqui já foi conferido em Chrome simulado nesta máquina; o que só um aparelho de verdade mostra é o que está pedido abaixo. Em cada passo, basta dizer "ok" ou mandar uma foto/gravação de tela do que estranhou.
 
-Endereço (mesma rede Wi‑Fi do computador, com as prévias ligadas): versão aprovada em `http://192.168.1.210:4190/sobre/`; versão experimental da galáxia (seção 6) em `http://192.168.1.210:4191/sobre/`. Abra sempre pela página de apresentação e toque em **Começar a viagem**.
+Endereço (mesma rede Wi‑Fi do computador, com as prévias ligadas): versão de antes em `http://192.168.1.210:4190/sobre/`; versão integrada, com a galáxia que chega depois (seção 6), em `http://192.168.1.210:4191/sobre/`. Abra sempre pela página de apresentação e toque em **Começar a viagem**.
 
 ## 1. A espera (iPhone e Android, Wi‑Fi)
 
@@ -38,13 +38,15 @@ Endereço (mesma rede Wi‑Fi do computador, com as prévias ligadas): versão a
 - Android barato (se houver um): a espera total, do toque à Terra, em segundos.
 - Com o telefone deitado e tela pequena: algum botão cortado?
 
-## 6. Experimento da galáxia (endereço da porta 4191; ainda não está no código aprovado)
+## 6. A galáxia que chega depois (porta 4191 = versão integrada de 16/12; porta 4190 = a versão de antes, para comparar)
 
 Nesta versão um dos catálogos da Via Láctea chega depois da Terra, para a espera ser mais curta em rede lenta (medido: uns 14 s a menos em 3G).
 
 1. Entre nas duas versões, uma depois da outra, e olhe a faixa da Via Láctea acima do horizonte logo na chegada. **Para o seu olho:** alguma diferença?
-2. Na experimental, fique sem tocar por meio minuto (em Wi‑Fi a troca vem uns 5 s depois da chegada; em rede lenta, bem mais tarde). **Para o seu olho:** percebe um tranco ou algo mudando no céu? (No computador com processador freado o pior quadro da troca ficou igual ao da versão aprovada; o seu telefone é quem confirma.)
-3. Na experimental, logo depois da chegada abra **Filmes** e comece a viagem galáctica. **Para o seu olho:** algum tranco na primeira metade do filme? A galáxia aparece completa?
+2. Na integrada (4191), fique sem tocar por meio minuto (em Wi‑Fi a troca vem uns 5 s depois da chegada; em rede lenta, bem mais tarde). **Para o seu olho:** percebe um tranco ou algo mudando no céu? (No computador com processador freado o pior quadro da troca ficou igual ao da versão aprovada; o seu telefone é quem confirma.)
+3. Na integrada (4191), logo depois da chegada abra **Filmes** e comece a viagem galáctica. **Para o seu olho:** algum tranco na primeira metade do filme? A galáxia aparece completa?
+4. Na integrada, toque no selo "ESCALA REAL · BRILHO ASSISTIDO", no alto. **Para conferir:** a lista não mostra mais "porta não declarada". (Nos primeiros segundos o rodapé diz "catálogo de estrelas jovens a caminho" e some sozinho; em Wi‑Fi dura uns 5 s, não faz mal se não der tempo de ver.)
+5. Se a tela ficar preta ou aparecer um aviso de falha em qualquer momento, anote o modelo do telefone e o que estava fazendo: é o risco que só o aparelho mostra.
 Aviso: as prévias só respondem dentro do Wi‑Fi de casa, e em Wi‑Fi as duas versões chegam praticamente juntas (0,4 s de diferença). O ganho de ~14 s só existe em rede lenta e foi medido no computador, com rede simulada; no telefone, aqui, o que dá para julgar é a imagem e o tranco da troca.
 
 ## 7. O que NÃO precisa conferir
