@@ -986,6 +986,7 @@ export const EN: Record<keyof typeof PT, string> = {
   'selo.poeiraAusente': 'dust near home: procedural (the block did not arrive)',
   'selo.poeiraInativa': 'dust near home: procedural (the \'Original\' gas does not read the block)',
   'selo.poeiraCarregando': 'dust near home: loading the measured block',
+  'selo.catalogoJovemACaminho': 'young-star catalogue on its way',
   'selo.luzAssistida':
     'every world you visit is exposed for the light IT receives — a photograph taken there, not with the settings of Earth. The true order of brightness stays in the sky, at the point of each body.',
   'selo.lanterna':

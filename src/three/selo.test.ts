@@ -1004,6 +1004,23 @@ describe('5. a copy do selo', () => {
     expect(t('selo.poeiraCarregando')).not.toBe(ptCarregando);
     definirIdioma('pt-BR');
   });
+
+  it('o catálogo jovem adiado ganha uma linha enquanto está a caminho, e ela sai ao entrar', () => {
+    const medida = legendaDaProcedencia(true);
+    const carregando = { situacao: 'carregando', fonte: null } as const;
+    expect(legendaDaProcedencia(true, false, undefined, true)).toBe(
+      `${medida} · catálogo de estrelas jovens a caminho`
+    );
+    expect(legendaDaProcedencia(true, false, carregando, true)).toBe(
+      `${medida} · ${t('selo.catalogoJovemACaminho')} · ${t('selo.poeiraCarregando')}`
+    );
+    expect(legendaDaProcedencia(true, false, undefined, false)).toBe(medida);
+    definirIdioma('en');
+    expect(legendaDaProcedencia(true, false, undefined, true)).toBe(
+      `${legendaDaProcedencia(true)} · young-star catalogue on its way`
+    );
+    definirIdioma('pt-BR');
+  });
 });
 
 // ============================================================

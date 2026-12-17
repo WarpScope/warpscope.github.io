@@ -22,9 +22,7 @@ import { GALACTIC_MODEL } from '../cartography/galacticModel';
 import {
   SGR_DWARF_POS,
   tune,
-  celulaDaParticula,
-  CELULAS_DA_GRADE,
-  ladoDaChave,
+  medirCelulas,
   LADO_DO_TAU_DAS_NUVENS,
   tauDasNuvensEmMeia,
 } from './geradorDaGalaxia';
@@ -32,7 +30,7 @@ import { porCurva } from '../core/engine';
 import type { CaminhoDaGalaxia } from '../core/engine';
 import { webgpuFalhouNestaPagina } from './galaxiaWebgpu/camadaWebgpu';
 import type { CamadaPedida, CamadaWebgpu } from './galaxiaWebgpu/camadaWebgpu';
-import type { GalaxyBuffers } from './geradorDaGalaxia';
+import type { GalaxyBuffers, MedidasDasCelulas } from './geradorDaGalaxia';
 import { controleDoLaboratorio, opcoesWebgpu, LABORATORIO_PADRAO } from './laboratorioDaGalaxia';
 import type { Laboratorio } from './laboratorioDaGalaxia';
 import { LIMIAR_SISTEMA_SOLAR_PC } from '../escala';
@@ -321,7 +319,7 @@ export class Galaxy {
 
   constructor(
     /** `nuvens`: o τ⊥ das nuvens que a carga já assou (só-partículas) */
-    buffers: GalaxyBuffers & { nuvens?: Uint16Array | null },
+    buffers: GalaxyBuffers & { nuvens?: Uint16Array | null; celulas?: MedidasDasCelulas | null },
     dustMap: THREE.Texture,
     structureMap: THREE.Texture,
     /** o desenho que a carga montou (`montarCarga`): só-partículas ou o
@@ -375,7 +373,7 @@ export class Galaxy {
       this.brightMat.defines = { GALAXIA_PARTICULAS: '' };
       this.brightMat.uniforms.uNucleo = { value: 0 };
       this.brightMat.uniforms.uNucleoPc = { value: 0 };
-      this.lod = Galaxy.celulasDoBuffer(bd, buffers.brightCount);
+      this.lod = Galaxy.celulasDoBuffer(buffers.celulas ?? medirCelulas(bd, buffers.brightCount));
       this.dadosDasCelulas();
       this.brightMat.extensions.multiDraw = Galaxy.dbg.get('lodmd') !== '0';
       this.brightMat.uniforms.uCelulas = { value: this.lod.textura };
@@ -883,65 +881,22 @@ export class Galaxy {
   }
 
   /**
-   * Varre o buffer ordenado por célula (antes do upload, que o solta) e
-   * monta os desenhos: um por célula não vazia e o intervalo global por
-   * último. Por célula guarda a caixa na cena, a contagem, a altura média
-   * e o desvio vertical (a espessura que entra na área projetada).
+   * Os objetos do nível de detalhe sobre as medidas das células
+   * (`medirCelulas`): a textura por desenho e os rascunhos de cada quadro.
+   * As medidas vêm do worker da carga; sem elas (o caminho sem worker) são
+   * tiradas aqui do buffer ordenado, antes do upload que o solta.
    */
-  private static celulasDoBuffer(bd: Float32Array, n: number) {
-    const inicio: number[] = [];
-    const total: number[] = [];
-    const chaves: number[] = [];
-    let chaveAtual = -1;
-    for (let i = 0; i < n; i++) {
-      const c = celulaDaParticula(bd, i);
-      if (c !== chaveAtual) {
-        inicio.push(i);
-        total.push(0);
-        chaves.push(c);
-        chaveAtual = c;
-      }
-      total[total.length - 1]++;
-    }
+  private static celulasDoBuffer(medidas: MedidasDasCelulas) {
+    const { inicio, total, sigma, zMin, zMax, sigmaZ, caixa, lado } = medidas;
     const D = inicio.length;
-    const sigma = new Float32Array(D);
-    const zMin = new Float32Array(D);
-    const zMax = new Float32Array(D);
-    const sigmaZ = new Float32Array(D);
-    const caixa = new Float32Array(D * 6);
-    // lado no plano por célula: o disco espesso tem células de 2 kpc
-    const lado = new Float32Array(D);
-    for (let d = 0; d < D; d++) {
-      let sz = 0, sz2 = 0, zl0 = Infinity, zl1 = -Infinity;
-      let x0 = Infinity, y0 = Infinity, z0 = Infinity;
-      let x1 = -Infinity, y1 = -Infinity, z1 = -Infinity;
-      for (let i = inicio[d], fim = inicio[d] + total[d]; i < fim; i++) {
-        const o = i * 8;
-        const x = bd[o], y = bd[o + 1], z = bd[o + 2];
-        const zl = (x - GAL.GC_POS.x) * EZ.x + (y - GAL.GC_POS.y) * EZ.y + (z - GAL.GC_POS.z) * EZ.z;
-        sz += zl;
-        sz2 += zl * zl;
-        zl0 = Math.min(zl0, zl);
-        zl1 = Math.max(zl1, zl);
-        x0 = Math.min(x0, x); y0 = Math.min(y0, y); z0 = Math.min(z0, z);
-        x1 = Math.max(x1, x); y1 = Math.max(y1, y); z1 = Math.max(z1, z);
-      }
-      const m = sz / total[d];
-      zMin[d] = zl0;
-      zMax[d] = zl1;
-      sigmaZ[d] = Math.sqrt(Math.max(sz2 / total[d] - m * m, 0));
-      lado[d] = ladoDaChave(chaves[d]);
-      sigma[d] = chaves[d] === CELULAS_DA_GRADE ? 0 : total[d] / (lado[d] * lado[d]);
-      caixa.set([x0, y0, z0, x1, y1, z1], d * 6);
-    }
     const largura = 64;
     const dados = new Float32Array(largura * Math.ceil(D / largura) * 4);
     const textura = new THREE.DataTexture(
       dados, largura, Math.ceil(D / largura), THREE.RGBAFormat, THREE.FloatType
     );
     const lod = {
-      inicio: Int32Array.from(inicio),
-      total: Int32Array.from(total),
+      inicio,
+      total,
       sigma, zMin, zMax, sigmaZ, caixa, lado,
       firsts: Int32Array.from(inicio),
       counts: new Int32Array(D),

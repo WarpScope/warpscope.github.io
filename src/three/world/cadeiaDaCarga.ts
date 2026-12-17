@@ -19,7 +19,8 @@ import {
 } from '../cartography/dustMap';
 import { bakeGalacticStructureMap } from '../cartography/structureMap';
 import type { GalacticAssets } from '../cartography/galacticAssets';
-import { buildGalaxy, tauDasNuvensEmMeia } from './geradorDaGalaxia';
+import { buildGalaxy, medirCelulas, tauDasNuvensEmMeia } from './geradorDaGalaxia';
+import type { MedidasDasCelulas } from './geradorDaGalaxia';
 import { empacotarSorteio } from './galaxiaWebgpu/motor';
 import type { SorteioEmpacotado } from './galaxiaWebgpu/motor';
 
@@ -63,6 +64,9 @@ export interface CargaAssada {
   nuvens: Uint16Array | null;
   /** o sorteio no formato do motor (só com `paraOMotor`), ou null */
   pacote: SorteioEmpacotado | null;
+  /** as medidas das células do nível de detalhe (só-partículas, com `bright`),
+   *  tiradas aqui para a `Galaxy` não varrer o buffer na thread; ou null */
+  celulas: MedidasDasCelulas | null;
 }
 
 /**
@@ -98,6 +102,7 @@ export async function assarCarga(
     populationScale,
     soParticulas
   );
+  const celulas = soParticulas && !soOMotor ? medirCelulas(populacao.bright, populacao.brightCount) : null;
   return {
     poeira: poeira.pixels,
     coberturaDaPoeira: poeira.coverageFraction,
@@ -107,6 +112,7 @@ export async function assarCarga(
     bright: soOMotor ? new Float32Array(0) : populacao.bright,
     brightCount: populacao.brightCount,
     nuvens: nuvens ? tauDasNuvensEmMeia() : null,
+    celulas,
     pacote: paraOMotor
       ? empacotarSorteio(populacao.bright, populacao.brightCount, paraOMotor === 'principal')
       : null,

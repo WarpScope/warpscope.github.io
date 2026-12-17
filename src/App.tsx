@@ -367,6 +367,8 @@ export default function App() {
     situacao: 'desligada',
     fonte: null,
   });
+  /** o catálogo de estrelas jovens adiado (a entrada na Terra) ainda a caminho — publicado pelo Director */
+  const [catalogoJovemACaminho, setCatalogoJovemACaminho] = useState(false);
   /**
    * AS 1.726 NOMEADAS, publicadas pelo Director quando o `init` termina
    * — a paleta da busca monta o índice sobre elas (F3). Estado e não
@@ -599,6 +601,7 @@ export default function App() {
     contextoPerdido: () => setContextoPerdido(true),
     setNomeadas,
     setEstadoDaPoeira,
+    setCatalogoJovemACaminho,
     setTempo,
     setEscada,
     girou: () => setGirouNoAtlas(true),
@@ -1342,6 +1345,7 @@ export default function App() {
       // a procedência real da poeira medida perto de casa (E2/E3/E4)
       // — publicada pelo Director, ver `estadoDaPoeira` acima.
       poeira={estadoDaPoeira}
+      catalogoJovemACaminho={catalogoJovemACaminho}
       onEscalaReal={() => directorRef.current?.focarNoSistema()}
       onBrilhoReal={voltarAoBrilhoReal}
     />

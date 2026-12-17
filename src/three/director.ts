@@ -118,6 +118,7 @@ import { EXPO_M0, SIGMA_PX } from './luzDaCasa';
 // o director lhe entrega no tick.
 import {
   loadGalacticAssets,
+  baixarCatalogoAdiado,
   carregarVolumeDePoeira,
 } from './cartography/galacticAssets';
 import {
@@ -151,6 +152,7 @@ import { BETA_DA_EMISSAO } from './shaders/starShaders';
 import { reemitirLegenda, viradaDaLuzDoRoteiro } from './director/legendaNoAr';
 import { lenteEfetiva } from './director/lenteDoFilme';
 import { TrocaDeMundo } from './director/trocaDeMundo';
+import { CatalogoJovemAdiado } from './director/catalogoJovem';
 import { Escada } from './director/escada';
 import type { EstadoDaEscada } from './director/escada';
 import {
@@ -318,6 +320,9 @@ interface DirectorEvents {
    * mais nenhum evento.
    */
   onPoeira: (estado: EstadoDaPoeira) => void;
+  /** o catálogo de estrelas jovens adiado (a entrada na Terra) ainda não
+   *  entrou no mundo na tela — o selo diz; sai `false` quando entra */
+  onCatalogoJovem: (aCaminho: boolean) => void;
   /** linha de rumo ("→ DESTINO · distância viva"); vazio = esconder */
   onDest: (text: string) => void;
   /** distância viva do Sol ("SOL · 40,2 UA"); vazio = esconder */
@@ -895,6 +900,65 @@ export class Director {
   private rafDaTerraAdiantada = 0;
   /** a Terra da entrada ainda não ficou inteira: a vizinhança espera (ver o tick) */
   private terraDaEntradaPorVir = false;
+
+  /**
+   * O CATÁLOGO JOVEM ADIADO (gaia-ob, só na entrada na Terra) — ver
+   * `CatalogoJovemAdiado`; `null` quando a carga trouxe tudo de uma vez.
+   * A troca que o traz espera um momento calmo e é fatiada em quadros.
+   */
+  private catalogoJovem: CatalogoJovemAdiado | null = null;
+  /** a última troca de fase (ms): dentro dela a troca do catálogo não espera */
+  private transicaoMs = -Infinity;
+
+  /** desde quando a Terra não tem mapa nem nuvem fina por chegar (ms) */
+  private sossegoDaTerraMs: number | null = null;
+
+  /**
+   * a cada tick: pede depois da capa, com os mapas da Terra no teto e a
+   * nuvem fina assentados há 2 s, ou na hora fora do Atlas; repete a falha
+   */
+  private cuidarDoOb() {
+    const ob = this.catalogoJovem;
+    if (!ob || this.phase === 'loading') return;
+    if (ob.estado === 'espera') {
+      // na Terra: os mapas no teto (`loteDoTeto`) e a nuvem fina assentada; o
+      // ar tabelado e os ladrilhos não usam a rede do mesmo jeito e não contam
+      const terra = this.terra?.corpo;
+      const nuvem = terra?.estadoDaNuvemFina;
+      const quieta =
+        !this.desenhoSuspenso &&
+        (this.escada.focoCorpoId === 'earth'
+          ? !!terra && terra.loteDoTeto() === null && nuvem !== 'esperando-indice' && nuvem !== 'carregando'
+          : this.focoInteiro());
+      this.sossegoDaTerraMs = quieta ? (this.sossegoDaTerraMs ?? performance.now()) : null;
+      if (this.phase !== 'atlas' || (this.sossegoDaTerraMs !== null && performance.now() - this.sossegoDaTerraMs > 2000)) {
+        ob.pedir();
+      }
+      return;
+    }
+    ob.cuidar(performance.now() / 1000, {
+      naTelaComOb: this.chaveDoMundoNaTela?.endsWith('|ob') ?? false,
+      trocaPendente: this.troca.pendente !== null,
+    });
+  }
+
+  /**
+   * nenhum ponteiro apertado, 1,5 s sem gesto e nenhuma rampa — ou dentro de
+   * uma troca de fase. Sem detecção de corte: no filme (sem gesto) qualquer
+   * quadro é calmo, e a rede que não entrega a tempo deixa a galáxia aparecer
+   * sem o catálogo jovem, que entra quando chegar.
+   */
+  private momentoCalmo(): boolean {
+    const agora = performance.now();
+    if (agora - this.transicaoMs < 400) return true;
+    const ob = this.catalogoJovem;
+    return (
+      (ob?.apertados ?? 0) === 0 &&
+      agora - (ob?.ultimoGestoMs ?? -Infinity) >= 1500 &&
+      !this.repouso &&
+      !(this.phase === 'atlas' && this.atlas.animando)
+    );
+  }
 
   private adiantarATerra() {
     const terra = this.terra?.corpo;
@@ -1886,8 +1950,10 @@ export class Director {
           ? 'observed'
           : 'blend';
     const stars = loadStarData(this.abortController.signal);
+    // `shotMode` ainda não foi lido aqui (o construtor chama isto antes): a porta direto
+    const adiarOb = !this.debug.has('shot') && entradaPedida(window.location.search) !== null;
     const mapas = this.opcional((sinal) =>
-      cartMode === 'off' ? Promise.resolve(null) : loadGalacticAssets(sinal)
+      cartMode === 'off' ? Promise.resolve(null) : loadGalacticAssets(sinal, adiarOb)
     );
     return stars.then(async (stars) => ({ stars, galactic: await mapas(), cartMode }));
   }
@@ -2449,6 +2515,24 @@ export class Director {
     // (que o worker leva por cópia e por isso continuam intactos), o
     // modo de cartografia e o tier que de fato foi assado.
     this.catalogos = cartOn ? galactic : null;
+    const obAdiado = cartOn ? galactic?.obAdiado ?? null : null;
+    if (obAdiado) {
+      this.catalogoJovem = new CatalogoJovemAdiado(
+        (sinal) => baixarCatalogoAdiado(obAdiado, sinal),
+        this.abortController.signal,
+        {
+          chegou: (tabela) => {
+            if (this.disposed || !this.catalogos) return;
+            this.catalogos = { ...this.catalogos, gaiaObProxyStars: tabela };
+            void this.reassarMundo(this.engine.quality);
+          },
+          refazer: () => void this.reassarMundo(this.engine.quality),
+          mudou: (estado) => this.events.onCatalogoJovem(estado !== 'pronto'),
+        },
+        window
+      );
+      this.events.onCatalogoJovem(true);
+    }
     this.cartMode = cartOn ? cartMode : 'off';
     this.tierDoMundo = this.engine.quality;
     this.chaveDoMundoNaTela = this.chaveDoMundo(this.tierDoMundo);
@@ -2752,6 +2836,9 @@ export class Director {
       this.chegada = 'tocada';
       this.sobrevoo.interromper(true);
       this.soltarOuvintesDoSobrevoo();
+      // partir do Atlas mostra a galáxia: o catálogo jovem sai na hora
+      this.transicaoMs = performance.now();
+      if (this.catalogoJovem?.estado === 'espera') this.catalogoJovem.pedir();
     }
     this.phase = p;
     // fase nova, tela nova: nada dela foi desenhado ainda (ver
@@ -4212,7 +4299,8 @@ export class Director {
 
   /** o pedido que um mundo atende — o tier, a galáxia escolhida e os sorteios */
   private chaveDoMundo(q: QualityLevel) {
-    return `${q}|${this.galaxiaForcada ?? 'preset'}|${this.laboratorio.sorteios ?? 'preset'}`;
+    const ob = this.catalogos?.gaiaObProxyStars.count ? 'ob' : 'sem-ob';
+    return `${q}|${this.galaxiaForcada ?? 'preset'}|${this.laboratorio.sorteios ?? 'preset'}|${ob}`;
   }
 
   /**
@@ -4289,6 +4377,9 @@ export class Director {
     // O fim do init reconcilia pedidos feitos pelo painel durante a carga.
     if (this.disposed || this.desistiu || this.phase === 'loading' || this.tierDoMundo === null) return;
     const chave = this.chaveDoMundo(q);
+    // o mundo que leva o catálogo jovem pela primeira vez (ver `CatalogoJovemAdiado`)
+    const trazOb = this.catalogoJovem?.trazNaTroca(chave, this.chaveDoMundoNaTela) ?? false;
+    let forjasNovas: StarForges | null = null;
     await this.troca.executar(q, chave, this.chaveDoMundoNaTela, this.tierDoMundo, {
       montar: (sinal) => montarCarga({
         sinal,
@@ -4299,21 +4390,50 @@ export class Director {
         camadaQuerida: camadaWebgpuQuerida(this.cenaDaCamada()),
         aoAvancar: () => {},
       }),
+      // A TROCA FATIADA: a galáxia nova (`montar`), o envio dos pontos à
+      // placa, as forjas novas e a instalação caem em tarefas separadas — um
+      // fôlego entre cada uma —, e o descarte do mundo velho vai para a
+      // seguinte (`instalarMundo`). A instalação continua um quadro só.
       preparar: async (carga, sinal) => {
+        if (!(await this.folego(sinal))) return false;
         this.vestirGalaxia(carga.galaxy);
         const pronta = await carga.galaxy.bakeDiscLayers(this.engine.renderer, () => this.folego(sinal));
+        if (!pronta || !(await this.folego(sinal))) return false;
+        // O MUNDO QUE TRAZ O CATÁLOGO JOVEM pela primeira vez traz forjas
+        // novas, criadas ANTES de as velhas saírem: se lançar, nada foi
+        // instalado, as velhas ficam e o relógio refaz (`CatalogoJovemAdiado`)
+        if (trazOb && this.catalogos) {
+          forjasNovas = new StarForges(this.catalogos);
+          if (!(await this.folego(sinal))) return false;
+          // e espera um momento calmo (`momentoCalmo`), reconferido aqui,
+          // logo antes da instalação: um gesto entre as etapas só a adia
+          while (!this.momentoCalmo()) {
+            await new Promise((r) => setTimeout(r, 100));
+            if (sinal.aborted || this.disposed || this.desistiu) return false;
+          }
+        }
         // O contexto pode ter caído e o aviso (`webglcontextlost`, que liga
         // `desistiu`) ainda não ter chegado: medido em 11/12, o mundo novo se
         // instalava ~46 ms antes dele, num contexto morto. Cancela em silêncio;
-        // quem fala com o visitante é a tela de falha.
+        // quem fala com o visitante é a tela de falha. Por último, sem nada
+        // que ceda a thread entre esta leitura e a instalação.
         if (this.engine.renderer.getContext().isContextLost()) {
           this.troca.cancelar();
           return false;
         }
-        return pronta;
+        return true;
       },
-      instalar: (carga, controle, assumir) => this.instalarMundo(carga, controle, q, chave, assumir),
-      descartar: (carga) => this.passoBlindado('troca de tier', 'mundo pela metade', () => descartarCarga(carga)),
+      instalar: (carga, controle, assumir) => {
+        // a instalação que lança antes do swap deixa as forjas para `descartar`
+        this.instalarMundo(carga, controle, q, chave, assumir, forjasNovas);
+        forjasNovas = null;
+      },
+      descartar: (carga) => {
+        const forjas = forjasNovas;
+        forjasNovas = null;
+        if (forjas) this.passoBlindado('troca de tier', 'forjas pela metade', () => forjas.dispose());
+        this.passoBlindado('troca de tier', 'mundo pela metade', () => descartarCarga(carga));
+      },
       publicar: () => this.publicarQualidade(),
       reverter: (anterior, escolha) => {
         if (anterior !== this.engine.quality) {
@@ -4329,9 +4449,13 @@ export class Director {
     controle: AbortController,
     q: QualityLevel,
     chave: string,
-    assumir: () => void
+    assumir: () => void,
+    /** as forjas do catálogo jovem que chegou (`reassarMundo`), já criadas */
+    forjasNovas: StarForges | null
   ) {
-    const solNovo = new StellarBody(
+    // o catálogo jovem que chega no mesmo tier não muda o Sol
+    const trazOb = forjasNovas !== null;
+    const solNovo = trazOb && q === this.tierDoMundo ? null : new StellarBody(
       SOL_PARAMS,
       this.engine.renderer,
       this.engine.camera,
@@ -4349,6 +4473,7 @@ export class Director {
       estrutura: this.structureMapTexture,
       sol: this.sun,
       controle: this.controleDoMundo,
+      forjas: forjasNovas ? this.starForges : null,
     };
     this.controleDoMundo = controle;
     this.engine.scene.remove(velho.galaxy.group);
@@ -4366,14 +4491,22 @@ export class Director {
       this.passoBlindado('troca de tier', rotulo, fn);
     passo('poeira da nebulosa', () => this.nebula.setDustMap(carga.dustMapTexture, this.catalogos ? 1 : 0));
     passo('poeira das estrelas', () => this.wrappedStars.setDustMap(carga.dustMapTexture));
+    if (forjasNovas) {
+      // as novas entram antes de as velhas saírem; o descarte vai abaixo
+      if (velho.forjas) this.engine.scene.remove(velho.forjas.points);
+      this.starForges = forjasNovas;
+      this.engine.scene.add(forjasNovas.points);
+    }
     passo('tau das forjas', () => {
       if (!this.starForges || !this.debug.has('forgetau')) return;
       const tauTex = this.galaxy.tauMapTexture;
       if (tauTex) this.starForges.setTauMap(tauTex);
     });
-    this.engine.scene.remove(velho.sol.group);
-    this.sun = solNovo;
-    this.engine.scene.add(this.sun.group);
+    if (solNovo) {
+      this.engine.scene.remove(velho.sol.group);
+      this.sun = solNovo;
+      this.engine.scene.add(this.sun.group);
+    }
     // O PALCO LOCAL NÃO É REFEITO AQUI, e isso é decisão medida:
     // reconstruir os doze corpos para alcançar os que JÁ estão carregados
     // foi tentado e medido em 20/08 — a Terra em close-up some por ~2 s
@@ -4389,19 +4522,24 @@ export class Director {
     this.tierDoMundo = q;
     this.chaveDoMundoNaTela = chave;
     // ---- fim do swap ------------------------------------------------
+    // o mundo novo tem OUTRO mapa de poeira: a LUT do raymarch foi
+    // medida contra o do mundo que sai
+    passo('LUT da nebulosa', () => this.nebula.invalidarLut());
+    this.perturbar();
     // TEARDOWN DO MUNDO VELHO, passo a passo blindado: um dispose que
     // estoure não pode levar os outros junto (a mesma lei do `teardown`
     // da morte do Director) — a diferença é que aqui a sessão CONTINUA,
-    // e um passo perdido no meio vazaria pelo resto da visita.
-    passo('galaxy', () => velho.galaxy.dispose());
-    passo('dustMap', () => velho.poeira?.dispose());
-    passo('structureMap', () => velho.estrutura?.dispose());
-    passo('sun', () => velho.sol.dispose());
-    passo('workers', () => velho.controle?.abort());
-    // o mundo novo tem OUTRO mapa de poeira: a LUT do raymarch foi
-    // medida contra o que acabou de ser descartado
-    passo('LUT da nebulosa', () => this.nebula.invalidarLut());
-    this.perturbar();
+    // e um passo perdido no meio vazaria pelo resto da visita. Ele cai na
+    // tarefa seguinte (a troca fatiada): fora da cena desde o swap, o
+    // mundo velho não desenha mais.
+    setTimeout(() => {
+      passo('galaxy', () => velho.galaxy.dispose());
+      passo('dustMap', () => velho.poeira?.dispose());
+      passo('structureMap', () => velho.estrutura?.dispose());
+      if (solNovo) passo('sun', () => velho.sol.dispose());
+      if (velho.forjas) passo('forjas', () => velho.forjas?.dispose());
+      passo('workers', () => velho.controle?.abort());
+    }, 0);
   }
 
   /**
@@ -5008,6 +5146,7 @@ export class Director {
       if (this.terraDaEntradaPorVir && (this.phase !== 'atlas' || this.terraInteira)) {
         this.terraDaEntradaPorVir = false;
       }
+      this.cuidarDoOb();
       this.vizinhancaDesce = !this.terraDaEntradaPorVir && vizinhancaLiberada(
         this.economiaDeDados,
         this.telaDeToque,

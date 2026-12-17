@@ -287,6 +287,7 @@ export function Selo({
   cartografiaMedida,
   cartografiaDesligada,
   poeira,
+  catalogoJovemACaminho,
   onEscalaReal,
   onBrilhoReal,
 }: {
@@ -305,6 +306,8 @@ export function Selo({
    * legenda fica a de antes da E2.
    */
   poeira?: EstadoDaPoeira;
+  /** o catálogo de estrelas jovens adiado ainda não entrou (`Director`, `onCatalogoJovem`) */
+  catalogoJovemACaminho?: boolean;
   onEscalaReal: () => void;
   onBrilhoReal: () => void;
 }) {
@@ -524,7 +527,7 @@ export function Selo({
           </button>
 
           <p className="atlas-selo-legenda">
-            {legendaDaProcedencia(cartografiaMedida, cartografiaDesligada, poeira)}
+            {legendaDaProcedencia(cartografiaMedida, cartografiaDesligada, poeira, catalogoJovemACaminho)}
           </p>
         </div>
       )}

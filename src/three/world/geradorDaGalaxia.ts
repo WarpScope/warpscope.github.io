@@ -121,6 +121,80 @@ export function celulaDaParticula(bright: Float32Array, i: number): number {
     fatia(FATIAS_DO_BOJO, FATIA_DO_BOJO_PC);
 }
 
+/** o que `medirCelulas` tira do buffer já ordenado: só arrays tipados, para atravessar o worker */
+export interface MedidasDasCelulas {
+  inicio: Int32Array;
+  total: Int32Array;
+  chaves: Int32Array;
+  sigma: Float32Array;
+  zMin: Float32Array;
+  zMax: Float32Array;
+  sigmaZ: Float32Array;
+  caixa: Float32Array;
+  lado: Float32Array;
+}
+
+/**
+ * Varre o buffer ordenado por célula e monta os desenhos: um por célula não
+ * vazia e o intervalo global por último. Por célula guarda a caixa na cena,
+ * a contagem, a altura média e o desvio vertical (a espessura que entra na
+ * área projetada). CPU pura: roda no worker da carga (`assarCarga`) e, sem
+ * ele, no construtor da `Galaxy`.
+ */
+export function medirCelulas(bd: Float32Array, n: number): MedidasDasCelulas {
+  const inicio: number[] = [];
+  const total: number[] = [];
+  const chaves: number[] = [];
+  let chaveAtual = -1;
+  for (let i = 0; i < n; i++) {
+    const c = celulaDaParticula(bd, i);
+    if (c !== chaveAtual) {
+      inicio.push(i);
+      total.push(0);
+      chaves.push(c);
+      chaveAtual = c;
+    }
+    total[total.length - 1]++;
+  }
+  const D = inicio.length;
+  const sigma = new Float32Array(D);
+  const zMin = new Float32Array(D);
+  const zMax = new Float32Array(D);
+  const sigmaZ = new Float32Array(D);
+  const caixa = new Float32Array(D * 6);
+  // lado no plano por célula: o disco espesso tem células de 2 kpc
+  const lado = new Float32Array(D);
+  for (let d = 0; d < D; d++) {
+    let sz = 0, sz2 = 0, zl0 = Infinity, zl1 = -Infinity;
+    let x0 = Infinity, y0 = Infinity, z0 = Infinity;
+    let x1 = -Infinity, y1 = -Infinity, z1 = -Infinity;
+    for (let i = inicio[d], fim = inicio[d] + total[d]; i < fim; i++) {
+      const o = i * 8;
+      const x = bd[o], y = bd[o + 1], z = bd[o + 2];
+      const zl = (x - GAL.GC_POS.x) * EZ.x + (y - GAL.GC_POS.y) * EZ.y + (z - GAL.GC_POS.z) * EZ.z;
+      sz += zl;
+      sz2 += zl * zl;
+      zl0 = Math.min(zl0, zl);
+      zl1 = Math.max(zl1, zl);
+      x0 = Math.min(x0, x); y0 = Math.min(y0, y); z0 = Math.min(z0, z);
+      x1 = Math.max(x1, x); y1 = Math.max(y1, y); z1 = Math.max(z1, z);
+    }
+    const m = sz / total[d];
+    zMin[d] = zl0;
+    zMax[d] = zl1;
+    sigmaZ[d] = Math.sqrt(Math.max(sz2 / total[d] - m * m, 0));
+    lado[d] = ladoDaChave(chaves[d]);
+    sigma[d] = chaves[d] === CELULAS_DA_GRADE ? 0 : total[d] / (lado[d] * lado[d]);
+    caixa.set([x0, y0, z0, x1, y1, z1], d * 6);
+  }
+  return {
+    inicio: Int32Array.from(inicio),
+    total: Int32Array.from(total),
+    chaves: Int32Array.from(chaves),
+    sigma, zMin, zMax, sigmaZ, caixa, lado,
+  };
+}
+
 /**
  * Ordena o buffer por célula, ESTÁVEL: o embaralhamento de antes fica
  * dentro de cada célula, então qualquer prefixo dela é subamostra sem viés.

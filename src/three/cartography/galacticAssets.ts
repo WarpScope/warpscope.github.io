@@ -37,7 +37,7 @@ import { fetchBinary } from '../config';
  * offline: os leitores indexam por NÚMERO (`data[o + 4]`), então é lá que
  * se prova que cada índice cravado ainda aponta para o campo certo.
  */
-interface ManifestAsset {
+export interface ManifestAsset {
   /** ausente nos catálogos Float32 — só os volumes (E1) declaram 'volume'. */
   kind?: 'table';
   file: string;
@@ -81,6 +81,10 @@ export interface ExtrasDaCarga {
   /** `manifest.dustPyramid` cru (ou `null`): quem valida e baixa os
    *  índices é `carregarPiramideDePoeira`, só quando o Gaia é pedido */
   piramide: unknown;
+  /** o descritor do catálogo jovem que a carga ADIOU (`adiarOb`, a entrada na
+   *  Terra: os 2,6 MB do gaia-ob não disputam a rede com a Terra; a tabela
+   *  vai vazia e o Director baixa por `baixarCatalogoAdiado`); `null` sem adiamento */
+  obAdiado: ManifestAsset | null;
 }
 
 /** Um catálogo bruto: `count` registros de `stride` floats. */
@@ -166,6 +170,11 @@ export function cartografiaMedida(): boolean {
   return mapasChegaram;
 }
 
+/** O catálogo jovem que a carga adiou (`obAdiado`), baixado agora. Falha lança. */
+export function baixarCatalogoAdiado(descritor: ManifestAsset, signal?: AbortSignal): Promise<CatalogueTable> {
+  return fetchTable(import.meta.env.BASE_URL, descritor, signal);
+}
+
 /**
  * Carrega todos os catálogos em paralelo. Retorna null se qualquer
  * parte faltar — o chamador decide seguir só com o procedural.
@@ -180,7 +189,8 @@ export function cartografiaMedida(): boolean {
  * manifesto, `null` sem ele.
  */
 export async function loadGalacticAssets(
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  adiarOb = false
 ): Promise<(GalacticAssets & ExtrasDaCarga) | null> {
   const base = import.meta.env.BASE_URL;
   try {
@@ -189,10 +199,15 @@ export async function loadGalacticAssets(
       throw new Error(`manifest.json: HTTP ${manifestResponse.status}`);
     }
     const manifest = (await manifestResponse.json()) as GalaxyManifest;
+    let obAdiado: ManifestAsset | null = null;
     const tables = await Promise.all(
       REQUIRED.map((name) => {
         const asset = manifest.assets[name];
         if (!asset) throw new Error(`manifesto sem o ativo "${name}".`);
+        if (adiarOb && name === 'gaiaObProxyStars') {
+          obAdiado = asset as ManifestAsset;
+          return Promise.resolve({ data: new Float32Array(0), count: 0, stride: obAdiado.strideFloat32 });
+        }
         // REQUIRED só lista catálogos — nunca um nome de volume (kind
         // 'volume'); o cast cobre a união sem alargar a assinatura de
         // fetchTable para um caso que ele nunca recebe.
@@ -208,7 +223,7 @@ export async function loadGalacticAssets(
       if (asset.kind === 'volume') volumes[name] = asset;
     }
     mapasChegaram = true;
-    return { ...result, volumes, piramide: manifest.dustPyramid ?? null } as GalacticAssets & ExtrasDaCarga;
+    return { ...result, volumes, piramide: manifest.dustPyramid ?? null, obAdiado } as GalacticAssets & ExtrasDaCarga;
   } catch (error) {
     if (error instanceof DOMException && error.name === 'AbortError') throw error;
     mapasChegaram = false;

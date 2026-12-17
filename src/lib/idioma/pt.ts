@@ -1027,6 +1027,7 @@ export const PT = {
   'selo.poeiraAusente': 'poeira perto de casa: procedural (o bloco não chegou)',
   'selo.poeiraInativa': 'poeira perto de casa: procedural (o gás \'Original\' não lê o bloco)',
   'selo.poeiraCarregando': 'poeira perto de casa: carregando o bloco medido',
+  'selo.catalogoJovemACaminho': 'catálogo de estrelas jovens a caminho',
   'selo.luzAssistida':
     'cada mundo visitado é exposto para a luz que ELE recebe — uma foto tirada ali, não com o ajuste da Terra. A ordem verdadeira de brilho continua no céu, no ponto de cada corpo.',
   'selo.lanterna':

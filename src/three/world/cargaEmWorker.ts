@@ -68,6 +68,7 @@ onmessage = async (e: MessageEvent<PedidoDaCarga>) => {
         carga.estrutura.buffer,
         carga.bright.buffer,
         ...(carga.nuvens ? [carga.nuvens.buffer] : []),
+        ...(carga.celulas ? Object.values(carga.celulas).map((a: ArrayBufferView) => a.buffer) : []),
         ...(carga.pacote ? [carga.pacote.dados, carga.pacote.esp.buffer] : []),
       ],
     });

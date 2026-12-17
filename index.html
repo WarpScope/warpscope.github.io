@@ -38,9 +38,18 @@
         antecipar.push('./data/stars.bin' + gzip);
         if (new URLSearchParams(location.search).get('cart') !== 'off') antecipar.push(
           './data/galaxy/manifest.json',
-          './data/galaxy/dust-density.bin' + gzip,
-          './data/galaxy/gaia-ob-proxy-stars.bin' + gzip
+          './data/galaxy/dust-density.bin' + gzip
         );
+        // a entrada na Terra adia o catálogo jovem: o veredito de `entradaPedida`
+        // (abertura.ts) mais a regra do `?shot`, conferido por antessalaDoCatalogoJovem.test.ts
+        function catalogoJovemAdiado(search) {
+          var q = new URLSearchParams(search);
+          return q.get('entrada') === 'terra' && !q.has('shot') &&
+            !['pos', 'atlas', 'foco', 't', 'play'].some(function (p) { return q.has(p); });
+        }
+        if (new URLSearchParams(location.search).get('cart') !== 'off' && !catalogoJovemAdiado(location.search)) {
+          antecipar.push('./data/galaxy/gaia-ob-proxy-stars.bin' + gzip);
+        }
         antecipar.forEach(function (href) {
           var l = document.createElement('link');
           l.rel = 'preload';

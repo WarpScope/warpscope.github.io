@@ -198,6 +198,10 @@ export interface EstadoDaPoeira {
  * constante. `porEscolha` separa a falha do pedido: os dois dão a mesma
  * cena procedural e NÃO são a mesma notícia.
  *
+ * `catalogoJovemACaminho`: o catálogo de estrelas jovens que a entrada na
+ * Terra adiou ainda não entrou no mundo na tela (`Director`,
+ * `onCatalogoJovem`); sem ele, a legenda de sempre.
+ *
  * `poeira` é opcional e por fora dos três tiers: sem ele, ou com a
  * poeira `desligada` (ninguém pediu o Gaia — decisão do dono, 28/09: a
  * frase só aparece com o Gaia ligado), o texto de hoje sai byte a byte
@@ -209,7 +213,8 @@ export interface EstadoDaPoeira {
 export function legendaDaProcedencia(
   cartografiaMedida: boolean,
   porEscolha = false,
-  poeira?: EstadoDaPoeira
+  poeira?: EstadoDaPoeira,
+  catalogoJovemACaminho = false
 ): string {
   const tiers = Object.values(PROCEDENCIA)
     .map((t) => `${t.rotulo}: ${t.oQue}`)
@@ -219,6 +224,8 @@ export function legendaDaProcedencia(
     : `${tiers} · ${
         porEscolha ? t('selo.cartografiaDesligada') : t('selo.cartografiaProcedural')
       }`;
+  // o catálogo de estrelas jovens que a entrada na Terra adiou: a linha sai sozinha quando ele entra
+  if (catalogoJovemACaminho) legenda += ` · ${t('selo.catalogoJovemACaminho')}`;
   if (poeira?.situacao === 'ativa') {
     legenda += ` · ${t(poeira.fonte === 'sintetica' ? 'selo.poeiraSintetica' : 'selo.poeiraMedida')}`;
   } else if (poeira?.situacao === 'indisponivel') legenda += ` · ${t('selo.poeiraAusente')}`;
