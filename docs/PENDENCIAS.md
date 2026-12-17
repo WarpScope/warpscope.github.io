@@ -4,127 +4,44 @@ Lista viva do que está aberto, nas palavras do dono. Leia só a seção O BAST�
 Item resolvido sai da lista e vira commit; a história de cada número fica no git (`git log --all --grep="(NNN)"`).
 Número é identidade, não posição: item novo entra no fim da sua seção. **Próximo número livre: 234.**
 
-## O BASTÃO — onde a rodada parou (01/12) — UMA TAREFA POR CONVERSA; A FILA ESTÁ NO TOPO DO `PLAN.md`
+## O BASTÃO — onde a rodada parou (16/12) — a fila e o estado estão no `PLAN.md`
 
-**No ar:** `origin/main` = `e6fd6ec3`, em `https://warpscope.github.io/` (publicado em 10/12 às 14:44 UTC pelo dono: o inglês como
-língua padrão da apresentação, português em `sobre/pt.html`; corrida verde, conferido no ar por foto e pelas entradas,
-`capturas/landing-0812/v8-noar/`). Antes dele, `24c819dd` (10/12 às 14:23 UTC: a capa da apresentação diz o que o app é). Antes dele, `cbeb6e2b`
-(10/12 às 05:03 UTC: o nome novo, WarpScope, no endereço novo; conferido no ar por foto e pelo percurso de entrada,
-`capturas/renome-warpscope/no-ar-*`; o endereço antigo só encaminha). Antes dele, `eeb31853` (09/12 às 09:42 UTC, acabamentos da página de apresentação) e `fe3d4009` (09/12 às 04:50 UTC: a fresta do limbo noturno e a lente de
-cinema a 45 % com a barra "Sujeira da lente"; conferido no ar por foto, `vol27-noar-*` — registro e o que ficou para ele ver
-na primeira linha da fila do `PLAN.md`). Antes dele, `a66ff321` (09/12 às 02:11 UTC, no terminal dele: as 147 mudanças desde
-`6518d519`, com a Terra de perto completa — relevo, nuvem fina, atmosfera completa e nuvens com volume ligadas na Cinema). A
-corrida do GitHub passou inteira, incluídos os dois passos de pacote, que rodaram pela primeira vez. Conferido no ar por foto
-(`capturas/terra-hero-0212/vol24-noar-*`): Terra de perto no Himalaia e no Rio, selo e ficha em PT e EN, padrões por
-qualidade, Betelgeuse, o Sol e a abertura; o registro inteiro está no topo da fila do `PLAN.md`. Não conferidos no ar:
-Safari, Firefox, os filmes e o iPhone — o iPhone ele vai testar (as duas opções nunca foram medidas num telefone). A cópia vai por
-`git push origin main:backup`; push no `main` publica o site.
+**No ar:** o que `git ls-remote origin main` disser, em `https://warpscope.github.io/`. Última publicação conferida:
+`b18f7c17`, de 10/12 (o glossário na página de apresentação). O bastão de antes, com a história das publicações de
+02/12 a 10/12 e a fila da auditoria de 01/12, está em `git show 262b859f:docs/PENDENCIAS.md`.
 
-**Da publicação de 09/12, para quem pegar o bastão:** o primeiro envio (`8d57a207`) parou no GitHub em `npm run build` por um
-erro de tipos na lente e não publicou; o segundo (`fe3d4009`) saiu. A checagem de tipos de verdade é `npm run typecheck`;
-`npx tsc --noEmit -p .` não olha arquivo nenhum neste projeto. Decidido por ele: a lente fica a 45 % também nos dois filmes ("Fica a 45%",
-vendo o anel de cor grande no quadro do filme solar, `vol27-noar-filme-solar.png`). Visto e não consertado, já era assim: na Alta o lado noturno da
-Terra de perto fica marrom-oliva com as nuvens acesas.
+**Candidata à publicação (16/12), à espera da avaliação dele no telefone e da palavra dele:** a ponta do ramo
+`landing-aaa` (código de `1bc27479`), com 91 commits sobre o que está no ar: a página de apresentação nova, a entrada
+pela Terra, a chegada no celular, a recuperação de queda de conexão e o catálogo de estrelas jovens que chega depois da
+capa. Cópias no GitHub: `backup` (a `main` local) e `landing-aaa` (o ramo). Roteiro do telefone:
+`docs/ROTEIRO-APARELHOS-CHEGADA.md`. Publicar é `git push origin main` no terminal dele.
 
-**Pronto para publicar, à espera da palavra dele (09/12):** a página de apresentação (`bdb0359a`: o endereço puro do site
-cai em `sobre/`), os links do Atlas que guardam o lado e o ponto do anel (`13a0873a`, `?cam=` e `?anel=`) e o caminho de volta
-do app (`c2415c63`: o nome no canto do Atlas e "Sobre o projeto" nos Ajustes) estão no `main` local e no backup, com
-`npm run done` verde. Ele chegou a dizer "Vamos publicar", mas a segunda revisão do Gemini que colou depois pedia parar antes;
-publicar é `git push origin main` no terminal dele. Da revisão ficou de fora: refazer a foto S22 com as fontes abertas na ficha
-e dar link a ela (o app não tem endereço que abra a ficha).
+**Dito por ele em 16/12, no encerramento da rodada:** "Confirmo explicitamente minha aprovação para manter a C5 integrada
+no código, condicionando sua publicação à minha avaliação final no aparelho real." "A publicação continua dependendo da
+minha autorização expressa, após a avaliação final." "Exclusões definitivas de branches, arquivos de origem incerta ou
+dados dependem da minha aprovação no momento adequado." "Concordo em deixar os travamentos dos filmes para a primeira
+etapa técnica da próxima rodada." "Concordo em preservar Tritão, o piloto da tabela de controles e o trabalho do Traycer."
+"Não precisamos de dois coordenadores trabalhando em paralelo." "O arquivo src/__tmp_ids.test.ts continua fora desta
+entrega. Não incluir, apagar ou modificar esse arquivo."
 
-**Diretriz dele (01/12), nas palavras dele:** "Eu não tenho apego a 'visuais aprovados' como se fossem intocáveis.
+**Próxima frente, nas palavras dele (16/12):** "uma reformulação cinematográfica profunda dos três filmes do WarpScope";
+"A primeira etapa técnica prevista será investigar o desempenho na abertura e nos primeiros segundos dos filmes, antes
+de avaliar novas tomadas." Também ficam registrados por ele: pico de memória gráfica; prioridade do catálogo jovem em
+redes lentas; nitidez progressiva das nuvens; bordas ocasionais dos ladrilhos; regravação do vídeo da Terra.
+
+**Diretriz dele (01/12), que continua valendo:** "Eu não tenho apego a 'visuais aprovados' como se fossem intocáveis.
 [...] Eu quero que o visual evolua sempre que ficar mais bonito, mais claro ou com melhor iluminação e observabilidade
-para a proposta do app — mantendo o nosso rigor científico. É exatamente para isso que criamos o Selo de Honestidade.
-[...] O que não queremos é regressão acidental silenciosa; melhoria visual ou limpeza estrutural que mude pixel para
-melhor (ou que peça apenas olhar uma foto nova e aprovar) é bem-vinda." E: "Eu pedi a auditoria porque quero melhorar
-o app E o ambiente de desenvolvimento por IA — não engavetar tudo em 'Não fazer agora'." Simplificar o código e os
-portões de teste "para errarmos menos nas próximas rodadas é objetivo real do projeto, não 'perfumaria'".
+para a proposta do app — mantendo o nosso rigor científico. [...] O que não queremos é regressão acidental silenciosa."
+Simplificar o código e os portões de teste "para errarmos menos nas próximas rodadas é objetivo real do projeto, não
+'perfumaria'". E, em 11–12/12: testes não são dele; menos teste, e a coordenação decide e poda.
 
-**Auditoria do Gemini de 01/12:** conferida por leitura e virada em fila na primeira seção do `PLAN.md`, em três fases:
-1 defeitos e vitórias rápidas (começa pela ficha de sonda, cometa e exoplaneta, com o 67P); 2 portões e ambiente de
-testes; 3 simplificações estruturais em fatias (`AlvoEmFoco` e a tabela única dos controles). Separado, só o que pede
-o aparelho dele ou decisão de produto. Cada tarefa é uma conversa curta que ele abre. A primeira triagem (01/12) tinha
-engavetado a fase 3 e parte da 2 como "sem dor medida"; ele corrigiu no mesmo dia.
+**Falta dele, de rodadas anteriores:** ver no iPhone (nunca testado desde 01/12: Safari, a Terra de perto, os filmes).
 
-**Decidido por ele em 01/12 ("Sim, registre", sobre as cinco recomendações):** juntar o ramo `r4-revisao` antes de
-tudo (não é retomar a rodada 4; o ramo não se apaga sem a palavra dele); tirar as imagens duplicadas da publicação só
-depois de o conserto do Safari ser visto no iPhone dele; o teto do `censo` fica em 37,5 min e ele corta com uma tabela
-na mão; separar os testes com o `done` rodando tudo; a regra da abertura não muda. Falta dele: uma sessão no iPhone
-depois do 1.2.
-
-**Mudança de rotina pedida por ele em 01/12:** "eu não quero ter que ficar toda hora mandando prompt, eu não quero
-que o trabalho pare, eu vou estar longe do computador"; e, sobre abrir coordenador novo: "tenho medo de um coordenador
-Fable não estar vendo tudo [...] será que não rola a gente fazer daqui mesmo, você me passa uma prompt de compactação
-e continuamos daqui?". Combinado: a conversa principal coordena, compactada entre as ondas; o desenho está na linha
-"Como a fila anda", no topo do `PLAN.md`. **Partida dada por ele em 01/12:** "Pode começar a onda 1 daqui. Autorizo mudar a regra escrita para a coordenação
-ficar nesta conversa, e autorizo juntar ao principal do computador o que passar nos testes. Siga para a onda 2 sem
-me esperar. Pare se a cota semanal passar de 75%. Não publique e não apague nada."; e depois: "sempre coordenando
-uma sessão mais eficaz e apropriada quando possível, com o nível certo de esforço e modelo". Primeira onda: item 0
-(juntar o `r4-revisao`), 1.1 (a ficha, com o 67P) e 1.2 (Safari). **Onda 1 fechada em 01/12, no principal do
-computador, NÃO publicada** (`1ea6e267`, `ec0ca59a`, `c67072b5`; `done` verde com 4.355 testes; fotos em
-`capturas/fila-0112/`; cota semanal em 50 % depois dela). Falta dele: olhar no iPhone, depois de publicar, com
-`?fps=1` no fim do endereço. **Onda 2 fechada em 01/12, local, NÃO publicada** (`60d5ec0e` Selo e Partículas, `a529a80c` faxina, `25df66f5`
-`test:tocados`; `done` verde, 193 arquivos de teste). **Onda 3 fechada em 01/12, local, NÃO publicada** (`10ff4ca6` congelamento Cinema → Alta: 6,1 s → 0,3 s;
-`b1786f54` lint em todo o código; `ac70eec2` censo; `done` verde). Para ele ler: a tabela dos juízes em
-`capturas/fila-0112/2.3-tabela-dos-juizes.md`. **Fase 2 fechada em 01/12, local, NÃO publicada** (`1b742c68` `test:app` e
-`test:dados`; `c54af13d` `chrome.mjs` sem erro na importação e sem foto da capa; `done` verde, 194 arquivos de teste).
-Para ele decidir: tirar do `AGENTS.md` a armadilha do Chrome, que deixou de existir.
-**Fase 3: o desenho está escrito no `PLAN.md`** ("Desenho da fase 3": o contrato do `AlvoEmFoco`, a forma da tabela dos
-controles, as fatias). Ordem: os dois pilotos primeiro, uma sessão por vez — 3.1a (inventário do foco, só leitura),
-3.1b (cometa de ponta a ponta), 3.2a ("Partículas" na tabela); o resto se decide com os números deles.
-Feitas em 01/12, locais: 3.1a (inventário, que corrigiu o desenho), 3.1b1 (`991ca1d8`, o encanamento: a escada publica o alvo)
-e 3.1b2 (`ec33814c`, o cometa achado pelo alvo; a lista da busca ainda mostra "Halley", decisão que ficou para o fecho).
-O piloto 3.2a ("Partículas" na tabela) foi feito e NÃO juntado: ramo `piloto-3.2a-tabela-controles`, motivo e números no item 3.2 do `PLAN.md`.
-Feita também a 3.1c (`1b996258`, sonda e exoplaneta pelo alvo, por ajudante).
-Feita também a 3.1e (`6ef4616f`, lugar pelo alvo, por ajudante; `sagittarius-a` e `sgr-a` ficam os dois, cada um no seu papel).
-Feitas também: 3.1f (corpo: não precisou de código), 3.1g (`8afd76e3`, estrela pelo alvo) e 3.1h1 (`6f7ae5f1`, o nome viaja no estado da escada; o aviso à parte e o estado `foco` do app saíram).
-Feita a 3.1h2 (`1c255210`, o rótulo do Sgr A✱ olha o id do lugar; `a5073870`, a lista da busca mostra "1P/Halley", única mudança visível da frente). A frente 3.1 está FECHADA; o que ficou sem conferir está no fim do item 3.1 do `PLAN.md`.
-**Relato do dono (01/12, noite), usando o servidor de desenvolvimento (5173) enquanto o juiz `a11y` rodava na mesma placa:** "quando eu clico em qualquer estrela e dou aproximar, acontece uma travada longa. Às vezes ele vai caminhando para a estrela muito lentamente, super travado. De repente destrava e fica rápido"; e a busca, no Atlas, "não está aparecendo nada" onde antes havia os cartões com fotos. BUSCA: no build de produção ela abre com os cartões (visto pela coordenação e por ele); a leitura descartou corrida de carregamento (a lista de corpos é de constantes, `escada.ts:2014-2039`); a causa do painel vazio no dev NÃO foi achada. TRAVADA: medida com a placa livre (Chrome sem tela, 60 quadros/s parado), build local e site no ar (`7bdafcca`) iguais número a número — a travada LONGA não se repetiu, mas há três paradas de ~0,5–0,7 s, todas anteriores aos 49 commits: (1) ~0,7 s no meio da 1ª viagem a cada estrela, some ao voltar à mesma (montagem do programa de GPU do corpo: `getProgramInfoLog` dentro do render); (2) ~0,6 s depois de TODA chegada, inclusive repetida (`seguirCamadaWebgpu` → `motor.acrescentarPacote`, a camada de partículas remontada); (3) ~0,5 s no começo da 1ª viagem da página, origem não achada. O corpo da estrela aparece de salto, não por aproximação. VISTO JUNTO, igual no ar: em inglês o rótulo e o anel de Urano somem do Atlas (`?atlas=1&jd=EPOCA`); em português aparecem. A faixa preta no topo da abertura é o letterbox da fase `intro` (`fases.ts:226`), igual no ar. Fotos em `capturas/fila-0112/` (`pub-*`, `trav-*`, `urano-*`, `noar-*`, `sgr-*`). Nada disso foi consertado: são frentes novas e pedem a palavra dele.
-**Frente aberta pelo dono em 02/12 ("O que eu achei e não consertei — vamos resolver por favor"), FECHADA no mesmo dia: oito commits de tarefa, `npm run done` verde (196 arquivos, 4406 testes), tudo em `origin/backup`, NADA publicado.**
-- FEITO: nome do cometa na cena (`10a39eca`); Urano e estilo do Sol em inglês (`78ce08a8`); corpo da estrela montado em segundo plano (`51e3243c`; maior quadro da viagem 583–950 → 17 ms); conta de brilho por vértice das achatadas (`a0d95d50`; escolha de Altair/Achernar 350 → 33 ms); POUSO da câmera nos "Aproximar" de estrela e do Sol (`8d59fb97`; faixa do filtro de 3 para 16–22 quadros, viagem ~1,2 → 1,9–2,2 s); galáxia principal empacotada no trabalhador (`c15baa7e`; quadro de 700–750 → 117–167 ms); e, da auditoria do Gemini de 02/12 conferida no código: tabelas da integral de Planck + cache por estrela (`32e6b0f6`) e planejamento do LOD da galáxia com a geometria uma vez por quadro (`88453383`; 4,0 → 0,8 ms por quadro em Altair). Memo, galáxia, Planck e LOD têm prova de saída idêntica bit a bit.
-- PEDE O OLHO DO DONO (não é defeito medido): o freio do pouso corta a velocidade pela metade em 3 quadros na emenda (disco a 1/40 da altura); se ler como freada, levar a emenda mais cedo (`FRACAO_DA_EMENDA` em `atlasRig.ts`). A viagem ficou ~1 s mais longa de propósito.
-- RECUSADO da auditoria do Gemini, com motivo: (a) colapsar as 1.057 temperaturas das achatadas em 65 anéis — depois das tabelas custa ~5 ms uma vez por estrela e mudaria o último bit; (b) trocar `semDesenhar` (`stellarBody.ts`) por opção explícita em `createActivity`/`createChromo` — mexe em dois arquivos do motor doado sem ganho visível, e o remendo atual cobre também os desenhos indiretos. As duas propostas estruturais dele estão no `PLAN.md` (seções Estrelas e Galáxia de partículas), marcadas NÃO conferidas.
-- MEDIDO E NÃO CONSERTADO (cada um pede decisão): `MotorDaGalaxia.criar` (233 ms) + espera do `requestDevice` (~0,5 s) a cada saída do sistema solar; o quadro de 117–167 ms na entrada da camada (sonda da ponte 55 ms + dois envios à placa no mesmo tique; segurar um quadro cada baixaria a ~55 ms); `prepararPiramide` da nebulosa, 350–580 ms uns 0,5 s depois de escolher Fomalhaut; "Aproximar do Sol" (duplo clique no rótulo) com dois quadros de 483 ms (aos 0,42 s) e 233 ms (aos 1,32 s) em produção — SEM medida de antes e sem causa provada (candidatas: `prepararPiramide` da nebulosa para o primeiro, montagem do corpo do Sol para o segundo); o de 233 ms cai perto da emenda do pouso e, como a rampa anda pelo tempo, pode virar um pulo de distância dentro da faixa do filtro: o pouso do Sol só foi medido liso no servidor de dev (16 quadros na faixa), NÃO em produção — para saber se já existia, apontar a mesma régua para o site no ar (`7bdafcca`); abrir a busca 117–283 ms; primeira viagem da página monta 5 programas da lente (150 ms); em Altair a bisseção do LOD chega ao piso e ainda pede 2,36 M de instâncias, acima do teto; `repartir` (`estrela.ts:606`) ainda faz uma integral de Planck por quadro (agora ~4× mais leve); a camada WebGPU entrou entre 6,1 e 8,7 s conforme a rodada (não isolado; a carga da página variou junto, 16,2–19 s); Peacock sem rótulo no celular em inglês.
-- NÃO CONFERIDO: a "travada longa" do relato dele é explicada só por dedução (empacotamento de 0,7 s que vira 3 s com CPU 4× mais lenta), nunca reproduzida; nada desta frente foi visto em Safari/iPhone nem no ar; pouso, pranchas e modo foto foram medidos no servidor de dev (produção não expõe `__director`), as paradas no build de produção.
-- Réguas e provas da rodada: `capturas/fila-0212/` (fora do git): `regua-aproximar-v3.mjs`, `regua-pouso.mjs`, `regua-carga.mjs`, `regua-lod.mjs`, `foto-chegada.mjs`, pranchas `pouso-prancha*-Fomalhaut.png`. A `regua-aproximar-v3` erra a DURAÇÃO da viagem com pouso (dá a câmera por parada cedo demais nas estrelas pequenas); a duração certa vem da `regua-pouso`.
-**Perguntas do dono depois de olhar o app (02/12, tarde): quatro levantamentos, três pranchas, NADA construído além de um comentário (`a5e623b1`). Cada item abaixo espera a palavra dele.**
-- ANEL VERDE (zona habitável): os coeficientes de Kopparapu 2014 foram lidos no artigo e batem (`a5e623b1`). Ele disse "ok" a desenhar o anel de outro jeito quando a estrela está fora de 2.600–7.200 K (Fomalhaut, 8.590 K): falta a foto e fazer.
-- ROTAÇÃO DAS ESTRELAS PELO RELÓGIO: ele concordou, mas sem saber de um fato achado depois — hoje o Sol do Atlas gira em taxa ARTÍSTICA (`SOL_ROT_SPEED`, uma volta a cada ~150 s de tela); pela data, em tempo real ele parece parado e só gira com o relógio acelerado. Os planetas giram pela data sem regra para velocidade alta. Perguntar com esse fato antes de fazer.
-- ZOOM DO SOL: A LUNETA ESTÁ CONSTRUÍDA (`a5120685`, 02/12 à noite, ele escolheu "Luneta do zoom"), não publicada. No piso de 2 raios do Sol e das estrelas com corpo a roda fecha a lente de 58° a 28° em 7 estalos, câmera parada; planeta, centro galáctico e buraco negro não têm. Provado pela roda de verdade no app, qualidade cinema, HUD ligado (`capturas/sol-de-perto-0212/prancha-3-luneta.png` e os `luneta-*.json`): centro do Sol 0 px de desvio, nenhum pixel estourado no Sol, em Rigil Kentaurus e em Sirius, Terra e centro galáctico em 58° até a parede. ELE APROVOU em 02/12, depois de ver a prancha 3: "luneta ficou otima, vamos juntar" — o batente fica em 28°. Ela já está na `main` local e no backup; PUBLICAR segue sendo comando dele no terminal dele. O que ele viu: no fim da luneta o Sol é só "pelo" (fibrilas), mole, sem a fervura em células — é outro desenho, e a 32° e a 28° sai igual. VISTO E NÃO INVESTIGADO: em Rigil Kentaurus a 28° uma faixa branca granulada (sal e pimenta) ao lado da mancha e os laços em lajotas; não se sabe se a 58° já existe. DECLARADO: o Esc devolve lente e distância num quadro só; a luneta não vai para o link; a estrela S de perto e a estrela escolhida sem corpo não têm luneta. Sair do Atlas (voo livre) devolve os 58° na hora (conserto do mesmo dia: a lente fechada vazava para o voo). SÓ POR TESTE, NÃO VISTO NO APP: descer a roda a partir da vista do sistema inteiro, a anfitriã de exoplanetas, reclicar a mesma estrela no fim da luneta, roda durante a rampa, a saída para o voo livre. A prancha 1 (lente "nenhuma", sem HUD) mostrava fibrilas nítidas; no app de verdade (cinema, lente padrão) saem moles, causa não testada — o batente (28°, 33° ou ~40°, onde a mancha e os laços ainda cabem) é escolha dele pelo olho. Não visto em Safari nem iPhone (lá o gesto é a pinça, não conferida).
-- "SÓ O SOL TEM ESSA CARA": não há nada exclusivo do Sol no motor. Prancha 2 (`prancha-2-estrelas.png`): Rigil Kentaurus, Tau Ceti e Ran saem com fervura, manchas e coroa; Sirius sai lisa e Fomalhaut quase (sem dínamo, física). Às gêmeas faltam a região brilhante grande e o laço grande do Sol (causa não investigada). Tau Ceti tem um risco escuro atravessando o disco (defeito, não investigado).
-- ALTA ATIVIDADE: no filme é a dose (13% → 100% entre 5 e 29 s); no Atlas a dose é sempre 100% e o ciclo segue a data. Ele quer um botão para ver isso no Sol e em estrelas parecidas; proposta minha: atalhos "máximo/mínimo solar" pela data. Não decidido.
-- NUVENS DA TERRA (`capturas/nuvens-0212/prancha-sombra-nuvens-v2.jpg`): a sombra no chão existe e bate com a geometria (9/16/34 km a 52°/33°/15,5° de Sol), mas escurece só 4–12% um chão que já é quase preto: o olho não vê. Leitura minha, não testada: falta nuvem sombreando nuvem (uma casca só). Ele quer volume e mapa melhor: proposta = terceiro modo de nuvem com marcha de raios na casca (estrutural, pede desenho); mapa NASA NEO 21600×21600 por hemisfério visto só em resumo de busca (conferir página e licença; mexe em `public/data`). A referência dele (vista da estação) não está neste PC. Visto de passagem: de perto com Sol baixo o verde da Amazônia vira azul-escuro em `profundidade`.
-
-**Em seguida: NADA sem a palavra do dono.** A fila que ele autorizou em 01/12 (fases 1, 2 e 3 da auditoria) acabou; as outras seções do `PLAN.md` são frentes antigas, e abrir qualquer uma é trabalho novo. Os juízes da 3.1 rodaram em 01/12 à noite, com a palavra dele ("Sim, rode"), pela coordenação: `busca-smoke` tudo verde; `atlas-smoke` tudo verde (202 checagens, mais de 10 min); `a11y` passou 436 checagens e CAIU na parte 3 do celular (`a11y-celular.mjs:462`, "a folha sobe"): ela abre `atlas=1` de propósito sem `shot=1`, com o relógio andando, e `esperarAssentar` (`chrome.mjs:~567`) lança `PrazoSemPronto` aos 180 s porque, com o sinal do app presente, só o `pronto` vale e ele não acende com o relógio andando. Não é da frente do alvo: é do juiz desde a junção do `r4-revisao` (leitura, não medido contra o antes). CONSERTADO na mesma noite: as duas aberturas (partes 3 e 4) fixam a data do céu com `&jd=EPOCA`, como o `atlas-smoke` — o app diz de propósito que captura sem `jd`/`shot`/`t` nunca assenta (`director.ts:~3141`); a regra de espera não mudou. `a11y` rodado de novo até o fim: tudo verde, 609 checagens. SUSPEITOS do mesmo defeito, NÃO conferidos (abrem sem `shot`, `jd` nem `t`): `sonda-motion.mjs:98`, `filme-smoke.mjs:631`, `voo-smoke.mjs:322`. Também em 01/12: os três `.js` de `scripts/data/atlas` entraram no lint (`855a178b`, achado do Gemini). Falta, antes de publicar: olhar o app na versão de publicação (ninguém olhou o todo depois dos 49 commits). O dono disse "Pode seguir" em 01/12. O aplicativo só deixa abrir dez sessões
-seguidas sem uma mensagem dele: quando recusar, propor num cartão e avisar. O estado de cada item
-está no topo do `PLAN.md`. Medido em 01/12: o resumo automático em 300 mil está valendo nesta conversa.
-
-**Ambiente de trabalho (23/11):** a medição mostrou que o gasto de cada passo é o tamanho da conversa, e que duas
-conversas longas levaram 87 % dos tokens de 18 a 23/11. Por isso: uma tarefa por conversa, curta; coordenador que fica
-aberto por dias, não. O diagnóstico e o plano estão fora do repositório, em
-`C:\Users\fgfer\.claude\plans\plano-ambiente-agentes.md`; as respostas dele (23/11) estão na seção 8. Rodada de
-execução é uma conversa que ele abre em Opus; cartão de sessão para coordenar, por padrão, não. Pilotos até 30/11:
-resumo em 300 mil (`autoCompactWindow` em `.claude/settings.json`; falta ver se o aplicativo respeita) e ajudante que
-para em 120 passos (`maxTurns` em `.claude/agents/worker.md`). Até 07/12: o `PLAN.md` só muda ao passar o bastão
-(frase do `AGENTS.md`) e conserto com causa e receita escritas vai para Sonnet (shader, navegador, câmera e conferência
-seguem em Opus). Fim do prazo: medir pela seção 6 do plano e manter ou desfazer. `ponytail` e "equipes de agentes"
-saíram da configuração global (ele não lembra de ter ligado). Codex e Antigravity: praticamente só auditam.
-
-**Como trabalhar (palavra dele, 22/11):** conferência proporcional à mudança. Mudança pequena = os testes do que foi
-tocado e uma foto. Juiz, só o que olha exatamente aquilo. Fila inteira de juízes e revisor só antes de publicar um lote
-grande, ou a pedido dele. Ele ficou bravo com uma rodada inteira gasta conferindo ferramenta: *"a gente não pode rodar
-o escopo inteiro de testes o tempo todo"*.
-
-**O que está aberto:** `PLAN.md`, um só, na raiz. A rodada 4 da auditoria foi parada por ele; as mudanças de ferramenta
-dela ficaram no ramo `r4-revisao`, fora do principal. O próximo corpo da fila é Tritão (ramo `tritao`, *"Sim, na fila"*).
-
-**Nunca visto nas últimas rodadas:** iPhone, Safari, Firefox, Android e os níveis baixos de qualidade.
-
-**Arrumação de 22/11:** uma pasta só (este clone), sem cópias de trabalho. Ramos que valem: `main`, `backup`,
-`r4-revisao`, `tritao`. `capturas/` guarda só relatórios, medidas e as páginas de decisão (fotos e vídeos de rodadas
-encerradas saíram a pedido dele). Provas, `.cache` e estudos da máquina antiga não vieram: perguntar a ele antes de
-concluir que algo se perdeu. A memória do assistente fica no PC, fora deste repositório.
+**Do bastão antigo continuam abertos (texto inteiro em `git show 262b859f:docs/PENDENCIAS.md`, linhas 86–97):** as quatro
+perguntas dele de 02/12 que esperam a palavra dele (anel verde da zona habitável fora de 2.600–7.200 K; rotação das
+estrelas pelo relógio; botão de alta atividade do Sol; nuvem sombreando nuvem); o freio do pouso nos "Aproximar", que
+pede o olho dele; e a lista "medido e não consertado" de 02/12 (paradas ao sair do sistema solar, ao abrir a busca, ao
+aproximar do Sol; Peacock sem rótulo no celular em inglês). Decidir com ele: tirar do `AGENTS.md` a armadilha do Chrome.
 
 ## ALTA — o dono vê e incomoda
 
