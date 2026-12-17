@@ -13,6 +13,11 @@ interface AvisosDoCatalogoJovem {
 
 /** os gestos que adiam a troca para um momento calmo */
 const GESTOS = ['pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'wheel', 'keydown'];
+/**
+ * as saídas do toque sem `pointerup`: o telefone que troca de aplicativo, a
+ * janela que perde o foco, o menu do botão direito que engole o soltar
+ */
+const SOLTAM_TUDO = ['blur', 'visibilitychange'];
 
 /**
  * O CATÁLOGO JOVEM ADIADO (gaia-ob, só na entrada na Terra), com dono: o
@@ -27,7 +32,11 @@ export class CatalogoJovemAdiado {
   estado: EstadoDoCatalogoJovem = 'espera';
   /** o último gesto (ms) e os ponteiros apertados, que o `momentoCalmo` do Director lê */
   ultimoGestoMs = -Infinity;
-  apertados = 0;
+  /** por `pointerId`: um `pointerdown` repetido sem o `pointerup` não conta duas vezes */
+  private readonly ponteiros = new Set<number>();
+  get apertados() {
+    return this.ponteiros.size;
+  }
   private readonly relogio = new RelogioDaNovaTentativa();
   private readonly ouvintes = new AbortController();
 
@@ -47,14 +56,28 @@ export class CatalogoJovemAdiado {
     this.ao = ao;
     sinal.addEventListener('abort', () => this.ouvintes.abort(), { once: true });
     const marcar = (e: Event) => {
-      if (e.type === 'pointermove' && this.apertados === 0) return;
+      const { pointerId, buttons } = e as PointerEvent;
+      if (e.type === 'pointermove') {
+        if (this.apertados === 0) return;
+        // o soltar que não chegou (o mouse voltou sem botão apertado)
+        if (buttons === 0) {
+          this.ponteiros.delete(pointerId);
+          return;
+        }
+      }
       this.ultimoGestoMs = performance.now();
-      if (e.type === 'pointerdown') this.apertados++;
-      else if (e.type === 'pointerup' || e.type === 'pointercancel') this.apertados = Math.max(0, this.apertados - 1);
+      if (e.type === 'pointerdown') this.ponteiros.add(pointerId);
+      else if (e.type === 'pointerup' || e.type === 'pointercancel') this.ponteiros.delete(pointerId);
     };
-    for (const tipo of GESTOS) {
-      alvoDosGestos.addEventListener(tipo, marcar, { capture: true, passive: true, signal: this.ouvintes.signal });
-    }
+    // na captura a janela ouve também o `blur` de cada botão que perde o foco
+    // (o próprio `pointerdown` o causa): só o da janela solta
+    const soltar = (e: Event) => {
+      if (e.type === 'blur' && e.target !== alvoDosGestos) return;
+      this.ponteiros.clear();
+    };
+    const opcoes = { capture: true, passive: true, signal: this.ouvintes.signal };
+    for (const tipo of GESTOS) alvoDosGestos.addEventListener(tipo, marcar, opcoes);
+    for (const tipo of SOLTAM_TUDO) alvoDosGestos.addEventListener(tipo, soltar, opcoes);
   }
 
   private mudar(estado: EstadoDoCatalogoJovem) {

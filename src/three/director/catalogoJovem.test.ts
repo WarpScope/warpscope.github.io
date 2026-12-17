@@ -123,6 +123,27 @@ it('a troca de qualidade durante a espera pelo momento calmo leva o catálogo, e
   expect(baixar).toHaveBeenCalledOnce();
 });
 
+it('o toque que nunca solta (troca de aplicativo, janela sem foco, soltar perdido) não segura a troca', () => {
+  const { alvo, ob } = cenario();
+  const ponteiro = (tipo: string, pointerId: number, buttons = 1) =>
+    Object.assign(new Event(tipo), { pointerId, buttons });
+  alvo.dispatchEvent(ponteiro('pointerdown', 1));
+  alvo.dispatchEvent(ponteiro('pointerdown', 1));
+  alvo.dispatchEvent(ponteiro('pointerdown', 2));
+  expect(ob.apertados).toBe(2);
+  alvo.dispatchEvent(new Event('visibilitychange'));
+  expect(ob.apertados).toBe(0);
+  alvo.dispatchEvent(ponteiro('pointerdown', 3));
+  alvo.dispatchEvent(ponteiro('pointermove', 3));
+  expect(ob.apertados).toBe(1);
+  alvo.dispatchEvent(new Event('blur'));
+  expect(ob.apertados).toBe(0);
+  // o mouse que volta sem botão (o soltar ficou no menu do botão direito)
+  alvo.dispatchEvent(ponteiro('pointerdown', 4));
+  alvo.dispatchEvent(ponteiro('pointermove', 4, 0));
+  expect(ob.apertados).toBe(0);
+});
+
 it('a carga abortada não muda mais nada', async () => {
   const { controle, alvo, ao, ob } = cenario();
   ob.pedir();
