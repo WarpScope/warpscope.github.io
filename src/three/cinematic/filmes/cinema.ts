@@ -1,4 +1,5 @@
 import { Vector3 } from 'three';
+import { estrelaVisitavelPorNome, raioDaEstrelaPc } from '../../../lib/atlas/estrelasVisitaveis';
 import type { Filme } from '../filme';
 import { Journey } from '../journey';
 import type { Shot } from '../lerSequencia';
@@ -107,20 +108,38 @@ export function documentario(solar: Filme, estelar: Filme, galaxia: Filme) {
   incluir(solar, 'saturnoCruzamento', undefined, undefined, false);
   incluir(solar, 'pontoAzulPalido', 'De longe, a Terra vira um ponto.', 'From afar, Earth becomes a dot.');
   incluir(estelar, 'betelgeuseAbre', 'Outros pontos são gigantes.', 'Other dots are giants.');
+  const orion = planos.length;
   incluir(estelar, 'bercario', 'Em Órion, novas estrelas estão nascendo.', 'In Orion, new stars are forming.');
-  incluir(estelar, 'aPequenaQueFica', 'Próxima ainda brilhará quando o Sol se apagar.', 'Proxima will still shine when our Sun goes dark.');
+  incluir(estelar, 'aPequenaQueFica');
+  planos[planos.length - 1].captions = [
+    ...fala('Outras são pequenas e pacientes.', 'Others are small and patient.', 0.1, 3.5),
+    ...fala('Próxima Centauri ainda brilhará quando o Sol se apagar.', 'Proxima Centauri will still shine when our Sun goes dark.', 0.5, 4.5),
+  ];
   const revelar = planos.length;
   incluir(galaxia, 'edge', 'Todas na mesma galáxia.', 'All in the same galaxy.');
   incluir(galaxia, 'espiral', undefined, undefined, false);
   incluir(galaxia, 'face', 'A Via Láctea', 'The Milky Way', false);
   incluir(solar, 'mesmaLuz', 'Em um de seus braços, amanhece.', 'In one of its arms, dawn breaks.');
   const { journey, inicios } = montarCorte(planos);
+  // O corte de Órion pula a aproximação que monta Próxima no filme estelar:
+  // no palco, o motor a pede antes da tomada, pelo nome do catálogo — mas só
+  // de Órion em diante, quando Betelgeuse já desmontou: o motor do Sol é
+  // pesado demais para dois corpos de estrela ao mesmo tempo.
+  const proxima = estrelaVisitavelPorNome('Proxima Centauri')!;
   const apoios = montarApoiosDoRoteiro(planos, inicios, {
     duracao: journey.duration, camera: t => journey.at(t),
-    corpos: [...solar.pinos].filter(([id]) => id !== 'sun').map(([id, p]) => [id, p, raioPc(id)] as const),
+    corpos: [
+      ...[...solar.pinos].filter(([id]) => id !== 'sun').map(([id, p]) => [id, p, raioPc(id)] as const),
+      [proxima.nomeNoCatalogo, ESTRELAS_DO_FILME[proxima.nomeNoCatalogo], raioDaEstrelaPc(proxima)] as const,
+    ],
   });
   return {
-    journey, apoios, revealT: inicios[revelar],
+    journey, revealT: inicios[revelar],
+    apoios: {
+      ...apoios,
+      preAquecerCorpo: (t: number, id: string) =>
+        apoios.preAquecerCorpo(t, id) && (id !== proxima.nomeNoCatalogo || t >= inicios[orion]),
+    },
     jdDoFilme: (t: number) => datas[journey.shotAt(t).i],
   };
 }

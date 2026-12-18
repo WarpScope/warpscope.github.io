@@ -19,9 +19,9 @@
 // CINEMA segue a fonte de maior irradiância na câmera (`fonteDaLente`): o
 // Sol, ou a visitada.
 //
-// PREGUIÇOSO: a malha só nasce quando o Atlas foca a estrela ou a câmera
-// chega a menos de `RAIO_DE_PREPARO_PC`. Sem estrela por perto nada é
-// criado e nada é escrito — o quadro sai bit a bit o de antes.
+// PREGUIÇOSO: a malha só nasce quando o Atlas foca a estrela, o roteiro do
+// filme a pede (`pedida`) ou a câmera chega a menos de `RAIO_DE_PREPARO_PC`.
+// Sem estrela por perto nada é criado e nada é escrito — o quadro sai bit a bit o de antes.
 // `?estrelaslugar=0` nem constrói esta peça.
 // ============================================================
 import * as THREE from 'three';
@@ -933,6 +933,9 @@ export class EstrelasNoQuadro {
     jd: number;
     tempoS: number;
     focoNome: string | null;
+    /** a estrela que o roteiro pede agora (`preAquecerCorpo` pelo nome do
+     *  catálogo): monta e fica montada como a do foco, antes de a câmera chegar */
+    pedida?: (nomeNoCatalogo: string) => boolean;
   }) {
     const alturaCss = q.hPx / q.prAtual;
     const tanHalfFov = Math.tan(THREE.MathUtils.degToRad(q.fovDeg) / 2);
@@ -944,7 +947,7 @@ export class EstrelasNoQuadro {
     this.pilotoPeloFoco(q.focoNome);
     let saiu = false;
     for (const p of this.pilotos) {
-      const emFoco = q.focoNome === p.dados.nomeNoCatalogo;
+      const emFoco = q.focoNome === p.dados.nomeNoCatalogo || (q.pedida?.(p.dados.nomeNoCatalogo) ?? false);
       // o motor do Sol é PESADO (sim, bakes, coroa 3D): fora de foco e longe,
       // desmonta — e devolve o ponto, o palco e a memória. Trocar de TIER
       // também: o corpo nasce com o tier do aparelho (como o Sol, que o

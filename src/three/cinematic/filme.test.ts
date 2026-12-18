@@ -96,6 +96,15 @@ describe('o filme como objeto (E1 da viagem solar)', () => {
     expect(f.journey.at(f.revealT!).pos.length()).toBeGreaterThan(1000);
   });
 
+  it('o documentário monta Próxima durante Órion e a solta na galáxia', () => {
+    const f = filmeDe('endereco');
+    const inicio = (nome: string) => f.journey.inicioDoPlano(f.journey.planos.findIndex(p => p.nome === nome));
+    expect(f.apoios.preAquecerCorpo(inicio('betelgeuseAbre') + 1, 'Proxima Centauri')).toBe(false);
+    expect(f.apoios.preAquecerCorpo(inicio('bercario'), 'Proxima Centauri')).toBe(true);
+    expect(f.apoios.preAquecerCorpo(inicio('aPequenaQueFica'), 'Proxima Centauri')).toBe(true);
+    expect(f.apoios.preAquecerCorpo(inicio('espiral'), 'Proxima Centauri')).toBe(false);
+  });
+
   it('um Journey de dois planos curtos se mede pelos próprios planos', () => {
     const A = new THREE.Vector3(0, 0, 0);
     const B = new THREE.Vector3(1, 0, 0);

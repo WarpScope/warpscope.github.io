@@ -5096,6 +5096,7 @@ export class Director {
       jd: this.maquinaDoTempo.jdVivo,
       tempoS: time,
       focoNome: this.escada.nomeDaEstrelaEmFoco,
+      pedida: (nome) => corpoPedidoPeloRoteiro(this.phase, this.journeyT, nome, this.filme.apoios),
     });
     // OS SISTEMAS PLANETÁRIOS, no mesmo ponto: os planetas do sistema
     // ativo entram no palco antes de o near o ler (world/exoplanetas.ts)
