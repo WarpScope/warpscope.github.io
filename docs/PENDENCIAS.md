@@ -22,6 +22,10 @@ quero ver o app". "Logo que a gente chega em Saturno… Eu não tô vendo Saturn
 brilhará quando o sol se apagar'… Ficou solto"; a estrela aparece primeiro como "um spritezinho… flickering, até
 desenhar a estrela".
 
+**Dito por ele ao Claude em 18/12, à tarde:** "eu estava concordando com a direção que o codex estava dando, tá? De
+reescrever os filmes, e eu dei total liberdade para ele". Sobre as fotos de antes e depois que recebeu: "Parece que você
+está simplesmente voltando para o que o filme era antes".
+
 **Dito por ele em 16/12, no encerramento da rodada:** "Confirmo explicitamente minha aprovação para manter a C5 integrada
 no código, condicionando sua publicação à minha avaliação final no aparelho real." "A publicação continua dependendo da
 minha autorização expressa, após a avaliação final." "Exclusões definitivas de branches, arquivos de origem incerta ou
