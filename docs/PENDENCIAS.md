@@ -4,19 +4,23 @@ Lista viva do que está aberto, nas palavras do dono. Leia só a seção O BAST�
 Item resolvido sai da lista e vira commit; a história de cada número fica no git (`git log --all --grep="(NNN)"`).
 Número é identidade, não posição: item novo entra no fim da sua seção. **Próximo número livre: 234.**
 
-## O BASTÃO — onde a rodada parou (16/12) — a fila e o estado estão no `PLAN.md`
+## O BASTÃO — onde a rodada parou (18/12) — a fila e o estado estão no `PLAN.md`
 
-**No ar:** em `https://warpscope.github.io/`. `git ls-remote origin main` diz só o que foi enviado; publicado é
-quando o deploy desse commit termina com sucesso e o site público é conferido. Última publicação conferida:
-`b18f7c17`, de 10/12 (o glossário na página de apresentação). O bastão de antes, com a história das publicações de
-02/12 a 10/12 e a fila da auditoria de 01/12, está em `git show 262b859f:docs/PENDENCIAS.md`.
+**No ar:** `2a0041c8`, publicado por ele e conferido no site em 17/12 (a página de apresentação nova, a entrada pela
+Terra, a chegada no celular, a recuperação de queda de conexão e o catálogo de estrelas jovens que chega depois da
+capa). `git ls-remote origin main` diz só o que foi enviado; publicado é quando o deploy termina e o site público é
+conferido. O bastão de antes está em `git show 262b859f:docs/PENDENCIAS.md`.
 
-**Candidata à publicação (16/12), à espera da avaliação dele no telefone e da palavra dele:** a ponta do ramo
-`landing-aaa` (código de `1bc27479`; a contagem sobre o que foi enviado sai de
-`git rev-list --count origin/main..landing-aaa`): a página de apresentação nova, a entrada
-pela Terra, a chegada no celular, a recuperação de queda de conexão e o catálogo de estrelas jovens que chega depois da
-capa. Cópias no GitHub: `backup` (a `main` local) e `landing-aaa` (o ramo). Roteiro do telefone:
-`docs/ROTEIRO-APARELHOS-CHEGADA.md`. Publicar é `git push origin main` no terminal dele.
+**Rodada em curso (18/12): os filmes.** Ramo `codex/cinema-warpscope`, já no GitHub com o próprio nome; nada publicado.
+O Codex fez a primeira montagem (quatro filmes) e parou por cota; a coordenação passou ao Claude.
+
+**Dito por ele ao Codex em 17–18/12:** "Não tenho nenhum apego aos filmes atuais". "um filme que fosse quase um resumo
+de um documentário do Carl Sagan". "a gente pode ter quantos filmes a gente quiser… Mas você decide. Eu quero que você
+tenha liberdade artística total". "esses filmes estão muito mal feitinhos… esses roteiros também são muito fracos".
+"A câmera se mexe, mas como se o plasma estivesse travado". "cria um ramo… Depois a gente avalia o trabalho pronto. Eu
+quero ver o app". "Logo que a gente chega em Saturno… Eu não tô vendo Saturno". "depois de Orion… 'próxima ainda
+brilhará quando o sol se apagar'… Ficou solto"; a estrela aparece primeiro como "um spritezinho… flickering, até
+desenhar a estrela".
 
 **Dito por ele em 16/12, no encerramento da rodada:** "Confirmo explicitamente minha aprovação para manter a C5 integrada
 no código, condicionando sua publicação à minha avaliação final no aparelho real." "A publicação continua dependendo da
@@ -27,7 +31,7 @@ etapa técnica da próxima rodada." "Concordo em preservar Tritão, o piloto da 
 entrega. Não incluir, apagar ou modificar esse arquivo."
 
 **Dito por ele em 17/12:** "Concluí a avaliação no aparelho real e aprovo a versão candidata para integração na main
-local." "Não publique ainda."
+local." Depois autorizou, publicou e declarou "a publicação aprovada e concluída".
 
 **Próxima frente, nas palavras dele (16/12):** "uma reformulação cinematográfica profunda dos três filmes do WarpScope";
 "A primeira etapa técnica prevista será investigar o desempenho na abertura e nos primeiros segundos dos filmes, antes

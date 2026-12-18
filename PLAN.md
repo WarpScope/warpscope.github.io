@@ -1,10 +1,41 @@
-WarpScope — primeira montagem dos quatro filmes, 18/12/2026
+WarpScope — rodada dos filmes (reformulação cinematográfica), 18/12/2026
 
-- A rodada anterior terminou. A main e o backup estavam em 2a0041c8, publicado em 17/12 (deploy 50073956147). O histórico abaixo é anterior à publicação.
-- Ramo local codex/cinema-warpscope. O dono autorizou implementação em ramo e quer avaliar o app pronto. Sem publicar ou integrar na main.
-- Em src/three/cinematic/filme.ts e filmes/cinema.ts estão os cortes galáctico e documental (endereco). Solar e Estelar usam os atos próprios. A entrada pela Terra e o catálogo progressivo continuam ativos.
-- Rever em aparelho físico o menu, o trio em retrato, a primeira aparição das superfícies e as transições do documentário. O relógio do indicador da lente foi sincronizado com o dos rótulos. O pico dos envios WebGPU caiu no ensaio com CPU 4×, mas ainda há quadros longos. Reavaliar memória, Safari e cache quente antes de publicar.
-- Para gravar movimento, usar scripts/visual/filme-video.mjs sem shot. O modo foto congela a convecção.
+Coordenação única: Claude (Fable), desde 18/12 à tarde. O Codex começou a rodada em 17–18/12 e parou por cota às 14h21 de 18/12, sem nada fora dos commits. A reconstituição das conversas dele (palavras do dono, medições, caminhos das provas) está em `capturas/cinema-1812/codex-reconstituicao.md`.
+
+## Estado
+- **No ar:** `2a0041c8`, publicado e conferido em 17/12 (`main` = `origin/main` = `origin/backup`).
+- **Ramo de trabalho:** `codex/cinema-warpscope`, copiado ao GitHub com o próprio nome em 18/12. Não publicar nem integrar na `main` sem a palavra do dono.
+- **O que o Codex deixou (`5c5a2054`, `30a9a1b9`), a "primeira montagem":** galáctico com abertura nova nas Três Marias e legendas e final trocados (`filmes/cinema.ts` recorta o roteiro antigo); solar com legendas reescritas; estelar 50 s mais curto, abre em Betelgeuse e fecha em Próxima; um quarto filme no menu, "Um endereço no Universo" (`?filme=endereco`), remontado com tomadas dos outros três. Três consertos técnicos: galáxia WebGPU enviada em fatias de ~6 MiB por quadro; índice da busca não é mais reconstruído ao entrar no filme; a linha da lente escreve direto na tela no mesmo quadro dos rótulos (era a causa das duas distâncias do Sol: o canto atualizava 4 vezes por segundo).
+- **Conferido pela coordenação em 18/12:** `tsc`, `eslint` e 4.266 testes passam no ramo. Os testes do galáctico ainda montam o filme SEM o corte, então verde não guarda o que toca. Vídeos curtos de antes/depois (tocando, com interface) e pranchas em `capturas/cinema-1812/`.
+- **Visto nas pranchas (18/12):** as duas distâncias do Sol batem no ramo em todos os quadros lidos (na `main`, 737,8 × 635,8 UA aos 22 s), por isso não entrou linha no `BACKLOG.md`; o "Endereço" abre bem (Lua, Terra nascendo, Sol); o solar quase não muda nos primeiros 16 s; **o galáctico abre com 13 s de quadro quase vazio** — as Três Marias são três pontos miúdos, sem o halo que o piloto do Codex ganhou na pós-produção, e a legenda cai em cima da nebulosa (`ferramentas/gal-depois-t7.png`); **o estelar abre com defeito** — um rasgo em degrau numa célula de Betelgeuse em 0–2 s (`ferramentas/est-depois-t1.png`), a calota de baixo estourada em branco em 4–10 s, a estrela cortada sob o botão Atlas quando a legenda entra aos 12 s, e sem o cartão de título.
+
+## Palavras do dono nesta rodada (17–18/12, ao Codex)
+- "Não tenho nenhum apego aos filmes atuais"; nível "AAA"; "liberdade artística total"; "a gente pode ter quantos filmes a gente quiser"; quer "um filme que fosse quase um resumo de um documentário do Carl Sagan".
+- Primeira frente = saúde técnica: travamentos ao abrir Filmes e nos primeiros segundos, e as duas distâncias do Sol; preservar os ganhos da Terra e a C5.
+- 18/12 13:51: alterar só em ramo; "Depois a gente avalia o trabalho pronto. Eu quero ver o app".
+- Defeitos que ele apontou e esperam conserto ou conferência: plasma parado nos vídeos (era o modo foto do gravador; conferir no app); Saturno fora de quadro ao chegar (consertado em `30a9a1b9`; conferir); no "Endereço", a frase de Próxima "ficou solto" depois de Órion, e a estrela aparece como "um spritezinho… flickering, até desenhar a estrela" (não começado).
+- Ele não aprovou nem recusou nenhuma tomada ou roteiro novo.
+
+## Plano, em ordem
+1. **Saúde técnica da abertura (decisão dele, vem antes de tomada nova).** Medir em tempo real, CPU 4×, main × ramo, várias execuções: o Codex mediu uma vez só (333→217 ms ao escolher o filme, 367→150 ms, maior tarefa 351→135 ms; `C:\Users\fgfer\.codex\visualizations\2026\12\18\01a28790-fc9e-73f2-b1ae-bce0fb785dcd\`). Achar e consertar os quadros longos que sobraram. Atenção: com quadro longo o relógio do filme anda menos que o de parede; não procurar o defeito pelo segundo do roteiro.
+2. **Firmar a primeira montagem.** (a) Próxima no "Endereço": deixar a estrela pronta antes do plano e amarrar a frase; (b) o corte do galáctico pega planos pela posição e legendas pelo texto em português, e as cargas, a dose do Sol e a data do céu seguem o relógio do filme sem corte (só funciona porque 13+5 = 6+6+6): dar nome aos planos e calcular os apoios no corte; (c) testes do galáctico passam a montar o filme que toca; (d) Betelgeuse abre a 1,26 raio, dentro da atmosfera da Forja (1,3): foto e, se preciso, recuo; (e) o "Endereço" pede a galáxia pesada o filme inteiro: medir memória; (f) Saturno sem sombra até a efeméride chegar. (g) abertura do galáctico: as Três Marias precisam ser lidas como estrelas (brilho, lente ou enquadramento; nada de halo pintado por cima) e a legenda sair de cima da nebulosa. Em (d) o rasgo e o estouro em branco já estão fotografados: é defeito, não gosto.
+3. **O olho do dono.** Os quatro filmes no app (prévia local e aparelho real), com a lista do que saiu para ele dizer o que volta: a citação de Sagan no fim do galáctico; a abertura no Sol; legendas de ciência do solar (31 Terras, Apollo 8, Voyager 1, "80 vezes mais pesado", idade dos anéis); o Sol no começo e no fim do estelar; o solar ainda anuncia "o Sol entre as estrelas" e o estelar não mostra mais o Sol; a nota do menu do galáctico diz "à Via Láctea vista de fora" e o filme ainda volta à Terra.
+4. **A reescrita de verdade (ver a seção seguinte), depois da avaliação dele:** inventário do que o motor já mostra e os roteiros não usam; laboratório de câmera (pilotos deitados e em pé); roteiro e montagem de cada filme; som e acabamento.
+
+## A direção proposta pelo Codex — está na conversa, NÃO nos commits
+Texto inteiro: `capturas/cinema-1812/codex/conversa/main_asst.txt` (a devolutiva de 17/12 23:27, "Uma nova direção para o cinema"); pedido do dono: `conversa/pedido-do-dono-1712.txt`; pilotos em vídeo: `capturas/cinema-1812/codex/pilotos-1812/` e `codex/Direcao-WarpScope-1797478058779/`; mapa dos 113 planos e receita dos pilotos: `codex/handoff-1712/`. Originais em `C:\Users\fgfer\.codex\visualizations\2026\12\{11,18}\`.
+- **A primeira montagem é um atalho, não a reescrita.** A proposta era "reescrever os três filmes a partir de uma folha em branco"; o que entrou no ramo recorta os filmes antigos: só a travessia das Três Marias e a abertura em Betelgeuse são tomadas novas; o resto são os planos de antes com legenda trocada. As etapas 2 (inventário) e 3 (laboratório de câmera) do plano dele foram puladas.
+- **Princípios:** a pergunta nasce da imagem, a legenda vem depois ("Antes da legenda"); câmera quieta e universo em movimento (convecção de Betelgeuse, granulação do Sol, tempestades de Júpiter, partículas dos anéis, estrelas em volta de Sgr A*); tempo sem texto diante da galáxia inteira; cada mundo precisa de razão para entrar (cai a obrigação dos 24 lugares do solar).
+- **Galáctica, "O lugar de onde olhamos" (3–4 min):** Três Marias se formam e se desfazem → faixa da Via Láctea, o Sol some entre os pontos → poeira e berçários → Sgr A* → sair do disco, perfil, subir até a espiral → nossa posição → volta ao céu familiar, as Três Marias se recompõem. Ideia a prototipar: no fim o visitante assume a câmera e procura o alinhamento.
+- **Solar, "O que a luz toca" (4–6 min):** abre no horizonte da Lua com a Terra surgindo → superfície do Sol → a luz em atmosferas, rochas, oceanos e gelo → virada em Io (energia que não vem do Sol) → a linha de Saturno vira fragmentos de gelo → amanhecer na Terra.
+- **Estelar, "O tempo das estrelas" (3–5 min):** abre em Betelgeuse → berçário → aglomerados → Sírius A e B (mesmo sistema, destinos diferentes) → o Sol → Próxima, plano final longo e quase imóvel.
+- **Documentário, "Um endereço no Universo" (~3 min):** o filme de apresentação, para quem nunca abriu o app; argumento escrito na devolutiva; narração só depois de a imagem convencer.
+- **Motor:** fica. Cinco recursos a tornar reutilizáveis: travessia lateral com assunto em quadro; ocupação do objeto na tela independente da orientação; recuo que começa sem mostrar a borda; transição entre composições correspondentes; reuso de tomada entre filmes.
+- **Ressalvas do próprio Codex:** as Três Marias funcionam melhor em pé (deitado, a nebulosa vermelha compete); as distâncias das três estrelas pedem revisão científica; de muito perto as células de Betelgeuse parecem textura de lava; no piloto "A que fica" três discos do mesmo tamanho aparente enganam sobre o tamanho real.
+- **Diagnosticado e não escrito:** Próxima pisca porque o motor só monta a estrela quando a câmera se aproxima e o corte pula a aproximação; a ideia era usar os 10 s de Órion para deixá-la pronta. A prévia dele (`127.0.0.1:4220`, pasta `Sala`) pode ainda estar no ar.
+- **Pergunta dele ao dono que ficou sem resposta:** qual piloto despertou mais curiosidade (as quatro câmeras de Órion, a abertura nova, Betelgeuse).
+
+Fora do escopo: publicar; integrar na `main`; regenerar `public/data`; apagar qualquer coisa; `src/__tmp_ids.test.ts`. Codex só com o "sim" do dono antes de cada uso. Gravar movimento: `scripts/visual/filme-video.mjs` (o modo foto congela a convecção).
 
 ## Histórico de 16/12
 
@@ -13,11 +44,11 @@ WarpScope — encerramento da rodada landing + entrada na Terra + chegada no cel
 O plano inteiro de antes (550 linhas, com a história de cada rodada) está em `git show 262b859f:PLAN.md`. Aqui fica só o que uma sessão nova precisa.
 
 ## Estado
-- **No ar:** `git ls-remote origin main` diz só o que foi ENVIADO. Publicado é quando o workflow de deploy desse commit termina com sucesso (`gh run list --workflow=deploy.yml --branch main --limit 1`) e o site público `https://warpscope.github.io/` mostra a versão nova. Última publicação conferida assim: `b18f7c17` (10/12).
-- **Candidata à publicação:** a ponta do ramo `landing-aaa`. O código é o de `1bc27479`; os commits depois dele só mexem em documentos. Quantos commits ela tem sobre o que foi enviado: `git rev-list --count origin/main..HEAD` (depois de `git fetch`); em linha reta, sem merge.
+- **No ar:** `git ls-remote origin main` diz só o que foi ENVIADO. Publicado é quando o workflow de deploy desse commit termina com sucesso (`gh run list --workflow=deploy.yml --branch main --limit 1`) e o site público `https://warpscope.github.io/` mostra a versão nova. Última publicação conferida assim: `2a0041c8` (17/12).
+- **Publicada em 17/12 (`2a0041c8`):** a ponta do ramo `landing-aaa` (ramo já apagado, inteiro na `main`). O código é o de `1bc27479`; os commits depois dele só mexem em documentos. Quantos commits ela tem sobre o que foi enviado: `git rev-list --count origin/main..HEAD` (depois de `git fetch`); em linha reta, sem merge.
 - **Cópias fora deste disco:** `origin/backup` guarda a `main` local; `origin/landing-aaa` guarda o ramo (enviado em 16/12, não publica).
-- **O que a candidata traz:** landing nova com três momentos editoriais (Órion, Sgr A*, Terra); entrada pela Terra a partir da landing; abertura mais rápida; testes enxugados; chegada no celular (resposta em 0,2 s depois do toque, aviso de rede lenta, pinça, giro do aparelho, dicas); recuperação de queda de conexão (`e613fd83`); ladrilhos da Terra sem engasgo (`834fc983`); catálogo de estrelas jovens que chega depois da capa (`1a852e0a`, "C5"), selo corrigido (`4a8e34b7`), toque preso (`1bc27479`).
-- **Só falta para publicar:** o dono avaliar no telefone de verdade e dar a palavra. Roteiro: `docs/ROTEIRO-APARELHOS-CHEGADA.md`.
+- **O que essa versão trouxe:** landing nova com três momentos editoriais (Órion, Sgr A*, Terra); entrada pela Terra a partir da landing; abertura mais rápida; testes enxugados; chegada no celular (resposta em 0,2 s depois do toque, aviso de rede lenta, pinça, giro do aparelho, dicas); recuperação de queda de conexão (`e613fd83`); ladrilhos da Terra sem engasgo (`834fc983`); catálogo de estrelas jovens que chega depois da capa (`1a852e0a`, "C5"), selo corrigido (`4a8e34b7`), toque preso (`1bc27479`).
+- O dono avaliou no telefone em 17/12, deu a palavra e publicou.
 
 ## O que foi validado, e por quem
 - Sessão da chegada, no código de `1bc27479`: `npm run done` em clone limpo (4.264 testes, nenhuma falha), pacote de produção montado e `pacote-smoke` aprovado, dados da Terra contados. Telefone simulado no Chrome: 3G 60,9 → 46,8 s até a capa, 4G 22,2 → 19,0–19,3 s; pior quadro da troca do catálogo igual ao da versão de antes.
@@ -38,7 +69,7 @@ O plano inteiro de antes (550 linhas, com a história de cada rodada) está em `
 - 06/12: realismo físico a coordenação julga contra foto real. Codex só com o "sim" dele antes de cada uso.
 - 01/12: visual aprovado não é sagrado, regressão silenciosa sim; na abertura, "detecção nunca decide; medição sugere; o visitante escolhe".
 
-## Próxima rodada (só registrada; sessão de coordenação nova e ramo próprio a partir da versão estável)
+## Próxima rodada, como foi registrada em 16/12 (o plano em vigor está no topo)
 Reformulação cinematográfica dos três filmes (roteiro, fotografia, câmera, montagem); o Codex tem estudos e pilotos fora do repositório. Antes de julgar tomada nova, a etapa técnica:
 1. Travamento ao abrir Filmes e nos primeiros segundos (processador 4× mais lento: ~260–275 ms ao abrir, ~360–390 ms aos 6,7 s; já existe no ar; o Codex viu 116,7 ms aos 1,85 s, que não é a troca do catálogo).
 2. Pico de memória gráfica na reconstrução do mundo.
@@ -74,7 +105,7 @@ Reformulação cinematográfica dos três filmes (roteiro, fotografia, câmera, 
 - Tipos de verdade: `npm run typecheck`.
 - Publicar: `git push origin main`, pelo dono, no terminal dele. A corrida baixa os dois pacotes da Terra dos anexos do repositório. Depois, conferir no site, não só o verde.
 
-## Fecho desta rodada — o que falta, em ordem
+## Fecho da rodada de 16/12 (concluído em 17/12; fica a limpeza do item 4)
 1. Avaliação do dono no telefone (prévias 4190 = antes da C5, 4191 = candidata; só no Wi‑Fi de casa).
 2. Corrigir só o que impedir; integrar `landing-aaa` na `main` local por avanço direto; validação final (`npm run done`, `data:verify`, montagem em pasta à parte, `pacote-smoke`, pacotes da Terra, acessibilidade pertinente); atualizar `origin/backup`.
 3. Relatório de liberação e a palavra dele; ele publica; conferir no ar com fotos.
