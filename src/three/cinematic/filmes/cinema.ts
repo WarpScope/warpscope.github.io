@@ -106,6 +106,7 @@ export function documentario(solar: Filme, estelar: Filme, galaxia: Filme) {
   incluir(solar, 'saturnoRasante', 'E desenha uma linha em torno de Saturno.', 'And draws a line around Saturn.', false);
   incluir(solar, 'saturnoDentroDoAnel', 'De perto, gelo.', 'Up close, ice.', false);
   incluir(solar, 'saturnoCruzamento', undefined, undefined, false);
+  const pontoAzul = planos.length;
   incluir(solar, 'pontoAzulPalido', 'De longe, a Terra vira um ponto.', 'From afar, Earth becomes a dot.');
   incluir(estelar, 'betelgeuseAbre', 'Outros pontos são gigantes.', 'Other dots are giants.');
   const orion = planos.length;
@@ -121,16 +122,20 @@ export function documentario(solar: Filme, estelar: Filme, galaxia: Filme) {
   incluir(galaxia, 'face', 'A Via Láctea', 'The Milky Way', false);
   incluir(solar, 'mesmaLuz', 'Em um de seus braços, amanhece.', 'In one of its arms, dawn breaks.');
   const { journey, inicios } = montarCorte(planos);
-  // O corte de Órion pula a aproximação que monta Próxima no filme estelar:
-  // no palco, o motor a pede antes da tomada, pelo nome do catálogo — mas só
-  // de Órion em diante, quando Betelgeuse já desmontou: o motor do Sol é
-  // pesado demais para dois corpos de estrela ao mesmo tempo.
-  const proxima = estrelaVisitavelPorNome('Proxima Centauri')!;
+  // Os cortes para Betelgeuse e Próxima pulam a aproximação que monta a
+  // estrela no filme estelar: no palco, o motor as pede antes da tomada, pelo
+  // nome do catálogo. Cada uma só a partir da tomada anterior à sua: a
+  // antecedência de 20 s do palco montaria Betelgeuse sobre Saturno e Próxima
+  // junto de Betelgeuse (dois corpos de estrela de uma vez nunca foi medido).
+  const estrelas = ([['Betelgeuse', pontoAzul], ['Proxima Centauri', orion]] as const).map(([nome, desde]) => {
+    const e = estrelaVisitavelPorNome(nome)!;
+    return { nome: e.nomeNoCatalogo, centro: ESTRELAS_DO_FILME[e.nomeNoCatalogo], raio: raioDaEstrelaPc(e), desde: inicios[desde] };
+  });
   const apoios = montarApoiosDoRoteiro(planos, inicios, {
     duracao: journey.duration, camera: t => journey.at(t),
     corpos: [
       ...[...solar.pinos].filter(([id]) => id !== 'sun').map(([id, p]) => [id, p, raioPc(id)] as const),
-      [proxima.nomeNoCatalogo, ESTRELAS_DO_FILME[proxima.nomeNoCatalogo], raioDaEstrelaPc(proxima)] as const,
+      ...estrelas.map(e => [e.nome, e.centro, e.raio] as const),
     ],
   });
   return {
@@ -138,7 +143,7 @@ export function documentario(solar: Filme, estelar: Filme, galaxia: Filme) {
     apoios: {
       ...apoios,
       preAquecerCorpo: (t: number, id: string) =>
-        apoios.preAquecerCorpo(t, id) && (id !== proxima.nomeNoCatalogo || t >= inicios[orion]),
+        apoios.preAquecerCorpo(t, id) && estrelas.every(e => e.nome !== id || t >= e.desde),
     },
     jdDoFilme: (t: number) => datas[journey.shotAt(t).i],
   };

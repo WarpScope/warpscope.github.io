@@ -96,13 +96,28 @@ describe('o filme como objeto (E1 da viagem solar)', () => {
     expect(f.journey.at(f.revealT!).pos.length()).toBeGreaterThan(1000);
   });
 
-  it('o documentário monta Próxima durante Órion e a solta na galáxia', () => {
+  it('o documentário monta cada estrela na tomada anterior à dela e a solta depois', () => {
     const f = filmeDe('endereco');
     const inicio = (nome: string) => f.journey.inicioDoPlano(f.journey.planos.findIndex(p => p.nome === nome));
     expect(f.apoios.preAquecerCorpo(inicio('betelgeuseAbre') + 1, 'Proxima Centauri')).toBe(false);
     expect(f.apoios.preAquecerCorpo(inicio('bercario'), 'Proxima Centauri')).toBe(true);
     expect(f.apoios.preAquecerCorpo(inicio('aPequenaQueFica'), 'Proxima Centauri')).toBe(true);
     expect(f.apoios.preAquecerCorpo(inicio('espiral'), 'Proxima Centauri')).toBe(false);
+    // Betelgeuse: da tomada anterior à dela (nunca sobre Saturno) até Órion
+    expect(f.apoios.preAquecerCorpo(inicio('pontoAzulPalido') - 1, 'Betelgeuse')).toBe(false);
+    expect(f.apoios.preAquecerCorpo(inicio('pontoAzulPalido'), 'Betelgeuse')).toBe(true);
+    expect(f.apoios.preAquecerCorpo(inicio('betelgeuseAbre'), 'Betelgeuse')).toBe(true);
+    expect(f.apoios.preAquecerCorpo(inicio('bercario') + 1, 'Betelgeuse')).toBe(false);
+    // uma janela só por estrela: pedida, ela monta a qualquer distância
+    for (const nome of ['Betelgeuse', 'Proxima Centauri']) {
+      let janelas = 0;
+      for (let t = 0, antes = false; t <= f.journey.duration; t += 0.25) {
+        const pedida = f.apoios.preAquecerCorpo(t, nome);
+        if (pedida && !antes) janelas++;
+        antes = pedida;
+      }
+      expect(janelas, nome).toBe(1);
+    }
   });
 
   it('um Journey de dois planos curtos se mede pelos próprios planos', () => {
