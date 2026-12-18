@@ -69,6 +69,7 @@ import type { OclusorDeRotulo, StarLabel } from './labels';
 import { LARGURA_DA_FITA_PX } from './orbitas';
 import { cessaoPorDisco } from './lodStellar';
 import { diametroAparentePx } from './corpos/corpos';
+import { aquecerProgramas, type QuemSobe } from './corpos/texturas';
 import { FASE_MIN, PONTO_ZERO_SOL_PC } from './planetas/planetas';
 import { eixoQuePousaEm } from './lugaresDoCeu';
 import type { PoseDaSonda } from './sondas';
@@ -479,6 +480,8 @@ interface Montagem {
   /** a cor do ponto: a luz da estrela, como a casa a pinta no planeta */
   corDoPonto: readonly [number, number, number];
   descartaveis: { dispose(): void }[];
+  /** os programas já ligaram no driver (`aquecerProgramas`): só então aparece */
+  pronto: boolean;
 }
 
 function linha(pts: Float32Array, cor: readonly [number, number, number], alfa: number, descartaveis: { dispose(): void }[]) {
@@ -505,6 +508,13 @@ function linha(pts: Float32Array, cor: readonly [number, number, number], alfa: 
  * sistema ativo — o que está em foco, ou o de uma anfitriã a menos de
  * `RAIO_DO_SISTEMA_ATIVO_PC` da câmera — e move os planetas com o relógio.
  * Sem sistema ativo nada é desenhado nem escrito.
+ *
+ * O sistema pedido pelo roteiro (`pedida`, a mesma pergunta do corpo da
+ * estrela) é montado ESCONDIDO antes de ser o ativo, com os programas
+ * aquecidos: a casca dos planetas, ligada no primeiro desenho, prendia o
+ * corte para Próxima ~630 ms no `getProgramInfoLog` (medido em 18/12).
+ * Regra única: o sistema só conta como ativo (desenho, palco, pontos,
+ * rótulos) quando é o escolhido E o aquecimento dele resolveu.
  */
 export class SistemasPlanetarios {
   readonly group = new THREE.Group();
@@ -521,7 +531,11 @@ export class SistemasPlanetarios {
   /** os pontos de luz dos planetas do sistema ativo (`ligarPontos`) */
   private pontos: THREE.Points | null = null;
 
-  constructor() {
+  /** quem compila os programas fora do desenho (o renderer; `null` na suíte) */
+  private readonly quem: QuemSobe | null;
+
+  constructor(quem: QuemSobe | null = null) {
+    this.quem = quem;
     this.group.name = 'exoplanetas';
   }
 
@@ -552,6 +566,13 @@ export class SistemasPlanetarios {
   /** o sistema ativo deste quadro (os rótulos o leem) */
   get ativo() {
     return this.ativoAgora;
+  }
+
+  /** algum sistema montado ainda liga os programas no driver: até lá ele
+   *  não aparece, e a prontidão (a foto) espera como espera o corpo da estrela */
+  get aquecendo(): boolean {
+    for (const m of this.montagens.values()) if (!m.pronto) return true;
+    return false;
   }
 
   private montar(sistema: SistemaPlanetario, pos: THREE.Vector3): Montagem {
@@ -637,9 +658,13 @@ export class SistemasPlanetarios {
         magSemDistancia,
       };
     });
-    const m = { sistema, grupo, orbitas, zona, bases, corpos, descartaveis, corDoPonto: luz };
+    const m: Montagem = { sistema, grupo, orbitas, zona, bases, corpos, descartaveis, corDoPonto: luz, pronto: false };
     this.group.add(grupo);
     this.montagens.set(sistema.id, m);
+    grupo.visible = false;
+    const aquecendo = aquecerProgramas(this.quem, grupo);
+    if (aquecendo) void aquecendo.then(() => (m.pronto = true));
+    else m.pronto = true;
     return m;
   }
 
@@ -657,12 +682,15 @@ export class SistemasPlanetarios {
     palco: { registrar(id: string, raioPc: number, pos: THREE.Vector3): void; remover(id: string): void };
     /** a tela, para a régua do disco do ponto de luz */
     tela?: { hPx: number; fovDeg: number; pr: number };
+    /** o roteiro pede a anfitriã (nome do catálogo): o sistema monta e aquece antes */
+    pedida?: (nome: string) => boolean;
   }) {
     let escolhido: { sistema: SistemaPlanetario; pos: THREE.Vector3 } | null = null;
     let dMin = RAIO_DO_SISTEMA_ATIVO_PC;
     for (const s of SISTEMAS_PLANETARIOS) {
       const pos = q.posDe(s.estrela);
       if (!pos) continue;
+      if (!this.montagens.has(s.id) && q.pedida?.(s.estrela)) this.montar(s, pos);
       if (s.id === q.focoSistema) {
         escolhido = { sistema: s, pos };
         break;
@@ -681,7 +709,11 @@ export class SistemasPlanetarios {
     this.ativoAgora = escolhido;
     if (this.pontos) this.pontos.visible = false;
     if (!escolhido || !Number.isFinite(q.jd)) return;
+    this.ativoAgora = null;
     const m = this.montagens.get(escolhido.sistema.id) ?? this.montar(escolhido.sistema, escolhido.pos);
+    // aquecendo ainda: escondido e fora do palco, dos pontos e dos rótulos
+    if (!m.pronto) return;
+    this.ativoAgora = escolhido;
     m.grupo.visible = true;
     m.grupo.position.copy(escolhido.pos);
     const geo = this.pontos?.geometry;

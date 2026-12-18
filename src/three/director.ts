@@ -2685,7 +2685,7 @@ export class Director {
     this.engine.scene.add(this.sondas.group);
     this.orbitasDosCometas = new OrbitasDosCometas();
     this.engine.scene.add(this.orbitasDosCometas.group);
-    this.exoplanetas = new SistemasPlanetarios();
+    this.exoplanetas = new SistemasPlanetarios(this.engine.renderer);
     this.exoplanetas.ligarPontos(this.planetas.materialIrmao());
     this.engine.scene.add(this.exoplanetas.group);
     this.caudas = new CaudasDosCometas();
@@ -3000,8 +3000,10 @@ export class Director {
     // precedente é `sun.assentado`: prontidão espera o retrato completo.
     const corposAssentados = !this.noPalco.some((p) => p.friaNoGate);
     // A ESTRELA COM OS PROGRAMAS NO DRIVER (02/12): até o corpo montar ela
-    // é só o ponto — capturar agora fotografaria a visitada sem corpo
-    const estrelasMontadas = !(this.estrelasNoQuadro?.montando ?? false);
+    // é só o ponto — capturar agora fotografaria a visitada sem corpo; o
+    // sistema planetário dela aquece do mesmo jeito e fica escondido até lá
+    const estrelasMontadas =
+      !(this.estrelasNoQuadro?.montando ?? false) && !(this.exoplanetas?.aquecendo ?? false);
     // O RETRATO ACUSADO (item 5c): efeméride PEDIDA indisponível com os
     // corpos em cena segura a janela da retentativa (o tick conta os
     // quadros e dá o aviso único quando ela esgota — ver o bloco no tick).
@@ -5114,6 +5116,11 @@ export class Director {
         posDe: (nome) => this.posicaoDaAnfitria(nome),
         palco: this.palco,
         tela: { hPx, fovDeg: cam.fov, pr: prAtual },
+        // só depois de o corpo da estrela sair do driver: aquecer os dois no
+        // mesmo quadro somava as esperas (167 contra 133 ms em 103,3 s, CPU 4×)
+        pedida: (nome) =>
+          !this.estrelasNoQuadro?.montando &&
+          corpoPedidoPeloRoteiro(this.phase, this.journeyT, nome, this.filme.apoios),
       });
     }
 
