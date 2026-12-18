@@ -567,16 +567,24 @@ export function rocheDe(colatRad: number, a: Achatamento): Roche {
  * ρ = √(x² + z²). No eixo (ρ = 0) θ̂ não existe, mas lá nt = 0 e a normal
  * é a radial. Substitui o termo P20 de antes, gordo demais nas latitudes
  * médias (1 % do raio em Vega, 3 % em Altair, 5 % em Regulus).
+ * `porColat` (opcional, de UMA malha e UM achatamento) guarda `rocheDe` pela
+ * colatitude exata: a mesma entrada dá o mesmo resultado, bit a bit.
  */
 export function formaDeRoche(
   x: number,
   y: number,
   z: number,
-  a: Achatamento
+  a: Achatamento,
+  porColat?: Map<number, Roche>
 ): { raio: number; teffK: number; normal: [number, number, number] } {
   const rho = Math.hypot(x, z);
   const len = Math.hypot(rho, y);
-  const R = rocheDe(Math.atan2(rho, y), a);
+  const colat = Math.atan2(rho, y);
+  let R = porColat?.get(colat);
+  if (!R) {
+    R = rocheDe(colat, a);
+    porColat?.set(colat, R);
+  }
   const ux = x / len;
   const uy = y / len;
   const uz = z / len;
@@ -4431,7 +4439,9 @@ ${glslDoGas(gas, rGas, kAch, true)}
  * A forma e a gravidade por vértice (`formaDeRoche`) de uma malha esférica.
  * A cor e o brilho dependem só da Teff local, e a Teff se repete entre
  * longitudes (a mesma latitude, a menos de arredondamento): cada valor exato
- * é calculado uma vez, o resultado é idêntico ao da conta por vértice.
+ * é calculado uma vez, o resultado é idêntico ao da conta por vértice. O
+ * mesmo vale para `rocheDe` pela colatitude exata (`porColat`): numa malha
+ * de 128 segmentos são 2.145 colatitudes distintas em 16.641 vértices.
  */
 export function gravidadeDaMalha(pos: THREE.BufferAttribute, a: Achatamento, Tm: number) {
   const fator = new Float32Array(pos.count * 3);
@@ -4440,8 +4450,9 @@ export function gravidadeDaMalha(pos: THREE.BufferAttribute, a: Achatamento, Tm:
   const cm = corpoNegroUnitario(Tm);
   const rm = radianciaVisivelDeCorpoNegro(Tm);
   const porTeff = new Map<number, [number, number, number]>();
+  const porColat = new Map<number, Roche>();
   for (let i = 0; i < pos.count; i++) {
-    const f = formaDeRoche(pos.getX(i), pos.getY(i), pos.getZ(i), a);
+    const f = formaDeRoche(pos.getX(i), pos.getY(i), pos.getZ(i), a, porColat);
     let cb = porTeff.get(f.teffK);
     if (!cb) {
       const c = corpoNegroUnitario(f.teffK);

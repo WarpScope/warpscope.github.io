@@ -63,7 +63,7 @@ import {
   corDeLinhas,
 } from './stellarBody';
 import { uvMeshVertex } from './sol/common.js';
-import { estrelaVisitavelPorNome } from '../../lib/atlas/estrelasVisitaveis';
+import { achatamentoDe, estrelaVisitavelPorNome } from '../../lib/atlas/estrelasVisitaveis';
 import { pesoDaLisa, type RegiaoNaSuperficie } from './forjaDaEstrela';
 import { gasDaEstrela } from './ventoDaEstrela';
 import { K_MIN_RAIOS } from '../cinematic/atlasRig';
@@ -640,8 +640,8 @@ describe('um motor, qualquer estrela — os parâmetros novos são neutros no So
       const y = r! * 0.2126 + g! * 0.7152 + b! * 0.0722;
       return [r! / y, g! / y, b! / y];
     };
-    for (const nome of ['Altair', 'Achernar']) {
-      const a = estrelaVisitavelPorNome(nome)!.achatamento!;
+    for (const nome of ['Altair', 'Achernar', 'β Pic', 'Betelgeuse']) {
+      const a = achatamentoDe(estrelaVisitavelPorNome(nome)!)!;
       const pos = new THREE.SphereGeometry(1, 24, 24).getAttribute('position') as THREE.BufferAttribute;
       const Tm = 7000;
       const cm = unit(Tm);
@@ -654,6 +654,25 @@ describe('um motor, qualquer estrela — os parâmetros novos são neutros no So
         for (let k = 0; k < 3; k++) esperado[i * 3 + k] = (c[k]! / cm[k]!) * b;
       }
       expect(gravidadeDaMalha(pos, a, Tm).fator).toEqual(esperado);
+    }
+  });
+
+  it('a malha de um giro derivado (ELR) calcula Roche uma vez por colatitude e entrega o mesmo, bit a bit', () => {
+    // β Pic gira rápido, Betelgeuse devagar; as duas pelo perfil de ELR
+    for (const nome of ['β Pic', 'Betelgeuse']) {
+      const a = achatamentoDe(estrelaVisitavelPorNome(nome)!)!;
+      expect(a.betaGravidade).toBeUndefined();
+      const pos = new THREE.SphereGeometry(2.2, 128, 128).getAttribute('position') as THREE.BufferAttribute;
+      const raio = new Float32Array(pos.count);
+      const normal = new Float32Array(pos.count * 3);
+      for (let i = 0; i < pos.count; i++) {
+        const f = formaDeRoche(pos.getX(i), pos.getY(i), pos.getZ(i), a);
+        raio[i] = f.raio;
+        normal.set(f.normal, i * 3);
+      }
+      const m = gravidadeDaMalha(pos, a, a.teffEquadorK.v);
+      expect(m.raio).toEqual(raio);
+      expect(m.normal).toEqual(normal);
     }
   });
 
