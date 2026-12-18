@@ -1647,6 +1647,7 @@ void main() {
 // ------------------------------------------------------------
 
 export interface QuadroDoGigante extends MiraDaTela {
+  centroPinadoPc?: THREE.Vector3;
   jdTdb: number;
   fonte: FonteDeEfemerides | null;
   camPosPc: THREE.Vector3;
@@ -1730,6 +1731,7 @@ export class GiganteResolvido {
   private readonly temAnel: boolean;
 
   private readonly centro = new THREE.Vector3(Number.NaN, Number.NaN, Number.NaN);
+  private pinoEscrito?: THREE.Vector3;
   private jdEscrito = Number.NaN;
   private fonteEscrita: FonteDeEfemerides | null = null;
   private rUA = Number.NaN;
@@ -1879,16 +1881,23 @@ export class GiganteResolvido {
     const e = this.estado;
     if (this.disposto) return e;
 
+    // Sem efemérides, o retrato fixo pode ficar fora da mira do filme.
+    const pino = q.fonte ? undefined : q.centroPinadoPc;
     let saltoDeData = false;
     if (
-      (q.jdTdb !== this.jdEscrito || q.fonte !== this.fonteEscrita) &&
+      (q.jdTdb !== this.jdEscrito || q.fonte !== this.fonteEscrita || pino !== this.pinoEscrito) &&
       Number.isFinite(q.jdTdb)
     ) {
       saltoDeData = true;
       this.jdEscrito = q.jdTdb;
       this.fonteEscrita = q.fonte;
-      const p = posicaoDoGiganteUA(this.idCorpo, q.jdTdb, q.fonte);
-      if (p) {
+      this.pinoEscrito = pino;
+      const p = pino ? null : posicaoDoGiganteUA(this.idCorpo, q.jdTdb, q.fonte);
+      if (pino) {
+        this.centro.copy(pino);
+        this.rUA = pino.length() / AU_PARA_PC;
+        this.sombra.ativo = false;
+      } else if (p) {
         this.rUA = Math.hypot(p.x, p.y, p.z);
         const eq = eclipticaParaEquatorial([p.x, p.y, p.z]);
         this.centro.set(eq[0] * AU_PARA_PC, eq[1] * AU_PARA_PC, eq[2] * AU_PARA_PC);

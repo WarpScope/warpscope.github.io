@@ -89,6 +89,7 @@ describe('o filme como objeto (E1 da viagem solar)', () => {
   it('o documentário prepara a Lua na abertura, os anéis e a Terra na volta', () => {
     const f = filmeDe('endereco');
     const anel = f.journey.planos.findIndex(p => p.nome === 'saturnoDentroDoAnel');
+    expect(f.apoios.precisaEfemerides(0)).toBe(true);
     expect(f.apoios.preAquecerCorpo(0, 'moon')).toBe(true);
     expect(f.apoios.preAquecerCorpo(f.journey.inicioDoPlano(anel), 'saturn')).toBe(true);
     expect(f.apoios.preAquecerCorpo(f.journey.duration, 'earth')).toBe(true);

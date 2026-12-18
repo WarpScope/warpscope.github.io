@@ -88,7 +88,9 @@ export function documentario(solar: Filme, estelar: Filme, galaxia: Filme) {
     if (i < 0) throw new Error('Tomada ausente no documentário: ' + nome);
     const p = fonte.planos[i];
     planos.push({
-      ...p, corte, poloGalactico: filme === galaxia, quiet: true, target: [], dest: undefined, qa: undefined, preload: undefined,
+      ...p, corte, poloGalactico: filme === galaxia, quiet: true, target: [], dest: undefined, qa: undefined,
+      // O corte pulou solPartida, que pede as efemérides na viagem solar.
+      preload: planos.length === 0 ? { efemerides: true } : undefined,
       captions: pt && en ? fala(pt, en, 0.28, Math.min(6, p.dur * 0.68)) : [],
     });
     datas.push(filme.jdDoFilme(fonte.inicioDoPlano(i)));

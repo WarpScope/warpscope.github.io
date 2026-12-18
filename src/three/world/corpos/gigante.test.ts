@@ -600,6 +600,17 @@ describe('1. o oráculo de orientação por corpo (D-E4)', () => {
     });
   }
 
+  it('Saturno segue o pino do filme até a efeméride chegar e o solta ao sair', () => {
+    const { corpo } = giganteDeTeste('saturn');
+    const q = { ...quadro('saturn', 4), fonte: null };
+    const retrato = corpo.atualizar(q).centroPc.clone();
+    const centroPinadoPc = centroPc('saturn', JD + 1);
+    expect(corpo.atualizar({ ...q, centroPinadoPc }).centroPc).toEqual(centroPinadoPc);
+    expect(corpo.atualizar(q).centroPc).toEqual(retrato);
+    expect(corpo.atualizar({ ...quadro('saturn', 4), centroPinadoPc }).centroPc).toEqual(centroPc('saturn', JD));
+    corpo.dispose();
+  });
+
   it('controle negativo: deitar o polo no equador no MESH reprova', async () => {
     const { corpo } = giganteDeTeste('jupiter');
     const q = quadro('jupiter', 4);
