@@ -58,7 +58,7 @@
 // epílogo, é um degrau no corte do retrato para a Terra: a câmera salta
 // 40 UA e nada no quadro atravessa o corte (`trocas`, em montar.ts).
 import * as THREE from 'three';
-import { JD_DO_FILME_TDB } from '../../journey';
+import { JD_DO_FILME_TDB } from '../galactico/atos/volta';
 
 /** o céu do prólogo e do ato I: o quarto minguante de 2026-01-10, 15:49:37 UTC */
 export const JD_A_SOLAR_TDB = 2461051.16026012;

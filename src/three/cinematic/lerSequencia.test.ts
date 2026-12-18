@@ -2,7 +2,7 @@
 import { Vector3 } from 'three';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { lerSequencia } from './lerSequencia';
-import cinturao from './roteiros/cinturao.json';
+import cinturao from './roteiros/galactico/cinturao.json';
 
 const camera = {
   duracao: 2,
@@ -92,7 +92,7 @@ describe('lerSequencia — item 75', () => {
     const quantidadeOriginal = original().shotCount;
     const [bolhaLocal, tresMarias, passoAoLado] = cinturao.planos;
     vi.resetModules();
-    vi.doMock('./roteiros/cinturao.json', () => ({
+    vi.doMock('./roteiros/galactico/cinturao.json', () => ({
       default: { planos: [
         bolhaLocal,
         {
@@ -137,7 +137,7 @@ describe('lerSequencia — item 75', () => {
       expect(new Journey().at(inicio + 5).pos.toArray()).toEqual([101, 103, 107]);
       expect(audit.captions.some((c) => c.text === 'As Três Marias' || c.text === 'Um passo ao lado')).toBe(false);
     } finally {
-      vi.doUnmock('./roteiros/cinturao.json');
+      vi.doUnmock('./roteiros/galactico/cinturao.json');
       vi.resetModules();
     }
   });
@@ -255,7 +255,7 @@ describe('a legenda no filme REAL segue a língua, e o RITMO não (item 130/F3)'
   it('legenda sem `en` cai para o português DENTRO do filme', async () => {
     vi.resetModules();
     const [bolhaLocal] = cinturao.planos;
-    vi.doMock('./roteiros/cinturao.json', () => ({
+    vi.doMock('./roteiros/galactico/cinturao.json', () => ({
       default: {
         planos: [
           {
@@ -283,7 +283,7 @@ describe('a legenda no filme REAL segue a língua, e o RITMO não (item 130/F3)'
       expect(rig.captionAt(sem.t0 + 0.01).key.caption).toBe('SEM INGLÊS');
     } finally {
       (await idioma()).definirIdioma('pt-BR');
-      vi.doUnmock('./roteiros/cinturao.json');
+      vi.doUnmock('./roteiros/galactico/cinturao.json');
       vi.resetModules();
     }
   });

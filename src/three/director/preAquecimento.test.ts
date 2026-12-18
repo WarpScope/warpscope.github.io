@@ -16,7 +16,7 @@ import {
   corpoPedidoPeloRoteiro,
   vizinhancaLiberada,
 } from './preAquecimento';
-import { APOIOS_DO_FILME } from '../cinematic/journey';
+import { APOIOS_DO_FILME } from '../cinematic/filmes/galactico/montar';
 
 // 'earth' e 'moon' são preload do roteiro real (revelacao.json) — um t
 // bem depois de qualquer início real confirma que o roteiro os pediu

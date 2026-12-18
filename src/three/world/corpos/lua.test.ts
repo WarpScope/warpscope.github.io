@@ -53,7 +53,7 @@ import {
 import { EPOCA_JD_TDB } from '../planetas/retrato2026';
 import { Planetas, magDoVertice } from '../planetas/planetas';
 import { IDS_DOS_PONTOS } from '../planetas/fotometria';
-import { JD_DO_FILME_TDB, LUA_PC } from '../../cinematic/journey';
+import { JD_DO_FILME_TDB, LUA_PC } from '../../cinematic/filmes/galactico/atos/volta';
 import { passoDoPalco, quadroDoPalcoVazio } from '../../director/palco';
 import type { PostoNoPalco } from '../../director/palco';
 import {

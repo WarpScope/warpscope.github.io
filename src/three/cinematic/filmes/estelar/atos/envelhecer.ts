@@ -6,7 +6,7 @@
 // Próxima, com a lente em 40° (`juntas.ts`).
 import * as THREE from 'three';
 import { estrelaVisitavelPorNome, posicaoDaCompanheira } from '../../../../../lib/atlas/estrelasVisitaveis';
-import { JD_DO_FILME_TDB } from '../../../journey';
+import { JD_DO_FILME_TDB } from '../../galactico/atos/volta';
 import { CIMA_DA_ECLIPTICA, R_SOL, UA, ate, girar, perpendicular, versor } from '../../solar/atos/geometria';
 import { ESTRELAS_DO_FILME } from '../estrelas';
 

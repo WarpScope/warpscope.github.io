@@ -12,8 +12,9 @@ import type { Shot } from './lerSequencia';
   location: { search: '' },
 };
 const { FILME_PADRAO, FILMES, FILMES_EM_CARTAZ, filmeDe } = await import('./filme');
-const { APOIOS_DO_FILME, Journey, LUA_PC, REVEAL_T, TERRA_PC, auditarRoteiro } =
-  await import('./journey');
+const { Journey, auditarRoteiro } = await import('./journey');
+const { APOIOS_DO_FILME, REVEAL_T } = await import('./filmes/galactico/montar');
+const { LUA_PC, TERRA_PC } = await import('./filmes/galactico/atos/volta');
 const { line, linear, still } = await import('./movimentos');
 
 afterEach(() => {

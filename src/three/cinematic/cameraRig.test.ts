@@ -57,17 +57,18 @@ const {
 } = await import('./cameraRig');
 const {
   Journey,
-  CAPTURE_T,
-  D_ABERTURA_PC,
-  D_SAIDA_PC,
-  DECADAS_DA_ABERTURA,
-  TERRA_PC,
-  LUA_PC,
   SAIDA_DA_LEGENDA_S,
   ENTRADA_DA_LEGENDA_S,
   auditarRoteiro,
-  distanciaDaAbertura,
 } = await import('./journey');
+const { CAPTURE_T } = await import('./filmes/galactico/montar');
+const {
+  D_ABERTURA_PC,
+  D_SAIDA_PC,
+  DECADAS_DA_ABERTURA,
+  distanciaDaAbertura,
+} = await import('./filmes/galactico/atos/abertura');
+const { TERRA_PC, LUA_PC } = await import('./filmes/galactico/atos/volta');
 const { GAL } = await import('../world/galaxy');
 const { still } = await import('./movimentos');
 

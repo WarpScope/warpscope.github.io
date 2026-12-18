@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import { lerApoiosDoPlano, montarApoiosDoRoteiro } from './apoiosDoRoteiro';
 import { lerSequencia } from './lerSequencia';
-import revelacao from './roteiros/revelacao.json';
+import revelacao from './roteiros/galactico/revelacao.json';
 import type { Phase } from '../fases';
 
 const camera = {
@@ -103,7 +103,7 @@ describe('apoios do roteiro — item 75', () => {
   it('mudar o JSON muda a preparação no Director e os tempos reais de captura', async () => {
     vi.resetModules();
     vi.stubGlobal('window', { location: { search: '' } });
-    vi.doMock('./roteiros/revelacao.json', () => ({ default: {
+    vi.doMock('./roteiros/galactico/revelacao.json', () => ({ default: {
       planos: revelacao.planos.map((plano) => {
         if ('preload' in plano) {
           return { ...plano, preload: { corpos: ['mars'], efemerides: false } };
@@ -119,7 +119,8 @@ describe('apoios do roteiro — item 75', () => {
     } }));
     try {
       const { Director } = await import('../director');
-      const { CAPTURE_T, REVEAL_T, auditarRoteiro } = await import('./journey');
+      const { auditarRoteiro } = await import('./journey');
+      const { CAPTURE_T, REVEAL_T } = await import('./filmes/galactico/montar');
       const { filmeDe } = await import('./filme');
       const audit = auditarRoteiro();
       const perfil = audit.shots[audit.captions.find((c) => c.text === 'Ela não é plana')!.shotIndex];
@@ -173,7 +174,7 @@ describe('apoios do roteiro — item 75', () => {
       expect(segura('mars')).toBe(false);
       expect(d.palcoQuente).toBe(false);
     } finally {
-      vi.doUnmock('./roteiros/revelacao.json');
+      vi.doUnmock('./roteiros/galactico/revelacao.json');
       vi.unstubAllGlobals();
       vi.resetModules();
     }

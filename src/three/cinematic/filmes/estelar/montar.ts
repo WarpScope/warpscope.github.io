@@ -22,7 +22,7 @@ import * as THREE from 'three';
 import type { Shot } from '../../lerSequencia';
 import { montarApoiosDoRoteiro } from '../../apoiosDoRoteiro';
 import { assuntoDasTabelas } from '../../assuntos';
-import { JD_DO_FILME_TDB } from '../../journey';
+import { JD_DO_FILME_TDB } from '../galactico/atos/volta';
 import { montarAtos, relogioDosPlanos } from '../montagem';
 import { CIMA_DA_ECLIPTICA } from '../solar/atos/geometria';
 import { LUGARES_DA_BUSCA } from '../../../world/lugaresDoCeu';

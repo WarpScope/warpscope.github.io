@@ -26,7 +26,7 @@ import { lerPortaCam, lerPortaLuz } from './selo';
 import { Sobrevoo } from './director/sobrevoo';
 import { entradaPedida, portasDaEntrada } from './director/abertura';
 import type { PoseDoLink } from './cinematic/atlasRig';
-import { JD_DO_FILME_TDB, LUA_PC } from './cinematic/journey';
+import { JD_DO_FILME_TDB, LUA_PC } from './cinematic/filmes/galactico/atos/volta';
 import { filmeDe } from './cinematic/filme';
 import { EPOCA_JD_TDB } from './world/planetas/retrato2026';
 

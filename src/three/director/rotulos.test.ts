@@ -1821,7 +1821,7 @@ describe('a linha de rumo resolve todo destino dos três filmes', () => {
         };
         return (dado.planos ?? []).flatMap((p) => (p.destino ? [p.destino] : []));
       });
-    const galactico = destinos('');
+    const galactico = destinos('galactico/');
     const v = new THREE.Vector3();
     for (const dest of [...galactico, ...destinos('solar/'), ...destinos('estelar/')]) {
       expect(destinoNaCena(dest, named, v), dest).not.toBeNull();

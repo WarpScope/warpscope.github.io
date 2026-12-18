@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { estrelaVisitavelPorNome, raioDaEstrelaPc } from '../../../../../lib/atlas/estrelasVisitaveis';
 import { baseDaOrbita, exoplanetaPorId, geometriaDoPlaneta } from '../../../../../lib/exoplanetas';
 import { posicaoDoExoplanetaNaCena, raioDoPlanetaUa } from '../../../../world/exoplanetas';
-import { JD_DO_FILME_TDB } from '../../../journey';
+import { JD_DO_FILME_TDB } from '../../galactico/atos/volta';
 import { bezier, glide } from '../../../movimentos';
 import { CIMA_DA_ECLIPTICA, UA, ate, perpendicular, rad } from '../../solar/atos/geometria';
 import { ESTRELAS_DO_FILME } from '../estrelas';

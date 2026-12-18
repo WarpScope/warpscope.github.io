@@ -27,7 +27,7 @@ const {
   PINOS_SOLAR, JD_A_SOLAR_TDB, JD_J_SOLAR_TDB, DELTA_JDJ_MINUTOS, JD2_SOLAR_TDB, DELTA_JD2_HORAS,
   JD_E_SOLAR_TDB, DELTA_JDE_HORAS, RELOGIOS_SOLAR, RELOGIO_DO_CORPO, GRM_NA_TEXTURA, CORACAO_NA_TEXTURA,
 } = await import('./pinos');
-const { JD_DO_FILME_TDB } = await import('../../journey');
+const { JD_DO_FILME_TDB } = await import('../galactico/atos/volta');
 const { naSuperficie } = await import('./atos/geometria');
 
 const DATA_DIR = fileURLToPath(new URL('../../../../../public/data/atlas/', import.meta.url));

@@ -7,9 +7,9 @@ import {
   orbit, panLook, panThenHold, quadratic, settle, settleFreeze, smooth, still,
 } from './movimentos';
 import { EX, EY, EZ } from '../world/baseGalactica';
-import cinturao from './roteiros/cinturao.json';
-import mergulho from './roteiros/mergulho.json';
-import abertura from './roteiros/abertura.json';
+import cinturao from './roteiros/galactico/cinturao.json';
+import mergulho from './roteiros/galactico/mergulho.json';
+import abertura from './roteiros/galactico/abertura.json';
 
 const passoAoLado = cinturao.planos.find((p) => p.legendas[0].texto === 'Um passo ao lado')!.camera;
 
@@ -508,7 +508,7 @@ describe('lerPlanoDeCamera — item 75', () => {
 
   it('mudar o JSON dirige posição, mira, lente, duração, inclinação e pulso no filme real', async () => {
     vi.resetModules();
-    vi.doMock('./roteiros/cinturao.json', () => ({
+    vi.doMock('./roteiros/galactico/cinturao.json', () => ({
       default: {
         planos: cinturao.planos.map((plano) => plano.camera !== passoAoLado ? plano : {
           ...plano,
@@ -557,7 +557,7 @@ describe('lerPlanoDeCamera — item 75', () => {
       esperada.rotateZ(inclinacao);
       expect(camera.quaternion.angleTo(esperada.quaternion)).toBeLessThan(1e-7);
     } finally {
-      vi.doUnmock('./roteiros/cinturao.json');
+      vi.doUnmock('./roteiros/galactico/cinturao.json');
       vi.resetModules();
     }
   });
@@ -587,7 +587,7 @@ describe('lerPlanoDeCamera — item 75', () => {
       })),
     };
     vi.resetModules();
-    vi.doMock('./roteiros/mergulho.json', () => ({ default: dados }));
+    vi.doMock('./roteiros/galactico/mergulho.json', () => ({ default: dados }));
     try {
       const { Journey, auditarRoteiro } = await import('./journey');
       const { JourneyRig, galacticUp } = await import('./cameraRig');
@@ -622,7 +622,7 @@ describe('lerPlanoDeCamera — item 75', () => {
         t0 += plano.camera.duracao;
       }
     } finally {
-      vi.doUnmock('./roteiros/mergulho.json');
+      vi.doUnmock('./roteiros/galactico/mergulho.json');
       vi.resetModules();
     }
   });
@@ -648,9 +648,10 @@ describe('lerPlanoDeCamera — item 75', () => {
       })),
     };
     vi.resetModules();
-    vi.doMock('./roteiros/abertura.json', () => ({ default: dados }));
+    vi.doMock('./roteiros/galactico/abertura.json', () => ({ default: dados }));
     try {
-      const { Journey, auditarRoteiro, D_ABERTURA_PC, D_SAIDA_PC } = await import('./journey');
+      const { Journey, auditarRoteiro } = await import('./journey');
+      const { D_ABERTURA_PC, D_SAIDA_PC } = await import('./filmes/galactico/atos/abertura');
       const { JourneyRig, galacticUp } = await import('./cameraRig');
       const depois = auditarRoteiro();
       expect(depois.shotCount).toBe(antes.shotCount);
@@ -686,7 +687,7 @@ describe('lerPlanoDeCamera — item 75', () => {
       }
       expect(depois.shots[3].t0).toBe(t0);
     } finally {
-      vi.doUnmock('./roteiros/abertura.json');
+      vi.doUnmock('./roteiros/galactico/abertura.json');
       vi.resetModules();
     }
   });

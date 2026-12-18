@@ -108,7 +108,8 @@ export const RAIO_SOL_PC = kmParaPc(RAIO_SOL_KM);
  *     COMPOSIÇÃO exata do antigo: o Sol subtende os mesmos 19,762° (76%
  *     da altura na lente de 26°). Isso é `r/d` constante, e a única
  *     forma de escrever "mesma composição" sem digitar um ângulo à mão é
- *     dividir o raio real por este — `cinematic/journey.ts` faz
+ *     dividir o raio real por este — o ato de abertura do galáctico
+ *     (`cinematic/filmes/galactico/atos/abertura.ts`) faz
  *     exatamente essa conta, e por isso o ângulo sai IDÊNTICO ao antigo
  *     (diferença medida: 0,0e0).
  *  2. Dois números da casa continuam CALIBRADOS nele e ninguém os
