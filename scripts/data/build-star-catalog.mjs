@@ -34,6 +34,8 @@ import {
   acharMembro,
   distanciaDoMembro,
   distanciaEDoAglomerado,
+  identidadeDaLinha,
+  indexarComponentes,
   indexarMembros,
 } from './lib/aglomerados.mjs';
 
@@ -216,6 +218,10 @@ const tabelaDeAglomerados = JSON.parse(
   await readFile(path.join(rootDirectory, 'scripts', 'data', 'aglomerados.json'), 'utf8')
 );
 const membros = indexarMembros(tabelaDeAglomerados.aglomerados);
+const identidadeNoCatalogo = (c) => ({ tyc: c[A.tyc], gaia: c[A.gaia], hip: (c[A.hip] ?? '').trim() });
+const componentes = indexarComponentes(
+  athyg.lines.slice(1).filter(Boolean).map((line) => identidadeNoCatalogo(splitCsv(line)))
+);
 const porAglomerado = Object.fromEntries(
   tabelaDeAglomerados.aglomerados.map((a) => [
     a.id,
@@ -246,7 +252,7 @@ for (let k = 1; k < athyg.lines.length; k++) {
   // a distância corrigida entra ANTES da magnitude absoluta: o runtime
   // recalcula o brilho aparente da posição, e com a luminosidade da
   // distância velha a Taygeta movida de 105 para 134 pc apagaria no céu
-  const membro = acharMembro(membros, { gaia: c[A.gaia], hip: (c[A.hip] ?? '').trim() });
+  const membro = acharMembro(membros, identidadeDaLinha(componentes, identidadeNoCatalogo(c)));
   const noAglomerado = membro ? distanciaDoMembro(membro, distDoCatalogo) : null;
   const dist = noAglomerado ? noAglomerado.distanciaPc : distDoCatalogo;
 

@@ -61,6 +61,34 @@ export function acharMembro(indice, { gaia, hip }) {
   return (gaia && indice.get(chaveGaia(gaia))) || (hip && indice.get(chaveHip(hip))) || null;
 }
 
+/** "4771-1188-2" → "4771-1188": as componentes de uma estrela do Tycho-2 dividem os dois primeiros números */
+const troncoDoTycho = (tyc) => (tyc ?? '').trim().split('-').slice(0, 2).join('-');
+
+/**
+ * A COMPONENTE SEM IDENTIDADE SEGUE A ESTRELA DELA. Alnitak B não tem Gaia
+ * nem HIP: o catálogo lhe dá a distância de Alnitak (o Hipparcos mediu o
+ * par), e a tabela só acha membro por um dos dois. Sem isto Alnitak ia
+ * para a distância do grupo e a companheira ficava 156 pc para trás.
+ * Índice: tronco do Tycho → { gaia, hip } da componente que tem HIP (sem
+ * nenhuma com HIP, da primeira com Gaia).
+ */
+export function indexarComponentes(linhas) {
+  const indice = new Map();
+  for (const { tyc, gaia, hip } of linhas) {
+    const tronco = troncoDoTycho(tyc);
+    if (!tronco || (!gaia && !hip)) continue;
+    const outra = indice.get(tronco);
+    if (!outra || (hip && !outra.hip)) indice.set(tronco, { gaia, hip });
+  }
+  return indice;
+}
+
+/** Por quem a linha é procurada entre os membros: por ela mesma; sem Gaia nem HIP, pela irmã do Tycho. */
+export function identidadeDaLinha(componentes, { tyc, gaia, hip }) {
+  if (gaia || hip) return { gaia, hip };
+  return componentes.get(troncoDoTycho(tyc)) ?? { gaia, hip };
+}
+
 /**
  * A distância (pc) de um membro e de onde ela veio:
  *   'aglomerado' — sem paralaxe usável, a distância publicada do aglomerado;

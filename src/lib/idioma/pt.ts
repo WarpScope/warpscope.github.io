@@ -1005,6 +1005,7 @@ export const PT = {
   'ficha.aglomerado.hPersei': 'h Persei',
   'ficha.aglomerado.chiPersei': 'χ Persei',
   'ficha.aglomerado.trapezio': 'Trapézio de Órion',
+  'ficha.aglomerado.orionOB1b': 'associação Ori OB1b, do Cinturão de Órion',
   'ficha.fonte.ballesteros': 'de B−V, por Ballesteros',
   'ficha.fonte.sinteseDaLiteratura': 'síntese da literatura',
   'ficha.hora': 'hora',

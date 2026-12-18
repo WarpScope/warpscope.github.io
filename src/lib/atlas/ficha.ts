@@ -1556,6 +1556,7 @@ const NOME_DO_AGLOMERADO: Record<string, ChaveDeTexto> = {
   hPersei: 'ficha.aglomerado.hPersei',
   chiPersei: 'ficha.aglomerado.chiPersei',
   trapezio: 'ficha.aglomerado.trapezio',
+  orionOB1b: 'ficha.aglomerado.orionOB1b',
 };
 
 function nomeDoAglomerado(id: string): string {

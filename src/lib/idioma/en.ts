@@ -964,6 +964,7 @@ export const EN: Record<keyof typeof PT, string> = {
   'ficha.aglomerado.hPersei': 'h Persei',
   'ficha.aglomerado.chiPersei': 'chi Persei',
   'ficha.aglomerado.trapezio': 'Orion Trapezium',
+  'ficha.aglomerado.orionOB1b': 'Ori OB1b association, Orion’s Belt',
   'ficha.fonte.ballesteros': 'from B−V, after Ballesteros',
   'ficha.fonte.sinteseDaLiteratura': 'summary of the literature',
   'ficha.hora': 'hour',

@@ -13,6 +13,8 @@ import {
   acharMembro,
   distanciaDoMembro,
   distanciaEDoAglomerado,
+  identidadeDaLinha,
+  indexarComponentes,
   indexarMembros,
 } from './aglomerados.mjs';
 
@@ -109,6 +111,22 @@ describe('a tabela real', () => {
       expect(r.distanciaPc).toBe(414);
       expect(distanciaEDoAglomerado(r)).toBe(true);
     }
+  });
+
+  it('as Três Marias na distância do grupo, e Alnitak B, sem Gaia nem HIP, junto de Alnitak', () => {
+    // as linhas do AT-HYG: o par de Alnitak e uma vizinha com Gaia próprio
+    const alnitak = { tyc: '4771-1188-1', gaia: '', hip: '26727' };
+    const alnitakB = { tyc: '4771-1188-2', gaia: '', hip: '' };
+    const vizinha = { tyc: '4771-1207-1', gaia: '3216549631300819072', hip: '' };
+    const componentes = indexarComponentes([alnitak, alnitakB, vizinha]);
+    for (const linha of [alnitak, alnitakB]) {
+      const r = distanciaDoMembro(acharMembro(indice, identidadeDaLinha(componentes, linha)), 225.7);
+      expect(r.distanciaPc).toBe(382);
+      expect(distanciaEDoAglomerado(r)).toBe(true);
+    }
+    // quem tem identidade própria responde por ela: a vizinha fica com o Gaia dela
+    expect(acharMembro(indice, identidadeDaLinha(componentes, vizinha))).toBeNull();
+    for (const hip of [26311, 25930]) expect(distanciaPorHip(hip).distanciaPc).toBe(382);
   });
 
   it('as Híades, que já estavam certas, quase não mudam', () => {

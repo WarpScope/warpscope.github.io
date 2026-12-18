@@ -8,6 +8,7 @@
     "HR23": "Hunt & Reffert 2023, A&A 673, A114 — VizieR J/A+A/673/A114: tabela clusters (dist50, Plx, r50pc, rtpc) e members (Prob >= 0,5, Gmag < 10,8: GaiaDR3, Plx, e_Plx, RUWE).",
     "R99": "Robichon et al. 1999, A&A 345, 471 — VizieR J/A+A/345/471 tablea1+tablea2: membros Hipparcos (traz as brilhantes que o Gaia satura e o HR23 perde: Alcyone, Taygeta, Merope, Mirfak...). Paralaxe, erro e RUWE delas vêm de gaiadr3.gaia_source (arquivo Gaia, TAP).",
     "M07": "Menten et al. 2007 (VLBA), 414 pc — a mesma distância que o lugar Nebulosa de Órion (src/lib/lugaresDoFilme.ts) já usa: o Trapézio e a nebulosa no mesmo ponto.",
+    "O23": "Oplištilová et al. 2023 (arXiv:2301.10290), §3 — associação Ori OB1b: mediana de 131 membros Gaia DR3 = 382 ± 1 pc (1σ em profundidade 15 pc). As três do Cinturão (ζ, ε, δ Ori) são membros; saturadas, não têm paralaxe Gaia DR3, e a do Hipparcos (226 / 606 / 212 pc) é rejeitada pela literatura. Conferem: Gaia DR3 de δ Ori C (3220757015623151616) 2,6245 ± 0,0538 mas = 381 pc; de ζ Ori C (3216549631300819072) 2,5877 ± 0,0387 mas (RUWE 1,68) = 386 pc. ε Ori é membro por suposição (Oplištilová et al. 2025, arXiv:2507.02276, §2.5: 384 pc preferido, faixa 350–420). A ordem das três em profundidade não é medida: ficam as três na mediana.",
     "K19": "Kuhn et al. 2019, ApJ 870, 32 — VizieR J/ApJ/870/32 table1, linha ONC: 403 (+7/−6) pc pelo Gaia DR2, compatível. Membros do Trapézio: as quatro estrelas do catálogo a menos de 0,3′ de θ¹ Ori C e θ² Ori A (2,6′); paralaxes individuais descartadas de propósito: num grupo de ~0,1 pc elas espalham 336–438 pc (múltiplas brilhantes dentro da nebulosa)."
   },
   "aglomerados": [
@@ -534,6 +535,16 @@
         ["3017364063330465152", 26224, null, null, null],
         ["3017360936587007616", 26235, null, null, null],
         ["3017364132049943680", null, null, null, null]
+      ]
+    },
+    {
+      "id": "orionOB1b",
+      "distanciaPc": 382,
+      "fonte": "O23",
+      "membros": [
+        [null, 26727, null, null, null],
+        [null, 26311, null, null, null],
+        ["3220756843825383936", 25930, null, null, null]
       ]
     }
   ]
