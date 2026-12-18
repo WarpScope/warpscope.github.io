@@ -33,6 +33,28 @@ export const QUADROS_ESTAVEIS = 10;
  */
 export const QUADROS_TENTANDO_FONTE = 10;
 
+/**
+ * A ABERTURA DO FILME (18/12): do `play()` até a primeira tomada ter o que
+ * precisa, a imagem fica sob a cortina e o relógio do filme parado em
+ * t = 0. Abre com quadros desenhados SEGUIDOS sem nenhum termo frio
+ * (Sol, corpo no gate, estrela montando, sistema aquecendo, clarão em
+ * rampa) — ou no teto. Cinco e não dois: no telefone (CPU 4×) o clarão
+ * só acusa a rampa no 3º quadro desenhado, e com dois a cortina subia
+ * com a estrela ainda acesa sobre a Lua do "Endereço" (medido em 18/12).
+ */
+export const QUADROS_QUIETOS_DA_ABERTURA = 5;
+/** o teto da espera: placa lenta ou rede ruim não seguram o filme além disto */
+export const TETO_DA_ABERTURA_MS = 2000;
+
+/** um quadro da abertura: abre a cortina? e a contagem de quietos que segue */
+export function julgarAbertura(frio: boolean, quietos: number, esperaMs: number) {
+  const seguidos = frio ? 0 : quietos + 1;
+  return {
+    abre: seguidos >= QUADROS_QUIETOS_DA_ABERTURA || esperaMs >= TETO_DA_ABERTURA_MS,
+    quietos: seguidos,
+  };
+}
+
 /** os termos que a fachada coleta — cada um com o dono explicado nela */
 export interface TermosDaProntidao {
   fase: Phase;
