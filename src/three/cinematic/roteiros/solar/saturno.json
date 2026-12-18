@@ -66,11 +66,11 @@
       "legendas": [
         {
           "em": 0.04,
-          "texto": "Gelo: 280 mil km de ponta a ponta, dezenas de metros de espessura",
-          "subtexto": "e talvez jovens — podem ter menos de 100 milhões de anos",
+          "texto": "Uma linha de 280 mil km",
+          "subtexto": "Em alguns trechos, só dezenas de metros de espessura.",
           "en": {
-            "texto": "Ice: 280,000 km end to end, tens of metres thick",
-            "subtexto": "and perhaps young — they may be less than 100 million years old"
+            "texto": "A line 280,000 km across",
+            "subtexto": "In places, only tens of metres thick."
           },
           "duracao": 5.6
         }
@@ -116,11 +116,11 @@
       "fundoSilencioso": true,
       "legendas": [
         {
-          "em": 0.08,
-          "texto": "Por dentro, o anel é feito de pedaços de gelo",
+          "em": 0.4,
+          "texto": "A linha se desfaz em gelo.",
           "subtexto": "de grãos de poeira a blocos do tamanho de uma casa",
           "en": {
-            "texto": "Inside, the ring is made of chunks of ice",
+            "texto": "The line breaks into pieces of ice.",
             "subtexto": "from grains of dust to blocks the size of a house"
           },
           "duracao": 5,
@@ -416,11 +416,11 @@
       "olhar": "assunto",
       "legendas": [
         {
-          "em": 0.07,
+          "em": 0.28,
           "texto": "Hipérion",
           "subtexto": "Uma esponja de gelo de 270 km",
           "en": {"texto": "Hyperion", "subtexto": "A 270 km sponge of ice"},
-          "duracao": 3.3
+          "duracao": 2.1
         }
       ]
     },

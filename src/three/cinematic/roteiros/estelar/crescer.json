@@ -65,8 +65,8 @@
         {
           "em": 0.25,
           "texto": "Plêiades",
-          "subtexto": "112 milhões de anos: irmãs que ainda viajam juntas",
-          "en": {"texto": "The Pleiades", "subtexto": "112 million years old: sisters still travelling together"},
+          "subtexto": "112 milhões de anos, ainda juntas.",
+          "en": {"texto": "The Pleiades", "subtexto": "112 million years old, still together."},
           "duracao": 6
         }
       ]
@@ -113,8 +113,8 @@
         {
           "em": 0.2,
           "texto": "Híades",
-          "subtexto": "625 milhões de anos: o grupo já se afrouxa",
-          "en": {"texto": "The Hyades", "subtexto": "625 million years old: the group is loosening"},
+          "subtexto": "625 milhões de anos, já se dispersam.",
+          "en": {"texto": "The Hyades", "subtexto": "625 million years old, drifting apart."},
           "duracao": 5.5
         }
       ]
@@ -136,8 +136,8 @@
         {
           "em": 0.15,
           "texto": "A laranja não é do grupo",
-          "subtexto": "Aldebaran fica na frente, a meio caminho de casa",
-          "en": {"texto": "The orange one is not a member", "subtexto": "Aldebaran sits in front, halfway home"},
+          "subtexto": "Aldebaran está mais perto.",
+          "en": {"texto": "The orange one is not a member", "subtexto": "Aldebaran is closer."},
           "duracao": 5
         }
       ]

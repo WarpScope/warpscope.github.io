@@ -85,6 +85,7 @@
       }]
     },
     {
+      "nome": "espiral",
       "camera": {
         "duracao": 9,
         "movimento": {

@@ -6,7 +6,7 @@
 // mirando o primeiro destino do ato seguinte (mira fixa nele), com a lente em
 // 40°; o ato que entra COMEÇA o primeiro plano no mesmo ponto, com a mesma
 // mira e a mesma lente. A câmera já olha para onde vai: a travessia começa
-// de frente. (Prólogo → Ato 1 usa o `mirante` do prólogo, mirando Alnilam, 32°.)
+// de frente. (Prólogo → Ato 1 usa Betelgeuse a 4,7 raios, com lente de 50°.)
 import * as THREE from 'three';
 import { LUGARES_DA_BUSCA } from '../../../../world/lugaresDoCeu';
 import { UA, ate } from '../../solar/atos/geometria';

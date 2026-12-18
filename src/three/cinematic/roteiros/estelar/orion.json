@@ -32,8 +32,8 @@
         {
           "em": 0.3,
           "texto": "Um berçário",
-          "subtexto": "uma bolha de gás aberta na face de uma nuvem escura",
-          "en": {"texto": "A nursery", "subtexto": "a bubble of gas opened on the face of a dark cloud"},
+          "subtexto": "Aqui nascem estrelas.",
+          "en": {"texto": "A nursery", "subtexto": "Stars are born here."},
           "duracao": 6.5
         }
       ]
@@ -63,8 +63,8 @@
         {
           "em": 0.25,
           "texto": "O Trapézio",
-          "subtexto": "estrelas de 1 a 3 milhões de anos acendem a nuvem",
-          "en": {"texto": "The Trapezium", "subtexto": "stars 1 to 3 million years old light up the cloud"},
+          "subtexto": "1 a 3 milhões de anos, iluminando a nuvem.",
+          "en": {"texto": "The Trapezium", "subtexto": "1 to 3 million years old, lighting the cloud."},
           "duracao": 6.5
         }
       ]

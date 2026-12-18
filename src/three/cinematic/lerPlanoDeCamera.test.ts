@@ -780,7 +780,7 @@ describe('lerPlanoDeCamera — item 75', () => {
     // Titã): o de antes salta num milissegundo, o de agora desliza
     const antes = { estelar: montar(antigos, 'estelar'), solar: montar(antigos, 'solar') };
     const agora = { estelar: montar(FILMES, 'estelar'), solar: montar(FILMES, 'solar') };
-    const casos = [['estelar', 255.944, 100], ['solar', 130.868, 15], ['solar', 279.482, 8]] as const;
+    const casos = [['estelar', 205.944, 100], ['solar', 130.868, 15], ['solar', 279.482, 8]] as const;
     for (const [id, t, saltoAntigo] of casos) {
       expect(maiorPasso(antes[id], t - 0.05, t + 0.05), `${id} t=${t} antes`).toBeGreaterThan(saltoAntigo);
       expect(maiorPasso(agora[id], t - 0.05, t + 0.05), `${id} t=${t} agora`).toBeLessThan(0.15);
@@ -789,7 +789,7 @@ describe('lerPlanoDeCamera — item 75', () => {
     // seek = play: o lado é do plano — a volta lida de trás para frente
     // num filme recém-montado dá os mesmos doubles que lida em ordem
     const aoContrario = montar(FILMES, 'estelar');
-    const instantes = Array.from({ length: 121 }, (_, i) => 255.5 + i / 60);
+    const instantes = Array.from({ length: 121 }, (_, i) => 205.5 + i / 60);
     const lidos = instantes.map((t) => campos(agora.estelar.at(t)));
     for (let i = instantes.length - 1; i >= 0; i--) {
       expect(campos(aoContrario.at(instantes[i]))).toEqual(lidos[i]);

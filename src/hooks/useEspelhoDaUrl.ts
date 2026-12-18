@@ -106,7 +106,7 @@ export function useEspelhoDaUrl(dep: {
   directorRef: React.MutableRefObject<Director | null>;
   phase: Phase;
   alvo: AlvoEmFoco | null;
-  indice: ReturnType<typeof construirIndice>;
+  indice: ReturnType<typeof construirIndice> | null;
   quality: EstadoDaQualidade;
 }) {
   const { directorRef, phase, alvo, indice, quality } = dep;
@@ -306,7 +306,7 @@ export function useEspelhoDaUrl(dep: {
     // (hd/hip quando existem), achada pelo ALVO e não pelo nome (fase
     // 3.1), e ela some da URL quando o que está em quadro é o sistema —
     // que é o enquadramento de abertura, o padrão.
-    const emQuadro = alvo === null ? null : chaveDeLinkDoAlvo(alvo, indice);
+    const emQuadro = phase === 'atlas' && alvo !== null && indice ? chaveDeLinkDoAlvo(alvo, indice) : null;
     if (phase === 'atlas' && emQuadro) url.searchParams.set('foco', emQuadro);
     else url.searchParams.delete('foco');
     // `?ver=` ESPELHA O DEGRAU DE NOVO (auditoria rodada 2, item 12.1,

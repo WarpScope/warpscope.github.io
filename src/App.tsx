@@ -274,7 +274,7 @@ export default function App() {
   const [sol, setSol] = useState('');
   /** o indicador de fotografia do filme ("LENTE 34° · SOL 412 UA",
    *  item 100); vazio = escondido */
-  const [lente, setLente] = useState('');
+  const lenteRef = useRef<HTMLDivElement>(null);
   /** a luz do roteiro está no ar (k > 0)? — chega só na virada, e é o
    *  que monta o selo dentro do filme */
   const [luzDoRoteiroNoAr, setLuzDoRoteiroNoAr] = useState(false);
@@ -592,7 +592,7 @@ export default function App() {
     setFilme,
     setDest,
     setSol,
-    setLente,
+    lenteRef,
     setCamera,
     setQuality,
     mostrarOpcional: (pular) => setPularOpcional(() => pular),
@@ -986,43 +986,14 @@ export default function App() {
 
 
 
-  /**
-   * O ÍNDICE DA BUSCA — construído quando as nomeadas chegam e quando a
-   * fase muda. O `useMemo` não é zelo: dentro do Atlas o mostrador da
-   * máquina do tempo re-renderizava o App a 4 Hz, e sem ele as ~5 mil
-   * chaves seriam reconstruídas quatro vezes por segundo enquanto o céu
-   * anda. Trocar de fase é raro e acontece atrás do véu — os 9 ms de
-   * reconstrução cabem lá.
-   *
-   * O 4 Hz MORREU em 24/08 (`mesmoMostrador`), e desde o relógio de 20/11
-   * o ao vivo publica uma vez por SEGUNDO (é o segundo que ele escreve).
-   * O `useMemo` FICA — o ao vivo e a viagem no tempo em degrau rápido
-   * (até 4 por segundo) publicam depressa, e é deles que estas 5 mil
-   * chaves precisam de abrigo.
-   *
-   * OS CORPOS DO SISTEMA entram no Atlas E no voo livre (item 129: a
-   * busca é uma só). No voo livre a escolha de um corpo não VOA — a lei
-   * de aproximação de lá é de estrelas, e voar até a Terra pararia a
-   * 0,8 pc dela —: ela ENTRA no Atlas e enquadra ao chegar
-   * (`escolherAlvo`), o destino que o `?foco=` sempre deu. O filme não
-   * tem paleta (`HUD_POR_FASE`), e a fase de carga não tem Director.
-   */
-  // `tempo?.aviso` entra nas dependências pela LUA (F2b): a nota dela
-  // ("384 mil km") vem da efeméride, que chega TARDE — o aviso do
-  // mostrador muda exatamente quando a fonte chega ('buscando…' → ''),
-  // e é esse degrau que reconstrói o índice com o número medido. Ele
-  // NÃO muda a 4 Hz durante a viagem no tempo (é string estável), então
-  // o custo continua sendo o de trocar de fase.
+  // A paleta existe no Atlas e no voo livre; o espelho da URL só lê o
+  // índice no Atlas. A entrada no filme não precisa reconstruí-lo.
+  // O aviso da efeméride muda quando chegam as distâncias das luas.
   const indice = useMemo(
     () =>
-      construirIndice(
-        nomeadas,
-        phase === 'atlas' || phase === 'free' ? (directorRef.current?.corpos ?? []) : [],
-        // O CENTRO GALÁCTICO não depende de fase: ele está no céu em
-        // todas elas, e o `?foco=` que a URL escreve precisa dele para
-        // reconhecer o que está em quadro (`chaveDeLinkDoAlvo`)
-        LUGARES_DA_BUSCA
-      ),
+      phase === 'atlas' || phase === 'free'
+        ? construirIndice(nomeadas, directorRef.current?.corpos ?? [], LUGARES_DA_BUSCA)
+        : null,
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [nomeadas, phase, tempo?.aviso]
   );
@@ -1485,14 +1456,10 @@ export default function App() {
           a distância denuncia o dolly — juntos desfazem a dúvida das
           Três Marias. Só no filme; ocupa a vaga do sol-line, que lá
           nunca desenha */}
-      {hud.lente && lente && (
-        <div className="lente-line veu-legivel">
-          <span className="veu-sombra" aria-hidden="true">
-            {lente}
-          </span>
-          <span>{lente}</span>
-        </div>
-      )}
+      <div ref={lenteRef} className="lente-line veu-legivel" hidden>
+        <span className="veu-sombra" aria-hidden="true" />
+        <span />
+      </div>
 
       {/* O SELO NO FILME (F4 da viagem solar, 06/10): o beat de luz
           honesta mexe no brilho por cima da escolha do visitante, e o
@@ -1743,7 +1710,7 @@ export default function App() {
           O verbo vem da fase para as ESTRELAS: no Atlas a escolha
           enquadra, no voo livre ela voa. Um corpo do sistema sempre
           enquadra — de fora do Atlas, entrando nele (item 129). */}
-      {montada === 'busca' && hud.busca && (
+      {montada === 'busca' && hud.busca && indice && (
         <PaletaDeBusca
           aberta={gaveta === 'busca'}
           onFechar={() => fecharGaveta('busca')}

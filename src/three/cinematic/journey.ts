@@ -49,6 +49,7 @@ import { EPOCA_JD_TDB } from '../world/planetas/retrato2026';
 import { GAL, EX, EY, EZ } from '../world/baseGalactica';
 import { RAIO_ARTISTICO_DO_SOL_PC, RAIO_SOL_PC } from '../escala';
 import { AU_PARA_PC } from '../../lib/atlas/frameGalactico';
+import { temposDosPlanos } from './filmes/montagem';
 import { ORIGEM } from './enquadramento';
 import { distanciaExponencial, glide } from './movimentos';
 import { lerSequencia, type Shot } from './lerSequencia';
@@ -602,14 +603,7 @@ const SHOTS: Shot[] = [
 ];
 
 // tempos derivados (uma única fonte: a lista acima)
-const STARTS: number[] = [];
-{
-  let acc = 0;
-  for (const s of SHOTS) {
-    STARTS.push(acc);
-    acc += s.dur;
-  }
-}
+const { starts: STARTS } = temposDosPlanos(SHOTS);
 /** a duração de um corte: o início do último plano mais a duração dele */
 const duracaoDoCorte = (planos: readonly Shot[], inicios: readonly number[]) =>
   inicios[inicios.length - 1] + planos[planos.length - 1].dur;
@@ -827,7 +821,7 @@ function curvaDaEntrada(p: number): number {
 
 export class Journey {
   readonly duration: number;
-  private readonly planos: readonly Shot[];
+  readonly planos: readonly Shot[];
   private readonly inicios: readonly number[];
   private readonly janelas: readonly JanelaDeLegenda[];
 
@@ -839,7 +833,7 @@ export class Journey {
     this.janelas = janelasDeLegenda(planos, inicios);
   }
 
-  private shotAt(t: number): { i: number; k: number } {
+  shotAt(t: number): { i: number; k: number } {
     if (t <= 0) return { i: 0, k: 0 };
     if (t >= this.duration) return { i: this.planos.length - 1, k: 1 };
     let i = this.planos.length - 1;

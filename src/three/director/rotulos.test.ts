@@ -385,20 +385,20 @@ describe('o indicador de fotografia (item 100): "LENTE · SOL" só no filme', ()
     expect(lentes.at(-1)).toContain('anos-luz');
   });
 
-  it('fora do filme se apaga, e o pulso do zoom republica pelo relógio de 4 Hz', () => {
+  it('fora do filme se apaga, e a lente e a distância acompanham cada quadro', () => {
     const { rotulos, lentes, cam, quadro } = montar();
     rotulos.projetar(cam, quadro('journey'));
     expect(lentes.at(-1)).toMatch(/^LENTE /);
-    // sair do filme apaga IMEDIATO (mudança de espécie, sem esperar 4 Hz)
+    // sair do filme apaga imediatamente
     rotulos.projetar(cam, quadro('free'));
     expect(lentes.at(-1)).toBe('');
-    // de volta ao filme com o ZOOM fechando: o número acompanha depois do
-    // tique — apagar a fiação do fov congelaria este valor e reprovaria
+    // De volta ao filme, a lente e distância mudam no próximo quadro.
     rotulos.projetar(cam, quadro('journey'));
     cam.fov = 18.2;
-    rotulos.tique(0.5);
+    cam.position.set(0, 0, 10);
+    rotulos.tique(1 / 60);
     rotulos.projetar(cam, quadro('journey'));
-    expect(lentes.at(-1)).toMatch(/^LENTE 18° · SOL /);
+    expect(lentes.at(-1)).toMatch(/^LENTE 18° · SOL 32,6 anos-luz/);
   });
 });
 

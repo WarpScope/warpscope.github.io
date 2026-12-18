@@ -306,7 +306,6 @@ export class Rotulos {
   private lastSol = '';
   private solTimer = 0;
   private lastLente = '';
-  private lenteTimer = 0;
   /** a última posição de câmera PUBLICADA, em pc de cena (item 74) */
   private readonly ultimaCam = new THREE.Vector3(NaN, NaN, NaN);
   private camTimer = 0;
@@ -399,7 +398,7 @@ export class Rotulos {
      * ponto de observação está mudando ou o zoom está sendo ativado".
      * A LENTE denuncia o zoom (o roteiro varre 15°–60°) e a distância
      * denuncia o dolly — os dois números lado a lado desfazem a
-     * ambiguidade. Mesmo remédio de 4 Hz do rumo e do Sol.
+     * ambiguidade. Publica no mesmo quadro dos rótulos do céu.
      */
     onLente: (text: string) => void;
     /** o meta do beat da viagem — só o ramo `journey` o paga */
@@ -785,7 +784,6 @@ export class Rotulos {
     this.destTimer += dt;
     this.solTimer += dt;
     this.camTimer += dt;
-    this.lenteTimer += dt;
     this.dtDeRampa += dt;
   }
 
@@ -1005,7 +1003,8 @@ export class Rotulos {
    * casa e a distância já tem as próprias linhas). O fov é o VERTICAL
    * da câmera, arredondado a grau inteiro — é o pulso do número que
    * denuncia o zoom; a distância usa a MESMA escada de unidades de
-   * todo mostrador (`lib/unidades`). Mesmo remédio de 4 Hz.
+   * todo mostrador (`lib/unidades`). A escrita direta no HUD permite
+   * acompanhar os rótulos do céu no mesmo quadro.
    */
   private emitLente(cam: THREE.PerspectiveCamera, fase: Phase) {
     let text = '';
@@ -1014,10 +1013,8 @@ export class Rotulos {
       const graus = Math.round(cam.fov);
       if (nota && Number.isFinite(graus)) text = t('cena.lente', { graus, nota });
     }
-    const changedKind = (text === '') !== (this.lastLente === '');
-    if (text !== this.lastLente && (changedKind || this.lenteTimer > 0.25)) {
+    if (text !== this.lastLente) {
       this.lastLente = text;
-      this.lenteTimer = 0;
       this.fios.onLente(text);
     }
   }

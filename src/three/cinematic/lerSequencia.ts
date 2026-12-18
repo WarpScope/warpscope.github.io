@@ -28,6 +28,9 @@ export interface Shot extends CameraDoPlano, ApoiosDoPlano {
   /** nome do plano, único no filme que o declara (o solar o dá a todos):
    *  é por ele que os testes e as ferramentas o acham, em vez do índice */
   nome?: string;
+  /** Preserva a orientação da Via Láctea no documentário. */
+  poloGalactico?: boolean;
+  retrato?: { fov: number; roll: number };
   captions?: ShotCaption[];
   /** assuntos declarados para a direção de etiquetas existente.
    *  'SOL' e 'SGR' são pseudo-alvos; um id de `CORPOS_DO_SISTEMA` ou de

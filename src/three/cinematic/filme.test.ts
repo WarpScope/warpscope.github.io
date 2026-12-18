@@ -46,9 +46,9 @@ describe('o filme como objeto (E1 da viagem solar)', () => {
     expect(aviso).toHaveBeenCalledOnce();
   });
 
-  it('o cartaz tem os filmes do registro, na ordem: galáctico, solar, estelar', () => {
+  it('o cartaz tem os filmes do registro, na ordem: galáctico, solar, estelar e documentário', () => {
     expect(FILMES_EM_CARTAZ).toEqual([...FILMES.keys()]);
-    expect(FILMES_EM_CARTAZ).toEqual(['galactico', 'solar', 'estelar']);
+    expect(FILMES_EM_CARTAZ).toEqual(['galactico', 'solar', 'estelar', 'endereco']);
   });
 
   it('cada filme do cartaz tem nome, nota e tela final escritos nas duas línguas', () => {
@@ -64,6 +64,35 @@ describe('o filme como objeto (E1 da viagem solar)', () => {
         expect(EN[chave]?.trim(), `${id}: ${chave} em en`).toBeTruthy();
       }
     }
+  });
+
+  it('a travessia das Três Marias mantém o trio nas duas composições', async () => {
+    const { JourneyRig } = await import('./cameraRig');
+    const { ESTRELAS_DO_FILME } = await import('./filmes/estelar/estrelas');
+    const filme = filmeDe();
+    for (const aspect of [16 / 9, 390 / 844]) {
+      const rig = new JourneyRig(filme.journey);
+      const cam = new THREE.PerspectiveCamera(50, aspect);
+      for (const t of [0, 3, 6, 9, 12.9]) {
+        rig.apply(cam, t, 1 / 60);
+        cam.updateProjectionMatrix();
+        cam.updateMatrixWorld();
+        for (const nome of ['Alnitak', 'Alnilam', 'Mintaka']) {
+          const p = ESTRELAS_DO_FILME[nome].clone().project(cam);
+          expect(Math.abs(p.x), nome).toBeLessThan(0.94);
+          expect(Math.abs(p.y), nome).toBeLessThan(0.75);
+        }
+      }
+    }
+  });
+
+  it('o documentário prepara a Lua na abertura, os anéis e a Terra na volta', () => {
+    const f = filmeDe('endereco');
+    const anel = f.journey.planos.findIndex(p => p.nome === 'saturnoDentroDoAnel');
+    expect(f.apoios.preAquecerCorpo(0, 'moon')).toBe(true);
+    expect(f.apoios.preAquecerCorpo(f.journey.inicioDoPlano(anel), 'saturn')).toBe(true);
+    expect(f.apoios.preAquecerCorpo(f.journey.duration, 'earth')).toBe(true);
+    expect(f.journey.at(f.revealT!).pos.length()).toBeGreaterThan(1000);
   });
 
   it('um Journey de dois planos curtos se mede pelos próprios planos', () => {

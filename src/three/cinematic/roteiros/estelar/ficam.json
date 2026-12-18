@@ -292,10 +292,10 @@
         {
           "em": 0.12,
           "texto": "TRAPPIST-1",
-          "subtexto": "sete planetas; todos passam à frente dela",
+          "subtexto": "sete planetas em trânsito.",
           "en": {
             "texto": "TRAPPIST-1",
-            "subtexto": "seven planets, all passing in front of it"
+            "subtexto": "seven transiting planets."
           },
           "duracao": 4
         }
@@ -367,20 +367,20 @@
         {
           "em": 0.4,
           "texto": "A zona habitável",
-          "subtexto": "o anel verde: onde a água poderia ser líquida",
+          "subtexto": "Onde a água poderia ser líquida.",
           "en": {
             "texto": "The habitable zone",
-            "subtexto": "the green ring: where water could be liquid"
+            "subtexto": "Where water could be liquid."
           },
           "duracao": 3.8
         },
         {
           "em": 0.72,
           "texto": "Sem pressa",
-          "subtexto": "estrelas assim vão brilhar muito depois do Sol",
+          "subtexto": "Brilharão por trilhões de anos.",
           "en": {
             "texto": "No hurry",
-            "subtexto": "stars like this will shine long after the Sun"
+            "subtexto": "Shining for trillions of years."
           },
           "duracao": 3.6
         }

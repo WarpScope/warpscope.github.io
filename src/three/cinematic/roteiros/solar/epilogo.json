@@ -22,17 +22,17 @@
       "olhar": "assunto",
       "legendas": [
         {
-          "em": 0.36,
+          "em": 0.5,
           "texto": "A mesma luz. Oito minutos depois.",
-          "subtexto": "Todos esses mundos. Um Sol.",
-          "en": {"texto": "The same light. Eight minutes later.", "subtexto": "All these worlds. One Sun."},
-          "duracao": 6
+          "subtexto": "O Sol que ilumina os anéis de Saturno nasce na Terra.",
+          "en": {"texto": "The same light. Eight minutes later.", "subtexto": "The Sun that lights Saturn’s rings rises over Earth."},
+          "duracao": 5
         },
         {
-          "em": 0.76,
+          "em": 0.82,
           "texto": "A viagem seguinte: o Sol entre as estrelas",
           "en": {"texto": "The next journey: the Sun among the stars"},
-          "duracao": 3.8
+          "duracao": 2.6
         }
       ]
     }

@@ -26,10 +26,29 @@ async function bancada() {
   camera.position.set(8000, 300, 20);
   const estado = { w: 64, h: 32, ganho: 1, op: { k: 1, borrifo: 0, filtro: 0, lod: 0, fatia: 1, pesoFixo: 1, pesoPerto: 0 } };
   const update = () => camada.update(camera, estado.w, estado.h, 0.5, estado.ganho, 1, estado.op);
-  return { fila, camera, estado, update, textura, mais: () => motor.acrescentarPacote(sorteio()) };
+  return { fila, camera, estado, update, textura, motor, sorteio, mais: () => motor.acrescentarPacote(sorteio()) };
 }
 
 describe('a galáxia WebGPU parada não redesenha', () => {
+  it('só publica um sorteio depois do último envio e mantém a ordem dos buffers', async () => {
+    const { fila, motor, sorteio, update } = await bancada();
+    update();
+    fila.writeBuffer.mockClear();
+    const fatias = motor.fatiasDoPacote(sorteio(), 6);
+    expect(fatias.next().done).toBe(false);
+    expect(motor.total).toBe(10);
+    expect(motor.sorteios).toBe(1);
+    expect(fila.writeBuffer.mock.calls.map(([, offset, dados]) => [offset, dados.byteLength])).toEqual([[200, 120], [40, 24]]);
+    update();
+    expect(fila.submit).toHaveBeenCalledTimes(1);
+    fila.writeBuffer.mockClear();
+    expect(fatias.next().done).toBe(true);
+    expect(motor.total).toBe(20);
+    expect(motor.sorteios).toBe(2);
+    expect(fila.writeBuffer.mock.calls.map(([, offset, dados]) => [offset, dados.byteLength])).toEqual([[320, 80], [64, 16]]);
+    update();
+    expect(fila.submit).toHaveBeenCalledTimes(2);
+  });
   it('dois quadros iguais enviam um só e sobem a textura uma vez; câmera, tamanho, ganho e sorteio novo redesenham', async () => {
     const { fila, camera, estado, update, textura, mais } = await bancada();
     const v0 = textura.version;

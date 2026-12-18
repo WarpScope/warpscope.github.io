@@ -18,6 +18,17 @@ export interface AtosMontados {
   planosPorAto: number[];
 }
 
+/** Cada plano começa no fim do anterior, inclusive nos cortes de antologia. */
+export function temposDosPlanos(shots: readonly Shot[]) {
+  let duracao = 0;
+  const starts = shots.map(s => {
+    const inicio = duracao;
+    duracao += s.dur;
+    return inicio;
+  });
+  return { starts, duracao };
+}
+
 /** os roteiros dos atos, na ordem do filme, num corte só */
 export function montarAtos(
   roteiros: readonly unknown[],
@@ -27,15 +38,10 @@ export function montarAtos(
 ): AtosMontados {
   const atos = roteiros.map((dado) => lerSequencia(dado, pontos, numeros, assuntoConhecido));
   const shots = atos.flat();
-  const starts: number[] = [];
-  let acc = 0;
-  for (const s of shots) {
-    starts.push(acc);
-    acc += s.dur;
-  }
+  const { starts, duracao } = temposDosPlanos(shots);
   const inicioDoAto: number[] = [];
   for (let n = 0, i = 0; n < atos.length; i += atos[n].length, n++) inicioDoAto.push(starts[i]);
-  return { shots, starts, duracao: acc, inicioDoAto, planosPorAto: atos.map((a) => a.length) };
+  return { shots, starts, duracao, inicioDoAto, planosPorAto: atos.map((a) => a.length) };
 }
 
 /**

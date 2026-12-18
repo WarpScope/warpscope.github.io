@@ -4,7 +4,7 @@
 // gravação que não chegou ao instante pedido (`|currentTime − ate| ≤ 2/fps`).
 //
 // POR QUE TOCANDO. `?t=`/`seek()` chama `rig.reset()` e salta: mostra o ROTEIRO, e foi assim que o atraso da câmera
-// passou semanas escondido (24/09, item 225). Aqui o filme ANDA: `?t=<de>&shot=2` chega congelado e, depois de
+// passou semanas escondido (24/09, item 225). Aqui o filme ANDA: `?t=<de>` chega congelado e, depois de
 // assentar, o gravador o solta por `window.__director.togglePause()` (nunca `play()`, que zera o filme). O salto
 // do começo continua existindo: com `--de` > 0 o atraso da câmera só se forma depois de ~1–2 s tocando — para o
 // play fiel, comece mais cedo e corte.
@@ -36,7 +36,7 @@
 //     [--query='filme=solar'] [--app=URL] [--saida=caminho.mp4]
 //   --app: padrão `APP_URL` ou o dev server de sempre (só dev: `window.__director` não existe num build);
 //   --hud=1: grava COM o HUD (legendas, nomes, barra, botões) — abre `?t=<de>` sem `shot`; sem a flag abre
-//   `?t=<de>&shot=2` (só a cena, para A/B de pixel);
+//   `?t=<de>` (só a cena, para A/B de pixel);
 //   --query: vai tal qual depois disso; --saida: padrão
 //   capturas/viagem-solar/filme-<de>-<ate>-<commit7>.mp4
 import { spawnSync } from 'node:child_process';
@@ -185,10 +185,12 @@ try {
   // largura×altura CSS exatos, no DPR pedido — e a foto sai em px físicos (largura·dpr), com `scale: 1`
   await send('Emulation.setDeviceMetricsOverride', { width: LARGURA, height: ALTURA, deviceScaleFactor: DPR, mobile: false });
   await send('Page.addScriptToEvaluateOnNewDocument', { source: BOMBA });
-  await send('Page.navigate', { url: comLinguaDoJuizNaUrl(`${APP}/?t=${DE}${HUD ? '' : '&shot=2'}${QUERY ? `&${QUERY}` : ''}`) });
+  await send('Page.navigate', { url: comLinguaDoJuizNaUrl(`${APP}/?t=${DE}${QUERY ? `&${QUERY}` : ''}`) });
   const assentou = await esperarAssentar({ send, cartografia: () => cartografia, quadros: 700, teto: 180000 });
   process.stdout.write(`assentou por ${assentou.via} em ${virgula(assentou.ms / 1000, 1)}s · fase=${assentou.fase ?? '?'}\n`);
 
+  // O modo foto congela a convecção. Esconda só a interface após a carga.
+  if (!HUD) await js("document.querySelector('.hud-root').classList.add('bare-mode')");
   const info = await js(`(() => {
     const d = window.__director;
     if (!d || typeof d.togglePause !== 'function') return null;

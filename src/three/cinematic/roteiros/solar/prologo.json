@@ -15,17 +15,18 @@
         },
         "mira": {"tipo": "pan", "de": "miraDoVooDoSolDe", "para": "miraDoVooDoSolPara", "ritmo": "launch"},
         "lente": [26, 34],
+        "ritmo": "glide",
         "ritmoDaLente": "launch"
       },
       "fundoSilencioso": true,
       "olhar": "assunto",
       "legendas": [
         {
-          "em": 0.1,
+          "em": 0.42,
           "texto": "O Sol",
-          "subtexto": "10 de janeiro de 2026 — perto do máximo: as manchas seguem o ciclo de 11 anos",
-          "en": {"texto": "The Sun", "subtexto": "January 10, 2026 — near maximum: the sunspots follow the 11-year cycle"},
-          "duracao": 9
+          "subtexto": "perto do máximo, as manchas seguem o ciclo de 11 anos — 10 de janeiro de 2026",
+          "en": {"texto": "The Sun", "subtexto": "near maximum, the sunspots follow the 11-year cycle — January 10, 2026"},
+          "duracao": 6
         }
       ]
     },
@@ -49,11 +50,11 @@
       "olhar": "assunto",
       "legendas": [
         {
-          "em": 0.15,
+          "em": 0.45,
           "texto": "Um milhão de Terras caberiam aqui dentro",
           "subtexto": "109 Terras de ponta a ponta",
           "en": {"texto": "A million Earths would fit inside", "subtexto": "109 Earths across"},
-          "duracao": 8.5
+          "duracao": 6
         }
       ]
     },
@@ -81,10 +82,10 @@
       "olhar": "assunto",
       "legendas": [
         {
-          "em": 0.1,
+          "em": 0.45,
           "texto": "A luz que sai daqui leva 8 minutos até casa",
           "en": {"texto": "The light leaving here takes 8 minutes to reach home"},
-          "duracao": 7.5
+          "duracao": 4.5
         }
       ]
     }

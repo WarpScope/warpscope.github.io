@@ -171,14 +171,9 @@ describe('os números das legendas batem com a conta', () => {
     expect(terras).toBe(31); // medido 31,29 — 399 177 km, a Lua passa da distância média
     const c = legenda('A Terra, vista da Lua');
     expect(falaPt(c)).toContain(`${Math.floor(km / 1000)} mil km`);
-    expect(falaPt(c)).toContain(`${terras} Terras`);
-    expect(falaPt(c)).toContain(`${pt(km / C_KM_S, 1)} segundo-luz`);
+    expect(falaPt(c)).toContain(`${pt(km / C_KM_S, 1)} segundo`);
     expect(falaEn(c)).toContain(`${Math.floor(km / 1000)},000 km`);
-    expect(falaEn(c)).toContain(`${terras} Earths`);
-    expect(falaEn(c)).toContain(`${en(km / C_KM_S, 1)} light-seconds`);
-    // o Nascer da Terra: Apollo 8, 24 de dezembro de 1968
-    expect(falaPt(c)).toContain('Apollo 8 fotografou o Nascer da Terra, em 1968');
-    expect(falaEn(c)).toContain('Apollo 8 photographed Earthrise, in 1968');
+    expect(falaEn(c)).toContain(`${en(km / C_KM_S, 1)} seconds`);
   });
 
   it('Marte: menos da metade da luz da Terra ((1 UA / r)² no instante)', () => {
@@ -217,16 +212,12 @@ describe('os números das legendas batem com a conta', () => {
     expect(falaEn(c)).toContain(`${n} times fainter`);
   });
 
-  it('Io: mais de 400 vulcões, aquecida pela maré de Júpiter, e o primeiro vulcão fora da Terra visto pela Voyager 1 em 1979', () => {
-    // mais de 400 vulcões ativos: Lopes et al. 2004 (Icarus 169, 140) e a
-    // página de Io da NASA; o primeiro, a pluma de Pele, na imagem da
-    // Voyager 1 de 8 de março de 1979 (Morabito et al. 1979, Science 204, 972)
+  it('Io: o calor das marés de Júpiter alimenta o vulcanismo', () => {
     const c = legenda('Io —');
-    expect(falaPt(c)).toContain('não é o Sol que a aquece');
-    expect(falaPt(c)).toContain('é Júpiter, pela maré: mais de 400 vulcões');
-    expect(falaPt(c)).toContain('A Voyager 1 viu aqui o primeiro vulcão fora da Terra, em 1979');
+    expect(falaPt(c)).toContain('marés de Júpiter aquecem o interior');
+    expect(falaPt(c)).toContain('mais de 400 vulcões');
+    expect(falaEn(c)).toContain('Tides raised by Jupiter');
     expect(falaEn(c)).toContain('more than 400 volcanoes');
-    expect(falaEn(c)).toContain('Voyager 1 saw the first volcano beyond Earth here, in 1979');
   });
 
   it('Saturno: 9,5 UA do Sol, 79 minutos-luz e 1 % da luz da Terra (no céu de JD2)', () => {
@@ -247,25 +238,17 @@ describe('os números das legendas batem com a conta', () => {
     expect(falaEn(c)).toContain(`${Math.round(porCento)}% of Earth's light`);
   });
 
-  it('os anéis: gelo, 280 mil km de ponta a ponta (o anel desenhado, até o F), dezenas de metros de espessura e talvez menos de 100 milhões de anos', () => {
+  it('os anéis até o F têm 280 mil km de ponta a ponta e trechos com dezenas de metros de espessura', () => {
     const milKm = Math.round((2 * ANEL_DE_SATURNO.desenho.rExt * BODY_AXES.saturn[0]) / 1000);
-    const c = legenda('de ponta a ponta');
-    // mais de 95 % gelo de água (Cuzzi et al. 2010, Science 327, 1470)
-    expect(c.text.startsWith('Gelo:')).toBe(true);
-    expect(c.en?.text.startsWith('Ice:')).toBe(true);
-    expect(falaPt(c)).toContain(`${milKm} mil km de ponta a ponta`);
-    expect(falaEn(c)).toContain(`${milKm},000 km end to end`);
+    const c = legenda('Uma linha de');
+    expect(falaPt(c)).toContain(`${milKm} mil km`);
+    expect(falaEn(c)).toContain(`${milKm},000 km across`);
     // espessura vertical local dos anéis principais: de ~10 m a algumas
     // dezenas de metros, até ~1 km só nas bordas e ondas (Cassini;
     // Tiscareno & Murray, Planetary Ring Systems, 2018). A laje do app tem
     // ±12 km — o texto fala do real, não da laje.
     expect(falaPt(c)).toContain('dezenas de metros de espessura');
     expect(falaEn(c)).toContain('tens of metres thick');
-    // a idade: pela massa medida no Grand Finale, de 10 a 100 milhões de
-    // anos (Iess et al. 2019, Science 364, eaat2965) — debatida, por isso
-    // "talvez" e "podem ter"
-    expect(falaPt(c)).toContain('talvez jovens — podem ter menos de 100 milhões de anos');
-    expect(falaEn(c)).toContain('perhaps young — they may be less than 100 million years old');
   });
 
   it('Encélado: gêiseres de um oceano salgado sob o gelo, e a Cassini voou dentro deles em 2015', () => {

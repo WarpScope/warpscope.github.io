@@ -105,8 +105,8 @@
         {
           "em": 0.3,
           "texto": "Sírius B",
-          "subtexto": "O que sobra: o caroço de uma estrela morta",
-          "en": {"texto": "Sirius B", "subtexto": "What remains: the core of a dead star"},
+          "subtexto": "O núcleo de uma estrela morta.",
+          "en": {"texto": "Sirius B", "subtexto": "The core of a dead star."},
           "duracao": 6.5
         }
       ]

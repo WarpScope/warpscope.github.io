@@ -1,3 +1,13 @@
+WarpScope — primeira montagem dos quatro filmes, 18/12/2026
+
+- A rodada anterior terminou. A main e o backup estavam em 2a0041c8, publicado em 17/12 (deploy 50073956147). O histórico abaixo é anterior à publicação.
+- Ramo local codex/cinema-warpscope. O dono autorizou implementação em ramo e quer avaliar o app pronto. Sem publicar ou integrar na main.
+- Em src/three/cinematic/filme.ts e filmes/cinema.ts estão os cortes galáctico e documental (endereco). Solar e Estelar usam os atos próprios. A entrada pela Terra e o catálogo progressivo continuam ativos.
+- Rever em aparelho físico o menu, o trio em retrato, a primeira aparição das superfícies e as transições do documentário. O relógio do indicador da lente foi sincronizado com o dos rótulos. O pico dos envios WebGPU caiu no ensaio com CPU 4×, mas ainda há quadros longos. Reavaliar memória, Safari e cache quente antes de publicar.
+- Para gravar movimento, usar scripts/visual/filme-video.mjs sem shot. O modo foto congela a convecção.
+
+## Histórico de 16/12
+
 WarpScope — encerramento da rodada landing + entrada na Terra + chegada no celular (16/12/2026) e o que vem depois
 
 O plano inteiro de antes (550 linhas, com a história de cada rodada) está em `git show 262b859f:PLAN.md`. Aqui fica só o que uma sessão nova precisa.

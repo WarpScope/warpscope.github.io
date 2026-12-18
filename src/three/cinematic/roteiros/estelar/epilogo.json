@@ -5,6 +5,7 @@
       "qa": {
         "volta": 0.8
       },
+      "camadas": { "zonaHabitavel": false, "orbitas": false },
       "camera": {
         "duracao": 9,
         "movimento": {
@@ -29,9 +30,9 @@
               "ate": 1,
               "movimento": {
                 "tipo": "aproximacao",
-                "centro": "Sol",
+                "centro": "Proxima Centauri",
                 "de": "saidaDeTrappist",
-                "para": "pertoDoSol",
+                "para": "pertoDeProxima",
                 "ritmoDaDirecao": "easeOut",
                 "progresso": {
                   "tipo": "rampa",
@@ -47,12 +48,12 @@
         "mira": {
           "tipo": "pan-direcao",
           "de": "TRAPPIST-1",
-          "para": "Sol",
+          "para": "Proxima Centauri",
           "ate": 0.35
         },
         "lente": [
           "lenteAberta",
-          "lenteDoSol"
+          "lenteDeProxima"
         ],
         "inclinacao": {
           "tipo": "rampa",
@@ -62,31 +63,32 @@
         }
       },
       "assuntos": [
-        "SOL"
+        "Proxima Centauri"
       ],
       "fundoSilencioso": true
     },
     {
-      "nome": "naMetade",
+      "nome": "aPequenaQueFica",
       "lenteDeCinema": "hollywood",
       "qa": {
-        "naMetade": 0.4
+        "aPequenaQueFica": 0.4
       },
+      "camadas": { "zonaHabitavel": false, "orbitas": false },
       "camera": {
         "duracao": 11,
         "movimento": {
           "tipo": "aproximacao",
-          "centro": "Sol",
-          "de": "pertoDoSol",
-          "para": "recuoDoSol"
+          "centro": "Proxima Centauri",
+          "de": "pertoDeProxima",
+          "para": "recuoDeProxima"
         },
         "mira": {
           "tipo": "fixo",
-          "ponto": "Sol"
+          "ponto": "Proxima Centauri"
         },
         "lente": [
-          "lenteDoSol",
-          "lenteDoSol"
+          "lenteDeProxima",
+          "lenteDeProxima"
         ]
       },
       "olhar": "assunto",
@@ -94,11 +96,13 @@
       "legendas": [
         {
           "em": 0.3,
-          "texto": "Na metade do caminho",
+          "texto": "Próxima Centauri",
           "en": {
-            "texto": "Halfway along the road"
+            "texto": "Proxima Centauri",
+            "subtexto": "Still shining after the Sun goes dark."
           },
-          "duracao": 5
+          "duracao": 5,
+          "subtexto": "Ainda brilhará quando o Sol se apagar."
         }
       ]
     }

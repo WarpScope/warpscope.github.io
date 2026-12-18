@@ -79,11 +79,11 @@ export const EN: Record<keyof typeof PT, string> = {
   'hud.duracaoCom': '{min} min {seg} s',
   'hud.duracaoMin': '{min} min',
   'hud.filme.galactico.titulo': 'Galactic journey',
-  'hud.filme.galactico.nota': 'from the Sun to the galactic center — and back',
+  'hud.filme.galactico.nota': 'from Orion’s Belt to the Milky Way seen from outside',
   'hud.filme.solar.titulo': 'Solar journey',
-  'hud.filme.solar.nota': 'from the Sun to Saturn, until Earth is a dot',
+  'hud.filme.solar.nota': 'how sunlight shapes each world',
   'hud.filme.estelar.titulo': 'Stellar journey',
-  'hud.filme.estelar.nota': 'the life of a star, told by the Sun’s neighbors',
+  'hud.filme.estelar.nota': 'why some stars outlive others',
   'hud.fim.deVoltaACasa': 'back home',
   // EACH FILM'S END SCREEN (`Filme.encerramento`, `cinematic/filme.ts`): the
   // galactic one keeps its quotation in the closing script and only the
@@ -95,6 +95,12 @@ export const EN: Record<keyof typeof PT, string> = {
   'hud.fim.solar.linha': 'One fire. Each world does something different with it.',
   'hud.fim.solar.credito':
     'real positions for January 2026 · spacecraft maps, rebuilt',
+  'hud.filme.endereco.titulo': 'An address in the Universe',
+  'hud.filme.endereco.nota': 'from Earth to the arms of our galaxy',
+  'hud.fim.galactico.linha': 'The sky tells us where we are, too.',
+  'hud.fim.galactico.credito': 'Catalog positions and a reconstruction of the Milky Way',
+  'hud.fim.endereco.linha': 'This is where we see it all from.',
+  'hud.fim.endereco.credito': 'A journey through the WarpScope universe',
   'hud.fim.estelar.linha': 'Every star is a place.',
   'hud.fim.estelar.credito': 'stars, clusters and nebula in their real places · surfaces from each star’s measurements',
   'hud.fim.reviver': 'Watch it again',

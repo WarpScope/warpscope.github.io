@@ -1,9 +1,5 @@
 // Serve: dono — o terceiro filme monta pelo roteiro: o prólogo escrito, os assuntos que o app sabe nomear e o relógio que anda dentro de um plano
-import { readFileSync } from 'node:fs';
-import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import type { NamedStar } from '../../../config';
-import { comAnfitrias } from '../../../../lib/exoplanetas';
 
 // mesmo stub dos vizinhos: journey.ts puxa world/galaxy.ts, que lê
 // window.location.search no topo do módulo
@@ -11,16 +7,10 @@ import { comAnfitrias } from '../../../../lib/exoplanetas';
   location: { search: '' },
 };
 const { JD_DO_FILME_ESTELAR_TDB, montarFilmeEstelar } = await import('./montar');
-const { assuntoDasTabelas } = await import('../../assuntos');
 const { auditarRoteiro } = await import('../../journey');
 const { posicaoDoExoplanetaNaCena } = await import('../../../world/exoplanetas');
 const { ESTRELAS_DO_FILME } = await import('./estrelas');
 const prologo = (await import('../../roteiros/estelar/prologo.json')).default;
-
-const meta = JSON.parse(
-  readFileSync(new URL('../../../../../public/data/stars_meta.json', import.meta.url), 'utf8')
-) as { named: NamedStar[] };
-const nomeadas = new Set(comAnfitrias(meta.named).map((s) => s.n));
 
 /** um plano mínimo de prova, depois do prólogo */
 const plano = (extra: Record<string, unknown>) => ({
@@ -36,20 +26,12 @@ const plano = (extra: Record<string, unknown>) => ({
 });
 
 describe('o filme estelar (E0)', () => {
-  it('o prólogo: três planos, ~22 s, e todo assunto é algo que o app desenha com nome', () => {
+  it('o prólogo abre diante de Betelgeuse, sem legenda e com uma lente fixa de 50°', () => {
     const m = montarFilmeEstelar();
-    const doPrologo = m.shots.slice(0, m.planosPorAto[0]);
-    expect(doPrologo.map((s) => s.nome)).toEqual(['solNaMetade', 'paraOrion', 'orionDeCasa']);
-    expect(m.starts[3]).toBe(22);
-    const assuntos = doPrologo.flatMap((s) => s.target ?? []);
-    expect(assuntos).toEqual(['Betelgeuse', 'Rigel', 'Alnitak', 'Alnilam', 'Mintaka']);
-    // contra o catálogo de verdade: tabela da Busca, ou estrela das nomeadas
-    for (const nome of assuntos) expect(assuntoDasTabelas(nome) !== null || nomeadas.has(nome), nome).toBe(true);
-    // o prólogo pousa no mirante olhando Órion, com o Sol atrás da câmera
-    const fim = m.shots[2];
-    const pos = fim.pos(1, new THREE.Vector3());
-    const olhar = fim.look(1, new THREE.Vector3()).sub(pos).normalize();
-    expect(olhar.dot(pos.clone().normalize())).toBeGreaterThan(0.999);
+    expect(m.planosPorAto[0]).toBe(1);
+    expect(m.shots[0].nome).toBe('betelgeuseAbre');
+    expect(m.starts[1]).toBe(10);
+    expect(m.shots[0].captions).toBeUndefined();
   });
 
   it('assunto que o app não sabe nomear é recusado na montagem, com o nome', () => {
@@ -60,7 +42,7 @@ describe('o filme estelar (E0)', () => {
 
   it('o relógio anda só no plano que o declara, sem degrau, e TRAPPIST-1 e anda junto', () => {
     const m = montarFilmeEstelar([prologo, plano({ relogio: { diasPorSegundo: 1.5 } })]);
-    const t0 = m.starts[3];
+    const t0 = m.starts[1];
     // o prólogo é uma data só
     expect(m.jdDoFilme(0)).toBe(JD_DO_FILME_ESTELAR_TDB);
     expect(m.jdDoFilme(t0)).toBe(JD_DO_FILME_ESTELAR_TDB);

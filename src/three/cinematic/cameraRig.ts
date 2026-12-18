@@ -242,6 +242,12 @@ export class JourneyRig {
     dt: number
   ): { warp: number; luz: number; corte: boolean; novoPlano: boolean } {
     const s = this.journey.at(t);
+    const plano = this.journey.planos[s.plano];
+    const retrato = plano.retrato;
+    if (retrato && camera.aspect < 1) {
+      s.fov = retrato.fov;
+      s.roll = retrato.roll;
+    }
     // O OPERADOR SEGUE O ROTEIRO (item 225, 24/09). Até aqui mira e lente
     // passavam por um amortecedor exponencial (0,4 s e 0,2 s) em TODO
     // quadro, e o filme tocando chegava atrasado a todo movimento rápido
@@ -322,7 +328,8 @@ export class JourneyRig {
 
     camera.position.copy(s.pos);
     const viewDir = _tmpV.copy(this.lookSm).sub(s.pos).normalize();
-    cimaDoFilme(this.polo, this.poloFaceOn, viewDir, camera.up);
+    if (plano.poloGalactico) cimaDoFilme(GALACTIC_NORTH, GALACTIC_FACE_ON_UP, viewDir, camera.up);
+    else cimaDoFilme(this.polo, this.poloFaceOn, viewDir, camera.up);
     camera.lookAt(this.lookSm);
 
     // banking do roteiro (decisão por shot; zero nos holds por contrato)

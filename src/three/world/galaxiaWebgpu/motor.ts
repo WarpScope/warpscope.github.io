@@ -302,10 +302,20 @@ export class MotorDaGalaxia {
   }
 
   /** um sorteio já empacotado (`empacotarSorteio`, feito no trabalhador) */
-  acrescentarPacote({ dados, esp, m }: SorteioEmpacotado) {
+  acrescentarPacote(pacote: SorteioEmpacotado) {
+    this.fatiasDoPacote(pacote, Infinity).next();
+  }
+
+  /** Publica os limites só depois que todas as fatias chegaram à fila da GPU. */
+  *fatiasDoPacote({ dados, esp, m }: SorteioEmpacotado, tamanho: number) {
     if (this.total + m > this.capacidade) throw new Error('motor: capacidade de partículas excedida');
-    this.gpu.queue.writeBuffer(this.bufP, this.total * BYTES_DA_PARTICULA, new Uint8Array(dados, 0, m * BYTES_DA_PARTICULA));
-    this.gpu.queue.writeBuffer(this.bufEsp, this.total * 4, esp.subarray(0, m));
+    for (let inicio = 0; inicio < m; inicio += tamanho) {
+      const fim = Math.min(inicio + tamanho, m);
+      const destino = this.total + inicio;
+      this.gpu.queue.writeBuffer(this.bufP, destino * BYTES_DA_PARTICULA, new Uint8Array(dados, inicio * BYTES_DA_PARTICULA, (fim - inicio) * BYTES_DA_PARTICULA));
+      this.gpu.queue.writeBuffer(this.bufEsp, destino * 4, esp.subarray(inicio, fim));
+      if (fim < m) yield;
+    }
     this.total += m;
     this.limites.push(this.total);
     this.sorteios++;

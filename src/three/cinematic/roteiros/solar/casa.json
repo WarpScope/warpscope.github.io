@@ -159,10 +159,10 @@
         {
           "em": 0.05,
           "texto": "Vênus devolve três quartos da luz que recebe",
-          "subtexto": "por isso é a estrela mais brilhante do nosso céu; debaixo das nuvens, 460 °C",
+          "subtexto": "sob as nuvens brilhantes, a superfície chega a 460 °C",
           "en": {
             "texto": "Venus sends back three quarters of the light it receives",
-            "subtexto": "that's why it is the brightest star in our sky; under the clouds, 460 °C"
+            "subtexto": "beneath the bright clouds, the surface reaches 460 °C"
           },
           "duracao": 6.5
         }
@@ -419,10 +419,10 @@
         {
           "em": 0.6,
           "texto": "A Terra, vista da Lua",
-          "subtexto": "399 mil km — 31 Terras de distância, 1,3 segundo-luz. Foi daqui que a Apollo 8 fotografou o Nascer da Terra, em 1968",
+          "subtexto": "A luz cruza os 399 mil km entre os dois mundos em 1,3 segundo.",
           "en": {
             "texto": "Earth, seen from the Moon",
-            "subtexto": "399,000 km — 31 Earths away, 1.3 light-seconds. From here Apollo 8 photographed Earthrise, in 1968"
+            "subtexto": "Light crosses the 399,000 km between these worlds in 1.3 seconds."
           },
           "duracao": 6.8,
           "ponte": true

@@ -124,8 +124,7 @@ describe('a chegada a Júpiter e o raspão de Io', () => {
 
 // EUROPA E O QUASE-SOL (cenas 12 e 13), no mesmo relógio: Europa acesa no
 // joelho; o Sol e Júpiter inteiro no mesmo quadro por 6 s ou mais, antes
-// de o olhar virar para Saturno; e o número da legenda do quase-sol.
-const { GM_CORPOS } = await import('../../../../../lib/atlas/massas');
+// de o olhar virar para Saturno; e a legenda do quase-sol.
 const EUROPA = filme.pinos.get('europa')!;
 const SOL = filme.pinos.get('sun')!;
 /** a beira que o Sol não passa: o brilho e os raios dele são maiores que o ponto */
@@ -188,19 +187,9 @@ describe('Europa e o quase-sol', () => {
     expect(menor).toBeGreaterThan(0); // medido 0,09 de meio quadro
   });
 
-  it('o quase-sol: Júpiter precisaria ser 80 vezes mais pesado para virar estrela', () => {
-    // a menor massa que acende o hidrogênio no centro, para a composição
-    // do Sol: 0,075 massa solar (Burrows et al. 1997, ApJ 491, 856; a
-    // revisão de Burrows et al. 2001, Rev. Mod. Phys. 73, 719, dá
-    // 0,07–0,08 conforme a composição), ~0,08 no número redondo dos
-    // livros. Júpiter tem 1/1048 da massa do Sol (a razão dos GM de
-    // gm_de440.tpc, em massas.ts): 78,6 a 83,8 vezes — "80"
-    const razao = GM_CORPOS.sun / GM_CORPOS.jupiter;
-    expect(0.075 * razao).toBeLessThanOrEqual(80);
-    expect(0.08 * razao).toBeGreaterThanOrEqual(80);
-    const legendas = filme.shots.flatMap((s) => s.captions ?? []).filter((c) => c.text.includes('segunda estrela'));
-    expect(legendas).toHaveLength(1);
-    expect(legendas[0].sub).toContain('precisaria ser 80 vezes mais pesado');
-    expect(legendas[0].en?.sub).toContain('80 times heavier');
+  it('a legenda liga as nuvens de Júpiter à luz refletida do Sol', () => {
+    const plano = filme.shots.find(s => s.nome === 'jupiterArco')!;
+    expect(plano.captions?.[0].sub).toContain('nuvens de Júpiter refletem');
+    expect(plano.captions?.[0].en?.sub).toContain('clouds reflect');
   });
 });

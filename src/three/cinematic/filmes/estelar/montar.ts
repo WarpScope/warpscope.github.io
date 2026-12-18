@@ -28,8 +28,8 @@ import { CIMA_DA_ECLIPTICA } from '../solar/atos/geometria';
 import { LUGARES_DA_BUSCA } from '../../../world/lugaresDoCeu';
 import { ESTRELAS_DO_FILME } from './estrelas';
 import { PONTOS_DAS_JUNTAS } from './atos/juntas';
-import { NUMEROS_PROLOGO, PONTOS_PROLOGO } from './atos/prologo';
-import { NUMEROS_BETELGEUSE, PONTOS_BETELGEUSE } from './atos/betelgeuse';
+import { PONTOS_PROLOGO } from './atos/prologo';
+import { PONTOS_BETELGEUSE } from './atos/betelgeuse';
 import { PONTOS_ORION } from './atos/orion';
 import { NUMEROS_CRESCER, PONTOS_CRESCER } from './atos/crescer';
 import { NUMEROS_ENVELHECER, PONTOS_ENVELHECER } from './atos/envelhecer';
@@ -73,8 +73,6 @@ const PONTOS: Readonly<Record<string, THREE.Vector3>> = {
 
 /** os números nomeados de todos os atos */
 const NUMEROS: Readonly<Record<string, number>> = {
-  ...NUMEROS_PROLOGO,
-  ...NUMEROS_BETELGEUSE,
   ...NUMEROS_CRESCER,
   ...NUMEROS_ENVELHECER,
   ...NUMEROS_FICAM,
@@ -93,8 +91,7 @@ export interface FilmeEstelarMontado {
   apoios: ReturnType<typeof montarApoiosDoRoteiro>;
   /** a data do céu (JD TDB) em cada segundo do corte */
   jdDoFilme(t: number): number;
-  /** o "cima" da câmera: o polo da eclíptica, o mesmo do solar — o voo do
-   *  prólogo sobe um meridiano dela com o horizonte nivelado, e Órion, perto
+  /** o "cima" da câmera: o polo da eclíptica, o mesmo do solar — o horizonte fica nivelado no prólogo, e Órion, perto
    *  da eclíptica, fica de pé como na carta do céu */
   cima: THREE.Vector3;
   planosPorAto: number[];

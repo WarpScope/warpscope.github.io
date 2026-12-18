@@ -85,11 +85,11 @@
       "legendas": [
         {
           "em": 0.33,
-          "texto": "Io — não é o Sol que a aquece",
-          "subtexto": "é Júpiter, pela maré: mais de 400 vulcões. A Voyager 1 viu aqui o primeiro vulcão fora da Terra, em 1979",
+          "texto": "Io — calor que vem de dentro",
+          "subtexto": "As marés de Júpiter aquecem o interior de Io e alimentam mais de 400 vulcões.",
           "en": {
-            "texto": "Io — it is not the Sun that heats it",
-            "subtexto": "it is Jupiter, through tides: more than 400 volcanoes. Voyager 1 saw the first volcano beyond Earth here, in 1979"
+            "texto": "Io — heat from within",
+            "subtexto": "Tides raised by Jupiter heat Io’s interior and power more than 400 volcanoes."
           },
           "duracao": 8
         }
@@ -194,13 +194,13 @@
       "legendas": [
         {
           "em": 0.78,
-          "texto": "Júpiter quase foi uma segunda estrela",
-          "subtexto": "faltou massa: precisaria ser 80 vezes mais pesado",
+          "texto": "O Sol ainda domina o céu",
+          "subtexto": "As nuvens de Júpiter refletem sua luz.",
           "en": {
-            "texto": "Jupiter almost became a second star",
-            "subtexto": "it lacked mass: it would need to be 80 times heavier"
+            "texto": "The Sun still dominates the sky",
+            "subtexto": "Jupiter’s clouds reflect its light."
           },
-          "duracao": 8,
+          "duracao": 6.5,
           "ponte": true
         }
       ]

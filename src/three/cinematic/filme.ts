@@ -4,8 +4,8 @@
 // filme lia as constantes dele direto. Agora ele toca o filme que o
 // registro abaixo devolve pelo id: os planos, os pedidos de carga, o
 // calendário do céu, o salto do "Ir à galáxia", a dose do Sol e os
-// pinos de corpo vêm todos do objeto. O galáctico é a primeira
-// instância, com as MESMAS peças de antes — sai bit a bit igual.
+// pinos de corpo vêm todos do objeto. O documentário remonta tomadas
+// dos três filmes sem modificar os planos de origem.
 // ============================================================
 import type * as THREE from 'three';
 import type { ChaveDeTexto } from '../../lib/idioma';
@@ -13,6 +13,7 @@ import { doseDaDramaturgia } from '../director/doseDoSol';
 import type { montarApoiosDoRoteiro } from './apoiosDoRoteiro';
 import { APOIOS_DO_FILME, Journey, LUA_PC, REVEAL_T, TERRA_PC, jdDoFilme } from './journey';
 import { montarFilmeSolar } from './filmes/solar/montar';
+import { corteGalactico, documentario } from './filmes/cinema';
 import { montarFilmeEstelar } from './filmes/estelar/montar';
 
 /** o que `montarApoiosDoRoteiro` devolve: os pedidos de carga e os marcos de QA */
@@ -63,7 +64,7 @@ export interface Filme {
   cima?: THREE.Vector3;
 }
 
-/** o filme de sempre — do Sol ao centro da Via Láctea e de volta à Terra */
+/** Do alinhamento em Órion à Via Láctea vista de fora. */
 export const FILME_PADRAO = 'galactico';
 
 function montarGalactico(): Filme {
@@ -72,8 +73,8 @@ function montarGalactico(): Filme {
     titulo: 'hud.filme.galactico.titulo',
     previa: 'via-lactea',
     nota: 'hud.filme.galactico.nota',
-    encerramento: { citacao: true, rodape: 'hud.fim.rodape' },
-    journey: new Journey(),
+    encerramento: { linha: 'hud.fim.galactico.linha', credito: 'hud.fim.galactico.credito' },
+    journey: corteGalactico(new Journey()),
     apoios: APOIOS_DO_FILME,
     jdDoFilme,
     revealT: REVEAL_T,
@@ -137,6 +138,19 @@ export const FILMES: ReadonlyMap<string, () => Filme> = new Map([
   [FILME_PADRAO, montarGalactico],
   ['solar', montarSolar],
   ['estelar', montarEstelar],
+  ['endereco', () => {
+    const solar = filmeDe('solar');
+    const m = documentario(solar, filmeDe('estelar'), filmeDe('galactico'));
+    return {
+      ...solar,
+      ...m,
+      id: 'endereco',
+      titulo: 'hud.filme.endereco.titulo',
+      nota: 'hud.filme.endereco.nota',
+      previa: 'earth',
+      encerramento: { linha: 'hud.fim.endereco.linha', credito: 'hud.fim.endereco.credito' },
+    };
+  }],
 ]);
 
 /** os filmes que o HUD oferece, na ordem do cartaz (capa, "Mais" e Atlas): o do

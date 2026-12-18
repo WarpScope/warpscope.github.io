@@ -37,6 +37,9 @@ import type { QuedaDaGalaxia } from '../../core/engine';
 /** partículas por sorteio com folga (o gerador dá ~4,02 M na qualidade alta) */
 const CAPACIDADE_POR_SORTEIO = 4_100_000;
 
+/** cerca de 6 MiB de dados por quadro, incluindo as espécies */
+const PARTICULAS_POR_FATIA = 262_144;
+
 /** quanto a GPU tem para entregar a camada antes de o painel dizer que ela atrasou */
 const PRAZO_DO_DISPOSITIVO_MS = 15_000;
 
@@ -231,6 +234,7 @@ export class CamadaWebgpu {
     } catch (e) {
       falhar('erro', 'a sonda da ponte não pintou', e);
     }
+    await new Promise<void>((r) => requestAnimationFrame(() => r()));
     if (falhaDaPagina === null && !ponteFunciona(tela)) falhar('ponte', 'a ponte com o WebGL não devolve a luz');
     if (falhaDaPagina !== null || motor.erros.length) {
       falhar('erro', 'erro da GPU na sonda');
@@ -253,7 +257,12 @@ export class CamadaWebgpu {
     if (!buffers) return null;
     try {
       if (!buffers.pacote) throw new Error('a carga principal veio sem o pacote do motor');
-      motor.acrescentarPacote(buffers.pacote);
+      await camada.subirPacote(buffers.pacote);
+      if (camada.falhou || motor.erros.length) {
+        falhar('erro', 'erro da GPU ao subir as partículas');
+        camada.dispose();
+        return null;
+      }
     } catch (e) {
       falhar('erro', 'erro ao subir as partículas', e);
       camada.dispose();
@@ -266,10 +275,11 @@ export class CamadaWebgpu {
     let fila = Promise.resolve();
     for (let s = 1; s < sorteios; s++) {
       const assado = sortear(s);
+      void assado.catch(() => {}); // pode rejeitar antes de chegar sua vez na fila
       fila = fila
         .then(() => assado)
         .then((b) => {
-          if (camada.vivo && !camada.falhou) motor.acrescentarPacote(b);
+          return camada.subirPacote(b);
         })
         .catch((e: unknown) => {
           if (!abortada(e)) console.warn('[galáxia] um sorteio extra falhou — segue com menos.', e);
@@ -277,6 +287,21 @@ export class CamadaWebgpu {
         .finally(() => camada.pendentes--);
     }
     return camada;
+  }
+
+  private async subirPacote(pacote: SorteioEmpacotado) {
+    const fatias = this.motor.fatiasDoPacote(pacote, PARTICULAS_POR_FATIA);
+    // A fila não publica um sorteio incompleto. Um quadro separa cada envio,
+    // inclusive o primeiro, para não juntar o upload com a sonda ou o anterior.
+    do {
+      await new Promise<void>((r) => requestAnimationFrame(() => r()));
+      if (!this.vivo || this.falhou) return;
+      if (this.motor.erros.length) {
+        this.falhou = true;
+        falhar('erro', 'erro da GPU ao subir as partículas');
+        return;
+      }
+    } while (!fatias.next().done);
   }
 
   /**

@@ -78,11 +78,11 @@ export const PT = {
   // "Mais" e pelo Atlas (`Filme.titulo`/`nota`, `cinematic/filme.ts`).
   // A nota do solar diz até onde o filme chega HOJE; muda com o roteiro novo.
   'hud.filme.galactico.titulo': 'Viagem galáctica',
-  'hud.filme.galactico.nota': 'do Sol ao centro da Via Láctea — e de volta',
+  'hud.filme.galactico.nota': 'das Três Marias à Via Láctea vista de fora',
   'hud.filme.solar.titulo': 'Viagem solar',
-  'hud.filme.solar.nota': 'do Sol a Saturno, até a Terra virar um ponto',
+  'hud.filme.solar.nota': 'o que a luz do Sol faz em cada mundo',
   'hud.filme.estelar.titulo': 'Viagem estelar',
-  'hud.filme.estelar.nota': 'a vida de uma estrela, contada pelas vizinhas do Sol',
+  'hud.filme.estelar.nota': 'por que algumas estrelas vivem mais que outras',
   'hud.fim.deVoltaACasa': 'de volta a casa',
   // A TELA FINAL DE CADA FILME (`Filme.encerramento`, `cinematic/filme.ts`): o
   // galáctico guarda a citação no roteiro do fim e só a nota do rodapé é chave
@@ -93,6 +93,12 @@ export const PT = {
   'hud.fim.solar.linha': 'Um fogo só. Cada mundo faz uma coisa diferente com ele.',
   'hud.fim.solar.credito':
     'posições reais de janeiro de 2026 · mapas das sondas, reconstruídos',
+  'hud.filme.endereco.titulo': 'Um endereço no Universo',
+  'hud.filme.endereco.nota': 'da Terra aos braços da nossa galáxia',
+  'hud.fim.galactico.linha': 'O céu também conta onde estamos.',
+  'hud.fim.galactico.credito': 'Posições de catálogo e reconstrução da Via Láctea',
+  'hud.fim.endereco.linha': 'É daqui que olhamos para tudo isso.',
+  'hud.fim.endereco.credito': 'Uma viagem pelo universo do WarpScope',
   'hud.fim.estelar.linha': 'Toda estrela é um lugar.',
   'hud.fim.estelar.credito': 'estrelas, aglomerados e nebulosa em posições reais · superfícies pelas medidas de cada estrela',
   'hud.fim.reviver': 'Reviver a viagem',

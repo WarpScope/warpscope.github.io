@@ -97,7 +97,7 @@ export interface FiosDoDirector {
   setFilme: (v: string) => void;
   setDest: (v: string) => void;
   setSol: (v: string) => void;
-  setLente: (v: string) => void;
+  lenteRef: React.RefObject<HTMLDivElement | null>;
   setCamera: (v: readonly [number, number, number] | null) => void;
   setQuality: (v: EstadoDaQualidade) => void;
   mostrarOpcional: (pular: (() => void) | null) => void;
@@ -133,7 +133,7 @@ export function useDirector(fios: FiosDoDirector) {
     setFilme,
     setDest,
     setSol,
-    setLente,
+    lenteRef,
     setCamera,
     setQuality,
     setLoadStage,
@@ -185,7 +185,14 @@ export function useDirector(fios: FiosDoDirector) {
       onCatalogoJovem: setCatalogoJovemACaminho,
       onDest: setDest,
       onSol: setSol,
-      onLente: setLente,
+      onLente: (texto) => {
+        // O rótulo do Sol usa a câmera deste quadro; o indicador também.
+        // Os spans são permanentes para a escrita chegar antes da pintura.
+        const linha = lenteRef.current;
+        if (!linha) return;
+        for (const span of linha.children) span.textContent = texto;
+        linha.hidden = texto === '';
+      },
       onCamera: setCamera,
       onEsperaOpcional: fios.mostrarOpcional,
       onStage: setLoadStage,
