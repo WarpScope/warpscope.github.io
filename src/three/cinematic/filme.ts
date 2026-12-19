@@ -140,8 +140,12 @@ function montarEstelar(): Filme {
 export const FILMES: ReadonlyMap<string, () => Filme> = new Map([
   [FILME_PADRAO, montarGalactico],
   ['solar', () => montarSolar('solar', CORTE_DE_HOJE)],
-  // em montagem (19/12/2026): só por `?filme=luz`, fora do cartaz até a troca
-  ['luz', () => montarSolar('luz', CORTE_LUZ)],
+  // em montagem (19/12/2026): só por `?filme=luz`, fora do cartaz até a troca.
+  // A frase do fim já é a dele: o dono pediu fala de documentário em todo texto
+  ['luz', () => ({
+    ...montarSolar('luz', CORTE_LUZ),
+    encerramento: { linha: 'hud.fim.luz.linha', credito: 'hud.fim.solar.credito' },
+  })],
   ['estelar', montarEstelar],
   ['endereco', () => {
     const solar = filmeDe('solar');

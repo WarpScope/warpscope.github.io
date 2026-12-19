@@ -93,6 +93,7 @@ export const EN: Record<keyof typeof PT, string> = {
   'hud.fim.rodape':
     'named stars in real positions · Milky Way rebuilt from scientific data',
   'hud.fim.solar.linha': 'One fire. Each world does something different with it.',
+  'hud.fim.luz.linha': 'The same sunlight lights all of these worlds.',
   'hud.fim.solar.credito':
     'real positions for January 2026 · spacecraft maps, rebuilt',
   'hud.filme.endereco.titulo': 'An address in the Universe',

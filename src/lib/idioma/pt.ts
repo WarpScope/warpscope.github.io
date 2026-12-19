@@ -91,6 +91,7 @@ export const PT = {
   'hud.fim.rodape':
     'estrelas nomeadas em posições reais · Via Láctea reconstruída a partir de dados científicos',
   'hud.fim.solar.linha': 'Um fogo só. Cada mundo faz uma coisa diferente com ele.',
+  'hud.fim.luz.linha': 'A mesma luz do Sol ilumina todos esses mundos.',
   'hud.fim.solar.credito':
     'posições reais de janeiro de 2026 · mapas das sondas, reconstruídos',
   'hud.filme.endereco.titulo': 'Um endereço no Universo',
