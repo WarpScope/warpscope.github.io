@@ -64,3 +64,16 @@ export function relogioDosPlanos(
     return jd;
   };
 }
+
+/**
+ * A DATA QUE ANDA SÓ DENTRO DO PLANO (o filme solar, 19/12/2026): quantos
+ * dias o plano que começa em `inicio` soma à data do ato no instante `t` —
+ * a taxa dele vezes o tempo desde o início, preso à duração; sem taxa, 0.
+ * Ao contrário de `relogioDosPlanos`, nada se acumula: quem acha o plano que
+ * contém `t` (`Journey.shotAt`, o plano novo no instante do corte) passa ao
+ * seguinte, e a data volta à do ato.
+ */
+export function avancoNoPlano(shot: Pick<Shot, 'dur' | 'diasPorSegundo'>, inicio: number, t: number): number {
+  const taxa = shot.diasPorSegundo;
+  return taxa ? taxa * Math.min(Math.max(t - inicio, 0), shot.dur) : 0;
+}

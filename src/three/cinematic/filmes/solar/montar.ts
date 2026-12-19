@@ -11,11 +11,12 @@
 // da câmera ao montar os apoios).
 import * as THREE from 'three';
 import type { Shot } from '../../lerSequencia';
-import { montarAtos } from '../montagem';
+import { avancoNoPlano, montarAtos } from '../montagem';
 import { assuntoDasTabelas } from '../../assuntos';
 import { glide } from '../../movimentos';
 import { montarApoiosDoRoteiro } from '../../apoiosDoRoteiro';
 import { Journey } from '../../journey';
+import { GIGANTES } from '../../../world/corpos/gigante';
 import { JD2_SOLAR_TDB, PINOS_SOLAR, RELOGIOS_SOLAR, type RelogioSolar } from './pinos';
 import { CIMA_DA_ECLIPTICA, PONTOS_DOS_CORPOS, raioPc } from './atos/geometria';
 import { NUMEROS_PROLOGO, PONTOS_PROLOGO } from './atos/prologo';
@@ -26,6 +27,7 @@ import { NUMEROS_AFASTAMENTO, PONTOS_AFASTAMENTO } from './atos/afastamento';
 import { NUMEROS_EPILOGO, PONTOS_EPILOGO } from './atos/epilogo';
 import { NUMEROS_LUZ_ABERTURA, PONTOS_LUZ_ABERTURA } from './atos/luzAbertura';
 import { NUMEROS_LUZ_FONTE, PONTOS_LUZ_FONTE } from './atos/luzFonte';
+import { NUMEROS_LUZ_TOCA, PONTOS_LUZ_TOCA } from './atos/luzToca';
 import prologo from '../../roteiros/solar/prologo.json';
 import casa from '../../roteiros/solar/casa.json';
 import jupiter from '../../roteiros/solar/jupiter.json';
@@ -34,6 +36,7 @@ import afastamento from '../../roteiros/solar/afastamento.json';
 import epilogo from '../../roteiros/solar/epilogo.json';
 import luzAbertura from '../../roteiros/solar/luz-abertura.json';
 import luzFonte from '../../roteiros/solar/luz-fonte.json';
+import luzToca from '../../roteiros/solar/luz-toca.json';
 
 export { raioPc };
 export { RAIO_DOS_ANEIS, RAIO_DO_CRUZAMENTO } from './atos/saturno';
@@ -42,12 +45,13 @@ export { RAIO_DOS_ANEIS, RAIO_DO_CRUZAMENTO } from './atos/saturno';
 const PONTOS: Readonly<Record<string, THREE.Vector3>> = {
   ...PONTOS_DOS_CORPOS, ...PONTOS_PROLOGO, ...PONTOS_CASA, ...PONTOS_JUPITER,
   ...PONTOS_SATURNO, ...PONTOS_AFASTAMENTO, ...PONTOS_EPILOGO, ...PONTOS_LUZ_ABERTURA, ...PONTOS_LUZ_FONTE,
+  ...PONTOS_LUZ_TOCA,
 };
 
 /** os números nomeados: distâncias em pc; o rolamento em radianos; a lente do epílogo em graus */
 const NUMEROS: Readonly<Record<string, number>> = {
   ...NUMEROS_PROLOGO, ...NUMEROS_CASA, ...NUMEROS_JUPITER, ...NUMEROS_SATURNO, ...NUMEROS_AFASTAMENTO,
-  ...NUMEROS_EPILOGO, ...NUMEROS_LUZ_ABERTURA, ...NUMEROS_LUZ_FONTE,
+  ...NUMEROS_EPILOGO, ...NUMEROS_LUZ_ABERTURA, ...NUMEROS_LUZ_FONTE, ...NUMEROS_LUZ_TOCA,
 };
 
 export interface FilmeSolarMontado {
@@ -103,13 +107,14 @@ export const CORTE_DE_HOJE: CorteSolar = {
 /** "O que a luz toca" (19/12/2026, em montagem; só por `?filme=luz`): todo
  *  ato abre num corte, então toda troca de relógio é um degrau no corte */
 export const CORTE_LUZ: CorteSolar = {
-  roteiros: [luzAbertura, luzFonte],
-  relogioDoAto: ['a', 'a'],
+  roteiros: [luzAbertura, luzFonte, luzToca],
+  relogioDoAto: ['a', 'a', 'luzJupiter'],
   trocaPara: {
     a: { inicio: 0, duracao: 0 },
     jupiter: { inicio: 0, duracao: 0 },
     fora: { inicio: 0, duracao: 0 },
     escuro: { inicio: 0, duracao: 0 },
+    luzJupiter: { inicio: 0, duracao: 0 },
   },
 };
 
@@ -168,6 +173,14 @@ export function montarFilmeSolar(
    * 40 UA e nada do quadro atravessa o corte; do primeiro instante do
    * epílogo em diante o céu é o de JD_A, o da Terra no pino.
    */
+  // quem a câmera acompanha (`acompanha`) tem pino e é gigante: o motor só
+  // sabe pôr no lugar, pela mesma conta, o centro de um gigante
+  for (const s of shots) {
+    if (s.acompanha === undefined) continue;
+    if (!GIGANTES.some((g) => g.id === s.acompanha) || !PINOS_SOLAR.has(s.acompanha)) {
+      throw new Error(`filme solar: o plano “${s.nome}” acompanha “${s.acompanha}”, e só se acompanha gigante com pino`);
+    }
+  }
   const camera = new Journey(shots, starts);
   const trocas: FilmeSolarMontado['trocas'] = [];
   for (let n = 1; n < inicioDoAto.length; n++) {
@@ -178,6 +191,18 @@ export function montarFilmeSolar(
     if (troca === undefined) throw new Error(`filme solar: sem lugar para a troca de ${de} a ${para}`);
     trocas.push({ t: inicioDoAto[n] + troca.inicio, duracao: troca.duracao, de, para });
   }
+  const dataDoAto = (t: number) => {
+    let jd = RELOGIOS_SOLAR[relogioDoAto[0]];
+    // `<` e não `<=`: no começo de uma rampa o glide dá 0 e o céu é o de
+    // antes do mesmo jeito; no degrau, o instante do corte já é o novo
+    for (const troca of trocas) {
+      if (t < troca.t) return jd;
+      const para = RELOGIOS_SOLAR[troca.para];
+      if (t < troca.t + troca.duracao) return jd + (para - jd) * glide((t - troca.t) / troca.duracao);
+      jd = para;
+    }
+    return jd;
+  };
   return {
     shots,
     starts,
@@ -194,17 +219,11 @@ export function montarFilmeSolar(
     pinos: PINOS_SOLAR,
     jd: JD2_SOLAR_TDB,
     trocas,
+    // a data do ato mais o que o plano em curso anda (`diasPorSegundo`), só
+    // dentro dele: no corte seguinte o céu volta à data do ato
     jdDoFilme: (t) => {
-      let jd = RELOGIOS_SOLAR[relogioDoAto[0]];
-      // `<` e não `<=`: no começo de uma rampa o glide dá 0 e o céu é o de
-      // antes do mesmo jeito; no degrau, o instante do corte já é o novo
-      for (const troca of trocas) {
-        if (t < troca.t) return jd;
-        const para = RELOGIOS_SOLAR[troca.para];
-        if (t < troca.t + troca.duracao) return jd + (para - jd) * glide((t - troca.t) / troca.duracao);
-        jd = para;
-      }
-      return jd;
+      const { i } = camera.shotAt(t);
+      return dataDoAto(t) + avancoNoPlano(shots[i], starts[i], t);
     },
     // a mesma rotação da cadeia dos pinos, aplicada ao polo da eclíptica
     cima: CIMA_DA_ECLIPTICA.clone(),

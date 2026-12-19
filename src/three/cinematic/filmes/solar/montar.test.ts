@@ -20,7 +20,8 @@ import { RELEVO_DA_LUA } from '../../../world/corpos/rochoso';
 (globalThis as unknown as { window: { location: { search: string } } }).window = {
   location: { search: '' },
 };
-const { montarFilmeSolar, raioPc, RAIO_DOS_ANEIS, RAIO_DO_CRUZAMENTO } = await import('./montar');
+const { CORTE_LUZ, montarFilmeSolar, raioPc, RAIO_DOS_ANEIS, RAIO_DO_CRUZAMENTO } = await import('./montar');
+const { default: luzFonte } = await import('../../roteiros/solar/luz-fonte.json');
 const { RELOGIOS_SOLAR } = await import('./pinos');
 const { RAIO_SOL_PC } = await import('../../../escala');
 const { glide } = await import('../../movimentos');
@@ -522,6 +523,23 @@ describe('os quatro relógios: o prólogo e o ato I em JD_A, Júpiter em JD_J, S
         anterior = jd;
       }
     }
+  });
+
+  it('a data corre só dentro do plano que declara taxa e volta à do ato no corte seguinte; o filme de hoje não declara taxa', () => {
+    // o filme de hoje: nenhum plano com taxa, e a data é a do ato em cada instante
+    expect(shots.every((s) => s.diasPorSegundo === undefined)).toBe(true);
+    // um corte de ensaio: a fonte do corte novo com o primeiro plano a 2 dias por segundo
+    const ensaio = {
+      planos: luzFonte.planos.map((p, i) => (i === 0 ? { ...p, relogio: { diasPorSegundo: 2 } } : p)),
+    };
+    const m = montarFilmeSolar([ensaio], { ...CORTE_LUZ, relogioDoAto: ['a'] });
+    const { a } = RELOGIOS_SOLAR;
+    const corte = m.starts[1];
+    expect(m.jdDoFilme(0)).toBe(a);
+    expect(m.jdDoFilme(corte / 2)).toBeCloseTo(a + corte, 9);
+    expect(m.jdDoFilme(corte - 1e-6)).toBeCloseTo(a + 2 * corte, 5);
+    expect(m.jdDoFilme(corte)).toBe(a);
+    expect(m.jdDoFilme(m.duracao)).toBe(a);
   });
 
   it('a rampa para JD_J acaba onde a travessia para Júpiter começa, e Terra e Lua ficam fora do quadro dela até o fim da travessia', () => {

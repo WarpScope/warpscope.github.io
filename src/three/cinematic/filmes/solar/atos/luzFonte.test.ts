@@ -33,10 +33,11 @@ function discoNoQuadro(t: number, aspect: number, centro: THREE.Vector3, raio: n
 
 describe('a fonte de "O que a luz toca": o Sol', () => {
   it('são três planos do Sol, todos abrindo num corte, no relógio da Terra', () => {
-    expect(filme.shots.slice(1).map((s) => s.nome)).toEqual(['solNoLugarDaTerra', 'solMancha', 'solLimbo']);
+    expect(filme.shots.slice(1, 4).map((s) => s.nome)).toEqual(['solNoLugarDaTerra', 'solMancha', 'solLimbo']);
     for (let i = 1; i < filme.shots.length; i++) expect(journey.abreNumCorte(i)).toBe(true);
-    expect(filme.trocas).toEqual([]);
-    expect(filme.duracao - plano('solNoLugarDaTerra').inicio).toBeCloseTo(42, 6);
+    // a primeira troca de relógio só vem no ato seguinte
+    expect(filme.trocas[0].t).toBe(plano('solLimbo').fim);
+    expect(plano('solLimbo').fim - plano('solNoLugarDaTerra').inicio).toBeCloseTo(42, 6);
   });
 
   it('o corte casa: o Sol entra no centro e no diâmetro da Terra do último quadro, a 2% do quadro', () => {

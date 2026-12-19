@@ -75,9 +75,28 @@ export const DELTA_JDE_HORAS = -15;
 /** o céu do ato IV (Urano, Netuno e Tritão, Plutão e Caronte): 2026-01-01 01:00 UTC */
 export const JD_E_SOLAR_TDB = JD_DO_FILME_TDB + DELTA_JDE_HORAS / 24;
 
-/** os quatro relógios do filme, pelo nome (JD TDB) */
+/**
+ * quanto o céu de Júpiter em "O que a luz toca" anda em relação a JD_J, em
+ * minutos. No plano a data corre 150 min (15 s a 10 min/s) e Júpiter gira
+ * ~91°; em JD_J a Mancha já está 29,5° de longitude depois do ponto
+ * subsolar (de tarde) e sairia pelo terminador aos ~10 s. 90 min antes ela
+ * começa a 32,7° do Sol, do lado da manhã, e acaba a 67,9° dele (o
+ * terminador está a 90°): acesa o plano inteiro; vista da câmera do ato
+ * (30° depois do Sol), anda de −45,7° a +45,0° de longitude. A conta, de 5
+ * em 5 min de −60 a −90, na geometria de `atos/luzToca.ts`: −60 acaba a
+ * 84,8° do Sol (rente ao terminador), −90 é a primeira com a Mancha a ≥ 45°
+ * de cada lado do centro. Júpiter está fora do pino nesse céu, e por isso
+ * o plano acompanha o corpo (`acompanha`).
+ */
+export const DELTA_JD_LUZ_JUPITER_MINUTOS = -90;
+/** o céu de Júpiter em "O que a luz toca": 2026-01-01 00:38 UTC */
+export const JD_LUZ_JUPITER_TDB = JD_J_SOLAR_TDB + DELTA_JD_LUZ_JUPITER_MINUTOS / 1440;
+
+/** os relógios do filme, pelo nome (JD TDB): os quatro do filme de hoje e
+ *  o de Júpiter do corte novo, que nenhum pino usa */
 export const RELOGIOS_SOLAR = {
   a: JD_A_SOLAR_TDB, jupiter: JD_J_SOLAR_TDB, fora: JD2_SOLAR_TDB, escuro: JD_E_SOLAR_TDB,
+  luzJupiter: JD_LUZ_JUPITER_TDB,
 } as const;
 export type RelogioSolar = keyof typeof RELOGIOS_SOLAR;
 

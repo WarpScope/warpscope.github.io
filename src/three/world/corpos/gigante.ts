@@ -446,6 +446,28 @@ export function posicaoDoGiganteUA(
   return v ? { x: v.vetorUA[0], y: v.vetorUA[1], z: v.vetorUA[2] } : null;
 }
 
+/**
+ * O CENTRO DO GIGANTE NA CENA (pc, equatorial J2000) na data: a mesma
+ * conta com que o `atualizar` o põe no lugar quando não está no pino — a
+ * posição heliocêntrica (`posicaoDoGiganteUA`) girada para o equador e
+ * levada a parsecs. Escreve em `out` e devolve a posição em UA (eclíptica),
+ * ou null sem posição (aí `out` não é tocado). Quem acompanha o corpo no
+ * filme (`cinematic/acompanhar.ts`) lê daqui, para a câmera e o corpo andarem
+ * pela mesma conta.
+ */
+export function centroDoGiganteNaCena(
+  id: string,
+  jdTdb: number,
+  fonte: FonteDeEfemerides | null,
+  out: THREE.Vector3
+): { x: number; y: number; z: number } | null {
+  const p = posicaoDoGiganteUA(id, jdTdb, fonte);
+  if (!p) return null;
+  const eq = eclipticaParaEquatorial([p.x, p.y, p.z]);
+  out.set(eq[0] * AU_PARA_PC, eq[1] * AU_PARA_PC, eq[2] * AU_PARA_PC);
+  return p;
+}
+
 // ------------------------------------------------------------
 // GLSL
 // ------------------------------------------------------------
@@ -1892,15 +1914,13 @@ export class GiganteResolvido {
       this.jdEscrito = q.jdTdb;
       this.fonteEscrita = q.fonte;
       this.pinoEscrito = pino;
-      const p = pino ? null : posicaoDoGiganteUA(this.idCorpo, q.jdTdb, q.fonte);
+      const p = pino ? null : centroDoGiganteNaCena(this.idCorpo, q.jdTdb, q.fonte, this.centro);
       if (pino) {
         this.centro.copy(pino);
         this.rUA = pino.length() / AU_PARA_PC;
         this.sombra.ativo = false;
       } else if (p) {
         this.rUA = Math.hypot(p.x, p.y, p.z);
-        const eq = eclipticaParaEquatorial([p.x, p.y, p.z]);
-        this.centro.set(eq[0] * AU_PARA_PC, eq[1] * AU_PARA_PC, eq[2] * AU_PARA_PC);
         const eclipsadorId = PARES_DE_ECLIPSE[this.idCorpo];
         if (q.fonte && eclipsadorId) {
           const pEcl = q.fonte.posicaoHeliocentrica(eclipsadorId, q.jdTdb);

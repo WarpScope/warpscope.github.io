@@ -70,6 +70,15 @@ export interface Shot extends CameraDoPlano, ApoiosDoPlano {
    */
   diasPorSegundo?: number;
   /**
+   * O CORPO QUE A CÂMERA ACOMPANHA (19/12/2026, o Júpiter de "O que a luz
+   * toca"): a câmera do plano é escrita em relação ao PINO do corpo, e com a
+   * data correndo o corpo anda na órbita; o motor soma à câmera o quanto o
+   * corpo saiu do pino neste quadro, como um observador que viaja com ele.
+   * Só gigantes (quem monta o filme recusa o resto). No JSON, no bloco
+   * `camera`: `"acompanha": "jupiter"`.
+   */
+  acompanha?: string;
+  /**
    * AS CAMADAS QUE O PLANO DESLIGA (segunda passada do estelar): a faixa
    * da zona habitável e as linhas de órbita dos sistemas planetários. De
    * perto a zona vira parede verde e as linhas riscam o quadro. Só
@@ -126,6 +135,7 @@ export function lerSequencia(
     }
     return {
       ...lerPlanoDeCamera(p.camera, pontos, numeros),
+      acompanha: opcional(objeto(p.camera, `${campo}.camera`).acompanha, `${campo}.camera.acompanha`, texto),
       ...lerApoiosDoPlano(p, campo),
       nome: opcional(p.nome, `${campo}.nome`, texto),
       captions: opcional(p.legendas, `${campo}.legendas`, (v, c) =>

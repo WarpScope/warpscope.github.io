@@ -1,0 +1,35 @@
+{
+  "planos": [
+    {
+      "nome": "jupiterGirando",
+      "lenteDeCinema": "hollywood",
+      "qa": {"luzJupiterGirando": 0.5},
+      "camera": {
+        "duracao": 15,
+        "corte": true,
+        "acompanha": "jupiter",
+        "movimento": {"tipo": "fixo", "ponto": "luzJupiterParada"},
+        "mira": {"tipo": "fixo", "ponto": "Jupiter"},
+        "lente": [38, 38],
+        "retrato": {"lente": 74}
+      },
+      "relogio": {"diasPorSegundo": "luzDezMinutosPorSegundo"},
+      "fundoSilencioso": true,
+      "olhar": "assunto",
+      "legendas": [
+        {
+          "em": 0.08,
+          "texto": "Quarenta e três minutos depois, a luz chega a Júpiter.",
+          "en": {"texto": "Forty-three minutes later, the light reaches Jupiter."},
+          "duracao": 5.5
+        },
+        {
+          "em": 0.5,
+          "texto": "Aqui cada segundo são dez minutos.",
+          "en": {"texto": "Here, every second is ten minutes."},
+          "duracao": 5.5
+        }
+      ]
+    }
+  ]
+}

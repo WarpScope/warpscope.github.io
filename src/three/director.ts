@@ -180,6 +180,7 @@ import { construirIndice, resolverFoco } from '../lib/buscaEstrelas';
 import { LUGARES_DA_BUSCA } from './world/lugaresDoCeu';
 import { ID_DO_PONTO_DO_ANEL, PLANETA_DO_PONTO_DO_ANEL } from './world/pontoDoAnel';
 import { passoDoPalco, quadroDoPalcoVazio } from './director/palco';
+import { desvioDeAcompanhar } from './cinematic/acompanhar';
 import { Sobrevoo } from './director/sobrevoo';
 import {
   corpoEDestinoDoAtlas,
@@ -1264,6 +1265,8 @@ export class Director {
 
   private phase: Phase = 'loading';
   private journeyT = 0;
+  /** o rascunho do desvio da câmera que acompanha um corpo (`acompanha`) */
+  private readonly desvioDoAcompanhado = new THREE.Vector3();
   private lastCaptionIdx = -1;
   /** a frase que está NO AR — o índice sozinho não vê a troca de idioma */
   private lastCaptionTexto = '';
@@ -5015,11 +5018,31 @@ export class Director {
       }
     }
 
+    // sob a cortina da abertura o quadro de t = 0 é desenhado, mas não anda
+    if (this.phase === 'journey' && !this.freezeJourney && !this.aberturaDoFilme) {
+      this.journeyT += dt * this.playbackRate;
+    }
+    // A DATA DO FILME neste quadro (a doutrina está mais abaixo, em "O
+    // FILME CORRE NA DATA DELE"): escrita AQUI, antes da câmera do
+    // roteiro, para que a câmera que acompanha um corpo e o próprio corpo
+    // (o quadro do palco lê `jdVivo`) andem pela MESMA data
     if (this.phase === 'journey') {
-      // sob a cortina da abertura o quadro de t = 0 é desenhado, mas não anda
-      if (!this.freezeJourney && !this.aberturaDoFilme) this.journeyT += dt * this.playbackRate;
+      this.maquinaDoTempo.jdPedido = this.filme.jdDoFilme(this.journeyT);
+    }
+
+    if (this.phase === 'journey') {
       const t = this.journeyT;
       const r = this.rig.apply(cam, t, dt);
+      // O CORPO QUE O PLANO ACOMPANHA (`acompanha`): a câmera do roteiro é
+      // relativa ao pino; soma-se o quanto o corpo saiu dele nesta data, e
+      // é essa câmera que todo o resto do quadro vê (palco, cortes, rótulos)
+      const plano = this.filme.journey.planos[this.filme.journey.shotAt(t).i];
+      if (plano.acompanha) {
+        cam.position.add(desvioDeAcompanhar(
+          plano.acompanha, this.filme.pinos.get(plano.acompanha), this.maquinaDoTempo.jdVivo,
+          this.maquinaDoTempo.efemeride, this.desvioDoAcompanhado
+        ));
+      }
       // o CORTE SECO do roteiro salta a câmera neste quadro: a cessão
       // estala junto, como no seek (só o salto, pela mesma razão)
       if (r.corte) this.saltoDeCamera = true;
@@ -5183,9 +5206,8 @@ export class Director {
     // 263 milhões de km na coda em vez de 34.868. NENHUMA porta de
     // visitante tira o relógio do filme. O `?jd=` segue mandando no
     // Atlas — `aplicarPortaJd` o reaplica quando o portal abre.
-    if (this.phase === 'journey') {
-      this.maquinaDoTempo.jdPedido = this.filme.jdDoFilme(this.journeyT);
-    }
+    // (a escrita mora no alto do tick, antes da câmera do roteiro: ver
+    // "A DATA DO FILME neste quadro")
 
     // ------------------------------------------------------------
     // O SOL SOB A LEI DO PALCO (F2 da onda do Sol real) — o gate em
