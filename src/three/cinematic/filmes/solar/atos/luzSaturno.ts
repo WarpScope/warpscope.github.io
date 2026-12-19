@@ -1,5 +1,5 @@
-// SATURNO, o começo do ato V de "O que a luz toca": Encélado em contraluz e
-// a sombra do planeta sobre o anel, os dois em corte, no céu dos atos de
+// SATURNO, o ato V de "O que a luz toca": Encélado em contraluz, a sombra
+// do planeta sobre o anel e o anel de perfil, os três em corte, no céu dos atos de
 // fora do filme de hoje (relógio `fora`, JD2), parado. Pontos e números
 // nomeados de `roteiros/solar/luz-saturno.json`, calculados dos pinos.
 //
@@ -10,8 +10,8 @@
 // do Sol — fora do quadro de quem olha Encélado contra o Sol.
 import * as THREE from 'three';
 import {
-  CIMA_DA_ECLIPTICA, ENCELADO, POLO_DE_SATURNO, R_ENCELADO, R_SATURNO, SATURNO, SOL, ate, emSaturno, girar,
-  inclinacaoPara, perpendicular,
+  CIMA_DA_ECLIPTICA, ENCELADO, E_SATURNO, F_SATURNO, POLO_DE_SATURNO, R_ENCELADO, R_SATURNO, SATURNO, SOL, ate,
+  emSaturno, girar, inclinacaoPara, perpendicular,
 } from './geometria';
 
 /** quanto dura cada plano, em segundos */
@@ -63,12 +63,60 @@ const MEIO_DA_SOMBRA = SATURNO.clone().addScaledVector(
   ladoDaSombra((SOMBRA_NO_ANEL.de + SOMBRA_NO_ANEL.para) / 2), DISTANCIA_DA_SOMBRA
 );
 
+// ================= O ANEL DE PERFIL: A LINHA DE LUZ QUE SE ABRE EM FAIXAS =================
+// O caminho "P1" do laboratório (`capturas/cinema-1812/solar/anel/anel.md`,
+// seção 4): uma reta de `ini` a `fim` (raio e azimute em raios de Saturno e
+// graus, altura em raios; abaixo do plano = a face sul, a acesa), com a
+// distância que falta ao `fim` caindo em progressão geométrica — o quadro
+// `u` (0 a 7) do laboratório fica a `g(u) = 10^(−6u/7)` da distância de
+// partida (626 000 km → 87 000 no quadro 1 → 12 000 no 2). O olhar vai da
+// mira de partida (`mira`) à tangente do anel no `fim`, `desce` graus rumo
+// ao plano, pela fração u/7; a lente, de 8° a 50° pela mesma fração em log.
+// Só os quadros 0 a `ate` servem: 0–1 é a linha branca; perto de 2 (a ~100
+// km do plano) as faixas do anel A com as divisões como riscos escuros; de
+// ~15 km para baixo a face acesa vira uma laje lisa. Um plano só, freando
+// (`settle`) do quadro 0 ao `ate`: a linha durante as três primeiras
+// legendas, as faixas na quarta. (Dois planos com junta sem corte esbarram
+// no teste da fonte que exige corte em todo plano do filme.) Diferente do
+// laboratório, o olhar fica no plano do anel (a linha no meio do quadro, fora
+// do canto da legenda), erguido `subida` graus só no fim; em pé o quadro gira
+// `giroEmPe` graus e a linha desce em diagonal da esquerda para a direita
+// (deitada, em pé ela só cabia na ponta esquerda), longe da faixa da legenda.
+export const ANEL_DE_PERFIL = {
+  ini: [12, 30, -0.09], fim: [2.13, 67.6, -0.03 / 60268], mira: [2.6, 120, 0], desce: 15,
+  lente: [8, 50], ate: 1.98, subida: 1.5, giroEmPe: 35,
+} as const;
+const INI_DO_ANEL = emSaturno(...ANEL_DE_PERFIL.ini);
+const FIM_DO_ANEL = emSaturno(...ANEL_DE_PERFIL.fim);
+const fracaoQueFalta = (u: number) => Math.pow(10, (-6 * u) / 7);
+const noAnel = (u: number) => FIM_DO_ANEL.clone().addScaledVector(INI_DO_ANEL.clone().sub(FIM_DO_ANEL), fracaoQueFalta(u));
+const OLHAR_DE_PARTIDA = ate(INI_DO_ANEL, emSaturno(...ANEL_DE_PERFIL.mira));
+const OLHAR_DE_CHEGADA = girar(
+  girar(E_SATURNO, F_SATURNO, ANEL_DE_PERFIL.fim[1] + 90), POLO_DE_SATURNO, ANEL_DE_PERFIL.desce
+);
+/** o olhar do laboratório deitado no plano do anel (o horizonte dele no meio do quadro: a linha longe da
+ *  legenda), erguido `subida` graus rumo ao polo (só no fim: o teto de faixas desce no quadro) */
+const olharNoAnel = (u: number, subida = 0) => girar(
+  perpendicular(OLHAR_DE_PARTIDA.clone().lerp(OLHAR_DE_CHEGADA, u / 7), POLO_DE_SATURNO), POLO_DE_SATURNO, subida
+);
+/** a mira, longe (mil raios) na direção do olhar: o olhar não sente o andar da câmera */
+const miraNoAnel = (u: number, subida = 0) =>
+  noAnel(u).addScaledVector(olharNoAnel(u, subida), 1000 * R_SATURNO);
+const lenteNoAnel = (u: number) =>
+  ANEL_DE_PERFIL.lente[0] * Math.pow(ANEL_DE_PERFIL.lente[1] / ANEL_DE_PERFIL.lente[0], u / 7);
+const inclinacaoNoAnel = (u: number, subida = 0) => inclinacaoPara(noAnel(u), miraNoAnel(u, subida), POLO_DE_SATURNO);
+
 /** os pontos nomeados do ato V, em pc */
 export const PONTOS_LUZ_SATURNO: Readonly<Record<string, THREE.Vector3>> = {
   luzEnceladoDe: naNoiteDeEncelado(ENCELADO_CONTRALUZ.de),
   luzEnceladoPara: naNoiteDeEncelado(ENCELADO_CONTRALUZ.para),
   luzSombraDe: ladoDaSombra(SOMBRA_NO_ANEL.de),
   luzSombraPara: ladoDaSombra(SOMBRA_NO_ANEL.para),
+  luzAnelCentro: FIM_DO_ANEL,
+  luzAnelDe: INI_DO_ANEL,
+  luzAnelPara: noAnel(ANEL_DE_PERFIL.ate),
+  luzAnelMiraDe: miraNoAnel(0),
+  luzAnelMiraPara: miraNoAnel(ANEL_DE_PERFIL.ate, ANEL_DE_PERFIL.subida),
 };
 
 /** os números nomeados do ato V: raios em pc, as inclinações em radianos */
@@ -79,4 +127,9 @@ export const NUMEROS_LUZ_SATURNO: Readonly<Record<string, number>> = {
   luzEnceladoInclinacaoEmPe: INCLINACAO_DE_ENCELADO + THREE.MathUtils.degToRad(ENCELADO_CONTRALUZ.giroEmPe),
   luzSombraRaio: DISTANCIA_DA_SOMBRA,
   luzSombraInclinacao: inclinacaoPara(MEIO_DA_SOMBRA, SATURNO, POLO_DE_SATURNO),
+  luzAnelLenteDe: ANEL_DE_PERFIL.lente[0],
+  luzAnelLentePara: lenteNoAnel(ANEL_DE_PERFIL.ate),
+  luzAnelInclinacaoDe: inclinacaoNoAnel(0),
+  luzAnelInclinacaoPara: inclinacaoNoAnel(ANEL_DE_PERFIL.ate, ANEL_DE_PERFIL.subida),
+  luzAnelInclinacaoEmPe: inclinacaoNoAnel(0) + THREE.MathUtils.degToRad(ANEL_DE_PERFIL.giroEmPe),
 };

@@ -73,6 +73,48 @@
           "duracao": 5.5
         }
       ]
+    },
+    {
+      "nome": "anelDePerfil",
+      "lenteDeCinema": "hollywood",
+      "camera": {
+        "duracao": 27,
+        "corte": true,
+        "movimento": {"tipo": "aproximacao", "centro": "luzAnelCentro", "de": "luzAnelDe", "para": "luzAnelPara"},
+        "mira": {"tipo": "pan", "de": "luzAnelMiraDe", "para": "luzAnelMiraPara", "ritmo": "linear"},
+        "lente": ["luzAnelLenteDe", "luzAnelLentePara"],
+        "ritmo": "settle",
+        "inclinacao": {"tipo": "rampa", "de": "luzAnelInclinacaoDe", "para": "luzAnelInclinacaoPara", "ritmo": "settle"},
+        "retrato": {"lente": [14, 16], "inclinacao": "luzAnelInclinacaoEmPe"}
+      },
+      "fundoSilencioso": true,
+      "olhar": "assunto",
+      "legendas": [
+        {
+          "em": 0.03,
+          "texto": "De perfil, os anéis de Saturno são uma linha fina.",
+          "en": {"texto": "Seen edge-on, Saturn's rings are a thin line."},
+          "duracao": 5.5
+        },
+        {
+          "em": 0.26,
+          "texto": "Eles medem 270 mil quilômetros de uma ponta à outra.",
+          "en": {"texto": "They measure 270,000 kilometres from one side to the other."},
+          "duracao": 5
+        },
+        {
+          "em": 0.47,
+          "texto": "E têm só uns dez metros de espessura.",
+          "en": {"texto": "And they are only about ten metres thick."},
+          "duracao": 4.5
+        },
+        {
+          "em": 0.76,
+          "texto": "Os riscos escuros são vãos quase vazios entre os anéis.",
+          "en": {"texto": "The dark lines are nearly empty gaps between the rings."},
+          "duracao": 5.5
+        }
+      ]
     }
   ]
 }
