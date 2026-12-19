@@ -1,0 +1,43 @@
+{
+  "planos": [
+    {
+      "nome": "terraAmanhecer",
+      "lenteDeCinema": "hollywood",
+      "camera": {
+        "duracao": "luzAmanhecerDuracao",
+        "corte": true,
+        "movimento": {
+          "tipo": "arco", "centro": "Terra", "direcaoDe": "luzAmanhecerDe", "direcaoPara": "luzAmanhecerPara",
+          "raio": ["luzAmanhecerRaio", "luzAmanhecerRaio"]
+        },
+        "mira": {"tipo": "fixo", "ponto": "luzAmanhecerMira"},
+        "lente": ["luzAmanhecerLente", "luzAmanhecerLente"],
+        "ritmo": "linear",
+        "inclinacao": {"tipo": "fixo", "valor": "luzAmanhecerInclinacao"},
+        "retrato": {"lente": "luzAmanhecerLenteEmPe"}
+      },
+      "fundoSilencioso": true,
+      "olhar": "assunto",
+      "legendas": [
+        {
+          "em": 0.08,
+          "texto": "Esta é a Terra à noite. Os pontos de luz são cidades.",
+          "en": {"texto": "This is Earth at night. The points of light are cities."},
+          "duracao": 5
+        },
+        {
+          "em": 0.225,
+          "texto": "A linha azul no horizonte é o ar da Terra, iluminado pelo Sol.",
+          "en": {"texto": "The blue line on the horizon is Earth's air, lit by the Sun."},
+          "duracao": 5.5
+        },
+        {
+          "em": 0.55,
+          "texto": "O Sol nasce. Esta luz saiu dele há oito minutos.",
+          "en": {"texto": "The Sun rises. This light left it eight minutes ago."},
+          "duracao": 5.5
+        }
+      ]
+    }
+  ]
+}
