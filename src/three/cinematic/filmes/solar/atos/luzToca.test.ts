@@ -33,7 +33,7 @@ describe('o ato III de "O que a luz toca": Júpiter girando', () => {
     expect(filme.shots[i].dur).toBe(DURACAO_DE_JUPITER);
     expect(DEZ_MINUTOS_POR_SEGUNDO).toBeCloseTo(1 / 144, 15);
     expect(filme.shots[i].acompanha).toBe('jupiter');
-    expect(filme.trocas).toEqual([{ t: inicio, duracao: 0, de: 'a', para: 'luzJupiter' }]);
+    expect(filme.trocas[0]).toEqual({ t: inicio, duracao: 0, de: 'a', para: 'luzJupiter' });
     expect(filme.jdDoFilme(inicio)).toBe(RELOGIOS_SOLAR.luzJupiter);
     expect(filme.jdDoFilme(inicio + 6)).toBeCloseTo(RELOGIOS_SOLAR.luzJupiter + 6 / 144, 9);
   });

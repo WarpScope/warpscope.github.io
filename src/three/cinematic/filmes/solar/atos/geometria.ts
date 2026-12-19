@@ -49,6 +49,7 @@ export const MARTE = pino('mars');
 export const CERES = pino('ceres');
 export const JUPITER = pino('jupiter');
 export const IO = pino('io');
+export const EUROPA = pino('europa');
 export const SATURNO = pino('saturn');
 export const ENCELADO = pino('enceladus');
 export const HIPERION = pino('hyperion');
@@ -63,6 +64,7 @@ export const R_MARTE = raioPc('mars');
 export const R_CERES = raioPc('ceres');
 export const R_JUPITER = raioPc('jupiter');
 export const R_IO = raioPc('io');
+export const R_EUROPA = raioPc('europa');
 export const R_SATURNO = raioPc('saturn');
 export const R_ENCELADO = raioPc('enceladus');
 export const R_HIPERION = raioPc('hyperion');
@@ -70,6 +72,20 @@ export const R_TITA = raioPc('titan');
 export const R_JAPETO = raioPc('iapetus');
 /** o polo norte da eclíptica na cena (equatorial J2000): o cima do filme */
 export const CIMA_DA_ECLIPTICA = new THREE.Vector3(...eclipticaParaEquatorial([0, 0, 1])).normalize();
+
+/**
+ * A INCLINAÇÃO QUE PÕE `cima` NO ALTO DO QUADRO: a câmera do rig tem o polo
+ * da eclíptica por cima; esta é a rotação (radianos, a de `inclinacao`) que
+ * leva o cima do rig para a projeção de `cima` no quadro, olhando de `pos`
+ * para `mira`.
+ */
+export function inclinacaoPara(pos: THREE.Vector3, mira: THREE.Vector3, cima: THREE.Vector3): number {
+  const frente = ate(pos, mira);
+  const direita = new THREE.Vector3().crossVectors(frente, CIMA_DA_ECLIPTICA).normalize();
+  const alto = new THREE.Vector3().crossVectors(direita, frente);
+  const quer = perpendicular(cima, frente);
+  return Math.atan2(-quer.dot(direita), quer.dot(alto));
+}
 
 /** o raio do Sol, em pc */
 export const R_SOL = RAIO_SOL_PC;

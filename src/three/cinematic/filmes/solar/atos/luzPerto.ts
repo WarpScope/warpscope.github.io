@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { IAU_ORIENTATIONS } from '../../../../../lib/atlas/iauOrientation';
 import { JD_A_SOLAR_TDB } from '../pinos';
 import {
-  CIMA_DA_ECLIPTICA, MERCURIO, R_MERCURIO, R_TERRA, SOL, TERRA, ate, girar, naSuperficie, perpendicular, rad, versor,
+  MERCURIO, R_MERCURIO, R_TERRA, SOL, TERRA, ate, girar, inclinacaoPara, naSuperficie, perpendicular, rad, versor,
 } from './geometria';
 
 /** quanto dura cada plano, em segundos */
@@ -15,20 +15,6 @@ export const DURACAO_DO_MAR = 15;
 /** a altura da câmera sobre Mercúrio e a da órbita sobre a Terra, em km */
 export const ALTURA_SOBRE_MERCURIO_KM = 1300;
 export const ALTURA_DA_ORBITA_KM = 1200;
-
-/**
- * A INCLINAÇÃO QUE PÕE `cima` NO ALTO DO QUADRO: a câmera do rig tem o polo
- * da eclíptica por cima; esta é a rotação (radianos, a de `inclinacao`) que
- * leva o cima do rig para a projeção de `cima` no quadro, olhando de `pos`
- * para `mira`.
- */
-function inclinacaoPara(pos: THREE.Vector3, mira: THREE.Vector3, cima: THREE.Vector3): number {
-  const frente = ate(pos, mira);
-  const direita = new THREE.Vector3().crossVectors(frente, CIMA_DA_ECLIPTICA).normalize();
-  const alto = new THREE.Vector3().crossVectors(direita, frente);
-  const quer = perpendicular(cima, frente);
-  return Math.atan2(-quer.dot(direita), quer.dot(alto));
-}
 
 // ================= MERCÚRIO: O TERMINADOR =================
 // `s` é o Sol visto do centro; o caminho do chão corre pelo equador de

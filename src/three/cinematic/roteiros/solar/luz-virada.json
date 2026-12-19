@@ -1,0 +1,65 @@
+{
+  "planos": [
+    {
+      "nome": "ioNaFrente",
+      "lenteDeCinema": "hollywood",
+      "qa": {"luzIo": 0.5},
+      "camera": {
+        "duracao": 19,
+        "corte": true,
+        "movimento": {
+          "tipo": "arco", "centro": "Io", "direcaoDe": "luzIoDe", "direcaoPara": "luzIoPara",
+          "raio": ["luzIoRaio", "luzIoRaio"]
+        },
+        "mira": {"tipo": "fixo", "ponto": "luzIoMira"},
+        "lente": [13, 13],
+        "ritmo": "linear",
+        "retrato": {"lente": 28}
+      },
+      "fundoSilencioso": true,
+      "olhar": "assunto",
+      "legendas": [
+        {
+          "em": 0.06,
+          "texto": "Essa cor não vem do Sol.",
+          "en": {"texto": "This colour doesn't come from the Sun."},
+          "duracao": 5.5
+        },
+        {
+          "em": 0.48,
+          "texto": "Júpiter amassa Io a cada volta, e os vulcões a pintam.",
+          "en": {"texto": "Jupiter squeezes Io on every orbit, and volcanoes paint it."},
+          "duracao": 7
+        }
+      ]
+    },
+    {
+      "nome": "europaGelo",
+      "lenteDeCinema": "hollywood",
+      "qa": {"luzEuropa": 0.5},
+      "camera": {
+        "duracao": 17,
+        "corte": true,
+        "movimento": {
+          "tipo": "arco", "centro": "Europa", "direcaoDe": "luzEuropaDe", "direcaoPara": "luzEuropaPara",
+          "raio": ["luzEuropaRaio", "luzEuropaRaio"]
+        },
+        "mira": {"tipo": "fixo", "ponto": "luzEuropaMira"},
+        "lente": [40, 40],
+        "ritmo": "linear",
+        "inclinacao": {"tipo": "fixo", "valor": "luzEuropaInclinacao"},
+        "retrato": {"lente": 60}
+      },
+      "fundoSilencioso": true,
+      "olhar": "assunto",
+      "legendas": [
+        {
+          "em": 0.15,
+          "texto": "O mesmo aperto mantém um oceano sob este gelo.",
+          "en": {"texto": "The same squeeze keeps an ocean beneath this ice."},
+          "duracao": 7
+        }
+      ]
+    }
+  ]
+}
