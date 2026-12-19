@@ -846,10 +846,25 @@ const NAKED_EYE_MAG = 6.5;
 
 function projectPoint(
   camera: THREE.PerspectiveCamera,
-  p: THREE.Vector3 | { x: number; y: number; z: number }
+  p: THREE.Vector3 | { x: number; y: number; z: number },
+  /**
+   * SEM O PLANO DISTANTE: só o que está atrás da câmera ou aquém do near
+   * some. É o do rótulo forçado (`projectForced`): o desenho das vizinhas
+   * é puxado para dentro do far no shader (`vizinhasShaders.ts`), e
+   * Andrômeda a 830 kpc com o far a 390 ficava desenhada e sem nome. A
+   * frente se decide no espaço da câmera, que não depende da convenção
+   * de profundidade.
+   */
+  semFundo = false
 ): { x: number; y: number } | null {
-  _v.set(p.x, p.y, p.z).project(camera);
-  if (foraDoAlcance(_v.z, camera)) return null; // atrás da câmera
+  if (semFundo) {
+    _v.set(p.x, p.y, p.z).applyMatrix4(camera.matrixWorldInverse);
+    if (_v.z >= -camera.near) return null; // atrás da câmera ou aquém do near
+    _v.applyMatrix4(camera.projectionMatrix);
+  } else {
+    _v.set(p.x, p.y, p.z).project(camera);
+    if (foraDoAlcance(_v.z, camera)) return null; // atrás da câmera
+  }
   const x = (_v.x + 1) / 2;
   const y = (1 - _v.y) / 2;
   // O RETÂNGULO É O DA TELA INTEIRA (item 125, F4) — a decisão do §7 do
@@ -1310,7 +1325,7 @@ export function projectForced(
   pos: { x: number; y: number; z: number },
   key: string
 ): StarLabel | null {
-  const p = projectPoint(camera, pos);
+  const p = projectPoint(camera, pos, true);
   if (!p) return null;
   const dist = _v.set(pos.x, pos.y, pos.z).distanceTo(camera.position);
   return { name, spect, distPc: dist, x: p.x, y: p.y, opacity: 0.95, key };

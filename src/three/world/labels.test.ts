@@ -28,6 +28,7 @@ import type { StarLabel } from './labels';
 const {
   nomeDoSolEmCaixaAlta,
   projectCorpos,
+  projectForced,
   prioridadeDeCorpo,
   prioridadeDeEstrela,
   pesoDoRotulo,
@@ -642,6 +643,19 @@ describe('o disco de qualquer corpo esconde nome (item 115; regime novo na F4)',
     // e um palmo à FRENTE ele existe — a diferença é o lado, não o resto
     p[2] = -30;
     expect(projectCorpos(cam, um, p)).toHaveLength(1);
+  });
+
+  it('o rótulo FORÇADO passa do plano distante; atrás da câmera, não — e o comum segue cortado', () => {
+    // Andrômeda a 830 kpc com o far a 390: o desenho é puxado para dentro
+    // do far, e o nome que o roteiro aponta tem de ir junto
+    const cam = camera(); // far 1000, em z=10 olhando para −z
+    const longe = projectForced(cam, 'Longe', '', { x: 0, y: 0, z: -5000 }, 'longe');
+    expect(longe?.x).toBeCloseTo(0.5, 9);
+    expect(longe?.y).toBeCloseTo(0.5, 9);
+    expect(projectForced(cam, 'Costas', '', { x: 0, y: 0, z: 30 }, 'costas')).toBeNull();
+    const p = new Float32Array([0, 0, -5000]);
+    expect(projectCorpos(cam, [{ chave: 'corpo:longe', nome: 'Longe', classe: 'planeta' }], p))
+      .toHaveLength(0);
   });
 });
 
