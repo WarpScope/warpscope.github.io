@@ -13,10 +13,14 @@ import {
   corpoEDestinoDoAtlas,
   corpoNaVizinhancaDoAtlas,
   corpoNoFocoDoAtlas,
+  corpoPedidoPeloCartaz,
   corpoPedidoPeloRoteiro,
+  ESPERA_DO_CARTAZ_S,
+  relogioDoCartaz,
   vizinhancaLiberada,
 } from './preAquecimento';
 import { APOIOS_DO_FILME } from '../cinematic/filmes/galactico/montar';
+import { FILMES_EM_CARTAZ, filmeDe } from '../cinematic/filme';
 
 // 'earth' e 'moon' são preload do roteiro real (revelacao.json) — um t
 // bem depois de qualquer início real confirma que o roteiro os pediu
@@ -64,5 +68,25 @@ describe('a vizinhança do foco é o sistema dele (peso de rede, 18/10)', () => 
     expect(vizinhancaLiberada(true, false, true)).toBe(false);
     expect(vizinhancaLiberada(false, true, false)).toBe(false);
     expect(vizinhancaLiberada(false, true, true)).toBe(true);
+  });
+});
+
+describe('o cartaz pré-aquecido: a 1ª imagem dos filmes na tela de título (19/12)', () => {
+  it('o relógio só anda com o título à mostra, fora da foto, sem economia de dados e fora da tela de toque', () => {
+    expect(relogioDoCartaz(1.5, 0.5, 'intro', false, false, false, false)).toBe(2);
+    expect(relogioDoCartaz(5, 0.5, 'intro', true, false, false, false)).toBe(0);
+    expect(relogioDoCartaz(5, 0.5, 'intro', false, true, false, false)).toBe(0);
+    expect(relogioDoCartaz(5, 0.5, 'intro', false, false, true, false)).toBe(0);
+    expect(relogioDoCartaz(5, 0.5, 'intro', false, false, false, true)).toBe(0);
+    expect(relogioDoCartaz(5, 0.5, 'journey', false, false, false, false)).toBe(0);
+  });
+
+  it('pede Lua e Terra, que a câmera do Endereço mostra em t = 0, só depois da espera e só no título', () => {
+    const cartaz = FILMES_EM_CARTAZ.map((id) => filmeDe(id).apoios);
+    const pedidos = (fase: 'intro' | 'journey', s: number) =>
+      ['earth', 'moon', 'mars', 'jupiter', 'saturn'].filter((id) => corpoPedidoPeloCartaz(fase, s, id, cartaz));
+    expect(pedidos('intro', ESPERA_DO_CARTAZ_S)).toEqual(['earth', 'moon']);
+    expect(pedidos('intro', ESPERA_DO_CARTAZ_S - 0.01)).toEqual([]);
+    expect(pedidos('journey', 60)).toEqual([]);
   });
 });

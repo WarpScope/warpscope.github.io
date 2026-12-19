@@ -80,6 +80,49 @@ export function corpoPedidoPeloRoteiro(
   return (fase === 'journey' || fase === 'end') && apoios.preAquecerCorpo(t, id);
 }
 
+/** quanto tempo de motor a tela de título fica à mostra antes de pedir a 1ª imagem dos filmes */
+export const ESPERA_DO_CARTAZ_S = 2;
+
+/**
+ * O RELÓGIO DO CARTAZ (19/12): segundos de motor com a tela de título à
+ * mostra — fase `intro`, a tela de carga fora, fora do modo foto, sem a
+ * economia de dados pedida pelo aparelho e fora da tela de toque. Qualquer
+ * um deles falhando zera. A tela de toque fica de fora até o telefone de
+ * verdade julgar a memória (no simulado, 28,6 MB de rede a cada visita ao
+ * título): o Safari não tem `navigator.connection`, e lá a economia de
+ * dados nunca barraria.
+ */
+export function relogioDoCartaz(
+  s: number,
+  dtS: number,
+  fase: Phase,
+  telaDeCarga: boolean,
+  foto: boolean,
+  economiaDeDados: boolean,
+  telaDeToque: boolean
+): number {
+  return fase === 'intro' && !telaDeCarga && !foto && !economiaDeDados && !telaDeToque ? s + dtS : 0;
+}
+
+/**
+ * O CARTAZ PRÉ-AQUECIDO (19/12): com o título à mostra há
+ * `ESPERA_DO_CARTAZ_S`, o corpo que a câmera de t = 0 de algum filme do
+ * cartaz MOSTRA (`emVista`, sem a antecedência) fica pedido como o filme o
+ * pede no 1º quadro depois do clique — o mesmo segurador e o mesmo teto —,
+ * então o clique não espera textura. Ao sair do título, quem o destino não
+ * pede é solto pela descarga de sempre.
+ */
+export function corpoPedidoPeloCartaz(
+  fase: Phase,
+  cartazS: number,
+  id: string,
+  filmes: readonly ApoiosDoRoteiro[]
+): boolean {
+  if (fase !== 'intro' || cartazS < ESPERA_DO_CARTAZ_S) return false;
+  for (let i = 0; i < filmes.length; i++) if (filmes[i].emVista(0, id)) return true;
+  return false;
+}
+
 /** Efemérides continuam idempotentes/abortáveis; isto só declara a intenção. */
 export function efemeridesPrecisamPreCarga(
   fase: Phase,

@@ -186,8 +186,10 @@ import {
   corpoEDestinoDoAtlas,
   corpoNaVizinhancaDoAtlas,
   corpoNoFocoDoAtlas,
+  corpoPedidoPeloCartaz,
   corpoPedidoPeloRoteiro,
   efemeridesPrecisamPreCarga,
+  relogioDoCartaz,
   vizinhancaLiberada,
 } from './director/preAquecimento';
 import type { PostoNoPalco } from './director/palco';
@@ -207,7 +209,7 @@ import {
 } from './atlasConfig';
 import { ESCRITOR_DE_CAMERA } from './fases';
 import type { EscritorDeCamera, Phase } from './fases';
-import { filmeDe, type Filme } from './cinematic/filme';
+import { FILMES_EM_CARTAZ, filmeDe, type ApoiosDoRoteiro, type Filme } from './cinematic/filme';
 import { BlackHolePass, entregaDoBuraco } from './world/blackHole';
 import { EstrelasS } from './world/estrelasS';
 import { loadStarData } from './config';
@@ -783,7 +785,21 @@ export class Director {
     return corpoNoFocoDoAtlas(this.phase, this.escada.focoCorpoId, id);
   }
   private corpoNoRoteiro(id: string): boolean {
-    return corpoPedidoPeloRoteiro(this.phase, this.journeyT, id, this.filme.apoios);
+    return (
+      corpoPedidoPeloRoteiro(this.phase, this.journeyT, id, this.filme.apoios) ||
+      (this.cartazS > 0 && corpoPedidoPeloCartaz(this.phase, this.cartazS, id, this.apoiosDoCartaz()))
+    );
+  }
+  /** segundos de motor com a tela de título à mostra (`relogioDoCartaz`) */
+  private cartazS = 0;
+  /** os apoios dos filmes do cartaz e do escolhido por `?filme=`, montados uma vez por escolha */
+  private cartaz: { filme: Filme; apoios: readonly ApoiosDoRoteiro[] } | null = null;
+  private apoiosDoCartaz(): readonly ApoiosDoRoteiro[] {
+    if (this.cartaz?.filme !== this.filme) {
+      const ids = new Set([...FILMES_EM_CARTAZ, this.filme.id]);
+      this.cartaz = { filme: this.filme, apoios: [...ids].map((id) => filmeDe(id).apoios) };
+    }
+    return this.cartaz.apoios;
   }
   private corpoNoDestino(id: string): boolean {
     return corpoEDestinoDoAtlas(this.phase, this.escada.focoCorpoId, id);
@@ -5286,6 +5302,15 @@ export class Director {
         this.terraDaEntradaPorVir = false;
       }
       this.cuidarDoOb();
+      this.cartazS = relogioDoCartaz(
+        this.cartazS,
+        dt,
+        this.phase,
+        this.aberturaCoberta,
+        this.shotMode,
+        this.economiaDeDados,
+        this.telaDeToque
+      );
       this.vizinhancaDesce = !this.terraDaEntradaPorVir && vizinhancaLiberada(
         this.economiaDeDados,
         this.telaDeToque,

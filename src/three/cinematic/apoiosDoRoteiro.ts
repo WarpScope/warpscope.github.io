@@ -119,8 +119,9 @@ export function montarApoiosDoRoteiro(
   }
   /** por corpo, as janelas [de, até] em que o filme o segura */
   const janelas = new Map<string, [number, number][]>();
-  for (const [id, vistas] of palco ? vistasDoPalco(palco) : []) {
-    const doCorpo = vistas.map(([de, ate]): [number, number] => [de - ANTECEDENCIA_DA_VISTA_S, ate]);
+  const vistas = palco ? vistasDoPalco(palco) : new Map<string, [number, number][]>();
+  for (const [id, doPalco] of vistas) {
+    const doCorpo = doPalco.map(([de, ate]): [number, number] => [de - ANTECEDENCIA_DA_VISTA_S, ate]);
     // o pedido do roteiro adianta a janela da próxima vez em que o corpo aparece
     for (const pedidoEm of pedidos.get(id) ?? []) {
       const proxima = doCorpo.find(([, ate]) => ate >= pedidoEm);
@@ -135,6 +136,15 @@ export function montarApoiosDoRoteiro(
     /** o laço é por índice porque o palco pergunta por corpo e por quadro */
     preAquecerCorpo(t: number, id: string): boolean {
       const doCorpo = janelas.get(id);
+      if (doCorpo) {
+        for (let i = 0; i < doCorpo.length; i++) if (t >= doCorpo[i][0] && t <= doCorpo[i][1]) return true;
+      }
+      return false;
+    },
+    /** a câmera do filme MOSTRA o corpo no instante t: a vista do palco, sem a
+     *  antecedência nem o pedido do roteiro (o cartaz pré-aquecido lê t = 0) */
+    emVista(t: number, id: string): boolean {
+      const doCorpo = vistas.get(id);
       if (doCorpo) {
         for (let i = 0; i < doCorpo.length; i++) if (t >= doCorpo[i][0] && t <= doCorpo[i][1]) return true;
       }

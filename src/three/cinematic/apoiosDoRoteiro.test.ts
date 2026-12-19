@@ -98,6 +98,11 @@ describe('apoios do roteiro — item 75', () => {
     expect(em(pedindo, 'a', [9.9, 10, 76, 89.9, 90, 154, 156])).toEqual([false, true, false, false, true, true, false]);
     expect(em(pedindo, 'longe', [10, 100])).toEqual([false, false]);
     expect(em(pedindo, 'mars', [9.9, 10, 1e6])).toEqual([false, true, true]);
+    // a vista sem antecedência nem pedido: só onde a câmera mostra o corpo
+    const vista = (id: string, ts: number[]) => ts.map((t) => pedindo.emVista(t, id));
+    expect(vista('a', [10, 26, 60, 76, 140])).toEqual([false, false, true, false, true]);
+    expect(vista('c', [0, 16, 200])).toEqual([true, false, true]);
+    expect([vista('longe', [0, 100]), vista('mars', [10, 1e6])]).toEqual([[false, false], [false, false]]);
   });
 
   it('mudar o JSON muda a preparação no Director e os tempos reais de captura', async () => {
