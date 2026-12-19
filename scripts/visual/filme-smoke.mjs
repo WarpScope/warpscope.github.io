@@ -179,57 +179,53 @@ async function conferirMovimento(sessao, nome, t, legenda, grampo) {
   conferir(atual.title === legenda, `${nome}: manteve “${atual.title || '—'}” durante o movimento`);
 }
 
-// As margens do corte (25 planos, 193 s): um instante DENTRO de cada
-// janela de legenda e um logo DEPOIS dela — os números derivam de
-// STARTS/captions do journey.ts e morrem junto com qualquer
-// retemporização.
+// As margens do corte que o app toca (`corteGalactico`, 27 planos, 202 s):
+// um instante DENTRO de cada janela de legenda e um logo DEPOIS dela — os
+// números derivam dos inícios e das legendas do corte e morrem junto com
+// qualquer retemporização.
 const JANELAS = [
-  { t: 21.5, title: 'A Via Láctea, de dentro', sub: 'a faixa no céu é o disco: cem mil anos-luz vistos de dentro' },
-  { t: 30.1, title: '', sub: '' },
-  { t: 33.2, title: 'Sirius', sub: 'brilha tanto por estar a 8,6 anos-luz — é só uma vizinha' },
-  { t: 36.9, title: '', sub: '' },
-  { t: 39, title: 'A Bolha Local', sub: 'gás a um milhão de graus, esculpido por supernovas antigas' },
-  { t: 43, title: '', sub: '' },
-  { t: 44.5, title: 'As Três Marias', sub: 'Alnitak, Alnilam, Mintaka — três supergigantes alinhadas só daqui' },
-  { t: 48.9, title: '', sub: '' },
-  { t: 50, title: 'Um passo ao lado', sub: 'Alnilam está 1.200 anos-luz mais ao fundo — a fila era um ponto de vista' },
-  { t: 54.95, title: '', sub: '' },
-  { t: 61, title: 'Betelgeuse', sub: 'supergigante vermelha à beira de explodir — engoliria a órbita de Marte' },
-  { t: 66, title: '', sub: '' },
-  { t: 68.5, title: 'Rigel', sub: 'supergigante azul a 12.000 K — 40.000 sóis em poucos milhões de anos' },
-  { t: 72.85, title: '', sub: '' },
-  { t: 76.5, title: 'Casa', sub: 'a 800 anos-luz o Sol caiu para magnitude 12: invisível a olho nu' },
-  { t: 79.95, title: '', sub: '' },
-  { t: 84, title: 'Antares', sub: 'brasa a 550 anos-luz, no alinhamento do centro da galáxia' },
-  { t: 87.95, title: '', sub: '' },
-  { t: 90, title: 'O berçário', sub: 'Antares nasceu aqui: o berçário de grandes estrelas mais próximo do Sol' },
-  { t: 93.9, title: '', sub: '' },
-  { t: 98, title: 'O mergulho', sub: 'braço de Sagitário: a poeira extingue e avermelha as estrelas' },
-  { t: 98.9, title: '', sub: '' },
-  { t: 104.2, title: '', sub: '' },
-  { t: 106.5, title: 'O último braço', sub: 'Scutum-Centaurus — o gás comprime e acende estrelas azuis' },
-  { t: 110.4, title: '', sub: '' },
-  { t: 123.2, title: 'Sagittarius A✱', sub: 'quatro milhões de sóis num volume menor que a órbita de Mercúrio' },
-  { t: 127.95, title: '', sub: '' },
-  { t: 129, title: 'O horizonte', sub: 'a gravidade curva a luz ao redor da sombra — lente de Einstein' },
-  { t: 134.7, title: '', sub: '' },
-  { t: 137, title: 'O estilingue', sub: 'do coração para o vazio acima do disco' },
-  { t: 140.1, title: '', sub: '' },
-  { t: 146.5, title: 'A Via Láctea, por fora', sub: 'reconstrução a partir de 1,8 bilhão de estrelas da missão Gaia' },
-  { t: 149.8, title: '', sub: '' },
-  { t: 151.5, title: 'Ela não é plana', sub: 'cem mil anos-luz de lado, mil de espessura — as bordas ondulam' },
-  { t: 155, title: '', sub: '' },
-  { t: 158, title: 'Os braços', sub: 'não são braços rígidos — são ondas que comprimem o gás em espiral' },
-  { t: 163.1, title: '', sub: '' },
-  { t: 165.5, title: 'Nossa galáxia', sub: 'espiral barrada — centenas de bilhões de estrelas a 220 km/s' },
-  { t: 169, title: '', sub: '' },
-  { t: 171.5, title: 'Você está aqui', sub: 'Esporão de Órion, 26 mil anos-luz do centro — uma volta a cada 230 milhões de anos' },
-  { t: 175.9, title: '', sub: '' },
-  { t: 177.5, title: 'A volta para casa', sub: '26 mil anos-luz até os minutos-luz de casa' },
-  { t: 180.9, title: '', sub: '' },
-  { t: 183, title: 'A Lua', sub: '1,3 segundo-luz — o mais longe que o ser humano já chegou' },
-  { t: 186.05, title: '', sub: '' },
-  { t: 187, title: 'A Terra', sub: 'o único ponto com oceano de onde a galáxia inteira foi decifrada' },
+  { t: 6.47, title: 'As Três Marias', sub: '' },
+  { t: 7.92, title: '', sub: '' },
+  { t: 10.86, title: 'Foi o nosso olhar que mudou.', sub: '' },
+  { t: 13.01, title: '', sub: '' },
+  { t: 19.78, title: 'Do Sol, vemos uma faixa de luz.', sub: '' },
+  { t: 23.33, title: '', sub: '' },
+  { t: 29.86, title: 'Como seria vê-la de fora?', sub: '' },
+  { t: 34.41, title: '', sub: '' },
+  { t: 39.9, title: 'Sírius, a 8,6 anos-luz de casa.', sub: '' },
+  { t: 43.45, title: '', sub: '' },
+  { t: 64.2, title: 'Aquele brilho é o coração da galáxia.', sub: '' },
+  { t: 66.5, title: '', sub: '' },
+  { t: 67.7, title: 'A poeira esconde o centro da Via Láctea.', sub: '' },
+  { t: 73.5, title: '', sub: '' },
+  { t: 76.92, title: 'Nos braços da galáxia nascem estrelas.', sub: '' },
+  { t: 79.87, title: '', sub: '' },
+  { t: 99.46, title: 'Estrelas giram em volta de um buraco negro.', sub: '' },
+  { t: 102.51, title: '', sub: '' },
+  { t: 104.58, title: 'Cada segundo aqui é um ano.', sub: '' },
+  { t: 106.73, title: '', sub: '' },
+  { t: 109.06, title: 'O movimento delas dá o peso do buraco:', sub: '' },
+  { t: 112.21, title: '', sub: '' },
+  { t: 115, title: 'quatro milhões de sóis.', sub: '' },
+  { t: 116.75, title: '', sub: '' },
+  { t: 119.5, title: 'A gravidade dele dobra a luz.', sub: '' },
+  { t: 122.05, title: '', sub: '' },
+  { t: 130.7, title: 'Aquela faixa é um disco.', sub: '' },
+  { t: 135.25, title: '', sub: '' },
+  { t: 154.1, title: 'A Via Láctea', sub: '' },
+  { t: 156.9, title: '', sub: '' },
+  { t: 159.34, title: 'O Sol fica a 26 mil anos-luz do centro.', sub: '' },
+  { t: 163.84, title: '', sub: '' },
+  { t: 166.4, title: 'A nossa galáxia não está sozinha.', sub: '' },
+  { t: 168.55, title: '', sub: '' },
+  { t: 170.45, title: 'Galáxias menores a acompanham.', sub: '' },
+  { t: 172.8, title: '', sub: '' },
+  { t: 176.3, title: 'Lá longe, outra galáxia inteira: Andrômeda.', sub: '' },
+  { t: 178.15, title: '', sub: '' },
+  { t: 181.9, title: 'A luz dela leva 2,5 milhões de anos para chegar à Terra.', sub: '' },
+  { t: 184.65, title: '', sub: '' },
+  { t: 193.03, title: 'Aqui, o céu volta a ser familiar.', sub: '' },
+  { t: 194.5, title: '', sub: '' },
 ];
 
 /**
@@ -334,11 +330,11 @@ async function conferirControles(sessao) {
 
   // ---- VER A GALÁXIA: salta para o Ato IV ---------------------------
   // O alvo é `revealTime` (director.ts, grep revealGalaxy) — lido do
-  // app, nunca decorado aqui. O "antes" usa t=123.2 — já provado acima
-  // nesta mesma corrida como "Sagittarius A✱" — em vez de um deslocamento
+  // app, nunca decorado aqui. O "antes" usa t=99.46 — já provado acima
+  // nesta mesma corrida como a frase do buraco negro — em vez de um deslocamento
   // relativo a `revealTime`: os vãos sem legenda deste corte passam de
   // 12 s, e um deslocamento fixo caiu num vão na 1ª tentativa.
-  await sessao.js('window.__director.seek(123.2)');
+  await sessao.js('window.__director.seek(99.46)');
   await sessao.assentar();
   const antesDoReveal = await lerLegenda(sessao);
   const revealTime = await sessao.js('window.__director.revealTime');
@@ -425,19 +421,18 @@ async function julgarLargura(sessao, largura, altura, captura) {
 
     if (captura) {
       const vistas = captura === 'todas' ? [
-        [33.2, 'SIRIUS · 33 s'],
-        [76.5, 'CASA · 76 s'],
-        [98, 'MERGULHO · 98 s'],
-        [106.5, 'BERÇÁRIO · 106 s'],
-        [123.2, 'SAGITTARIUS A✱ · 123 s'],
-        [152, 'PERFIL · 152 s'],
-        [166, 'FACE-ON · 166 s'],
-        [172, 'Você está aqui · 172 s'],
-        [183, 'A LUA · 183 s'],
-        [191.5, 'A TERRA · 191 s'],
+        [39.9, 'SIRIUS · 39 s'],
+        [57.5, 'ANTARES · 57 s'],
+        [67.7, 'SAGITÁRIO · 67 s'],
+        [76.92, 'SCUTUM · 76 s'],
+        [99.46, 'SAGITTARIUS A✱ · 99 s'],
+        [141, 'PERFIL · 141 s'],
+        [155, 'FACE-ON · 155 s'],
+        [159.34, 'Você está aqui · 159 s'],
+        [193.03, 'A LUA · 193 s'],
       ] : [
-        [123.2, `SAGITTARIUS A✱ · ${largura}px`],
-        [191.5, `A TERRA · ${largura}px`],
+        [99.46, `SAGITTARIUS A✱ · ${largura}px`],
+        [193.03, `A LUA · ${largura}px`],
       ];
       for (const [t, rotulo] of vistas) {
         await saltar(sessao, t);
@@ -453,15 +448,13 @@ async function julgarLargura(sessao, largura, altura, captura) {
           `${largura}px · o app publica o grampo do passo (${grampo} s)`
         );
         for (const [nome, t, legenda] of [
-          ['Sirius', 33.2, 'Sirius'],
-          ['Casa', 76.5, 'Casa'],
-          ['mergulho', 98, 'O mergulho'],
-          ['Sagittarius A*', 123.2, 'Sagittarius A✱'],
-          ['perfil', 152, 'Ela não é plana'],
-          ['face-on', 166, 'Nossa galáxia'],
-          ['galáxia final', 172, 'Você está aqui'],
-          ['a Lua', 183, 'A Lua'],
-          ['a Terra', 187, 'A Terra'],
+          ['Sirius', 39.9, 'Sírius, a 8,6 anos-luz de casa.'],
+          ['lançamento', 64.2, 'Aquele brilho é o coração da galáxia.'],
+          ['mergulho', 67.7, 'A poeira esconde o centro da Via Láctea.'],
+          ['Sagittarius A*', 99.46, 'Estrelas giram em volta de um buraco negro.'],
+          ['face-on', 154.1, 'A Via Láctea'],
+          ['galáxia final', 159.34, 'O Sol fica a 26 mil anos-luz do centro.'],
+          ['a Lua', 193.03, 'Aqui, o céu volta a ser familiar.'],
         ]) await conferirMovimento(sessao, nome, t, legenda, grampo);
       }
     }
@@ -470,7 +463,7 @@ async function julgarLargura(sessao, largura, altura, captura) {
     // "CHEGOU?", não "passaram 3 s?". Com o passo grampeado, o que falta
     // são uns poucos quadros — cobrar que eles caibam num teto curto de
     // parede é cobrar taxa de quadros da máquina outra vez.
-    await saltar(sessao, 192.8);
+    await saltar(sessao, 201.8);
     await sessao.js('window.__director.togglePause()');
     const chegouEm = await esperarPor(
       sessao,

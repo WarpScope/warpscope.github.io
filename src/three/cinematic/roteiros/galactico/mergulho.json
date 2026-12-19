@@ -1,33 +1,25 @@
 {
   "planos": [
     {
+      "nome": "antares",
       "camera": {
-        "duracao": 8,
+        "duracao": 4,
+        "corte": true,
         "movimento": {
           "tipo": "curva",
-          "de": "paradaDoVazio",
+          "de": "ancoraDaChegada",
           "controle1": [70, 160, -70],
           "controle2": [30, -40, -30],
-          "para": "portaoAntares"
+          "para": "portaoAntares",
+          "intervalo": [0.84, 1]
         },
-        "mira": { "tipo": "pan-cedo", "de": "Sol", "para": "Antares", "ate": 0.3 },
-        "lente": [34, 50],
-        "ritmo": "glide",
-        "efeitoDeVelocidade": { "tipo": "pulso", "amplitude": 0.45 },
-        "inclinacao": { "tipo": "pulso", "amplitude": 0.07 }
+        "mira": { "tipo": "fixo", "ponto": "Antares" },
+        "lente": [44, 50],
+        "ritmo": "settle"
       },
       "assuntos": ["Antares"],
       "destino": "Antares",
-      "legendas": [{
-        "em": 0.38,
-        "texto": "Antares",
-        "subtexto": "brasa a 550 anos-luz, no alinhamento do centro da galáxia",
-        "en": {
-          "texto": "Antares",
-          "subtexto": "an ember 550 light-years away, in line with the center of the galaxy"
-        },
-        "duracao": 4.8
-      }]
+      "fundoSilencioso": true
     },
     {
       "qa": { "lancamento": 0.5 },
@@ -46,13 +38,9 @@
       "assuntos": ["Antares"],
       "fundoSilencioso": true,
       "legendas": [{
-        "em": 0.15, "texto": "O berçário",
-        "subtexto": "Antares nasceu aqui: o berçário de grandes estrelas mais próximo do Sol",
-        "en": {
-          "texto": "The nursery",
-          "subtexto": "Antares was born here: the nearest nursery of massive stars to the Sun"
-        },
-        "duracao": 4.8
+        "em": 0.55, "texto": "Aquele brilho é o coração da galáxia.",
+        "en": { "texto": "That glow is the heart of the galaxy." },
+        "duracao": 3.7, "ponte": true
       }]
     },
     {
@@ -72,17 +60,11 @@
       },
       "destino": "SGR",
       "assuntos": ["Shaula", "Dschubba", "Lesath", "Paikauhale"],
-      "legendas": [
-        {
-          "em": 0.06, "texto": "O mergulho",
-          "subtexto": "braço de Sagitário: a poeira extingue e avermelha as estrelas",
-          "en": {
-            "texto": "The dive",
-            "subtexto": "the Sagittarius Arm: dust dims and reddens the stars"
-          },
-          "duracao": 4.2
-        }
-      ]
+      "legendas": [{
+        "em": 0.2, "texto": "A poeira esconde o centro da Via Láctea.",
+        "en": { "texto": "Dust hides the center of the Milky Way." },
+        "duracao": 6
+      }]
     },
     {
       "qa": { "ultimoBraco": 0.5 },
@@ -102,13 +84,9 @@
       "destino": "SGR",
       "assuntos": ["SGR"],
       "legendas": [{
-        "em": 0.18, "texto": "O último braço",
-        "subtexto": "Scutum-Centaurus — o gás comprime e acende estrelas azuis",
-        "en": {
-          "texto": "The last arm",
-          "subtexto": "Scutum-Centaurus — the gas compresses and lights up blue stars"
-        },
-        "duracao": 5
+        "em": 0.06, "texto": "Nos braços da galáxia nascem estrelas.",
+        "en": { "texto": "Stars are born in the galaxy's arms." },
+        "duracao": 4.4
       }]
     },
     {

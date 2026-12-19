@@ -486,7 +486,9 @@ describe('lerPlanoDeCamera — item 75', () => {
     const { t0, dur } = audit.shots[legenda.shotIndex];
     const filme = new Journey();
     const inicio = filme.at(t0).pos;
-    const fim = filme.at(t0 + dur).pos;
+    // o plano seguinte (a chegada a Antares) abre num corte: o fim é lido
+    // no último instante deste plano, não no 1º do outro
+    const fim = filme.at(t0 + dur - 1e-9).pos;
     const meio = filme.at(t0 + dur / 2).pos;
     expect(inicio.distanceTo(filme.at(t0 - 1e-6).pos)).toBe(0);
     expect(fim.distanceTo(filme.at(t0 + dur - 1e-6).pos)).toBeLessThan(1e-9);
@@ -563,9 +565,9 @@ describe('lerPlanoDeCamera — item 75', () => {
   });
 
   it('as cinco cenas do mergulho respondem ao JSON, incluindo rampas no giro e no pós-processamento', async () => {
-    const { auditarRoteiro: auditarAntes } = await import('./journey');
+    const { auditarRoteiro: auditarAntes, Journey: JourneyAntes } = await import('./journey');
     const antes = auditarAntes();
-    const indice = antes.captions.find((c) => c.text === 'Antares')!.shotIndex;
+    const indice = new JourneyAntes().planos.findIndex((s) => s.nome === 'antares');
     const inicio = antes.shots[indice].t0;
     const efeitos = [
       { tipo: 'fixo', valor: 0.5 },
@@ -578,7 +580,7 @@ describe('lerPlanoDeCamera — item 75', () => {
       planos: mergulho.planos.map((plano, i) => i >= efeitos.length ? plano : ({
         ...plano,
         camera: {
-          ...plano.camera, duracao: i === 0 ? 9 : plano.camera.duracao,
+          ...plano.camera, duracao: i === 0 ? plano.camera.duracao + 1 : plano.camera.duracao,
           movimento: { tipo: 'fixo', ponto: [13 + i, 17, 19] },
           mira: { tipo: 'fixo', ponto: [29, 31, 37] }, lente: [23, 23], ritmo: 'launch',
           inclinacao: { tipo: 'rampa', de: -0.2, para: 0.4, ritmo: 'smooth' },

@@ -1,7 +1,7 @@
 // ATO III DO GALÁCTICO, O MERGULHO — Antares como portão, o lançamento, as
 // ondas de poeira e a frenagem no aglomerado central (o buraco negro é o
-// ato seguinte, `centro.ts`). Pontos e números nomeados de
-// `roteiros/galactico/mergulho.json`.
+// ato seguinte, `centro.ts`). O ato abre num corte, já na chegada a
+// Antares. Pontos e números nomeados de `roteiros/galactico/mergulho.json`.
 import * as THREE from 'three';
 import { ANTARES, gal } from './juntas';
 
@@ -10,6 +10,9 @@ import { ANTARES, gal } from './juntas';
 // lançamento mais agressivo do filme.
 const ANT_GATE = ANTARES.clone().add(new THREE.Vector3(10, 36, 15));
 const ANT_PASS = ANTARES.clone().add(new THREE.Vector3(4, -6, 1.5));
+// Só a âncora distante da curva da chegada: o plano abre num corte e toca a
+// fatia final dela, e nenhum quadro mostra a câmera neste ponto.
+const ANCORA_DA_CHEGADA = new THREE.Vector3(52, 296, -52);
 
 // A corrida: waypoints no referencial galactocêntrico (R, azimute, z),
 // ~25 pc ABAIXO do plano — a poeira vira um teto de tempestade. Três
@@ -27,7 +30,7 @@ const CORE_H = -4;
 const CORE_IN = gal(CORE_R, CORE_A, CORE_H); // dentro do aglomerado central
 
 export const PONTOS_MERGULHO: Readonly<Record<string, THREE.Vector3>> = {
-  portaoAntares: ANT_GATE, Antares: ANTARES, saidaAntares: ANT_PASS,
+  ancoraDaChegada: ANCORA_DA_CHEGADA, portaoAntares: ANT_GATE, Antares: ANTARES, saidaAntares: ANT_PASS,
   passagemAlta: ANTARES.clone().add(new THREE.Vector3(8, 16, 10)),
   passagemBaixa: ANTARES.clone().add(new THREE.Vector3(5.5, 3, 3)),
   entradaSagitario: gal(7400, 4, -28), muralhaSagitario: DIVE_1, saidaSagitario: DIVE_2,

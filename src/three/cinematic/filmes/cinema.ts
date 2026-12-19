@@ -49,13 +49,6 @@ export function corteGalactico(fonte: Journey): Journey {
     ...resto,
   ];
   const textos: Record<string, string[]> = {
-    Betelgeuse: ['Betelgeuse', 'Betelgeuse'],
-    Rigel: ['Rigel', 'Rigel'],
-    Casa: ['Daqui, você reconheceria o Sol?', 'Could you pick out the Sun from here?'],
-    Antares: [],
-    'O berçário': ['Há estrelas nascendo nesta nuvem.', 'Stars are forming in this cloud.'],
-    'O mergulho': ['A poeira esconde o centro da Via Láctea.', 'Dust hides the center of the Milky Way.'],
-    'O último braço': [],
     'O estilingue': [],
     'A Via Láctea, por fora': ['Aquela faixa é um disco.', 'That band of light is a disk.'],
     'Ela não é plana': [],

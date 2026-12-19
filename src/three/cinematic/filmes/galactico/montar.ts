@@ -15,28 +15,25 @@ import { montarAtos, relogioDosPlanos } from '../montagem';
 import { PONTOS_DAS_JUNTAS } from './atos/juntas';
 import { NUMEROS_ABERTURA, PONTOS_ABERTURA } from './atos/abertura';
 import { PONTOS_CINTURAO } from './atos/cinturao';
-import { PONTOS_ORION } from './atos/orion';
 import { NUMEROS_MERGULHO, PONTOS_MERGULHO } from './atos/mergulho';
 import { NUMEROS_CENTRO } from './atos/centro';
 import { NUMEROS_REVELACAO, PONTOS_REVELACAO } from './atos/revelacao';
 import { JD_DO_FILME_TDB, K_LUA_NO_TAKE, NUMEROS_VOLTA, PONTOS_VOLTA } from './atos/volta';
 import abertura from '../../roteiros/galactico/abertura.json';
 import cinturao from '../../roteiros/galactico/cinturao.json';
-import orion from '../../roteiros/galactico/orion.json';
 import mergulho from '../../roteiros/galactico/mergulho.json';
 import centro from '../../roteiros/galactico/centro.json';
 import revelacao from '../../roteiros/galactico/revelacao.json';
 import volta from '../../roteiros/galactico/volta.json';
 
 /** os roteiros, na ordem do filme */
-const ROTEIROS: readonly unknown[] = [abertura, cinturao, orion, mergulho, centro, revelacao, volta];
+const ROTEIROS: readonly unknown[] = [abertura, cinturao, mergulho, centro, revelacao, volta];
 
 /** os pontos nomeados de todos os atos, em pc */
 const PONTOS: Readonly<Record<string, THREE.Vector3>> = {
   ...PONTOS_DAS_JUNTAS,
   ...PONTOS_ABERTURA,
   ...PONTOS_CINTURAO,
-  ...PONTOS_ORION,
   ...PONTOS_MERGULHO,
   ...PONTOS_REVELACAO,
   ...PONTOS_VOLTA,

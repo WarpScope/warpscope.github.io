@@ -29,7 +29,6 @@
 // ============================================================
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { AL_POR_PC } from '../../lib/unidades';
 import { LIMIAR_SISTEMA_SOLAR_PC, RAIO_SOL_PC } from '../escala';
 import { diametroAparentePx } from '../world/corpos/corpos';
 import { farPlanePc, nearPlanePc } from '../core/engine';
@@ -61,7 +60,7 @@ const {
   ENTRADA_DA_LEGENDA_S,
   auditarRoteiro,
 } = await import('./journey');
-const { CAPTURE_T } = await import('./filmes/galactico/montar');
+const { CAPTURE_T, REVEAL_T, T_DO_TAKE } = await import('./filmes/galactico/montar');
 const {
   D_ABERTURA_PC,
   D_SAIDA_PC,
@@ -204,8 +203,8 @@ describe('O ROTEIRO INTEIRO — onde o filme encosta no domínio profundo', () =
   /** o instante em que a hélice cruza o limiar do sistema solar. */
   const T_SAIDA = AMOSTRAS.find((a) => a.dHome >= LIMIAR_SISTEMA_SOLAR_PC)?.t ?? -1;
 
-  it('a duração é 231 s e o piso do filme é a abertura refilmada, em t=0', () => {
-    expect(j.duration).toBe(231);
+  it('a duração é 202 s e o piso do filme é a abertura refilmada, em t=0', () => {
+    expect(j.duration).toBe(202);
     // a PAREDE (t<6) devolve a constante bit a bit; a hélice em k=0
     // devolve o mesmo ponto a 1 ULP, porque ela normaliza a direção e
     // reescala (`v · (d/|v|)`). É 1,7e-23 pc — 5e-10 metro.
@@ -227,8 +226,9 @@ describe('O ROTEIRO INTEIRO — onde o filme encosta no domínio profundo', () =
 
   it('o domínio profundo é a abertura e a coda — e nada no meio', () => {
     expect(T_SAIDA).toBeCloseTo(26.17, 2); // 6 s de parede + 20,17 s de hélice
-    // o mergulho de volta cruza o limiar a meio caminho das 11,5 décadas
-    expect(T_VOLTA).toBeCloseTo(216.52, 1);
+    // o mergulho de volta cruza o limiar a meio caminho das 11,5 décadas,
+    // 2,48 s antes do take Lua→Terra
+    expect(T_VOLTA).toBeCloseTo(T_DO_TAKE - 2.48, 1);
     for (const a of AMOSTRAS) {
       expect(a.dHome < LIMIAR_SISTEMA_SOLAR_PC, `t=${a.t}`).toBe(
         a.t < T_SAIDA || a.t >= T_VOLTA
@@ -294,36 +294,40 @@ describe('a auditoria editorial do filme', () => {
   // ancorada, e a parada final, que é o que mantém a promessa de o
   // filme acabar congelado. A duração total NÃO mudou: os 3 s vieram do
   // take, que foi de 12 s para 9 s.
-  it('o corte de 19/08 à noite: 32 planos, 231 s e os dois holds de medição', () => {
-    expect(auditoria.shotCount).toBe(32);
-    expect(auditoria.duration).toBe(231);
-    expect(journey.duration).toBe(231);
-    expect(CAPTURE_T).toEqual({ edge: 170, face: 184 });
+  // 32 → 28 planos e 231 → 202 s em 19/12/2026: o passeio por Órion (4
+  // planos, 25 s) e a travessia até Antares (8 s) saíram; o caminho ao
+  // centro abre num corte, já na chegada a Antares (4 s).
+  it('o corte de 19/12: 28 planos, 202 s e os dois holds de medição', () => {
+    expect(auditoria.shotCount).toBe(28);
+    expect(auditoria.duration).toBe(202);
+    expect(journey.duration).toBe(202);
+    expect(CAPTURE_T).toEqual({ edge: 141, face: 155 });
   });
 
   // A ponte "A Terra" (60 s, do dolly zoom) saiu em 19/12: a volta tem
-  // uma frase só, que nasce e acaba dentro do take. Resta só o SOL, com
-  // o passe DECLARADO no roteiro (`"ponte": true`).
-  it('nenhuma legenda se sobrepõe e só SOL atravessa um corte, com passe explícito', () => {
+  // uma frase só, que nasce e acaba dentro do take. Restam o SOL e a
+  // frase do lançamento, que só entra depois que a estrela azul vizinha
+  // de Antares sai de cima do texto (em pé ela o atravessava) e por isso
+  // acaba 1 s dentro do plano de Sagitário — as duas com o passe
+  // DECLARADO no roteiro (`"ponte": true`).
+  it('nenhuma legenda se sobrepõe e só duas atravessam uma junta, com passe explícito', () => {
+    const coracao = 'Aquele brilho é o coração da galáxia.';
     expect(auditoria.overlaps).toEqual([]);
     expect(auditoria.crossings.filter((caption) => !caption.bridge)).toEqual([]);
-    expect(auditoria.crossings).toEqual([
+    expect(auditoria.crossings[0]).toEqual(
       { text: 'Sol', shotIndex: 0, shotEnd: 6, t1: 10.8, bridge: true },
-    ]);
+    );
+    expect(auditoria.crossings.map((caption) => caption.text)).toEqual(['Sol', coracao]);
+    expect(auditoria.crossings[1]!.t1 - auditoria.crossings[1]!.shotEnd).toBeCloseTo(1, 6);
     expect(auditoria.captions.filter((caption) => caption.bridge).map((caption) => caption.text))
-      .toEqual(['Sol']);
+      .toEqual(['Sol', coracao]);
   });
 
-  it('as saídas de Sirius, Casa, Rigel e Antares não vazam para o plano seguinte', () => {
+  it('a saída de Sirius não vaza para o plano seguinte', () => {
     const fim = (text: string) => auditoria.captions.find((caption) => caption.text === text)?.t1;
     expect(fim('Sirius')).toBeCloseTo(36.03, 10);
-    expect(fim('Rigel')).toBeCloseTo(72.75, 10);
-    expect(fim('Casa')).toBeCloseTo(79.85, 10);
-    expect(fim('Antares')).toBeCloseTo(87.84, 10);
     expect(journey.captionAt(36.02).key.caption).toBe('Sirius');
     expect(journey.captionAt(36.04).key.caption).toBe('');
-    expect(journey.captionAt(79.84).key.caption).toBe('Casa');
-    expect(journey.captionAt(79.86).key.caption).toBe('');
   });
 
   it('a legenda esmaece no último meio segundo da janela, em tempo de filme, e some onde sumia', () => {
@@ -367,29 +371,17 @@ describe('a auditoria editorial do filme', () => {
   it('o buraco negro é nomeado só no plano das estrelas S', () => {
     const texto = 'Estrelas giram em volta de um buraco negro.';
     const sgr = auditoria.captions.filter((caption) => caption.text === texto);
+    const inicio = journey.inicioDoPlano(journey.planos.findIndex((s) => s.nome === 'estrelasS'));
     expect(sgr).toHaveLength(1);
-    expect(sgr[0].t0).toBeCloseTo(126.96, 10);
-    expect(sgr[0].t1).toBeCloseTo(131.46, 10);
-    expect(journey.captionAt(126.5).key.caption).toBe('');
-    expect(journey.captionAt(126.95).key.caption).toBe('');
-    expect(journey.captionAt(126.97).key.caption).toBe(texto);
+    expect(sgr[0].t0).toBeCloseTo(inicio + 0.96, 10);
+    expect(sgr[0].t1).toBeCloseTo(inicio + 5.46, 10);
+    expect(journey.captionAt(inicio + 0.5).key.caption).toBe('');
+    expect(journey.captionAt(inicio + 0.95).key.caption).toBe('');
+    expect(journey.captionAt(inicio + 0.97).key.caption).toBe(texto);
   });
 
-  it('o roteiro final tem as 29 janelas editoriais do corte', () => {
-    expect(auditoria.captions).toHaveLength(29);
-  });
-
-  it('o berçário é nomeado onde as estrelas reais passam', () => {
-    const bercario = auditoria.captions.find((c) => c.text === 'O berçário');
-    expect(bercario).toBeDefined();
-    // Shaula, Dschubba e Lesath ficam a 440–580 anos-luz do Sol: a legenda
-    // toca enquanto a câmera cruza essa faixa (até 20/11/2026 tocava aos
-    // 99–104 s, com a câmera já a milhares de anos-luz dali)
-    for (const t of [bercario!.t0, bercario!.t1]) {
-      const anosLuzDoSol = journey.at(t).pos.length() * AL_POR_PC;
-      expect(anosLuzDoSol).toBeGreaterThan(380);
-      expect(anosLuzDoSol).toBeLessThan(600);
-    }
+  it('o roteiro final tem as 25 janelas editoriais do corte', () => {
+    expect(auditoria.captions).toHaveLength(25);
   });
 
   it('o play contínuo chega na Lua olhando para casa — pular o tempo não é o único caminho', () => {
@@ -410,12 +402,12 @@ describe('a auditoria editorial do filme', () => {
       );
     };
     rig.reset();
-    rig.apply(cam, 208, dt);
-    for (let t = 208 + dt; t <= 219; t += dt) rig.apply(cam, t, dt);
+    rig.apply(cam, T_DO_TAKE - 11, dt);
+    for (let t = T_DO_TAKE - 11 + dt; t <= T_DO_TAKE; t += dt) rig.apply(cam, t, dt);
     expect(angCasa(), 'entrada do take').toBeLessThan(20);
     let dMin = Infinity;
     let angLuaJoelho = 180;
-    for (let t = 219 + dt; t <= 224; t += dt) {
+    for (let t = T_DO_TAKE + dt; t <= T_DO_TAKE + 5; t += dt) {
       rig.apply(cam, t, dt);
       const d = cam.position.distanceTo(LUA_PC);
       cam.getWorldDirection(dir);
@@ -429,7 +421,7 @@ describe('a auditoria editorial do filme', () => {
     }
     expect(angCasa(), 'raspão da Lua').toBeLessThan(25);
     expect(angLuaJoelho, 'no joelho a Lua toma o quadro').toBeLessThan(15);
-    for (let t = 224 + dt; t <= 229; t += dt) rig.apply(cam, t, dt);
+    for (let t = T_DO_TAKE + 5 + dt; t <= T_DO_TAKE + 10; t += dt) rig.apply(cam, t, dt);
     expect(angCasa(), 'pouso nas Américas').toBeLessThan(15);
   });
 
@@ -461,7 +453,7 @@ describe('a auditoria editorial do filme', () => {
   });
 
   it('o play contínuo mantém Sagittarius A* no quadro na fuga — o clímax não some', () => {
-    // t=135 (hoje 152, REVEAL_T): o C1 do estilingue atravessava o centro;
+    // t=135 (hoje REVEAL_T, o estilingue): o C1 dele atravessava o centro;
     // a mira girava 650 °/s e o buraco saía do quadro (~102°). O
     // espectador perde o adeus. Meia lente da fuga é ~26°.
     const rig = new JourneyRig();
@@ -474,9 +466,9 @@ describe('a auditoria editorial do filme', () => {
       return THREE.MathUtils.radToDeg(dir.angleTo(gc.clone().sub(cam.position).normalize()));
     };
     rig.reset();
-    rig.apply(cam, 145, dt);
+    rig.apply(cam, REVEAL_T - 7, dt);
     let pior = 0;
-    for (let t = 145 + dt; t <= 157; t += dt) {
+    for (let t = REVEAL_T - 7 + dt; t <= REVEAL_T + 5; t += dt) {
       rig.apply(cam, t, dt);
       pior = Math.max(pior, erro());
     }
@@ -1004,13 +996,27 @@ describe('o corte seco (F4) — o plano que abre num corte não herda a junta', 
     const { erro, fov } = tocar(filme(), 1);
     expect(erro).toBeGreaterThan(45);
     expect(fov).toBeLessThan(45);
-    // o filme galáctico declara dois cortes: o ângulo de Andrômeda, que
-    // salta das Nuvens para o lado oposto a M31, e a volta para casa, que
-    // salta de Andrômeda de volta ao ponto da deriva
+    // o filme galáctico declara três cortes: a chegada a Antares, que abre
+    // o caminho ao centro; o ângulo de Andrômeda, que salta das Nuvens para
+    // o lado oposto a M31; e a volta para casa, que salta de Andrômeda de
+    // volta ao ponto da deriva
     const galactico = new Journey();
     const cortes = auditarRoteiro().shots.flatMap((_, i) => (galactico.abreNumCorte(i) ? [i] : []));
-    expect(cortes).toEqual([galactico.planos.length - 6, galactico.planos.length - 4]);
-    expect(galactico.planos[cortes[0]!]!.nome).toBe('anguloDeAndromeda');
+    const n = galactico.planos.length;
+    expect(cortes).toEqual([galactico.planos.findIndex((s) => s.nome === 'antares'), n - 6, n - 4]);
+    expect(galactico.planos[cortes[1]!]!.nome).toBe('anguloDeAndromeda');
+  });
+
+  it('a chegada a Antares abre num corte e entrega o lançamento sem salto', () => {
+    const galactico = new Journey();
+    const i = galactico.planos.findIndex((s) => s.nome === 'antares');
+    const chegada = galactico.planos[i]!;
+    const lancamento = galactico.planos[i + 1]!;
+    expect(galactico.abreNumCorte(i)).toBe(true);
+    expect(lancamento.qa?.lancamento).toBeDefined();
+    const fim = chegada.pos(1, new THREE.Vector3());
+    expect(fim.distanceTo(lancamento.pos(0, new THREE.Vector3())), 'posição (pc)').toBeLessThan(1e-6);
+    expect(chegada.fov1, 'lente').toBe(lancamento.fov0);
   });
 
   it('o `apply` devolve `corte` no 1º quadro do plano novo, e só nele — é o aviso que o director passa aos corpos', () => {

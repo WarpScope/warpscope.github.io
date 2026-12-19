@@ -219,9 +219,9 @@ describe('a legenda no filme REAL segue a língua, e o RITMO não (item 130/F3)'
     // as janelas saem do roteiro em segundos e não olham o texto
     const janelas = audit.captions.map((c) => [c.t0, c.t1] as const);
 
-    // o par INTEIRO (título + subtexto): quatro legendas são NOME PRÓPRIO
-    // de estrela (SIRIUS, BETELGEUSE, RIGEL, ANTARES) e
-    // se escrevem igual nas duas línguas — o que muda nelas é o subtexto
+    // o par INTEIRO (título + subtexto): uma legenda é NOME PRÓPRIO de
+    // estrela (SIRIUS) e se escreve igual nas duas línguas — o que muda
+    // nela é o subtexto
     const fala = ([t0]: readonly [number, number]) => {
       const k = rig.captionAt(t0 + 0.01);
       return { par: `${k.key.caption}‖${k.key.sub ?? ''}`, i: k.index };
@@ -236,13 +236,13 @@ describe('a legenda no filme REAL segue a língua, e o RITMO não (item 130/F3)'
     // MESMAS janelas, MESMOS índices: o ritmo é do roteiro, não do texto
     expect(indicesEn).toEqual(indicesPt);
     expect(auditarRoteiro().captions.map((c) => [c.t0, c.t1] as const)).toEqual(janelas);
-    // e o TEXTO mudou nas 29 legendas
-    expect(emPt).toHaveLength(29);
+    // e o TEXTO mudou nas 25 legendas
+    expect(emPt).toHaveLength(25);
     const iguais = emPt.filter((v, i) => v.par === emEn[i]!.par).map((v) => v.par);
     expect(iguais, `legendas que não trocaram: ${iguais.join(' | ')}`).toEqual([]);
-    // e o TÍTULO muda nas 25 que não são nome próprio
+    // e o TÍTULO muda nas 24 que não são nome próprio
     const titulos = emPt.filter((v, i) => v.par.split('‖')[0] !== emEn[i]!.par.split('‖')[0]);
-    expect(titulos).toHaveLength(25);
+    expect(titulos).toHaveLength(24);
 
     // as MARCAS da barra também falam inglês, no mesmo instante
     const ticksEn = rig.ticks;

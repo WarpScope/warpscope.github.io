@@ -1827,7 +1827,7 @@ describe('a linha de rumo resolve todo destino dos três filmes', () => {
       expect(destinoNaCena(dest, named, v), dest).not.toBeNull();
       expect([v.x, v.y, v.z].every(Number.isFinite), dest).toBe(true);
     }
-    expect(new Set(galactico)).toEqual(new Set(['Alnilam', 'Betelgeuse', 'Antares', 'SGR']));
+    expect(new Set(galactico)).toEqual(new Set(['Alnilam', 'Antares', 'SGR']));
     for (const dest of galactico) {
       const rotulo = destinoNaCena(dest, named, v);
       if (dest === 'SGR') {
