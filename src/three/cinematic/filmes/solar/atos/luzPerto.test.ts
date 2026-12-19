@@ -14,7 +14,7 @@ const { JourneyRig } = await import('../../../cameraRig');
 const { AU_KM } = await import('../../../../../lib/atlas/elementosOrbitais');
 const { RELOGIOS_SOLAR } = await import('../pinos');
 const { MERCURIO, R_MERCURIO, R_TERRA, SOL, TERRA, UA, ate } = await import('./geometria');
-const { ALTURA_DA_ORBITA_KM, ALTURA_SOBRE_MERCURIO_KM, DURACAO_DE_MERCURIO, DURACAO_DO_MAR } = await import('./luzPerto');
+const { ALTURA_DA_ORBITA_KM, ALTURA_SOBRE_MERCURIO_KM, ARCO_DO_MAR, DURACAO_DE_MERCURIO, DURACAO_DO_MAR } = await import('./luzPerto');
 
 const filme = montarFilmeSolar(CORTE_LUZ.roteiros, CORTE_LUZ);
 const journey = new Journey(filme.shots, filme.starts);
@@ -94,12 +94,12 @@ describe('o começo do ato III de "O que a luz toca": Mercúrio e a Terra', () =
     expect(altura).toBeCloseTo(ALTURA_SOBRE_MERCURIO_KM, 3);
   });
 
-  it('a Terra: órbita a 1200 km na velocidade circular, o brilho no meio do quadro com o Sol a 30–40°, o limbo em cima e o Sol fora', () => {
+  it('a Terra: a 1200 km, a câmera anda o arco escolhido, o brilho no meio do quadro com o Sol a 30–40°, o limbo em cima e o Sol fora', () => {
     const { inicio, fim } = plano('terraBrilhoNoMar');
     const sol = ate(TERRA, SOL);
     const kmPorPc = 6378.1366 / R_TERRA;
-    const passo = journey.at(inicio + 7.01).pos.distanceTo(journey.at(inicio + 7).pos) / 0.01 * kmPorPc;
-    expect(passo).toBeCloseTo(Math.sqrt(398600.4418 / (6378.1366 + ALTURA_DA_ORBITA_KM)), 2);
+    const de = journey.at(inicio).pos.clone().sub(TERRA);
+    expect(graus(de.angleTo(journey.at(fim - 1e-6).pos.clone().sub(TERRA)))).toBeCloseTo(ARCO_DO_MAR, 3);
     for (const t of [inicio, inicio + 7.5, fim - 1e-6]) {
       const { pos, look } = journey.at(t);
       expect((pos.distanceTo(TERRA) * kmPorPc) - 6378.1366).toBeCloseTo(ALTURA_DA_ORBITA_KM, 3);
@@ -108,8 +108,8 @@ describe('o começo do ato III de "O que a luz toca": Mercúrio e a Terra', () =
       expect(altura).toBeGreaterThan(30);
       expect(altura).toBeLessThan(40);
       // o brilho: a normal divide ao meio o Sol e a câmera (no meio do plano a
-      // mira, em reta entre os brilhos das pontas, fica a ~1e-5 rad dele)
-      expect(Math.abs(normal.angleTo(sol) - normal.angleTo(pos.clone().sub(look)))).toBeLessThan(1e-4);
+      // mira, em reta entre os brilhos das pontas, fica a ~1e-3 rad dele)
+      expect(Math.abs(normal.angleTo(sol) - normal.angleTo(pos.clone().sub(look)))).toBeLessThan(2e-3);
       for (const aspect of [16 / 9, 390 / 844]) {
         const cam = camera(t, aspect);
         const brilho = look.clone().project(cam);
@@ -120,9 +120,12 @@ describe('o começo do ato III de "O que a luz toca": Mercúrio e a Terra', () =
         const horizonte = frente.clone().addScaledVector(vertical, -frente.dot(vertical)).normalize();
         const mergulho = Math.acos(R_TERRA / pos.distanceTo(TERRA));
         const limbo = pos.clone().add(horizonte.multiplyScalar(Math.cos(mergulho)).addScaledVector(vertical, -Math.sin(mergulho))).project(cam);
-        expect(Math.abs(limbo.x)).toBeLessThan(0.01);
-        expect(limbo.y).toBeGreaterThan(0.4);
-        expect(limbo.y).toBeLessThan(0.7);
+        // nas pontas do arco o cima do quadro sai ~1° da vertical: 2% da meia largura deitado, 5% em pé
+        expect(Math.abs(limbo.x)).toBeLessThan(aspect > 1 ? 0.02 : 0.05);
+        // em pé a lente é mais aberta (o brilho menor no quadro) e o limbo desce um pouco
+        const [baixo, alto] = aspect > 1 ? [0.4, 0.7] : [0.3, 0.5];
+        expect(limbo.y).toBeGreaterThan(baixo);
+        expect(limbo.y).toBeLessThan(alto);
         const fora = graus(frente.angleTo(SOL.clone().sub(pos)));
         expect(fora).toBeGreaterThan(55);
       }

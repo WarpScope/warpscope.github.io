@@ -49,7 +49,7 @@
         "lente": [40, 40],
         "ritmo": "linear",
         "inclinacao": {"tipo": "fixo", "valor": "luzMarInclinacao"},
-        "retrato": {"lente": 42}
+        "retrato": {"lente": 60}
       },
       "fundoSilencioso": true,
       "olhar": "assunto",

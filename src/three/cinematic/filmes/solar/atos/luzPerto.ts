@@ -12,7 +12,7 @@ import {
 /** quanto dura cada plano, em segundos */
 export const DURACAO_DE_MERCURIO = 13;
 export const DURACAO_DO_MAR = 15;
-/** a altura da câmera sobre Mercúrio e a da órbita sobre a Terra, em km */
+/** a altura da câmera sobre Mercúrio e sobre a Terra, em km */
 export const ALTURA_SOBRE_MERCURIO_KM = 1300;
 export const ALTURA_DA_ORBITA_KM = 1200;
 
@@ -52,18 +52,17 @@ const inclinacaoDeMercurio = (graus: number) => inclinacaoPara(
 // O brilho é o ponto do mar onde a normal divide ao meio o Sol e a câmera.
 // Ele começa no Atlântico Sul aberto (`BRILHO`, latitude e longitude no mapa
 // do motor), com o Sol a 31° de altura; a câmera está no raio refletido,
-// a `altura` km do chão, e anda na órbita (um grande círculo pelo centro da
-// Terra) na direção do brilho, a velocidade circular daquela altura.
+// a `altura` km do chão, e anda um arco de grande círculo pelo centro da
+// Terra na direção do brilho. O arco é do diretor, não de uma órbita: a
+// órbita real a essa altura anda 0,8° em 15 s e o quadro fica parado. Com o
+// arco escolhido a costa da Namíbia sai por baixo do quadro e o brilho anda
+// para oeste sobre o mar aberto (de 9° L a ~4° L, a 24–25° S, o Sol de 31° a ~36°).
 const SOL_NA_TERRA = ate(TERRA, SOL);
 const BRILHO = { lat: -24, lonLeste: 9, altura: ALTURA_DA_ORBITA_KM };
-const GM_TERRA_KM3_S2 = 398600.4418;
+/** quantos graus a câmera anda durante o plano (escolha do diretor) */
+export const ARCO_DO_MAR = 6;
 const R_TERRA_KM = 6378.1366;
-const RAIO_DA_ORBITA_KM = R_TERRA_KM + BRILHO.altura;
-/** quantos graus a câmera anda na órbita durante o plano */
-const ARCO_DO_MAR = THREE.MathUtils.radToDeg(
-  (Math.sqrt(GM_TERRA_KM3_S2 / RAIO_DA_ORBITA_KM) / RAIO_DA_ORBITA_KM) * DURACAO_DO_MAR
-);
-const R_ORBITA = R_TERRA * (RAIO_DA_ORBITA_KM / R_TERRA_KM);
+const R_ORBITA = R_TERRA * ((R_TERRA_KM + BRILHO.altura) / R_TERRA_KM);
 
 /** a câmera no raio que o mar reflete do brilho `n` (versor do centro) */
 function cameraDoBrilho(n: THREE.Vector3) {

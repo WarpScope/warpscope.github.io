@@ -38,12 +38,12 @@ describe('o ato III de "O que a luz toca": Júpiter girando', () => {
     expect(filme.jdDoFilme(inicio + 6)).toBeCloseTo(RELOGIOS_SOLAR.luzJupiter + 6 / 144, 9);
   });
 
-  it('a câmera não se move (em relação ao pino) e o disco enche o quadro com folga: 80–88% da altura deitado, 85–92% da largura em pé', () => {
+  it('a câmera não se move (em relação ao pino) e o disco enche o quadro com folga: 72–80% da altura deitado, 76–84% da largura em pé', () => {
     const p0 = journey.at(inicio).pos;
     for (let t = inicio; t < fim; t += 0.5) expect(journey.at(t).pos.distanceTo(p0)).toBeLessThan(1e-15);
     // deitado a altura é a do raio polar (as faixas correm deitadas), em pé a largura é a do equador
     const { a, c } = raiosDoGigantePc('jupiter');
-    for (const [aspect, minimo, maximo] of [[16 / 9, 0.8, 0.88], [390 / 844, 0.85, 0.92]]) {
+    for (const [aspect, minimo, maximo] of [[16 / 9, 0.72, 0.8], [390 / 844, 0.76, 0.84]]) {
       const cam = new THREE.PerspectiveCamera(50, aspect);
       new JourneyRig(journey, filme.cima).apply(cam, inicio + 7, 0);
       const raio = Math.asin((aspect > 1 ? c : a) / cam.position.distanceTo(JUPITER));
@@ -54,6 +54,30 @@ describe('o ato III de "O que a luz toca": Júpiter girando', () => {
       expect(fracao, `aspect ${aspect.toFixed(2)}`).toBeGreaterThan(minimo);
       expect(fracao, `aspect ${aspect.toFixed(2)}`).toBeLessThan(maximo);
     }
+  });
+
+  it('o disco fora do meio: deitado, o canto de baixo à esquerda (onde a legenda mora) fica no céu; em pé, o disco cabe na largura', () => {
+    const { a, c } = raiosDoGigantePc('jupiter');
+    const borda = (aspect: number) => {
+      const cam = new THREE.PerspectiveCamera(50, aspect);
+      new JourneyRig(journey, filme.cima).apply(cam, inicio + 7, 0);
+      cam.updateMatrixWorld();
+      // o contorno do disco no quadro, por pontos do limbo (equador × polo, aproximado pela elipse dos raios)
+      const frente = JUPITER.clone().sub(cam.position).normalize();
+      const x = new THREE.Vector3(1, 0, 0).transformDirection(cam.matrixWorld);
+      const y = frente.clone().cross(x).negate();
+      return Array.from({ length: 72 }, (_, k) => {
+        const g = (k / 72) * 2 * Math.PI;
+        return JUPITER.clone().addScaledVector(x, a * Math.cos(g)).addScaledVector(y, c * Math.sin(g)).project(cam);
+      });
+    };
+    // deitado, num quadro de 1280×720 (medido na foto com a interface): a 1ª linha da 1ª legenda vai
+    // até x = 362 px (y de 465 a 505), a 2ª e a 3ª até x = 427 (y de 515 a 640); folga de 20 px
+    const px = (x: number, y: number) => [x / 640 - 1, 1 - y / 360];
+    const dentro = (p: THREE.Vector3, [x, y]: number[]) => p.x < x && p.y < y;
+    const legenda = (p: THREE.Vector3) => dentro(p, px(382, 445)) || dentro(p, px(447, 495));
+    expect(borda(16 / 9).some(legenda)).toBe(false);
+    for (const p of borda(390 / 844)) expect(Math.abs(p.x)).toBeLessThan(0.97);
   });
 
   it('fase de 25–35° e a Mancha atravessa acesa: da esquerda (≤ −40°) à direita (≥ +40°), sempre a menos de 75° do Sol', () => {

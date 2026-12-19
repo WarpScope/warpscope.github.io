@@ -9,7 +9,7 @@
         "corte": true,
         "acompanha": "jupiter",
         "movimento": {"tipo": "fixo", "ponto": "luzJupiterParada"},
-        "mira": {"tipo": "fixo", "ponto": "Jupiter"},
+        "mira": {"tipo": "fixo", "ponto": "luzJupiterMira"},
         "lente": [38, 38],
         "retrato": {"lente": 74}
       },
