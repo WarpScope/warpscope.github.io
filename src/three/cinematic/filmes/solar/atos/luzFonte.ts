@@ -40,7 +40,14 @@ export const PONTOS_LUZ_FONTE: Readonly<Record<string, THREE.Vector3>> = {
   luzMiraDoLimbo: noMeridiano(85).multiplyScalar(R_SOL),
 };
 
+/** em pé, o `solMancha` gira o quadro até a mancha mais perto do eixo (a ~21°
+ *  dele, à direita e um pouco acima no quadro deitado) ficar no alto, longe da
+ *  legenda, e à esquerda, fora do rótulo da lente (com −78° ela ficava bem
+ *  embaixo dele): medido no filme tocando desde o começo em 19/12 (`fonte-em-pe/`) */
+const GIRO_DA_MANCHA_EM_PE = (-94 * Math.PI) / 180;
+
 /** os números nomeados da fonte: a lente do corte, a mesma da abertura (graus) */
 export const NUMEROS_LUZ_FONTE: Readonly<Record<string, number>> = {
   luzLenteDoCorte: TERRA_NO_ULTIMO_QUADRO.lente, luzLenteDoCorteEmPe: TERRA_NO_ULTIMO_QUADRO.lenteEmPe,
+  luzManchaInclinacaoEmPe: GIRO_DA_MANCHA_EM_PE,
 };

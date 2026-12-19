@@ -67,6 +67,32 @@ describe('a fonte de "O que a luz toca": o Sol', () => {
     }
   });
 
+  it('em pé, enquanto a legenda da borda está na tela, o limbo do Sol fica no quadro com céu acima dele', () => {
+    const { i, inicio } = plano('solLimbo');
+    const borda = filme.shots[i].captions!.find((c) => c.text.startsWith('Esta é a borda do Sol'))!;
+    const t0 = inicio + borda.at * filme.shots[i].dur;
+    for (let t = t0; t <= t0 + borda.dur!; t += 0.5) {
+      const cam = new THREE.PerspectiveCamera(50, 390 / 844);
+      new JourneyRig(journey, filme.cima).apply(cam, t, 0);
+      cam.updateMatrixWorld();
+      // o ponto do limbo mais perto do centro do quadro: na tangente, no
+      // plano da direção de visada e do centro do Sol
+      const paraSol = SOL.clone().sub(cam.position);
+      const d = paraSol.length();
+      paraSol.normalize();
+      const frente = cam.getWorldDirection(new THREE.Vector3());
+      const lado = frente.addScaledVector(paraSol, -frente.dot(paraSol)).normalize();
+      const alfa = Math.asin(R_SOL / d);
+      const limbo = cam.position.clone().addScaledVector(
+        paraSol.multiplyScalar(Math.cos(alfa)).addScaledVector(lado, Math.sin(alfa)),
+        Math.sqrt(d * d - R_SOL * R_SOL)
+      ).project(cam);
+      expect(Math.abs(limbo.x), `x, t=${t.toFixed(2)}`).toBeLessThan(0.8);
+      expect(limbo.y, `y, t=${t.toFixed(2)}`).toBeGreaterThan(0);
+      expect(limbo.y, `y, t=${t.toFixed(2)}`).toBeLessThan(0.7);
+    }
+  });
+
   it('a câmera fica onde o Sol rende: o disco acaba a 4–5 raios, a mancha a 1,5–2,4 e o limbo a 2', () => {
     const raios = (t: number) => journey.at(t).pos.distanceTo(SOL) / R_SOL;
     const disco = plano('solNoLugarDaTerra');

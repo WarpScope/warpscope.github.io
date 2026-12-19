@@ -45,7 +45,7 @@
         "mira": {"tipo": "fixo", "ponto": "Sol"},
         "lente": [40, 40],
         "ritmo": "linear",
-        "retrato": {"lente": 62}
+        "retrato": {"lente": 50, "inclinacao": "luzManchaInclinacaoEmPe"}
       },
       "fundoSilencioso": true,
       "olhar": "assunto",
