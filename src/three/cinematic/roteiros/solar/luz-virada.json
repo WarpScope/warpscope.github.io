@@ -20,16 +20,22 @@
       "olhar": "assunto",
       "legendas": [
         {
-          "em": 0.06,
-          "texto": "Essa cor não vem do Sol.",
-          "en": {"texto": "This colour doesn't come from the Sun."},
+          "em": 0.05,
+          "texto": "Na frente de Júpiter está Io, uma de suas luas.",
+          "en": {"texto": "In front of Jupiter is Io, one of its moons."},
+          "duracao": 4.8
+        },
+        {
+          "em": 0.35,
+          "texto": "A gravidade de Júpiter deforma Io e aquece seu interior.",
+          "en": {"texto": "Jupiter's gravity flexes Io and heats its interior."},
           "duracao": 5.5
         },
         {
-          "em": 0.48,
-          "texto": "Júpiter amassa Io a cada volta, e os vulcões a pintam.",
-          "en": {"texto": "Jupiter squeezes Io on every orbit, and volcanoes paint it."},
-          "duracao": 7
+          "em": 0.68,
+          "texto": "Esse calor alimenta os vulcões que dão cor a Io.",
+          "en": {"texto": "That heat feeds the volcanoes that give Io its colour."},
+          "duracao": 5.5
         }
       ]
     },
@@ -54,10 +60,22 @@
       "olhar": "assunto",
       "legendas": [
         {
-          "em": 0.15,
-          "texto": "O mesmo aperto mantém um oceano sob este gelo.",
-          "en": {"texto": "The same squeeze keeps an ocean beneath this ice."},
-          "duracao": 7
+          "em": 0.06,
+          "texto": "Este gelo é a superfície de Europa, outra lua de Júpiter.",
+          "en": {"texto": "This ice is the surface of Europa, another moon of Jupiter."},
+          "duracao": 5
+        },
+        {
+          "em": 0.39,
+          "texto": "Como em Io, a gravidade de Júpiter aquece Europa por dentro.",
+          "en": {"texto": "As on Io, Jupiter's gravity heats Europa from within."},
+          "duracao": 5
+        },
+        {
+          "em": 0.71,
+          "texto": "Por isso deve existir um oceano debaixo desse gelo.",
+          "en": {"texto": "That is why an ocean probably lies beneath this ice."},
+          "duracao": 4.6
         }
       ]
     }

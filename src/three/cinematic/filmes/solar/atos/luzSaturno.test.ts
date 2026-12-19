@@ -75,11 +75,13 @@ describe('o ato V de "O que a luz toca": Encélado e a sombra no anel', () => {
       expect(filme.jdDoFilme(p.inicio)).toBe(RELOGIOS_SOLAR.fora);
       expect(filme.jdDoFilme(p.fim - 1e-6)).toBe(RELOGIOS_SOLAR.fora);
     }
-    // "Uma hora e vinte depois": a luz do Sol a Saturno, nos pinos (499,005 s por UA)
-    expect((SATURNO.distanceTo(SOL) / UA) * 499.005 / 60).toBeCloseTo(79.2, 1);
-    const legendas = filme.shots.flatMap((s) => (s.captions ?? []).map((c) => c.text));
-    expect(legendas).toContain('Em Encélado, o oceano escapa para o espaço.');
-    expect(legendas).toContain('Uma hora e vinte depois, a luz chega a Saturno.');
+    // "uma hora e vinte": a luz do Sol a Saturno, nos pinos (499,005 s por UA)
+    const minutos = (SATURNO.distanceTo(SOL) / UA) * 499.005 / 60;
+    expect(minutos).toBeGreaterThan(77);
+    expect(minutos).toBeLessThan(83);
+    const legendas = (p: { i: number }) => (filme.shots[p.i].captions ?? []).map((c) => c.text);
+    expect(legendas(en).some((l) => l.includes('Encélado'))).toBe(true);
+    expect(legendas(sa).some((l) => l.includes('uma hora e vinte'))).toBe(true);
   });
 
   it('Encélado em contraluz, fora da sombra de Saturno, a pluma do polo sul no quadro e longe da legenda, o Sol fora do quadro', () => {

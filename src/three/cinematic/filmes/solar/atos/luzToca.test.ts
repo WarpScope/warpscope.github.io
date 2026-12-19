@@ -58,9 +58,9 @@ describe('o ato III de "O que a luz toca": Júpiter girando', () => {
 
   it('o disco fora do meio: deitado, o canto de baixo à esquerda (onde a legenda mora) fica no céu; em pé, o disco cabe na largura', () => {
     const { a, c } = raiosDoGigantePc('jupiter');
-    const borda = (aspect: number) => {
+    const borda = (aspect: number, t = inicio + 7) => {
       const cam = new THREE.PerspectiveCamera(50, aspect);
-      new JourneyRig(journey, filme.cima).apply(cam, inicio + 7, 0);
+      new JourneyRig(journey, filme.cima).apply(cam, t, 0);
       cam.updateMatrixWorld();
       // o contorno do disco no quadro, por pontos do limbo (equador × polo, aproximado pela elipse dos raios)
       const frente = JUPITER.clone().sub(cam.position).normalize();
@@ -71,12 +71,14 @@ describe('o ato III de "O que a luz toca": Júpiter girando', () => {
         return JUPITER.clone().addScaledVector(x, a * Math.cos(g)).addScaledVector(y, c * Math.sin(g)).project(cam);
       });
     };
-    // deitado, num quadro de 1280×720 (medido na foto com a interface): a 1ª linha da 1ª legenda vai
-    // até x = 362 px (y de 465 a 505), a 2ª e a 3ª até x = 427 (y de 515 a 640); folga de 20 px
+    // deitado, num quadro de 1280×720 (medido nas fotos com a interface, filme tocando), as duas
+    // legendas juntas: a 1ª linha da 2ª vai até x = 336 px (y de 451 a 490), daí até a 3ª linha da
+    // 1ª até x = 384 (y de 501 a 581) e a última linha da 2ª até x = 416 (y de 601 a 640); folga de 20 px
     const px = (x: number, y: number) => [x / 640 - 1, 1 - y / 360];
     const dentro = (p: THREE.Vector3, [x, y]: number[]) => p.x < x && p.y < y;
-    const legenda = (p: THREE.Vector3) => dentro(p, px(382, 445)) || dentro(p, px(447, 495));
-    expect(borda(16 / 9).some(legenda)).toBe(false);
+    const legenda = (p: THREE.Vector3) => dentro(p, px(356, 431)) || dentro(p, px(404, 481)) || dentro(p, px(436, 581));
+    // no meio de cada legenda (4 s e 10,5 s do plano) e entre elas
+    for (const t of [inicio + 4, inicio + 7, inicio + 10.5]) expect(borda(16 / 9, t).some(legenda), `t ${t}`).toBe(false);
     for (const p of borda(390 / 844)) expect(Math.abs(p.x)).toBeLessThan(0.97);
   });
 

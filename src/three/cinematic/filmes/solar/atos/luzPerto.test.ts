@@ -73,8 +73,8 @@ describe('o começo do ato III de "O que a luz toca": Mercúrio e a Terra', () =
     expect(Math.round(minutos(MERCURIO))).toBe(4);
     expect(Math.round(minutos(TERRA))).toBe(8);
     const legendas = filme.shots.flatMap((s) => (s.captions ?? []).map((c) => c.text));
-    expect(legendas).toContain('Quatro minutos depois, ela toca Mercúrio.');
-    expect(legendas).toContain('Aos oito minutos, a Terra.');
+    expect(legendas.some((l) => l.includes('Mercúrio') && l.includes('quatro minutos'))).toBe(true);
+    expect(legendas.some((l) => l.includes('Terra') && l.includes('oito minutos'))).toBe(true);
   });
 
   it('Mercúrio: só chão (nada de espaço), a 1300 km, e o terminador entra e para a ~2/3 do quadro, deitado e em pé', () => {

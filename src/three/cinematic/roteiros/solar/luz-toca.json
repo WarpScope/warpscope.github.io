@@ -19,15 +19,15 @@
       "legendas": [
         {
           "em": 0.08,
-          "texto": "Quarenta e três minutos depois, a luz chega a Júpiter.",
-          "en": {"texto": "Forty-three minutes later, the light reaches Jupiter."},
+          "texto": "Até Júpiter, a luz do Sol leva cerca de 43 minutos.",
+          "en": {"texto": "Sunlight takes about 43 minutes to reach Jupiter."},
           "duracao": 5.5
         },
         {
           "em": 0.5,
-          "texto": "Aqui cada segundo são dez minutos.",
-          "en": {"texto": "Here, every second is ten minutes."},
-          "duracao": 5.5
+          "texto": "Cada segundo do filme mostra dez minutos da rotação de Júpiter.",
+          "en": {"texto": "Each second of this film shows ten minutes of Jupiter's rotation."},
+          "duracao": 6
         }
       ]
     }

@@ -22,15 +22,15 @@
       "legendas": [
         {
           "em": 0.06,
-          "texto": "Quatro minutos depois, ela toca Mercúrio.",
-          "en": {"texto": "Four minutes later, it touches Mercury."},
-          "duracao": 5
+          "texto": "Este é Mercúrio. A luz do Sol chega aqui em quatro minutos.",
+          "en": {"texto": "This is Mercury. Sunlight gets here in four minutes."},
+          "duracao": 5.3
         },
         {
           "em": 0.52,
-          "texto": "Sem ar, a sombra é preta.",
-          "en": {"texto": "With no air, shadows are black."},
-          "duracao": 5
+          "texto": "Sem ar para espalhar a luz, as sombras ficam pretas.",
+          "en": {"texto": "With no air to scatter light, the shadows are black."},
+          "duracao": 5.5
         }
       ]
     },
@@ -56,14 +56,14 @@
       "legendas": [
         {
           "em": 0.06,
-          "texto": "Aos oito minutos, a Terra.",
-          "en": {"texto": "At eight minutes, Earth."},
-          "duracao": 5
+          "texto": "A luz do Sol chega à Terra em cerca de oito minutos.",
+          "en": {"texto": "Sunlight reaches Earth in about eight minutes."},
+          "duracao": 5.5
         },
         {
           "em": 0.5,
-          "texto": "O mar devolve o Sol.",
-          "en": {"texto": "The sea reflects the Sun."},
+          "texto": "Esse brilho no oceano é o reflexo do Sol.",
+          "en": {"texto": "That glare on the ocean is the Sun's reflection."},
           "duracao": 5.5
         }
       ]

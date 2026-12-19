@@ -21,10 +21,16 @@
       "olhar": "assunto",
       "legendas": [
         {
-          "em": 0.12,
-          "texto": "Ela vem daqui.",
-          "en": {"texto": "It comes from here."},
-          "duracao": 4.5
+          "em": 0.1,
+          "texto": "Este é o Sol. É ele que ilumina a Terra e a Lua.",
+          "en": {"texto": "This is the Sun. It lights the Earth and the Moon."},
+          "duracao": 5
+        },
+        {
+          "em": 0.5,
+          "texto": "No centro do Sol, o hidrogênio se funde e vira hélio.",
+          "en": {"texto": "In the Sun's core, hydrogen fuses into helium."},
+          "duracao": 6
         }
       ]
     },
@@ -45,10 +51,16 @@
       "olhar": "assunto",
       "legendas": [
         {
-          "em": 0.2,
-          "texto": "A cada segundo, quatro milhões de toneladas de matéria viram luz.",
-          "en": {"texto": "Every second, four million tonnes of matter become light."},
-          "duracao": 7
+          "em": 0.06,
+          "texto": "Essa fusão libera a energia que faz o Sol brilhar.",
+          "en": {"texto": "That fusion releases the energy that makes the Sun shine."},
+          "duracao": 5
+        },
+        {
+          "em": 0.53,
+          "texto": "As manchas são mais escuras porque são mais frias.",
+          "en": {"texto": "The spots look darker because they are cooler."},
+          "duracao": 5.3
         }
       ]
     },
@@ -69,9 +81,15 @@
       "olhar": "assunto",
       "legendas": [
         {
-          "em": 0.55,
-          "texto": "Daqui até a Terra, oito minutos.",
-          "en": {"texto": "From here to Earth: eight minutes."},
+          "em": 0.08,
+          "texto": "Esta é a borda do Sol. Daqui a luz parte para o espaço.",
+          "en": {"texto": "This is the edge of the Sun. From here, light leaves for space."},
+          "duracao": 5.5
+        },
+        {
+          "em": 0.52,
+          "texto": "A luz do Sol viaja a 300 mil quilômetros por segundo.",
+          "en": {"texto": "Sunlight travels at 300,000 kilometres per second."},
           "duracao": 5.5
         }
       ]

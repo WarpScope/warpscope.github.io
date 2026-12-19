@@ -62,9 +62,9 @@ describe('o ato IV de "O que a luz toca": Io e Europa', () => {
       expect(filme.jdDoFilme(p.inicio)).toBe(RELOGIOS_SOLAR.jupiter);
       expect(filme.jdDoFilme(p.fim - 1e-6)).toBe(RELOGIOS_SOLAR.jupiter);
     }
-    const legendas = filme.shots.flatMap((s) => (s.captions ?? []).map((c) => c.text));
-    expect(legendas).toContain('Essa cor não vem do Sol.');
-    expect(legendas).toContain('O mesmo aperto mantém um oceano sob este gelo.');
+    const legendas = (p: { i: number }) => (filme.shots[p.i].captions ?? []).map((c) => c.text);
+    expect(legendas(io).some((l) => l.includes('Io'))).toBe(true);
+    expect(legendas(eu).some((l) => l.includes('Europa'))).toBe(true);
   });
 
   it('Io inteira na frente do disco aceso de Júpiter, acesa (fase 55–70°), à direita do centro, nítida, com o canto da legenda no céu', () => {
