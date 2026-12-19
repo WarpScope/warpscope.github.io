@@ -26,9 +26,9 @@ const fim = inicio + filme.shots[i].dur;
 const graus = THREE.MathUtils.radToDeg;
 
 describe('o ato III de "O que a luz toca": Júpiter girando', () => {
-  it('um plano de 15 s em corte, depois da fonte, no relógio novo, a dez minutos por segundo, acompanhando Júpiter', () => {
-    expect(filme.shots[i - 1].nome).toBe('solLimbo');
-    expect(filme.planosPorAto[2]).toBe(1);
+  it('um plano de 15 s em corte, depois do mar da Terra, no relógio novo, a dez minutos por segundo, acompanhando Júpiter', () => {
+    expect(filme.shots[i - 1].nome).toBe('terraBrilhoNoMar');
+    expect(filme.planosPorAto[3]).toBe(1);
     expect(journey.abreNumCorte(i)).toBe(true);
     expect(filme.shots[i].dur).toBe(DURACAO_DE_JUPITER);
     expect(DEZ_MINUTOS_POR_SEGUNDO).toBeCloseTo(1 / 144, 15);

@@ -1,0 +1,72 @@
+{
+  "planos": [
+    {
+      "nome": "mercurioTerminador",
+      "lenteDeCinema": "hollywood",
+      "qa": {"luzMercurio": 0.5},
+      "camera": {
+        "duracao": 13,
+        "corte": true,
+        "movimento": {
+          "tipo": "arco", "centro": "Mercurio", "direcaoDe": "luzMercurioDe", "direcaoPara": "luzMercurioPara",
+          "raio": ["luzMercurioAltura", "luzMercurioAltura"]
+        },
+        "mira": {"tipo": "pan", "de": "luzMercurioMiraDe", "para": "luzMercurioMiraPara", "ritmo": "linear"},
+        "lente": [42, 42],
+        "ritmo": "linear",
+        "inclinacao": {"tipo": "fixo", "valor": "luzMercurioInclinacao"},
+        "retrato": {"lente": 70, "inclinacao": "luzMercurioInclinacaoEmPe"}
+      },
+      "fundoSilencioso": true,
+      "olhar": "assunto",
+      "legendas": [
+        {
+          "em": 0.06,
+          "texto": "Quatro minutos depois, ela toca Mercúrio.",
+          "en": {"texto": "Four minutes later, it touches Mercury."},
+          "duracao": 5
+        },
+        {
+          "em": 0.52,
+          "texto": "Sem ar, a sombra é preta.",
+          "en": {"texto": "With no air, shadows are black."},
+          "duracao": 5
+        }
+      ]
+    },
+    {
+      "nome": "terraBrilhoNoMar",
+      "lenteDeCinema": "hollywood",
+      "qa": {"luzTerraBrilho": 0.5},
+      "camera": {
+        "duracao": 15,
+        "corte": true,
+        "movimento": {
+          "tipo": "arco", "centro": "Terra", "direcaoDe": "luzMarDe", "direcaoPara": "luzMarPara",
+          "raio": ["luzMarAltura", "luzMarAltura"]
+        },
+        "mira": {"tipo": "pan", "de": "luzBrilhoDe", "para": "luzBrilhoPara", "ritmo": "linear"},
+        "lente": [40, 40],
+        "ritmo": "linear",
+        "inclinacao": {"tipo": "fixo", "valor": "luzMarInclinacao"},
+        "retrato": {"lente": 42}
+      },
+      "fundoSilencioso": true,
+      "olhar": "assunto",
+      "legendas": [
+        {
+          "em": 0.06,
+          "texto": "Aos oito minutos, a Terra.",
+          "en": {"texto": "At eight minutes, Earth."},
+          "duracao": 5
+        },
+        {
+          "em": 0.5,
+          "texto": "O mar devolve o Sol.",
+          "en": {"texto": "The sea reflects the Sun."},
+          "duracao": 5.5
+        }
+      ]
+    }
+  ]
+}
