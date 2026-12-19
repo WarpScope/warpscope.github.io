@@ -1,0 +1,45 @@
+{
+  "planos": [
+    {
+      "nome": "plutaoSolEstrela",
+      "lenteDeCinema": "hollywood",
+      "camera": {
+        "duracao": 23,
+        "corte": true,
+        "movimento": {
+          "tipo": "arco", "centro": "Plutao", "direcaoDe": "luzPlutaoDe", "direcaoPara": "luzPlutaoPara",
+          "raio": ["luzPlutaoRaioDe", "luzPlutaoRaioPara"]
+        },
+        "mira": {
+          "tipo": "passagem", "de": "Plutao", "assunto": "Plutao", "rumo": "luzPlutaoMiraPara", "entrada": 0.01, "saida": 0.45
+        },
+        "lente": [50, 50],
+        "ritmo": "smooth",
+        "inclinacao": {"tipo": "fixo", "valor": 0},
+        "retrato": {"lente": 65, "inclinacao": "luzPlutaoInclinacaoEmPe"}
+      },
+      "fundoSilencioso": true,
+      "olhar": "assunto",
+      "legendas": [
+        {
+          "em": 0.03,
+          "texto": "Este é Plutão. A luz do Sol leva quase cinco horas para chegar aqui.",
+          "en": {"texto": "This is Pluto. Sunlight takes almost five hours to get here."},
+          "duracao": 5.5
+        },
+        {
+          "em": 0.3,
+          "texto": "Mesmo de tão longe, o Sol ainda ilumina Plutão.",
+          "en": {"texto": "Even from this far, the Sun still lights Pluto."},
+          "duracao": 5
+        },
+        {
+          "em": 0.74,
+          "texto": "Daqui, o Sol é só a estrela mais brilhante do céu.",
+          "en": {"texto": "From here, the Sun is just the brightest star in the sky."},
+          "duracao": 5
+        }
+      ]
+    }
+  ]
+}

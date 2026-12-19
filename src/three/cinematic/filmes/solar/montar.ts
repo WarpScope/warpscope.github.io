@@ -31,6 +31,7 @@ import { NUMEROS_LUZ_PERTO, PONTOS_LUZ_PERTO } from './atos/luzPerto';
 import { NUMEROS_LUZ_TOCA, PONTOS_LUZ_TOCA } from './atos/luzToca';
 import { NUMEROS_LUZ_VIRADA, PONTOS_LUZ_VIRADA } from './atos/luzVirada';
 import { NUMEROS_LUZ_SATURNO, PONTOS_LUZ_SATURNO } from './atos/luzSaturno';
+import { NUMEROS_LUZ_LONGE, PONTOS_LUZ_LONGE } from './atos/luzLonge';
 import prologo from '../../roteiros/solar/prologo.json';
 import casa from '../../roteiros/solar/casa.json';
 import jupiter from '../../roteiros/solar/jupiter.json';
@@ -43,6 +44,7 @@ import luzPerto from '../../roteiros/solar/luz-perto.json';
 import luzToca from '../../roteiros/solar/luz-toca.json';
 import luzVirada from '../../roteiros/solar/luz-virada.json';
 import luzSaturno from '../../roteiros/solar/luz-saturno.json';
+import luzLonge from '../../roteiros/solar/luz-longe.json';
 
 export { raioPc };
 export { RAIO_DOS_ANEIS, RAIO_DO_CRUZAMENTO } from './atos/saturno';
@@ -51,14 +53,14 @@ export { RAIO_DOS_ANEIS, RAIO_DO_CRUZAMENTO } from './atos/saturno';
 const PONTOS: Readonly<Record<string, THREE.Vector3>> = {
   ...PONTOS_DOS_CORPOS, ...PONTOS_PROLOGO, ...PONTOS_CASA, ...PONTOS_JUPITER,
   ...PONTOS_SATURNO, ...PONTOS_AFASTAMENTO, ...PONTOS_EPILOGO, ...PONTOS_LUZ_ABERTURA, ...PONTOS_LUZ_FONTE,
-  ...PONTOS_LUZ_PERTO, ...PONTOS_LUZ_TOCA, ...PONTOS_LUZ_VIRADA, ...PONTOS_LUZ_SATURNO,
+  ...PONTOS_LUZ_PERTO, ...PONTOS_LUZ_TOCA, ...PONTOS_LUZ_VIRADA, ...PONTOS_LUZ_SATURNO, ...PONTOS_LUZ_LONGE,
 };
 
 /** os números nomeados: distâncias em pc; o rolamento em radianos; a lente do epílogo em graus */
 const NUMEROS: Readonly<Record<string, number>> = {
   ...NUMEROS_PROLOGO, ...NUMEROS_CASA, ...NUMEROS_JUPITER, ...NUMEROS_SATURNO, ...NUMEROS_AFASTAMENTO,
   ...NUMEROS_EPILOGO, ...NUMEROS_LUZ_ABERTURA, ...NUMEROS_LUZ_FONTE, ...NUMEROS_LUZ_PERTO,
-  ...NUMEROS_LUZ_TOCA, ...NUMEROS_LUZ_VIRADA, ...NUMEROS_LUZ_SATURNO,
+  ...NUMEROS_LUZ_TOCA, ...NUMEROS_LUZ_VIRADA, ...NUMEROS_LUZ_SATURNO, ...NUMEROS_LUZ_LONGE,
 };
 
 export interface FilmeSolarMontado {
@@ -114,8 +116,8 @@ export const CORTE_DE_HOJE: CorteSolar = {
 /** "O que a luz toca" (19/12/2026, em montagem; só por `?filme=luz`): todo
  *  ato abre num corte, então toda troca de relógio é um degrau no corte */
 export const CORTE_LUZ: CorteSolar = {
-  roteiros: [luzAbertura, luzFonte, luzPerto, luzToca, luzVirada, luzSaturno],
-  relogioDoAto: ['a', 'a', 'a', 'luzJupiter', 'jupiter', 'fora'],
+  roteiros: [luzAbertura, luzFonte, luzPerto, luzToca, luzVirada, luzSaturno, luzLonge],
+  relogioDoAto: ['a', 'a', 'a', 'luzJupiter', 'jupiter', 'fora', 'escuro'],
   trocaPara: {
     a: { inicio: 0, duracao: 0 },
     jupiter: { inicio: 0, duracao: 0 },

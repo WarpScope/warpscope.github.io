@@ -69,7 +69,7 @@ describe('o ato V de "O que a luz toca": Encélado e a sombra no anel', () => {
     expect(journey.abreNumCorte(en.i) && journey.abreNumCorte(sa.i)).toBe(true);
     expect(filme.shots[en.i].dur).toBe(DURACAO_DE_ENCELADO);
     expect(filme.shots[sa.i].dur).toBe(DURACAO_DA_SOMBRA);
-    expect(filme.trocas.at(-1)).toEqual({ t: en.inicio, duracao: 0, de: 'jupiter', para: 'fora' });
+    expect(filme.trocas.find((x) => x.para === 'fora')).toEqual({ t: en.inicio, duracao: 0, de: 'jupiter', para: 'fora' });
     for (const p of [en, sa]) {
       expect(filme.shots[p.i].acompanha).toBeUndefined();
       expect(filme.jdDoFilme(p.inicio)).toBe(RELOGIOS_SOLAR.fora);
@@ -155,7 +155,6 @@ describe('o ato V de "O que a luz toca": Encélado e a sombra no anel', () => {
   it('o anel de perfil fecha o ato em corte, com a câmera pela face acesa e sempre acima de 40 km do plano (abaixo dela vira laje lisa)', () => {
     const p = plano('anelDePerfil');
     expect(p.i).toBe(plano('saturnoSombraNoAnel').i + 1);
-    expect(p.i).toBe(filme.shots.length - 1);
     expect(journey.abreNumCorte(p.i)).toBe(true);
     for (let k = 0; k <= 40; k++) {
       const cam = camera(p.inicio + (k / 40) * (p.fim - 1e-6 - p.inicio), 16 / 9);
