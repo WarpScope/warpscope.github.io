@@ -930,6 +930,16 @@ export class LabelCanvas {
     this.porChave.clear();
     this.colocados.clear();
     for (const l of labels) this.porChave.set(l.key, l);
+    // o que saiu de quadro leva os retângulos junto: caixa de nome que
+    // já não projeta continuaria derrubando vizinho por quadros a fio. E
+    // ANTES da geometria: senão, no 1º quadro depois de um corte, o
+    // assunto novo foge da caixa de quem saiu e nasce 34 px acima
+    for (const chave of this.veredito.keys()) {
+      if (!this.porChave.has(chave)) {
+        this.esquecer(chave);
+        this.veredito.delete(chave);
+      }
+    }
 
     // ── 1) A GEOMETRIA, e a primeira passada do rodízio ──────────
     // Onde cada nome pousaria, e se ele sequer disputa. A geometria roda
@@ -969,14 +979,6 @@ export class LabelCanvas {
       this.arvore.inserir(label.key, label.key, p.caixaDoIcone!);
       if (p.caixaDoTexto) this.arvore.inserir(`${label.key}-texto`, label.key, p.caixaDoTexto);
       else this.arvore.remover(`${label.key}-texto`);
-    }
-    // o que saiu de quadro leva os retângulos junto: caixa de nome que
-    // já não projeta continuaria derrubando vizinho por quadros a fio
-    for (const chave of this.veredito.keys()) {
-      if (!this.porChave.has(chave)) {
-        this.esquecer(chave);
-        this.veredito.delete(chave);
-      }
     }
 
     // ── 2) A DISPUTA (a segunda passada, sobre os mesmos 20) ─────

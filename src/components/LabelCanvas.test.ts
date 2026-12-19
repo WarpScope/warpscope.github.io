@@ -463,6 +463,22 @@ describe('um lugar por nome — ou cabe ali, ou some', () => {
     expect(semLugarDoLadoNatural.desenhado).toBe(true);
   });
 
+  it('no 1º quadro depois do corte, o assunto novo nasce na linha dele: a caixa de quem saiu não o empurra', () => {
+    const alturaDe = (rotulos: InstanceType<typeof LabelCanvas>, ctx: ReturnType<typeof contextoFalso>) => {
+      const b = { ...rotulo('corpo:b', 'Andromeda', 0.5, 0.45), dirigido: true };
+      rotulos.draw([b]);
+      return ctx.pintadas.find((p) => p.texto === 'ANDROMEDA')?.y;
+    };
+    const sozinho = bancada();
+    const naTelaVazia = alturaDe(sozinho.rotulos, sozinho.ctx);
+    expect(naTelaVazia).toBeDefined();
+    const corte = bancada();
+    const a = { ...rotulo('corpo:a', 'Magalhaes', 0.5, 0.45), dirigido: true };
+    corte.rotulos.draw([a]);
+    expect(a.desenhado).toBe(true);
+    expect(alturaDe(corte.rotulos, corte.ctx)).toBe(naTelaVazia);
+  });
+
   it('irmãos com `outroLado` cabem os dois: um escreve do outro lado, na mesma linha (13/11)', () => {
     // dois planetas do sistema em quadro a 15 px e 24 px um do outro
     const par = (outroLado: boolean) => {
