@@ -57,6 +57,20 @@ describe('o filme como objeto (E1 da viagem solar)', () => {
     expect(filme.jdDoFilme(REVEAL_T)).toBe(JD_DO_FILME_TDB);
   });
 
+  // a frase fica com a Lua: da metade do take em diante o Sol passa por cima do
+  // texto (deitado, 224 s) e depois a Terra cresce sobre ele (em pé, 226,5 s)
+  it('na volta, "Aqui, o céu volta a ser familiar." toca uma vez, na primeira metade do take', () => {
+    const j = filmeDe().journey;
+    const texto = 'Aqui, o céu volta a ser familiar.';
+    const comFrase = j.planos.flatMap((p, i) => (p.captions ?? []).filter((c) => c.text === texto).map((c) => ({ i, c })));
+    expect(comFrase).toHaveLength(1);
+    const i = j.planos.findIndex((p) => p.nome === 'take');
+    expect(comFrase[0].i).toBe(i);
+    const { at, dur } = comFrase[0].c;
+    const take = j.planos[i].dur;
+    expect(at * take + (dur ?? 0)).toBeLessThan(take / 2);
+  });
+
   it('um id desconhecido avisa no console e toca o galáctico', () => {
     const aviso = vi.spyOn(console, 'warn').mockImplementation(() => {});
     expect(filmeDe('nao-existe')).toBe(filmeDe());

@@ -301,21 +301,17 @@ describe('a auditoria editorial do filme', () => {
     expect(CAPTURE_T).toEqual({ edge: 170, face: 184 });
   });
 
-  // A SEGUNDA PONTE NASCEU COM O DOLLY ZOOM (item 108 v2). "A Terra"
-  // sempre durou 60 s — ela é a assinatura do fim, não um beat —, e
-  // enquanto o take era o último plano ela não cruzava corte nenhum.
-  // Agora o take entrega o filme a três planos de arremate, e a legenda
-  // atravessa os três: o passe é DECLARADO no roteiro (`"ponte": true`),
-  // que é exatamente o mecanismo que este juiz existe para cobrar.
-  it('nenhuma legenda se sobrepõe e só SOL e A TERRA atravessam um corte, com passe explícito', () => {
+  // A ponte "A Terra" (60 s, do dolly zoom) saiu em 19/12: a volta tem
+  // uma frase só, que nasce e acaba dentro do take. Resta só o SOL, com
+  // o passe DECLARADO no roteiro (`"ponte": true`).
+  it('nenhuma legenda se sobrepõe e só SOL atravessa um corte, com passe explícito', () => {
     expect(auditoria.overlaps).toEqual([]);
     expect(auditoria.crossings.filter((caption) => !caption.bridge)).toEqual([]);
     expect(auditoria.crossings).toEqual([
       { text: 'Sol', shotIndex: 0, shotEnd: 6, t1: 10.8, bridge: true },
-      { text: 'A Terra', shotIndex: 29, shotEnd: 228, t1: 284.28, bridge: true },
     ]);
     expect(auditoria.captions.filter((caption) => caption.bridge).map((caption) => caption.text))
-      .toEqual(['Sol', 'A Terra']);
+      .toEqual(['Sol']);
   });
 
   it('as saídas de Sirius, Casa, Rigel e Antares não vazam para o plano seguinte', () => {
@@ -361,10 +357,11 @@ describe('a auditoria editorial do filme', () => {
     expect(journey.captionAt(sirius.t0 + 3).entrada).toBe(1);
   });
 
-  it('a última legenda do filme fecha antes do fim, mesmo com a janela passando dele', () => {
-    const terra = journey.captionAt(journey.duration - SAIDA_DA_LEGENDA_S / 2);
-    expect(terra.key.caption).toBe('A Terra');
-    expect(terra.opacidade).toBeCloseTo(0.5, 10);
+  it('a última legenda do filme é a da volta e fecha antes do arremate', () => {
+    const ultima = auditoria.captions.at(-1)!;
+    expect(ultima.text).toBe('Aqui, o céu volta a ser familiar.');
+    expect(ultima.t1).toBeLessThanOrEqual(journey.duration - 3);
+    expect(journey.captionAt(journey.duration - SAIDA_DA_LEGENDA_S / 2).key.caption).toBe('');
   });
 
   it('o buraco negro é nomeado só no plano das estrelas S', () => {
@@ -378,8 +375,8 @@ describe('a auditoria editorial do filme', () => {
     expect(journey.captionAt(126.97).key.caption).toBe(texto);
   });
 
-  it('o roteiro final tem as 31 janelas editoriais do corte', () => {
-    expect(auditoria.captions).toHaveLength(31);
+  it('o roteiro final tem as 29 janelas editoriais do corte', () => {
+    expect(auditoria.captions).toHaveLength(29);
   });
 
   it('o berçário é nomeado onde as estrelas reais passam', () => {

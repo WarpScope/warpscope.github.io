@@ -236,13 +236,13 @@ describe('a legenda no filme REAL segue a língua, e o RITMO não (item 130/F3)'
     // MESMAS janelas, MESMOS índices: o ritmo é do roteiro, não do texto
     expect(indicesEn).toEqual(indicesPt);
     expect(auditarRoteiro().captions.map((c) => [c.t0, c.t1] as const)).toEqual(janelas);
-    // e o TEXTO mudou nas 31 legendas
-    expect(emPt).toHaveLength(31);
+    // e o TEXTO mudou nas 29 legendas
+    expect(emPt).toHaveLength(29);
     const iguais = emPt.filter((v, i) => v.par === emEn[i]!.par).map((v) => v.par);
     expect(iguais, `legendas que não trocaram: ${iguais.join(' | ')}`).toEqual([]);
-    // e o TÍTULO muda nas 27 que não são nome próprio
+    // e o TÍTULO muda nas 25 que não são nome próprio
     const titulos = emPt.filter((v, i) => v.par.split('‖')[0] !== emEn[i]!.par.split('‖')[0]);
-    expect(titulos).toHaveLength(27);
+    expect(titulos).toHaveLength(25);
 
     // as MARCAS da barra também falam inglês, no mesmo instante
     const ticksEn = rig.ticks;

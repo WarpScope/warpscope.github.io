@@ -62,8 +62,6 @@ export function corteGalactico(fonte: Journey): Journey {
     'Os braços': [],
     'Nossa galáxia': ['A Via Láctea', 'The Milky Way'],
     'Você está aqui': ['O Sol fica a 26 mil anos-luz do centro.', 'Our Sun is 26,000 light-years from the center.'],
-    'A volta para casa': [],
-    'A Lua': ['Aqui, o céu volta a ser familiar.', 'Here, the sky looks familiar again.'],
   };
   for (let i = 5; i < planos.length; i++) {
     const plano = planos[i];

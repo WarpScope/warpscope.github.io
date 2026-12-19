@@ -117,10 +117,11 @@ export const APOIOS_DO_FILME = FILME.apoios;
  * OS INSTANTES DA CODA QUE OS JUÍZES PRECISAM, derivados da lista de
  * shots e não copiados dela. A coda tem QUATRO planos desde o dolly
  * zoom (item 108 v2): aproximação, take Lua→Terra, o recuo e a parada
- * final — e é por isso que o take é o terceiro de trás para a frente. Antes disso `voltaParaCasa.test.ts` escrevia `duration - 12`
+ * final; o take é achado pelo nome, como o estilingue. Antes disso `voltaParaCasa.test.ts` escrevia `duration - 12`
  * à mão, e a conta envelheceu no primeiro plano que entrou.
  */
-const I_DO_TAKE = FILME.shots.length - 3;
+const I_DO_TAKE = FILME.shots.findIndex((s) => s.nome === 'take');
+if (I_DO_TAKE < 0) throw new Error('filme galáctico: falta o plano "take" (Lua→Terra, na volta)');
 /** quando o take Lua→Terra começa */
 export const T_DO_TAKE = FILME.starts[I_DO_TAKE];
 /** quando o raspão entrega o voo ao arco da volta */
