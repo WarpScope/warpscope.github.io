@@ -126,6 +126,10 @@ export default defineConfig({
     // PORT vem do harness de preview quando a 5173 está ocupada por outra
     // sessão; sem a variável, o default segue 5173.
     port: Number(process.env.PORT) || 5173,
+    // as provas (`capturas/`, mais de 100 mil arquivos em 19/12), os dados
+    // brutos (`.cache/`) e `sky/` não são do app: vigiá-los deixava o
+    // servidor ~20 s sem responder ao subir (medido em 19/12)
+    watch: { ignored: ['**/capturas/**', '**/.cache/**', '**/sky/**'] },
   },
   build: {
     target: 'es2022',
