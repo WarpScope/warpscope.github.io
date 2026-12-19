@@ -123,11 +123,17 @@ export function corpoPedidoPeloCartaz(
   return false;
 }
 
-/** Efemérides continuam idempotentes/abortáveis; isto só declara a intenção. */
+/**
+ * Efemérides continuam idempotentes/abortáveis; isto só declara a intenção.
+ * Com o relógio do cartaz andando elas descem JÁ, 2 s à frente das texturas
+ * dele: pedidas só no clique, esperavam atrás dos mapas no ar (19/12, a
+ * 10 Mbit: +0,9 s no Atlas, que abria sem elas, e +9,6 s no Endereço).
+ */
 export function efemeridesPrecisamPreCarga(
   fase: Phase,
   t: number,
-  apoios: ApoiosDoRoteiro
+  apoios: ApoiosDoRoteiro,
+  cartazS: number
 ): boolean {
-  return fase === 'atlas' || (fase === 'journey' && apoios.precisaEfemerides(t));
+  return cartazS > 0 || fase === 'atlas' || (fase === 'journey' && apoios.precisaEfemerides(t));
 }

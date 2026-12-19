@@ -3259,7 +3259,7 @@ export class Director {
 
   /** A efeméride precisa estar viva antes da chegada declarada no roteiro. */
   private get palcoQuente(): boolean {
-    return efemeridesPrecisamPreCarga(this.phase, this.journeyT, this.filme.apoios);
+    return efemeridesPrecisamPreCarga(this.phase, this.journeyT, this.filme.apoios, this.cartazS);
   }
 
   /** instante atual da viagem — para gravar o momento num link */

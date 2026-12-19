@@ -15,6 +15,7 @@ import {
   corpoNoFocoDoAtlas,
   corpoPedidoPeloCartaz,
   corpoPedidoPeloRoteiro,
+  efemeridesPrecisamPreCarga,
   ESPERA_DO_CARTAZ_S,
   relogioDoCartaz,
   vizinhancaLiberada,
@@ -88,5 +89,11 @@ describe('o cartaz pré-aquecido: a 1ª imagem dos filmes na tela de título (19
     expect(pedidos('intro', ESPERA_DO_CARTAZ_S)).toEqual(['earth', 'moon']);
     expect(pedidos('intro', ESPERA_DO_CARTAZ_S - 0.01)).toEqual([]);
     expect(pedidos('journey', 60)).toEqual([]);
+  });
+
+  it('as efemérides descem assim que o relógio do cartaz anda, antes das texturas dele', () => {
+    expect(efemeridesPrecisamPreCarga('intro', 0, APOIOS_DO_FILME, 0)).toBe(false);
+    expect(efemeridesPrecisamPreCarga('intro', 0, APOIOS_DO_FILME, 0.016)).toBe(true);
+    expect(efemeridesPrecisamPreCarga('atlas', 0, APOIOS_DO_FILME, 0)).toBe(true);
   });
 });
