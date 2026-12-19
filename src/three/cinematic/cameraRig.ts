@@ -127,6 +127,8 @@ export class JourneyRig {
   private plano = -1;
   private tAnterior = 0;
   private first = true;
+  /** o quadro mais alto que largo: vale a câmera `retrato` do plano */
+  private emPe = false;
   /** olhar-ao-redor durante a pausa (radianos, decai sozinho no play) */
   private lookYaw = 0;
   private lookPitch = 0;
@@ -241,13 +243,9 @@ export class JourneyRig {
     t: number,
     dt: number
   ): { warp: number; luz: number; corte: boolean; novoPlano: boolean } {
-    const s = this.journey.at(t);
+    this.emPe = camera.aspect < 1;
+    const s = this.amostra(t);
     const plano = this.journey.planos[s.plano];
-    const retrato = plano.retrato;
-    if (retrato && camera.aspect < 1) {
-      s.fov = retrato.fov;
-      s.roll = retrato.roll;
-    }
     // O OPERADOR SEGUE O ROTEIRO (item 225, 24/09). Até aqui mira e lente
     // passavam por um amortecedor exponencial (0,4 s e 0,2 s) em TODO
     // quadro, e o filme tocando chegava atrasado a todo movimento rápido
@@ -292,13 +290,13 @@ export class JourneyRig {
       // ângulo e em velocidade — e anda da junta até agora.
       const tJunta = this.journey.inicioDoPlano(s.plano);
       this.andarDesvio(Math.max(0, tJunta - this.tAnterior));
-      const fim = this.journey.at(tJunta - 1e-9);
+      const fim = this.amostra(tJunta - 1e-9);
       const fovVelMostrada =
         this.velocidadeDoRoteiro(tJunta - 1e-9, fim.plano, _velMostrada) + this.desvioFovVel;
       _velMostrada.add(this.desvioVel);
       const fovMostrado = this.lenteDoRoteiro(fim) + this.desvioFov;
       girarPor(fim.look.sub(fim.pos).normalize(), this.desvio, _tmpV);
-      const inicio = this.journey.at(tJunta);
+      const inicio = this.amostra(tJunta);
       const fovVelNova = this.velocidadeDoRoteiro(tJunta, inicio.plano, _passo);
       rotacaoEntre(inicio.look.sub(inicio.pos).normalize(), _tmpV, this.desvio);
       this.desvioVel.copy(_velMostrada).sub(_passo);
@@ -354,6 +352,25 @@ export class JourneyRig {
     return { warp: s.warp, luz: s.luz, corte, novoPlano };
   }
 
+  /**
+   * O instante do roteiro na tela do quadro: em pé (`camera.aspect < 1`)
+   * a lente e a inclinação do plano dão lugar às de `retrato`, onde ele as
+   * declara — a lente em par andando com o progresso da lente deitada. É
+   * por aqui que passam o quadro, a junta e a velocidade, para a mola da
+   * junta ver a mesma lente que a tela mostra.
+   */
+  private amostra(t: number) {
+    const s = this.journey.at(t);
+    const retrato = this.emPe ? this.journey.planos[s.plano].retrato : undefined;
+    if (retrato) {
+      const { fov, roll } = retrato;
+      if (typeof fov === 'number') s.fov = fov;
+      else if (fov) s.fov = THREE.MathUtils.lerp(fov[0], fov[1], s.kLente);
+      if (roll !== undefined) s.roll = roll;
+    }
+    return s;
+  }
+
   /** a mola crítica leva os dois desvios (mira e lente) adiante por `dt` */
   private andarDesvio(dt: number) {
     if (dt <= 0) return;
@@ -384,12 +401,12 @@ export class JourneyRig {
    */
   private velocidadeDoRoteiro(t: number, plano: number, out: THREE.Vector3): number {
     let h = EPS_DO_ROTEIRO_S;
-    let s2 = this.journey.at(t + h);
+    let s2 = this.amostra(t + h);
     if (s2.plano !== plano) {
       h = -h;
-      s2 = this.journey.at(t + h);
+      s2 = this.amostra(t + h);
     }
-    const s1 = this.journey.at(t);
+    const s1 = this.amostra(t);
     const dir1 = s1.look.sub(s1.pos);
     const dir2 = s2.look.sub(s2.pos);
     if (dir1.lengthSq() < 1e-40 || dir2.lengthSq() < 1e-40) out.set(0, 0, 0);

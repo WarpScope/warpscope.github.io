@@ -542,6 +542,68 @@ describe('a auditoria editorial do filme', () => {
     expect(erroNoCorte, 'mira no 1º quadro da volta (°)').toBeLessThan(1e-9);
   });
 
+  it('em pé, a lente de retrato anda com o plano e não salta nas juntas; deitado, a lente é a do roteiro', () => {
+    // A Via Láctea de frente e Andrômeda no corte (19/12/2026): só a tela em
+    // pé troca de lente, da travessia ao fim de Andrômeda. O par anda com o
+    // progresso da lente deitada; a junta sem corte não pode virar zoom.
+    const j = new Journey();
+    const plano = (nome: string) => j.planos.findIndex((s) => s.nome === nome);
+    const meio = (i: number) => j.inicioDoPlano(i) + j.planos[i].dur / 2;
+    const t0 = j.inicioDoPlano(plano('espiral'));
+    const iFim = plano('andromeda');
+    const t1 = j.inicioDoPlano(iFim) + j.planos[iFim].dur;
+    const dt = 1 / 60;
+    for (const aspect of [390 / 844, 16 / 9]) {
+      const rig = new JourneyRig(j);
+      const cam = new THREE.PerspectiveCamera(50, aspect);
+      const emPe = aspect < 1;
+      rig.reset();
+      rig.apply(cam, t0 - 1, dt);
+      let antes = cam.fov;
+      let piorPasso = 0;
+      const lentes: Record<number, number> = {};
+      const marcas = [t0 + 1e-3, meio(plano('espiral')), meio(plano('espiral') + 1), meio(plano('anguloDeAndromeda'))];
+      for (let t = t0 - 1 + dt; t < t1 - 1e-6; t += dt) {
+        const { corte } = rig.apply(cam, t, dt);
+        if (!corte) piorPasso = Math.max(piorPasso, Math.abs(cam.fov - antes));
+        antes = cam.fov;
+        for (const m of marcas) if (Math.abs(t - m) < dt / 2) lentes[m] = cam.fov;
+      }
+      const s = (m: number) => j.at(m);
+      const roteiro = (m: number) => THREE.MathUtils.clamp(s(m).fov + s(m).warp * 3.5, 8, 75);
+      const [inicio, espiral, face, angulo] = marcas.map((m) => lentes[m]);
+      if (emPe) {
+        expect(inicio, 'espiral começa na lente do perfil').toBeCloseTo(58, 0);
+        expect(espiral, 'o par anda com a lente do plano').toBeCloseTo(
+          Math.min(75, THREE.MathUtils.lerp(58, 75, s(marcas[1]).kLente) + s(marcas[1]).warp * 3.5), 1);
+        expect(face).toBeCloseTo(75, 3);
+        expect(angulo).toBeCloseTo(66, 3);
+      } else {
+        for (const [m, l] of [[marcas[1], espiral], [marcas[2], face], [marcas[3], angulo]]) {
+          expect(l, `t=${m}`).toBeCloseTo(roteiro(m), 2);
+        }
+      }
+      expect(piorPasso, `maior passo de lente por quadro, aspecto ${aspect.toFixed(2)} (°)`).toBeLessThan(0.5);
+    }
+  });
+
+  it('o retrato escrito em TS (as Três Marias do corte) segue: em pé 12° e 0,68 rad, deitado 8°', async () => {
+    const { corteGalactico } = await import('./filmes/cinema');
+    const j = corteGalactico(new Journey());
+    const quadro = (aspect: number) => {
+      const cam = new THREE.PerspectiveCamera(50, aspect);
+      const rig = new JourneyRig(j);
+      rig.reset();
+      rig.apply(cam, 6, 1 / 60);
+      return cam;
+    };
+    const emPe = quadro(390 / 844);
+    const deitado = quadro(16 / 9);
+    expect(emPe.fov).toBeCloseTo(12, 6);
+    expect(deitado.fov).toBeCloseTo(8, 6);
+    expect(emPe.quaternion.angleTo(deitado.quaternion)).toBeCloseTo(0.68, 6);
+  });
+
   it('as vizinhas não giram o quadro: a orientação inteira anda a menos de 45°/s', () => {
     // O arco Nuvens → Andrômeda cruzava a faixa em que o "cima" troca o polo
     // pelo eixo centro→Sol (`cimaDoFilme`) e a imagem girava ~145° em 0,3 s

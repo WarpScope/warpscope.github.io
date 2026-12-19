@@ -26,6 +26,11 @@ const GATE_FACE_FOV = 57;
 // rig antigo nesses instantes era ≤2e-4 rad (sub-pixel) e foi omitido.
 const GATE_EDGE_ROLL = 0.04151;
 const GATE_FACE_ROLL = 0.06;
+/** EM PÉ (19/12/2026), da travessia ao recuo: a lente mais aberta que o
+ *  grampo do rig (75°) deixa. O disco de frente pedia ~100° para caber na
+ *  largura de um telefone em pé; com 75° ele ainda passa das bordas, mas
+ *  bem menos que com os 57° do quadro deitado. */
+const FACE_FOV_EM_PE = 75;
 
 // Ato IV — a fuga olhando o monstro encolher (acento traseiro curto),
 // a subida com o disco se construindo de dentro para fora, pouso no
@@ -76,6 +81,9 @@ const ANDROMEDA_POS = GC.clone()
   .addScaledVector(EZ, (8 * D_ANDROMEDA) / 45);
 /** a lente aberta de 40 para 46 baixa M31 com o mesmo enquadramento */
 const ANDROMEDA_FOV = 46;
+/** em pé, 46° deixava M31 fora da borda esquerda no corte: com 66° ela e o
+ *  nome nascem no quadro, a ~0,8 da meia-largura (deitado nada muda) */
+const ANDROMEDA_FOV_EM_PE = 66;
 /** M31 a um quarto da altura a partir do alto: em pé, o nome dela fica
  *  abaixo da leitura "LENTE · SOL…" que mora em ~0,15 da altura */
 const M31_NO_ALTO = 0.25;
@@ -110,7 +118,7 @@ const ANDROMEDA_ROLL = rollPara(ANDROMEDA_POS, ANDROMEDA_LOOK, CIMA_M31);
 // parado na tela e, pela paralaxe, M31 desliza na horizontal até o meio.
 // −14,5°: M31 vem da ESQUERDA, e o nome, que prefere o lado direito, não
 // troca de lado no caminho; deitada, M31 já está no 1º quadro (0,34 da
-// largura); em pé, entra pela lateral 1,8 s depois do corte
+// largura); em pé também, pela lente `ANDROMEDA_FOV_EM_PE`
 // (`ato/v3/ferramentas/angulo-contas-v3.ts`).
 const ANGULO_DE_ENTRADA = THREE.MathUtils.degToRad(-14.5);
 const CENTRO_DO_ANGULO = GC.clone().addScaledVector(CIMA_M31, ANDROMEDA_POS.clone().sub(GC).dot(CIMA_M31));
@@ -138,6 +146,7 @@ export const NUMEROS_REVELACAO: Readonly<Record<string, number>> = {
   lentePerfil: GATE_EDGE_FOV, lenteFace: GATE_FACE_FOV,
   inclinacaoPerfil: GATE_EDGE_ROLL, inclinacaoFace: GATE_FACE_ROLL,
   lenteDasNuvens: NUVENS_FOV, lenteDeAndromeda: ANDROMEDA_FOV,
+  lenteFaceEmPe: FACE_FOV_EM_PE, lenteDeAndromedaEmPe: ANDROMEDA_FOV_EM_PE,
   inclinacaoDasNuvens: NUVENS_ROLL, inclinacaoDeAndromeda: ANDROMEDA_ROLL,
   raioDoAngulo: RAIO_DO_ANGULO, inclinacaoDeEntradaDoAngulo: ROLL_DE_ENTRADA,
 };

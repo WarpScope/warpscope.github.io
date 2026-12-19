@@ -386,6 +386,21 @@ describe('lerPlanoDeCamera — item 75', () => {
     expect([filme.abreNumCorte(0), filme.abreNumCorte(1)]).toEqual([false, true]);
   });
 
+  it('lê a câmera em pé: lente em número, nome ou par, inclinação, cada parte opcional e validada', () => {
+    expect(lerPlanoDeCamera(base).retrato).toBeUndefined();
+    const numeros = { aberta: 75, giro: 0.4 };
+    expect(lerPlanoDeCamera({ ...base, retrato: { lente: ['aberta', 60] } }, {}, numeros).retrato)
+      .toEqual({ fov: [75, 60], roll: undefined });
+    expect(lerPlanoDeCamera({ ...base, retrato: { lente: 66, inclinacao: 'giro' } }, {}, numeros).retrato)
+      .toEqual({ fov: 66, roll: 0.4 });
+    expect(lerPlanoDeCamera({ ...base, retrato: { inclinacao: -0.2 } }).retrato)
+      .toEqual({ fov: undefined, roll: -0.2 });
+    for (const lente of [0, 180, [24, 180], [24], 'ausente']) {
+      expect(() => lerPlanoDeCamera({ ...base, retrato: { lente } })).toThrow(/retrato\.lente/);
+    }
+    expect(() => lerPlanoDeCamera({ ...base, retrato: 60 })).toThrow(/retrato/);
+  });
+
   it('recusa dados inválidos antes de entregá-los à câmera, com o campo no erro', () => {
     const casos: [unknown, RegExp][] = [
       [null, /plano/],

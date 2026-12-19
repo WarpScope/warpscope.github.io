@@ -159,6 +159,9 @@ interface JourneySample {
   pos: THREE.Vector3;
   look: THREE.Vector3;
   fov: number;
+  /** o progresso da lente no plano (o que leva `fov0` a `fov1`) — a lente
+   *  em pé (`retrato`) anda com ele */
+  kLente: number;
   warp: number; // 0..1 para pós-processamento
   roll: number; // radianos
   luz: number; // 0..1 — a luz do roteiro (`camera.luz`); 0 sem a curva
@@ -261,14 +264,14 @@ export class Journey {
     // Lente ANCORADA (o dolly zoom) manda sobre o par de graus: ela é
     // função da posição, não do relógio. Sem `fovEase`, a lente
     // interpolada acompanha o mesmo `ke` da trajetória.
-    const fov = s.fovDe
-      ? s.fovDe(pos)
-      : THREE.MathUtils.lerp(s.fov0, s.fov1, s.fovEase ? s.fovEase(k) : ke);
+    const kLente = s.fovEase ? s.fovEase(k) : ke;
+    const fov = s.fovDe ? s.fovDe(pos) : THREE.MathUtils.lerp(s.fov0, s.fov1, kLente);
 
     return {
       pos,
       look,
       fov,
+      kLente,
       warp: clamp01(s.warp ? s.warp(k) : 0),
       roll: s.roll ? s.roll(k) : 0,
       luz: s.luz ? s.luz(k) : 0,

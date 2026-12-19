@@ -71,6 +71,16 @@ export interface CameraDoPlano {
    * câmera salta de lugar (o retrato de família → a Terra, 135° de mira).
    */
   corte?: boolean;
+  /**
+   * A CÂMERA DA TELA EM PÉ (19/12/2026): com o quadro mais alto que largo
+   * (`camera.aspect < 1`, `JourneyRig`) a lente e a inclinação do plano
+   * podem ser outras — só elas; posição, mira e duração são as do plano
+   * deitado. Cada parte é opcional e a ausente fica com a do plano. A
+   * lente em par anda com o MESMO progresso da lente deitada (`ritmo` ou
+   * `ritmoDaLente`), para as juntas sem corte não saltarem. No JSON:
+   * `"retrato": {"lente": 60 | [58, 75], "inclinacao": 0.3}`.
+   */
+  retrato?: { fov?: number | readonly [number, number]; roll?: number };
 }
 
 const RITMOS = { linear, quadratic, smooth, easeOut, glide, launch, settle, settleFreeze };
@@ -480,5 +490,17 @@ export function lerPlanoDeCamera(
     warp: curvaEscalar(p.efeitoDeVelocidade, 'efeitoDeVelocidade', true, lerNumero),
     luz: curvaEscalar(p.luz, 'luz', true, lerNumero),
     corte: opcional(p.corte, 'corte', booleano),
+    retrato: opcional(p.retrato, 'retrato', (valor, campo) => {
+      const r = objeto(valor, campo);
+      const lente = (v: number) => (v <= 0 || v >= 180
+        ? erro(`${campo}.lente`, 'deve ficar entre 0 e 180 graus, sem as pontas')
+        : v);
+      return {
+        fov: r.lente === undefined ? undefined : Array.isArray(r.lente)
+          ? par(r.lente, `${campo}.lente`, lerNumero).map(lente) as [number, number]
+          : lente(lerNumero(r.lente, `${campo}.lente`)),
+        roll: r.inclinacao === undefined ? undefined : lerNumero(r.inclinacao, `${campo}.inclinacao`),
+      };
+    }),
   };
 }
