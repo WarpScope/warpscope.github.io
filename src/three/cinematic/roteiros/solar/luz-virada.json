@@ -14,7 +14,7 @@
         "mira": {"tipo": "fixo", "ponto": "luzIoMira"},
         "lente": [13, 13],
         "ritmo": "linear",
-        "retrato": {"lente": 28}
+        "retrato": {"lente": 48}
       },
       "fundoSilencioso": true,
       "olhar": "assunto",
@@ -48,7 +48,7 @@
         "lente": [40, 40],
         "ritmo": "linear",
         "inclinacao": {"tipo": "fixo", "valor": "luzEuropaInclinacao"},
-        "retrato": {"lente": 60}
+        "retrato": {"lente": 60, "inclinacao": "luzEuropaInclinacaoEmPe"}
       },
       "fundoSilencioso": true,
       "olhar": "assunto",

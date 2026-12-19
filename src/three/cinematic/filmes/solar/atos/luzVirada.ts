@@ -28,10 +28,13 @@ export const DURACAO_DE_EUROPA = 17;
 // 17,8°: com a lente de 13° Júpiter passa da altura do quadro. A NITIDEZ: o
 // mapa de Io tem só 1440 pontos na volta (8,0 km); a 37 500 km do chão um
 // ponto de tela no centro cobre 2 × 37 500 × tan 6,5° / 720 = 11,9 km
-// deitado e 2 × 37 500 × tan 14° / 844 = 22,2 km em pé — um ponto do mapa
-// em 0,67 e 0,36 ponto de tela. `direita` e `alto` (raios de Io) tiram Io do centro,
-// para cima e para a direita, longe da legenda.
-export const IO_NA_FRENTE = { de: -5, para: 1, sul: 3, raios: 21.5, direita: 0.9, alto: 0.9 };
+// deitado e 2 × 37 500 × tan 24° / 844 = 39,5 km em pé (lente 48°) — um
+// ponto do mapa em 0,67 e 0,20 ponto de tela. `direita` e `alto` (raios de
+// Io) levam a mira para a esquerda e para baixo de Io: Júpiter e Io vão para
+// a direita e para cima, e deitado o canto da legenda (embaixo à esquerda)
+// fica no céu nas duas legendas. O arco não cresce mais que 7°: antes de
+// `de` Io sai do disco de Júpiter, e depois de `para` o limbo volta à legenda.
+export const IO_NA_FRENTE = { de: -5, para: 2, sul: 3, raios: 21.5, direita: 3.0, alto: 0.6 };
 const FORA_DE_IO = ate(JUPITER, IO);
 const PARA_O_SOL_EM_IO = perpendicular(ate(JUPITER, SOL), FORA_DE_IO);
 const NORTE_EM_IO = perpendicular(CIMA_DA_ECLIPTICA, FORA_DE_IO);
@@ -49,25 +52,37 @@ const MIRA_DE_IO = (() => {
 
 // ================= EUROPA: O GELO =================
 // Júpiter está a 176,7° do Sol, visto de Europa: só aparece olhando para
-// longe do Sol, cheio, e o limbo de Europa debaixo dele é o terminador. A
-// câmera fica a `altura` km do chão, sobre o ponto a `de` → `para` graus do
-// ponto subsolar, girando para o norte da eclíptica, e olha o limbo: Júpiter
+// longe do Sol, cheio, e o limbo de Europa debaixo dele é o terminador; ele
+// nasce atrás do limbo de qualquer lado da reta Sol–Europa. A câmera fica a
+// `altura` km do chão, sobre o ponto a `de` → `para` graus do ponto
+// subsolar, girando para o lado `az` graus do norte da eclíptica em volta
+// da reta do Sol (90° = o leste, `SOL × NORTE`), e olha o limbo: Júpiter
 // (6,1° de raio) nasce atrás dele, o centro de 1,3° abaixo a 4,6° acima do
-// limbo. A NITIDEZ: o mapa tem 4096 pontos na volta (2,4 km, o
-// mesmo no telefone); o chão mais perto no quadro é o de baixo da câmera, a
-// 1600 km, onde um ponto de tela cobre 2 × 1600 × tan 20° / 720 = 1,62 km
-// deitado e 2 × 1600 × tan 30° / 844 = 2,19 km em pé — um ponto do mapa em
-// 1,48 e 1,09 ponto de tela (mais longe, menos). `giro` inclina o quadro
-// (graus) para o limbo correr na diagonal e o canto da legenda ficar no céu.
-export const EUROPA_GELO = { altura: 1600, de: 27, para: 33, mira: 0.45, giro: -40 };
+// limbo. O LADO: em `az` 105° o quadro inteiro fica no mosaico nítido das
+// lineae avermelhadas; no norte (0°) o limbo caía no remendo borrado do
+// mosaico perto do polo (de ~60° N para cima), e de 180° a 345° o borrado
+// cobre 5–15% do quadro. A NITIDEZ: o mapa tem 4096 pontos na volta (2,4 km,
+// o mesmo no telefone); o chão mais perto no quadro é quase o de baixo da
+// câmera, a 1600 km, onde um ponto de tela cobre 2 × 1600 × tan 20° / 720 =
+// 1,62 km deitado e 2 × 1600 × tan 30° / 844 = 2,19 km em pé — um ponto do
+// mapa em 1,48 e 1,09 ponto de tela. Mais baixo seria mais rasante só com
+// lente mais aberta (1000 km pede 60°): Júpiter encolhe e o Sol entra no pé
+// do quadro, sem chegar mais perto do gelo. `giro` inclina o quadro (graus)
+// para o limbo correr na diagonal e o canto da legenda ficar no céu.
+// Em pé a legenda ocupa a largura toda embaixo: `giroEmPe` gira o quadro
+// mais um tanto para o gelo sair da faixa da legenda.
+export const EUROPA_GELO = { altura: 1600, az: 105, de: 31.75, para: 37.68, mira: 0.3, giro: -55, giroEmPe: -60 };
 const SOL_EM_EUROPA = ate(EUROPA, SOL);
 const NORTE_EM_EUROPA = perpendicular(CIMA_DA_ECLIPTICA, SOL_EM_EUROPA);
-const ladoDeEuropa = (graus: number) => girar(SOL_EM_EUROPA, NORTE_EM_EUROPA, graus);
+const LADO_EM_EUROPA = girar(
+  NORTE_EM_EUROPA, new THREE.Vector3().crossVectors(SOL_EM_EUROPA, NORTE_EM_EUROPA), EUROPA_GELO.az
+);
+const ladoDeEuropa = (graus: number) => girar(SOL_EM_EUROPA, LADO_EM_EUROPA, graus);
 const RAIO_DE_EUROPA = R_EUROPA * (1 + EUROPA_GELO.altura / 1562.6);
 /** o ponto do limbo do lado de Júpiter, visto do meio do arco */
 const MEIO_DE_EUROPA = ladoDeEuropa((EUROPA_GELO.de + EUROPA_GELO.para) / 2);
 const LIMBO_DE_EUROPA = EUROPA.clone().addScaledVector(girar(
-  MEIO_DE_EUROPA, perpendicular(NORTE_EM_EUROPA, MEIO_DE_EUROPA),
+  MEIO_DE_EUROPA, perpendicular(LADO_EM_EUROPA, MEIO_DE_EUROPA),
   THREE.MathUtils.radToDeg(Math.acos(R_EUROPA / RAIO_DE_EUROPA))
 ), R_EUROPA);
 /** a mira: entre o limbo e Júpiter, `mira` do caminho angular */
@@ -88,11 +103,14 @@ export const PONTOS_LUZ_VIRADA: Readonly<Record<string, THREE.Vector3>> = {
   luzEuropaMira: MIRA_DE_EUROPA,
 };
 
-/** os números nomeados do ato IV: raios em pc, a inclinação em radianos */
+const INCLINACAO_DE_EUROPA = inclinacaoPara(
+  EUROPA.clone().addScaledVector(MEIO_DE_EUROPA, RAIO_DE_EUROPA), MIRA_DE_EUROPA, MEIO_DE_EUROPA
+) + THREE.MathUtils.degToRad(EUROPA_GELO.giro);
+
+/** os números nomeados do ato IV: raios em pc, as inclinações em radianos */
 export const NUMEROS_LUZ_VIRADA: Readonly<Record<string, number>> = {
   luzIoRaio: IO_NA_FRENTE.raios * R_IO,
   luzEuropaRaio: RAIO_DE_EUROPA,
-  luzEuropaInclinacao: inclinacaoPara(
-    EUROPA.clone().addScaledVector(MEIO_DE_EUROPA, RAIO_DE_EUROPA), MIRA_DE_EUROPA, MEIO_DE_EUROPA
-  ) + THREE.MathUtils.degToRad(EUROPA_GELO.giro),
+  luzEuropaInclinacao: INCLINACAO_DE_EUROPA,
+  luzEuropaInclinacaoEmPe: INCLINACAO_DE_EUROPA + THREE.MathUtils.degToRad(EUROPA_GELO.giroEmPe),
 };

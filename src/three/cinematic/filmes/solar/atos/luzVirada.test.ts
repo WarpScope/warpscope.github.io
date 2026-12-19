@@ -67,7 +67,7 @@ describe('o ato IV de "O que a luz toca": Io e Europa', () => {
     expect(legendas).toContain('O mesmo aperto mantém um oceano sob este gelo.');
   });
 
-  it('Io inteira na frente do disco aceso de Júpiter, acesa (fase 55–70°), acima e à direita do centro, nítida', () => {
+  it('Io inteira na frente do disco aceso de Júpiter, acesa (fase 55–70°), à direita do centro, nítida, com o canto da legenda no céu', () => {
     const { inicio, fim } = plano('ioNaFrente');
     const solEmJupiter = SOL.clone().sub(JUPITER).normalize();
     expect(graus(solEmJupiter.angleTo(IO.clone().sub(JUPITER)))).toBeCloseTo(60.1, 1);
@@ -85,9 +85,19 @@ describe('o ato IV de "O que a luz toca": Io e Europa', () => {
         const atras = toque(cam, q.x, q.y, JUPITER, R_JUPITER);
         expect(atras!.clone().sub(JUPITER).dot(solEmJupiter)).toBeGreaterThan(0);
         expect(q.x, `aspect ${aspect.toFixed(2)}`).toBeGreaterThan(0.55);
-        expect(q.y, `aspect ${aspect.toFixed(2)}`).toBeLessThan(0.45);
+        // Io inteira no quadro: a borda direita do disco antes da borda da tela
+        const meiaLargura = Math.atan(Math.tan(THREE.MathUtils.degToRad(cam.fov) / 2) * aspect);
+        expect(q.x + raioDe(IO, R_IO) / meiaLargura / 2, `aspect ${aspect.toFixed(2)}`).toBeLessThan(0.97);
+        // e o alto de Io fora da faixa do menu (deitado, ~110 px de 720)
+        expect(q.y - raioDe(IO, R_IO) / THREE.MathUtils.degToRad(cam.fov), `aspect ${aspect.toFixed(2)}`)
+          .toBeGreaterThan(aspect > 1 ? 0.16 : 0.03);
         const pontos = pontosPorPontoDoMapa(cam, R_IO, 1440, cam.position.distanceTo(IO) - R_IO, linhas);
         expect(pontos).toBeLessThan(1.5);
+        if (aspect < 1) continue;
+        // deitado, o canto da legenda (embaixo à esquerda) fica no céu
+        for (let x = 0.06; x <= 0.36; x += 0.05) {
+          for (let y = 0.6; y <= 0.92; y += 0.04) expect(toque(cam, x, y, JUPITER, R_JUPITER), `(${x}, ${y})`).toBeNull();
+        }
       }
     }
   });
