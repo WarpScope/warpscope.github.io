@@ -1,6 +1,7 @@
 // ATO III DO GALÁCTICO, O MERGULHO — Antares como portão, o lançamento, as
-// ondas de poeira, a frenagem no aglomerado e a curva rasante em
-// Sagittarius A*. Pontos e números nomeados de `roteiros/galactico/mergulho.json`.
+// ondas de poeira e a frenagem no aglomerado central (o buraco negro é o
+// ato seguinte, `centro.ts`). Pontos e números nomeados de
+// `roteiros/galactico/mergulho.json`.
 import * as THREE from 'three';
 import { ANTARES, gal } from './juntas';
 
@@ -25,17 +26,6 @@ const CORE_A = 30;
 const CORE_H = -4;
 const CORE_IN = gal(CORE_R, CORE_A, CORE_H); // dentro do aglomerado central
 
-// Sagittarius A*: curva rasante — arco de ~150° a 1,5 pc do centro
-// (≈30 RS na escala artística — a distância dos presets da demo: é a
-// proximidade, não o tamanho, que faz o disco encher o quadro),
-// subindo de -0,3 a +0,55 pc (o disco gira de quase-de-perfil para
-// levemente de cima: o anel de Einstein varre).
-const BH_ARC_IN = 38; // graus
-export const BH_ARC_OUT = 190;
-export const BH_R = 1.5;
-const BH_H_IN = -0.3;
-export const BH_H_OUT = 0.55;
-
 export const PONTOS_MERGULHO: Readonly<Record<string, THREE.Vector3>> = {
   portaoAntares: ANT_GATE, Antares: ANTARES, saidaAntares: ANT_PASS,
   passagemAlta: ANTARES.clone().add(new THREE.Vector3(8, 16, 10)),
@@ -47,6 +37,4 @@ export const PONTOS_MERGULHO: Readonly<Record<string, THREE.Vector3>> = {
 
 export const NUMEROS_MERGULHO: Readonly<Record<string, number>> = {
   raioAglomerado: CORE_R, anguloAglomerado: CORE_A, alturaAglomerado: CORE_H,
-  raioRasante: BH_R, anguloEntradaRasante: BH_ARC_IN, anguloSaidaRasante: BH_ARC_OUT,
-  alturaEntradaRasante: BH_H_IN, alturaSaidaRasante: BH_H_OUT,
 };

@@ -1,0 +1,116 @@
+{
+  "planos": [
+    {
+      "nome": "chegada",
+      "camera": {
+        "duracao": 5,
+        "movimento": {
+          "tipo": "orbita", "centro": "centro",
+          "raio": ["raioAglomerado", "raioRasante"],
+          "angulo": ["anguloAglomerado", "anguloEntradaRasante"],
+          "altura": ["alturaAglomerado", "alturaEntradaRasante"],
+          "unidadeDoAngulo": "graus"
+        },
+        "mira": { "tipo": "fixo", "ponto": "centro" },
+        "lente": [55, 50],
+        "ritmo": "glide"
+      },
+      "destino": "SGR",
+      "fundoSilencioso": true
+    },
+    {
+      "nome": "descida",
+      "camera": {
+        "duracao": 5,
+        "movimento": {
+          "tipo": "helice", "centro": "centro",
+          "raio": ["raioRasante", "raioDescidaNoMirante"],
+          "angulo": ["anguloEntradaRasante", "anguloDoMirante"],
+          "altura": ["alturaEntradaRasante", "alturaDescidaNoMirante"],
+          "distancia": ["distanciaEntradaRasante", "distanciaDoMirante"],
+          "ritmoDaDirecao": "linear",
+          "unidadeDoAngulo": "graus"
+        },
+        "mira": { "tipo": "fixo", "ponto": "centro" },
+        "lente": [50, 69],
+        "ritmo": "glide",
+        "ritmoDaLente": "glide"
+      },
+      "fundoSilencioso": true
+    },
+    {
+      "nome": "estrelasS",
+      "camera": {
+        "duracao": 16,
+        "movimento": {
+          "tipo": "orbita", "centro": "centro",
+          "raio": ["raioDoMirante", "raioDoMirante"],
+          "angulo": ["anguloDoMirante", "anguloFimDoArco"],
+          "altura": ["alturaDoMirante", "alturaDoMirante"],
+          "unidadeDoAngulo": "graus"
+        },
+        "mira": { "tipo": "fixo", "ponto": "centro" },
+        "lente": [69, 69],
+        "ritmo": "glide"
+      },
+      "relogio": { "diasPorSegundo": "umAnoPorSegundo" },
+      "fundoSilencioso": true,
+      "olhar": "assunto",
+      "legendas": [
+        {
+          "em": 0.06,
+          "texto": "Estrelas giram em volta de um buraco negro.",
+          "en": { "texto": "Stars circle a black hole." },
+          "duracao": 4.5
+        },
+        {
+          "em": 0.38,
+          "texto": "Cada segundo aqui é um ano.",
+          "en": { "texto": "Each second here is a year." },
+          "duracao": 3.6
+        },
+        {
+          "em": 0.66,
+          "texto": "O movimento delas dá o peso do buraco:",
+          "en": { "texto": "Their motion gives the hole's mass:" },
+          "duracao": 4.6
+        }
+      ]
+    },
+    {
+      "nome": "rasante",
+      "camera": {
+        "duracao": 10,
+        "movimento": {
+          "tipo": "helice", "centro": "centro",
+          "raio": ["raioRasanteNoMirante", "raioSaidaRasante"],
+          "angulo": ["anguloFimDoArco", "anguloSaidaRasanteNoGiro"],
+          "altura": ["alturaRasanteNoMirante", "alturaSaidaRasante"],
+          "distancia": ["distanciaDoMirante", "distanciaSaidaRasante"],
+          "ritmoDaDirecao": "linear",
+          "unidadeDoAngulo": "graus"
+        },
+        "mira": { "tipo": "fixo", "ponto": "centro" },
+        "lente": [69, 52],
+        "ritmo": "glide",
+        "ritmoDaLente": "glide"
+      },
+      "fundoSilencioso": true,
+      "olhar": "assunto",
+      "legendas": [
+        {
+          "em": 0.05,
+          "texto": "quatro milhões de sóis.",
+          "en": { "texto": "four million Suns." },
+          "duracao": 3.2
+        },
+        {
+          "em": 0.5,
+          "texto": "A gravidade dele dobra a luz.",
+          "en": { "texto": "Its gravity bends light." },
+          "duracao": 4
+        }
+      ]
+    }
+  ]
+}

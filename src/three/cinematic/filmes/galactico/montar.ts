@@ -4,30 +4,32 @@
 // solar e do estelar: um roteiro JSON por ato em `roteiros/galactico/`, os
 // pontos e números nomeados de cada ato em `atos/`, e aqui eles se reúnem.
 //
-// O CÉU fica FORA do `relogioDosPlanos`: o galáctico não anda a data dentro
-// de um plano, ele SALTA de dia em `REVEAL_T` (ver `jdDoFilme`), e um relógio
-// por taxa não reproduz um degrau.
+// O CÉU anda pelo `relogioDosPlanos` até `REVEAL_T` (o plano das estrelas S
+// declara um ano por segundo) e ali SALTA para o dia da coda (ver `jdDoFilme`):
+// um relógio por taxa não reproduz um degrau, então o degrau fica aqui.
 import type * as THREE from 'three';
 import { EPOCA_JD_TDB } from '../../../world/planetas/retrato2026';
 import type { Shot } from '../../lerSequencia';
 import { montarApoiosDoRoteiro } from '../../apoiosDoRoteiro';
-import { montarAtos } from '../montagem';
+import { montarAtos, relogioDosPlanos } from '../montagem';
 import { PONTOS_DAS_JUNTAS } from './atos/juntas';
 import { NUMEROS_ABERTURA, PONTOS_ABERTURA } from './atos/abertura';
 import { PONTOS_CINTURAO } from './atos/cinturao';
 import { PONTOS_ORION } from './atos/orion';
 import { NUMEROS_MERGULHO, PONTOS_MERGULHO } from './atos/mergulho';
+import { NUMEROS_CENTRO } from './atos/centro';
 import { NUMEROS_REVELACAO, PONTOS_REVELACAO } from './atos/revelacao';
 import { JD_DO_FILME_TDB, K_LUA_NO_TAKE, NUMEROS_VOLTA, PONTOS_VOLTA } from './atos/volta';
 import abertura from '../../roteiros/galactico/abertura.json';
 import cinturao from '../../roteiros/galactico/cinturao.json';
 import orion from '../../roteiros/galactico/orion.json';
 import mergulho from '../../roteiros/galactico/mergulho.json';
+import centro from '../../roteiros/galactico/centro.json';
 import revelacao from '../../roteiros/galactico/revelacao.json';
 import volta from '../../roteiros/galactico/volta.json';
 
 /** os roteiros, na ordem do filme */
-const ROTEIROS: readonly unknown[] = [abertura, cinturao, orion, mergulho, revelacao, volta];
+const ROTEIROS: readonly unknown[] = [abertura, cinturao, orion, mergulho, centro, revelacao, volta];
 
 /** os pontos nomeados de todos os atos, em pc */
 const PONTOS: Readonly<Record<string, THREE.Vector3>> = {
@@ -44,6 +46,7 @@ const PONTOS: Readonly<Record<string, THREE.Vector3>> = {
 const NUMEROS: Readonly<Record<string, number>> = {
   ...NUMEROS_ABERTURA,
   ...NUMEROS_MERGULHO,
+  ...NUMEROS_CENTRO,
   ...NUMEROS_REVELACAO,
   ...NUMEROS_VOLTA,
 };
@@ -62,9 +65,13 @@ export interface FilmeGalacticoMontado {
 
 export function montarFilmeGalactico(roteiros: readonly unknown[] = ROTEIROS): FilmeGalacticoMontado {
   const m = montarAtos(roteiros, PONTOS, NUMEROS);
-  /** Achado pelo NOME do beat (a fuga do estilingue), não por índice
-   *  mágico: a conta de planos muda com o corte, o nome não. */
-  const revealT = m.starts[m.shots.findIndex((s) => s.captions?.[0]?.text === 'O estilingue')];
+  /** Achado pelo NOME do plano (a fuga do estilingue), não por índice
+   *  mágico nem pelo texto da legenda: a conta de planos muda com o corte,
+   *  e a legenda o corte que toca apaga. */
+  const iDoEstilingue = m.shots.findIndex((s) => s.nome === 'estilingue');
+  if (iDoEstilingue < 0) throw new Error('filme galáctico: falta o plano "estilingue" (início do Ato IV)');
+  const revealT = m.starts[iDoEstilingue];
+  const relogio = relogioDosPlanos(m.shots, m.starts, EPOCA_JD_TDB);
   return {
     shots: m.shots,
     starts: m.starts,
@@ -73,13 +80,15 @@ export function montarFilmeGalactico(roteiros: readonly unknown[] = ROTEIROS): F
     revealT,
     /**
      * O CALENDÁRIO DO FILME — que dia o céu mostra em cada segundo do
-     * corte, e é o filme quem manda. São 193 s do MESMO dia, 2026-01-01: os
-     * atos correm no instante do retrato (00:00 UTC, a época em que os dez
-     * corpos estão congelados quando não há rede) e a coda pede as 16:00
-     * UTC do mesmo dia, o meio-dia solar a ~60°O que acende as Américas
-     * para o pouso. A troca segue caindo em `REVEAL_T`, o único trecho em
-     * que nada que dependa do relógio está em quadro — a câmera sai do
-     * buraco negro, a 26.000 anos-luz de casa.
+     * corte, e é o filme quem manda. Os atos partem do instante do retrato
+     * (2026-01-01 00:00 UTC, a época em que os dez corpos estão congelados
+     * quando não há rede); no plano das estrelas S o céu ANDA um ano por
+     * segundo — um time-lapse que a legenda declara ("Cada segundo aqui é
+     * um ano") — e fica 16 anos adiante no rasante. Em `REVEAL_T` ele salta
+     * para as 16:00 UTC do dia do filme, o meio-dia solar a ~60°O que acende
+     * as Américas para o pouso: o único trecho em que nada que dependa do
+     * relógio está em quadro — a câmera sai do buraco negro, a 26.000
+     * anos-luz de casa.
      *
      * Por que uma FUNÇÃO e não a linha solta que existia no tick: a linha
      * só corria a partir de `REVEAL_T`, então a data que o visitante
@@ -92,7 +101,7 @@ export function montarFilmeGalactico(roteiros: readonly unknown[] = ROTEIROS): F
      * e NUNCA cala este relógio dentro do filme — conserto do item 108
      * (30/08): a guarda que a checava no tick foi removida com censo.
      */
-    jdDoFilme: (t) => (t >= revealT ? JD_DO_FILME_TDB : EPOCA_JD_TDB),
+    jdDoFilme: (t) => (t >= revealT ? JD_DO_FILME_TDB : relogio(t)),
     planosPorAto: m.planosPorAto,
   };
 }

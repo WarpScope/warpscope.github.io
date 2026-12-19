@@ -14,7 +14,8 @@ import type { Shot } from './lerSequencia';
 const { FILME_PADRAO, FILMES, FILMES_EM_CARTAZ, filmeDe } = await import('./filme');
 const { Journey, auditarRoteiro } = await import('./journey');
 const { APOIOS_DO_FILME, REVEAL_T } = await import('./filmes/galactico/montar');
-const { LUA_PC, TERRA_PC } = await import('./filmes/galactico/atos/volta');
+const { JD_DO_FILME_TDB, LUA_PC, TERRA_PC } = await import('./filmes/galactico/atos/volta');
+const { EPOCA_JD_TDB } = await import('../world/planetas/retrato2026');
 const { line, linear, still } = await import('./movimentos');
 
 afterEach(() => {
@@ -39,6 +40,21 @@ describe('o filme como objeto (E1 da viagem solar)', () => {
     // o director só entrega a data ao Sol quando o filme pede
     expect(filmeDe().giroPeloRelogio).toBe(false);
     expect(filmeDe('solar').giroPeloRelogio).toBe(true);
+  });
+
+  it('o céu do galáctico anda 16 anos no plano das estrelas S e volta ao dia do filme na revelação', () => {
+    const filme = filmeDe();
+    const j = filme.journey;
+    const i = j.planos.findIndex((p) => p.nome === 'estrelasS');
+    const de = j.inicioDoPlano(i);
+    const ate = de + j.planos[i].dur;
+    expect(j.planos[i].dur).toBe(16);
+    expect(filme.jdDoFilme(de)).toBe(EPOCA_JD_TDB);
+    expect(filme.jdDoFilme(de + 8)).toBeCloseTo(EPOCA_JD_TDB + 8 * 365.25, 6);
+    // parado nos 16 anos até a revelação, e o degrau só nela
+    expect(filme.jdDoFilme(ate)).toBeCloseTo(EPOCA_JD_TDB + 16 * 365.25, 6);
+    expect(filme.jdDoFilme(REVEAL_T - 1e-6)).toBeCloseTo(EPOCA_JD_TDB + 16 * 365.25, 6);
+    expect(filme.jdDoFilme(REVEAL_T)).toBe(JD_DO_FILME_TDB);
   });
 
   it('um id desconhecido avisa no console e toca o galáctico', () => {

@@ -389,14 +389,14 @@ describe('o relógio do filme é do filme — a porta ?jd= não o cala (item 108
   });
 
   it('COM ?jd= na URL o filme SEGUE corrigindo o relógio — os dois trechos', () => {
-    // a coda (t=193, o quadro do pouso sobre as Américas) e um ato
+    // a coda (t=210, o quadro do pouso sobre as Américas) e um ato
     // qualquer: os dois têm de sair na data do ROTEIRO, não na da porta
-    expect(tick('journey', 193, [['jd', '2465000']])).toBe(JD_DO_FILME_TDB);
+    expect(tick('journey', 210, [['jd', '2465000']])).toBe(JD_DO_FILME_TDB);
     expect(tick('journey', 40, [['jd', '2465000']])).toBe(EPOCA_JD_TDB);
   });
 
   it('...e sem a porta, idêntico — a porta nunca foi a variável', () => {
-    expect(tick('journey', 193, [])).toBe(JD_DO_FILME_TDB);
+    expect(tick('journey', 210, [])).toBe(JD_DO_FILME_TDB);
     expect(tick('journey', 40, [])).toBe(EPOCA_JD_TDB);
   });
 
@@ -404,7 +404,7 @@ describe('o relógio do filme é do filme — a porta ?jd= não o cala (item 108
     // o controle que prova que o bloco extraído é código de verdade, com
     // o gate de fase vivo: se ele escrevesse sempre, o Atlas perderia a
     // data do visitante no primeiro quadro
-    expect(tick('atlas', 193, [['jd', '2465000']])).toBeNaN();
+    expect(tick('atlas', 210, [['jd', '2465000']])).toBeNaN();
     expect(tick('intro', 40, [])).toBeNaN();
   });
 
@@ -447,7 +447,7 @@ describe('o relógio do filme é do filme — a porta ?jd= não o cala (item 108
         maquina.andarORelogio(dt);
         new Function(BLOCO![1]).call(alvo);
       };
-      alvo.journeyT = 193;
+      alvo.journeyT = 210;
       quadro(1 / 30);
       expect(maquina.jdVivo, `${nome}: o pouso`).toBe(JD_DO_FILME_TDB);
       alvo.phase = 'end';

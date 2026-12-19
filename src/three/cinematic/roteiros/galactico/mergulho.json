@@ -127,63 +127,6 @@
       },
       "destino": "SGR",
       "assuntos": ["SGR"]
-    },
-    {
-      "camera": {
-        "duracao": 5,
-        "movimento": {
-          "tipo": "orbita", "centro": "centro",
-          "raio": ["raioAglomerado", "raioRasante"],
-          "angulo": ["anguloAglomerado", "anguloEntradaRasante"],
-          "altura": ["alturaAglomerado", "alturaEntradaRasante"],
-          "unidadeDoAngulo": "graus"
-        },
-        "mira": { "tipo": "fixo", "ponto": "centro" },
-        "lente": [55, 50],
-        "ritmo": "glide"
-      },
-      "destino": "SGR",
-      "fundoSilencioso": true
-    },
-    {
-      "camera": {
-        "duracao": 14,
-        "movimento": {
-          "tipo": "orbita", "centro": "centro",
-          "raio": ["raioRasante", "raioRasante"],
-          "angulo": ["anguloEntradaRasante", "anguloSaidaRasante"],
-          "altura": ["alturaEntradaRasante", "alturaSaidaRasante"],
-          "unidadeDoAngulo": "graus"
-        },
-        "mira": { "tipo": "fixo", "ponto": "centro" },
-        "lente": [50, 52],
-        "ritmo": "glide",
-        "inclinacao": { "tipo": "pulso", "amplitude": 0.22 }
-      },
-      "fundoSilencioso": true,
-      "olhar": "assunto",
-      "legendas": [
-        {
-          "em": 0.1,
-          "texto": "Sagittarius A✱",
-          "subtexto": "quatro milhões de sóis num volume menor que a órbita de Mercúrio",
-          "en": {
-            "texto": "Sagittarius A✱",
-            "subtexto": "four million suns in a volume smaller than the orbit of Mercury"
-          },
-          "duracao": 5.5
-        },
-        {
-          "em": 0.5,
-          "texto": "O horizonte",
-          "subtexto": "a gravidade curva a luz ao redor da sombra — lente de Einstein",
-          "en": {
-            "texto": "The horizon",
-            "subtexto": "gravity bends light around the shadow — an Einstein lens"
-          },
-          "duracao": 6.6
-        }
-      ]
     }
   ]
 }

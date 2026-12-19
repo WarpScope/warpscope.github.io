@@ -1,6 +1,7 @@
 {
   "planos": [
     {
+      "nome": "estilingue",
       "preload": { "corpos": ["earth", "moon"], "efemerides": true },
       "camera": {
         "duracao": 5,

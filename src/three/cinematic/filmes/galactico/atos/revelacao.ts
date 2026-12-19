@@ -3,7 +3,7 @@
 // aqui". Pontos e números nomeados de `roteiros/galactico/revelacao.json`.
 import * as THREE from 'three';
 import { gal, galPoint } from './juntas';
-import { BH_ARC_OUT, BH_H_OUT, BH_R } from './mergulho';
+import { BH_ARC_OUT, BH_H_OUT, BH_R } from './centro';
 
 // ---- Quadros de MEDIÇÃO (não alterar sem atualizar scripts/visual/
 // rodada.mjs e docs/reference/VISUAL_TARGETS.md). As posições vêm da

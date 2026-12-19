@@ -204,8 +204,8 @@ describe('O ROTEIRO INTEIRO — onde o filme encosta no domínio profundo', () =
   /** o instante em que a hélice cruza o limiar do sistema solar. */
   const T_SAIDA = AMOSTRAS.find((a) => a.dHome >= LIMIAR_SISTEMA_SOLAR_PC)?.t ?? -1;
 
-  it('a duração é 193 s e o piso do filme é a abertura refilmada, em t=0', () => {
-    expect(j.duration).toBe(193);
+  it('a duração é 210 s e o piso do filme é a abertura refilmada, em t=0', () => {
+    expect(j.duration).toBe(210);
     // a PAREDE (t<6) devolve a constante bit a bit; a hélice em k=0
     // devolve o mesmo ponto a 1 ULP, porque ela normaliza a direção e
     // reescala (`v · (d/|v|)`). É 1,7e-23 pc — 5e-10 metro.
@@ -228,7 +228,7 @@ describe('O ROTEIRO INTEIRO — onde o filme encosta no domínio profundo', () =
   it('o domínio profundo é a abertura e a coda — e nada no meio', () => {
     expect(T_SAIDA).toBeCloseTo(26.17, 2); // 6 s de parede + 20,17 s de hélice
     // o mergulho de volta cruza o limiar a meio caminho das 11,5 décadas
-    expect(T_VOLTA).toBeCloseTo(178.52, 1);
+    expect(T_VOLTA).toBeCloseTo(195.52, 1);
     for (const a of AMOSTRAS) {
       expect(a.dHome < LIMIAR_SISTEMA_SOLAR_PC, `t=${a.t}`).toBe(
         a.t < T_SAIDA || a.t >= T_VOLTA
@@ -236,22 +236,27 @@ describe('O ROTEIRO INTEIRO — onde o filme encosta no domínio profundo', () =
     }
   });
 
-  it('entre a saída e a volta, dHome e min(dHome, dGC) nunca descem do limiar', () => {
-    // a rasante de Sgr A* é o que poderia surpreender aqui: lá quem
-    // alimenta o near é o centro galáctico, não o Sol. Mínimo medido:
-    // 1,5 pc — a própria rasante cruzando o plano do disco (z=0, onde
-    // a distância é o raio puro), ~30× o limiar. O mergulhinho a 1,397
-    // do corte antigo era a cauda lenta do glide de 28 s demorando no
-    // comecinho do estilingue; a fuga de 5 s atravessa esse trecho em
-    // dois quadros e a varredura de 0,01 s não o vê mais.
+  it('entre a saída e a volta, dHome nunca desce do limiar, e min(dHome, dGC) só no mirante das estrelas S', () => {
+    // no centro quem alimenta o near é o centro galáctico, não o Sol. Até
+    // 18/12/2026 o mínimo era 1,5 pc (a rasante, ~30× o limiar); desde o
+    // ato do centro a câmera desce a 0,02 pc de Sagittarius A* para ver as
+    // estrelas S — o domínio profundo pelo CENTRO, e só da descida ao
+    // rasante. Pelo Sol, o meio do filme continua fora dele.
     const meio = AMOSTRAS.filter((a) => a.t >= T_SAIDA && a.t < T_VOLTA);
-    const pisoClip = meio.reduce((m, a) => Math.min(m, a.dClip), Infinity);
-    expect(pisoClip).toBeGreaterThanOrEqual(LIMIAR_SISTEMA_SOLAR_PC);
+    const pisoHome = meio.reduce((m, a) => Math.min(m, a.dHome), Infinity);
+    expect(pisoHome).toBeGreaterThanOrEqual(LIMIAR_SISTEMA_SOLAR_PC);
+    const plano = (nome: string) => j.planos.findIndex((s) => s.nome === nome);
+    const de = j.inicioDoPlano(plano('descida'));
+    const ate = j.inicioDoPlano(plano('rasante')) + j.planos[plano('rasante')].dur;
+    for (const a of meio.filter((x) => x.dClip < LIMIAR_SISTEMA_SOLAR_PC)) {
+      expect(a.t, `t=${a.t}`).toBeGreaterThan(de);
+      expect(a.t, `t=${a.t}`).toBeLessThan(ate);
+    }
     const pisoGC = AMOSTRAS.reduce(
       (m, a) => Math.min(m, j.at(a.t).pos.distanceTo(GAL.GC_POS)),
       Infinity
     );
-    expect(pisoGC).toBeCloseTo(1.5, 6);
+    expect(pisoGC).toBeCloseTo(0.02, 6);
   });
 
   it('fora do domínio profundo: o par (near, far) é o de antes, bit a bit', () => {
@@ -289,11 +294,11 @@ describe('a auditoria editorial do filme', () => {
   // ancorada, e a parada final, que é o que mantém a promessa de o
   // filme acabar congelado. A duração total NÃO mudou: os 3 s vieram do
   // take, que foi de 12 s para 9 s.
-  it('o corte de 19/08 à noite: 27 planos, 193 s e os dois holds de medição', () => {
-    expect(auditoria.shotCount).toBe(27);
-    expect(auditoria.duration).toBe(193);
-    expect(journey.duration).toBe(193);
-    expect(CAPTURE_T).toEqual({ edge: 153, face: 167 });
+  it('o corte de 19/08 à noite: 29 planos, 210 s e os dois holds de medição', () => {
+    expect(auditoria.shotCount).toBe(29);
+    expect(auditoria.duration).toBe(210);
+    expect(journey.duration).toBe(210);
+    expect(CAPTURE_T).toEqual({ edge: 170, face: 184 });
   });
 
   // A SEGUNDA PONTE NASCEU COM O DOLLY ZOOM (item 108 v2). "A Terra"
@@ -307,7 +312,7 @@ describe('a auditoria editorial do filme', () => {
     expect(auditoria.crossings.filter((caption) => !caption.bridge)).toEqual([]);
     expect(auditoria.crossings).toEqual([
       { text: 'Sol', shotIndex: 0, shotEnd: 6, t1: 10.8, bridge: true },
-      { text: 'A Terra', shotIndex: 24, shotEnd: 190, t1: 246.28, bridge: true },
+      { text: 'A Terra', shotIndex: 26, shotEnd: 207, t1: 263.28, bridge: true },
     ]);
     expect(auditoria.captions.filter((caption) => caption.bridge).map((caption) => caption.text))
       .toEqual(['Sol', 'A Terra']);
@@ -362,18 +367,19 @@ describe('a auditoria editorial do filme', () => {
     expect(terra.opacidade).toBeCloseTo(0.5, 10);
   });
 
-  it('Sagittarius A* só é nomeado durante a curva rasante', () => {
-    const sgr = auditoria.captions.filter((caption) => caption.text === 'Sagittarius A✱');
+  it('o buraco negro é nomeado só no plano das estrelas S', () => {
+    const texto = 'Estrelas giram em volta de um buraco negro.';
+    const sgr = auditoria.captions.filter((caption) => caption.text === texto);
     expect(sgr).toHaveLength(1);
-    expect(sgr[0].t0).toBeCloseTo(122.4, 10);
-    expect(sgr[0].t1).toBeCloseTo(127.9, 10);
-    expect(journey.captionAt(122).key.caption).toBe('');
-    expect(journey.captionAt(122.39).key.caption).toBe('');
-    expect(journey.captionAt(122.41).key.caption).toBe('Sagittarius A✱');
+    expect(sgr[0].t0).toBeCloseTo(126.96, 10);
+    expect(sgr[0].t1).toBeCloseTo(131.46, 10);
+    expect(journey.captionAt(126.5).key.caption).toBe('');
+    expect(journey.captionAt(126.95).key.caption).toBe('');
+    expect(journey.captionAt(126.97).key.caption).toBe(texto);
   });
 
-  it('o roteiro final tem as 24 janelas editoriais do corte', () => {
-    expect(auditoria.captions).toHaveLength(24);
+  it('o roteiro final tem as 27 janelas editoriais do corte', () => {
+    expect(auditoria.captions).toHaveLength(27);
   });
 
   it('o berçário é nomeado onde as estrelas reais passam', () => {
@@ -407,12 +413,12 @@ describe('a auditoria editorial do filme', () => {
       );
     };
     rig.reset();
-    rig.apply(cam, 170, dt);
-    for (let t = 170 + dt; t <= 181; t += dt) rig.apply(cam, t, dt);
+    rig.apply(cam, 187, dt);
+    for (let t = 187 + dt; t <= 198; t += dt) rig.apply(cam, t, dt);
     expect(angCasa(), 'entrada do take').toBeLessThan(20);
     let dMin = Infinity;
     let angLuaJoelho = 180;
-    for (let t = 181 + dt; t <= 186; t += dt) {
+    for (let t = 198 + dt; t <= 203; t += dt) {
       rig.apply(cam, t, dt);
       const d = cam.position.distanceTo(LUA_PC);
       cam.getWorldDirection(dir);
@@ -426,7 +432,7 @@ describe('a auditoria editorial do filme', () => {
     }
     expect(angCasa(), 'raspão da Lua').toBeLessThan(25);
     expect(angLuaJoelho, 'no joelho a Lua toma o quadro').toBeLessThan(15);
-    for (let t = 186 + dt; t <= 191; t += dt) rig.apply(cam, t, dt);
+    for (let t = 203 + dt; t <= 208; t += dt) rig.apply(cam, t, dt);
     expect(angCasa(), 'pouso nas Américas').toBeLessThan(15);
   });
 
@@ -458,9 +464,9 @@ describe('a auditoria editorial do filme', () => {
   });
 
   it('o play contínuo mantém Sagittarius A* no quadro na fuga — o clímax não some', () => {
-    // t=135: o C1 do estilingue atravessava o centro; a mira girava
-    // 650 °/s e o buraco saía do quadro (~102°). O espectador perde o
-    // adeus. Meia lente da fuga é ~26°.
+    // t=135 (hoje 152, REVEAL_T): o C1 do estilingue atravessava o centro;
+    // a mira girava 650 °/s e o buraco saía do quadro (~102°). O
+    // espectador perde o adeus. Meia lente da fuga é ~26°.
     const rig = new JourneyRig();
     const cam = new THREE.PerspectiveCamera(52, 16 / 9, 0.1, 1e6);
     const dt = 1 / 60;
@@ -471,9 +477,9 @@ describe('a auditoria editorial do filme', () => {
       return THREE.MathUtils.radToDeg(dir.angleTo(gc.clone().sub(cam.position).normalize()));
     };
     rig.reset();
-    rig.apply(cam, 128, dt);
+    rig.apply(cam, 145, dt);
     let pior = 0;
-    for (let t = 128 + dt; t <= 140; t += dt) {
+    for (let t = 145 + dt; t <= 157; t += dt) {
       rig.apply(cam, t, dt);
       pior = Math.max(pior, erro());
     }
@@ -526,7 +532,7 @@ describe('a auditoria editorial do filme', () => {
   });
 
   it('a junta do corte da coda chega sem salto e sem tranco', () => {
-    // O único salto de mira do roteiro (t=176 s, deriva → volta para
+    // O único salto de mira do roteiro (t=193 s, deriva → volta para
     // casa, 4,8°). O amortecedor antigo o transformava numa largada
     // seca — 12°/s de um quadro para o outro. A mola crítica nasce
     // parada: a mira muda de velocidade aos poucos, quadro a quadro.
@@ -536,16 +542,16 @@ describe('a auditoria editorial do filme', () => {
     const antes = new THREE.Vector3();
     const agora = new THREE.Vector3();
     rig.reset();
-    rig.apply(cam, 174, dt);
+    rig.apply(cam, 191, dt);
     cam.getWorldDirection(antes);
     let velAnterior = 0;
     let piorPasso = 0;
     let piorTranco = 0;
-    for (let t = 174 + dt; t <= 179; t += dt) {
+    for (let t = 191 + dt; t <= 196; t += dt) {
       rig.apply(cam, t, dt);
       cam.getWorldDirection(agora);
       const vel = THREE.MathUtils.radToDeg(agora.angleTo(antes)) / dt;
-      if (t > 174 + 2 * dt) piorTranco = Math.max(piorTranco, Math.abs(vel - velAnterior));
+      if (t > 191 + 2 * dt) piorTranco = Math.max(piorTranco, Math.abs(vel - velAnterior));
       piorPasso = Math.max(piorPasso, vel * dt);
       velAnterior = vel;
       antes.copy(agora);
