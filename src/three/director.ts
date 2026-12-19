@@ -2969,11 +2969,16 @@ export class Director {
 
   /**
    * Um quadro da abertura, depois de tudo que a tomada pede ter rodado.
-   * Os termos frios são os da `captura` (Sol, corpo no gate, estrela
-   * montando, sistema aquecendo), lidos dos mesmos donos, mais o clarão
-   * em rampa: no "Endereço" a estrela atrás do limbo da Lua some em
-   * ~0,3 s depois do salto da câmera, e sem este termo a cortina subia
-   * com ela ainda acesa sobre a Lua (medido em 18/12).
+   * Os termos frios são os da `captura` (Sol, corpo frio no gate, estrela
+   * montando, sistema aquecendo), lidos dos mesmos donos; mais o corpo a
+   * caminho: no "Endereço", começando pela tela de título, a cortina subia
+   * aos ~200 ms com o céu vazio e a Lua entrava de uma vez aos ~470 ms —
+   * até a chegada ela tem gate armado, está fora de quadro e `carregando`,
+   * e `friaNoGate` é falso por desenho (exige `!carregando`), então
+   * nenhum termo frio a acusava (medido em 18/12); mais o clarão pendente:
+   * sob a cortina o clarão assenta de uma vez, e o que fica pendente é a
+   * 1ª resposta da sonda de oclusão — sem este termo a cortina subia com a
+   * estrela de trás do limbo da Lua ainda acesa.
    */
   private avaliarAbertura() {
     const abertura = this.aberturaDoFilme;
@@ -2981,6 +2986,7 @@ export class Director {
     const frio =
       !this.sun.assentado ||
       this.noPalco.some((p) => p.friaNoGate) ||
+      this.noPalco.some((p) => p.aCaminho) ||
       (this.estrelasNoQuadro?.montando ?? false) ||
       (this.exoplanetas?.aquecendo ?? false) ||
       (this.clarao?.mudancaPendente ?? false);

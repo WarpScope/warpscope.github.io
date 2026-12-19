@@ -485,17 +485,32 @@ export function diametroPedidoPelaTela(
   const dPc = q.camPosPc.distanceTo(centroPc);
   if (!Number.isFinite(dPc)) return 0;
   if (dPc <= raioPc) return Number.POSITIVE_INFINITY;
+  return noConeDaTela(raioPc, centroPc, q) ? diametroPx : 0;
+}
+
+/**
+ * O LIMBO do corpo alcança o cone da tela (a meia diagonal mais a margem)?
+ * Sem a mira o corpo conta como no quadro; sem posição, como fora. É a
+ * régua única de "está na tela": o degrau da textura acima e a cortina de
+ * abertura do filme (`aCaminho`, em `director/palco.ts`).
+ */
+export function noConeDaTela(
+  raioPc: number,
+  centroPc: THREE.Vector3,
+  q: MiraDaTela & { camPosPc: THREE.Vector3 }
+): boolean {
+  const dPc = q.camPosPc.distanceTo(centroPc);
+  if (!Number.isFinite(dPc)) return false;
+  if (dPc <= raioPc) return true;
   const eixo = q.direcaoDaCamera;
-  if (eixo && q.meioConeDaTelaRad !== undefined) {
-    const cos =
-      (eixo.x * (centroPc.x - q.camPosPc.x) +
-        eixo.y * (centroPc.y - q.camPosPc.y) +
-        eixo.z * (centroPc.z - q.camPosPc.z)) /
-      dPc;
-    const foraDoEixo = Math.acos(Math.min(1, Math.max(-1, cos))) - Math.asin(raioPc / dPc);
-    if (foraDoEixo > q.meioConeDaTelaRad + MARGEM_DO_QUADRO_RAD) return 0;
-  }
-  return diametroPx;
+  if (!eixo || q.meioConeDaTelaRad === undefined) return true;
+  const cos =
+    (eixo.x * (centroPc.x - q.camPosPc.x) +
+      eixo.y * (centroPc.y - q.camPosPc.y) +
+      eixo.z * (centroPc.z - q.camPosPc.z)) /
+    dPc;
+  const foraDoEixo = Math.acos(Math.min(1, Math.max(-1, cos))) - Math.asin(raioPc / dPc);
+  return !(foraDoEixo > q.meioConeDaTelaRad + MARGEM_DO_QUADRO_RAD);
 }
 
 

@@ -516,6 +516,7 @@ describe('o passo do palco publica o chão do anel como `<id>-anel`', () => {
       carregavaAntes: false,
       carregando: false,
       friaNoGate: false,
+      aCaminho: false,
     };
     passoDoPalco([posto], quadroDoPalcoVazio(), {
       palco,
@@ -611,5 +612,71 @@ describe('o bump por derivada do albedo: quem tem normal medida saiu (140/141)',
 
   it('o chunk inteiro apaga com escala 0 — o zero DESLIGA, não atenua', () => {
     expect(GLSL_BUMP_DO_ALBEDO).toContain('if (uBumpAlbedo <= 0.0) return n;');
+  });
+});
+
+describe('o passo do palco separa o corpo A CAMINHO do frio no gate', () => {
+  function postoDoPasso(
+    estado: Pick<EstadoNoPalco, 'emQuadro' | 'carregando' | 'gateArmado'>,
+    efemeride: unknown = {},
+    centroPc = new THREE.Vector3(0, 0, 0)
+  ) {
+    const palco = new CorposResolvidos();
+    palco.ligado = true;
+    const completo: EstadoNoPalco = {
+      ...estado,
+      raioPc: RAIO_SATURNO_PC,
+      centroPc,
+    };
+    // a câmera na origem olhando −z, com meia diagonal de 0,5 rad
+    const quadro = quadroDoPalcoVazio();
+    quadro.direcaoDaCamera = new THREE.Vector3(0, 0, -1);
+    quadro.meioConeDaTelaRad = 0.5;
+    const posto: PostoNoPalco = {
+      corpo: { group: new THREE.Group(), atualizar: () => completo, dispose: () => {} },
+      id: 'moon',
+      pinoNoFilme: null,
+      temPonto: false,
+      temRetrato: false,
+      rotuloDeLua: false,
+      emQuadroAntes: false,
+      carregavaAntes: false,
+      carregando: false,
+      friaNoGate: false,
+      aCaminho: false,
+    };
+    passoDoPalco([posto], quadro, {
+      palco,
+      planetas: null,
+      rotulos: {} as never,
+      efemeride,
+      noFilme: false,
+      noFoco: () => false,
+      noRoteiro: () => false,
+      noDestino: () => false,
+      noVizinho: () => false,
+      perturbar: () => {},
+    });
+    return posto;
+  }
+
+  it.each([
+    ['gate armado, fora de quadro, carregando: a caminho', { emQuadro: false, carregando: true, gateArmado: true }, {}, true, false],
+    ['em quadro subindo de resolução: não é a caminho', { emQuadro: true, carregando: true, gateArmado: true }, {}, false, false],
+    ['gate armado, fora de quadro, desistiu de carregar: frio', { emQuadro: false, carregando: false, gateArmado: true }, {}, false, true],
+    ['carregando com gate desarmado (pedido do roteiro): não é a caminho', { emQuadro: false, carregando: true, gateArmado: false }, {}, false, false],
+    ['sem retrato e SEM efeméride, gate armado e carregando: a caminho', { emQuadro: false, carregando: true, gateArmado: true }, null, true, false],
+  ])('%s', (_nome, estado, efemeride, aCaminho, friaNoGate) => {
+    const posto = postoDoPasso(estado, efemeride);
+    expect(posto.aCaminho).toBe(aCaminho);
+    expect(posto.friaNoGate).toBe(friaNoGate);
+  });
+
+  it('fora do cone da tela não é a caminho: a cortina não espera o corpo que a câmera não vê', () => {
+    // a Terra de 21 px a 84° do eixo segurava 0,5 s de preto na abertura do "Endereço" (18/12)
+    const estado = { emQuadro: false, carregando: true, gateArmado: true };
+    const longe = 100 * RAIO_SATURNO_PC;
+    expect(postoDoPasso(estado, {}, new THREE.Vector3(0, 0, -longe)).aCaminho).toBe(true);
+    expect(postoDoPasso(estado, {}, new THREE.Vector3(longe, 0, 0)).aCaminho).toBe(false);
   });
 });

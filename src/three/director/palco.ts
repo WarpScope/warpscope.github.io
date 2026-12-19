@@ -34,6 +34,7 @@ import type * as THREE from 'three';
 import { Vector3 } from 'three';
 import type { CorposResolvidos } from '../world/corpos/corpos';
 import type { QuadroDaTerra } from '../world/corpos/terra';
+import { noConeDaTela } from '../world/corpos/texturas';
 import type { Planetas } from '../world/planetas/planetas';
 import type { Rotulos } from './rotulos';
 
@@ -125,6 +126,12 @@ export interface PostoNoPalco<T extends AtorDoPalco = AtorDoPalco> {
   carregavaAntes: boolean;
   carregando: boolean;
   friaNoGate: boolean;
+  /**
+   * o gate quer o corpo desenhado, ele está no cone da tela, ainda não
+   * está em quadro e a textura está em voo: a cortina de abertura do
+   * filme espera por isto
+   */
+  aCaminho: boolean;
 }
 
 /** o que é da instância do Director e o laço precisa alcançar */
@@ -245,6 +252,24 @@ export function passoDoPalco(
       e.gateArmado &&
       !e.emQuadro &&
       !e.carregando;
+    // o corpo A CAMINHO (18/12): o par do fallback frio — gate armado,
+    // fora de quadro e a textura EM VOO. Sem a cláusula do retrato/
+    // efeméride de propósito: gate armado já implica lugar (a Lua pinada
+    // do filme tem lugar ANTES de a efeméride chegar — medido), e fetch
+    // em voo acaba sozinho (chega ou desiste), então não segura para
+    // sempre. NÃO é "a caminho": corpo já em quadro subindo de resolução
+    // (`carregando` segue verdadeiro com o corpo desenhado) nem corpo só
+    // pedido adiante pelo roteiro (carregando sem gate armado). E só o
+    // corpo NO CONE DA TELA: o gate arma pelo tamanho, sem olhar a mira, e
+    // a Terra de 21 px a 84° do eixo segurava 0,5 s de tela preta na
+    // abertura do "Endereço" (medido em 18/12) por um corpo que a câmera
+    // não via.
+    posto.aCaminho =
+      palco.ligado &&
+      e.gateArmado &&
+      !e.emQuadro &&
+      e.carregando &&
+      noConeDaTela(e.raioPc, e.centroPc, quadro);
 
     // corpo entrando/saindo do quadro, textura que acabou de chegar e a
     // RAMPA da cessão andando são mudança de imagem: a contagem de

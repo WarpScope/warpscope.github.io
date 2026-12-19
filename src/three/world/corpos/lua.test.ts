@@ -698,6 +698,7 @@ describe('6. a ordem fotométrica — o ponto da Lua no fim do filme', () => {
       carregavaAntes: false,
       carregando: false,
       friaNoGate: false,
+      aCaminho: false,
     };
     const q = quadroDoPalcoVazio();
     q.jdTdb = JD_DO_FILME_TDB;
