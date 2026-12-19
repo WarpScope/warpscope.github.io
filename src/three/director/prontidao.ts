@@ -43,14 +43,26 @@ export const QUADROS_TENTANDO_FONTE = 10;
  * com a estrela ainda acesa sobre a Lua do "Endereço" (medido em 18/12).
  */
 export const QUADROS_QUIETOS_DA_ABERTURA = 5;
-/** o teto da espera: placa lenta ou rede ruim não seguram o filme além disto */
+/**
+ * o teto da espera: placa lenta ou rede ruim não seguram o filme além disto.
+ * Conta tempo de MOTOR — a soma do `dt` dos quadros, já grampeado por quadro
+ * no engine (`GRAMPO_DO_PASSO_S`) —, não o relógio de parede desde o
+ * `play()`: com o motor parado sob a tela de carga o teto vencia sem um
+ * quadro desenhado, e a cortina abria no 1º quadro do motor religado com
+ * a tomada ainda subindo (medido em 19/12, `partida/resultado.md`).
+ */
 export const TETO_DA_ABERTURA_MS = 2000;
 
-/** um quadro da abertura: abre a cortina? e a contagem de quietos que segue */
-export function julgarAbertura(frio: boolean, quietos: number, esperaMs: number) {
+/**
+ * um quadro da abertura: abre a cortina? e a contagem de quietos que segue.
+ * `frio` inclui o quadro que não foi desenhado (só quadro desenhado conta
+ * como quieto); `coberta` = a tela de carga ainda cobre o filme: aí nada
+ * abre, nem quietos nem teto — quem solta é a saída dela.
+ */
+export function julgarAbertura(frio: boolean, quietos: number, motorMs: number, coberta = false) {
   const seguidos = frio ? 0 : quietos + 1;
   return {
-    abre: seguidos >= QUADROS_QUIETOS_DA_ABERTURA || esperaMs >= TETO_DA_ABERTURA_MS,
+    abre: !coberta && (seguidos >= QUADROS_QUIETOS_DA_ABERTURA || motorMs >= TETO_DA_ABERTURA_MS),
     quietos: seguidos,
   };
 }

@@ -167,6 +167,20 @@ export function entradaPedida(search: string): 'terra' | null {
   return 'terra';
 }
 
+/**
+ * A PARTIDA TOCA O FILME: o fim do boot (`useDirector`) dá `play()` — sem
+ * lugar válido (`?pos=` do endereço como chegou, `lugar`), sem Atlas
+ * (`?atlas`, `?foco=`) e com `?t=` ou `?play=`. O App lê a mesma regra: a
+ * tela de carga espera a primeira tomada e o motor anda sem desenhar sob ela.
+ */
+export function partidaTocaOFilme(search: string, lugar: string): boolean {
+  const query = new URLSearchParams(search);
+  const pos = (new URLSearchParams(lugar).get('pos') ?? '').split(',').map(Number);
+  if (pos.length === 3 && pos.every(Number.isFinite)) return false;
+  if (query.has('atlas') || query.get('foco')) return false;
+  return query.has('t') || !!query.get('play');
+}
+
 /** as portas de lugar que o espelho da URL escreve (`urlComMomento`) e que calam a entrada */
 const PORTAS_DO_LUGAR = ['pos', 'look', 'atlas', 'foco', 'ver', 'd', 'cam', 'anel', 'jd', 't', 'play'] as const;
 

@@ -72,7 +72,8 @@ function fatiaDa(etapa: LoadStage): FatiaDaCarga {
  *     VERDADE: a cerca da GPU (`motorPronto`, do App) e uma sequência de
  *     quadros sem tranco da página, alguns deles já com a cena parada, com
  *     um teto para não prender a camada num aparelho que nunca chegue lá —
- *     e, na chegada pela Terra, a Terra inteira (`cenaInteira`, teto próprio);
+ *     e, na chegada pela Terra, a Terra inteira — ou, na partida que toca um
+ *     filme, a primeira tomada pronta (`cenaInteira`, teto próprio);
  *  5. UMA fusão de `--tc-cruzar` (05-loading.css): a cena apaga enquanto a
  *     abertura entra por cima (`aoSair('saindo')`), e no fim dela a camada
  *     desmonta (`aoSair('fora')`).
@@ -96,7 +97,8 @@ const QUADROS_LISOS_COM_A_CENA_PARADA = 4;
 const QUADRO_LISO_MS = 70;
 const TETO_DO_MOTOR_MS = 3000;
 /**
- * O TETO DA CENA INTEIRA (`cenaInteira`, só a chegada pela Terra), contado
+ * O TETO DA CENA INTEIRA (`cenaInteira`: a chegada pela Terra e a partida
+ * que toca um filme, onde a "Terra" abaixo é a primeira tomada), contado
  * do fim do desfecho: a cena parada segura até 3 s a mais. Com os ladrilhos
  * da NASA lentos a capa sai no teto e a Terra termina à vista — capa parada
  * por mais tempo já lê como travada. Mas o teto só solta com a Terra já
@@ -162,6 +164,7 @@ export function TelaDeCarga({
   cenaInteira,
   cenaMostravel,
   cenaSemFolga,
+  desfechoInteiroNaVolta,
   chegada,
 }: {
   /** etapa viva do director (ou a fixada por `?loader=`) */
@@ -198,6 +201,8 @@ export function TelaDeCarga({
   cenaMostravel?: () => boolean;
   /** com `restanteMs` do teto, a cena inteira certamente não chega nele: sai assim que se desenhar */
   cenaSemFolga?: (restanteMs: number) => boolean;
+  /** na volta o desfecho toca inteiro, e não encurtado (a chegada pela Terra) */
+  desfechoInteiroNaVolta?: boolean;
   /** onde a cena que entra põe o Sol, lido no fim da carga (`ChegadaDaCena`) */
   chegada?: () => ChegadaDaCena | null;
 }) {
@@ -217,7 +222,10 @@ export function TelaDeCarga({
     // na chegada pela Terra o desfecho toca inteiro também na volta: a Terra
     // só fica inteira ~3 s depois do fim do desfecho curto, e desfecho
     // tocando é melhor que capa parada (medido em 12/12)
-    !foto && !reduzido && !cenaInteira && lerPreferencias().capaVista ? ESCALA_NA_VOLTA : 1
+    // A partida que toca um filme também espera a cena (`cenaInteira`), mas
+    // fica com o desfecho curto: a primeira tomada sobe durante ele, e o que
+    // faltar a capa parada espera.
+    !foto && !reduzido && !desfechoInteiroNaVolta && lerPreferencias().capaVista ? ESCALA_NA_VOLTA : 1
   );
   const raizRef = useRef<HTMLDivElement>(null);
   const palcoRef = useRef<HTMLDivElement>(null);

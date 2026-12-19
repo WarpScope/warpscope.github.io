@@ -10,6 +10,7 @@ const {
   enderecoDaEntrada,
   entradaPedida,
   lerChegada,
+  partidaTocaOFilme,
   portasDaEntrada,
   semFolgaNoTeto,
   semPortaDaEntrada,
@@ -55,6 +56,21 @@ describe('a cena em que a visita abre, lida na carga (19/11/2026)', () => {
 });
 
 // auditoria rodada 3 (1b.3): o lugar do "Tentar novamente" sai do endereço na chegada
+describe('a partida que toca o filme (19/12): a regra do play do fim da carga, lida também pelo App', () => {
+  it('toca com ?t= ou ?play= sem lugar e sem Atlas; o lugar vem do endereço como chegou', () => {
+    expect(partidaTocaOFilme('?filme=luz&play=1', '?filme=luz&play=1')).toBe(true);
+    expect(partidaTocaOFilme('?filme=luz&t=30&play=1', '')).toBe(true);
+    expect(partidaTocaOFilme('?t=20', '')).toBe(true);
+    expect(partidaTocaOFilme('?filme=luz', '')).toBe(false);
+    expect(partidaTocaOFilme('?play=', '')).toBe(false);
+    expect(partidaTocaOFilme('?atlas=1&t=150', '')).toBe(false);
+    expect(partidaTocaOFilme('?foco=saturn&play=1', '')).toBe(false);
+    expect(partidaTocaOFilme('?play=1', '?pos=0,0,3000&play=1')).toBe(false);
+    // um ?pos= inválido não é lugar: o filme toca
+    expect(partidaTocaOFilme('?play=1', '?pos=1,2&play=1')).toBe(true);
+  });
+});
+
 describe('a chegada da visita', () => {
   it('com a marca o endereço perde pos, look e recomeco; sem ela fica intacto', () => {
     const marcada = lerChegada('?filme=solar&pos=1,2,3&look=1,2,4&recomeco=1&q=alta');

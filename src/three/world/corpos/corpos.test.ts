@@ -19,6 +19,7 @@ import { repartir } from '../../estrela';
 import { cessaoDoSol } from '../../director/solNoQuadro';
 import { PISO_DO_NEAR_EM_RAIOS, nearPlanePc } from '../../core/engine';
 import {
+  SUBINDO_ACIMA_DE_PX,
   passoDoPalco,
   quadroDoPalcoVazio,
   type AtorDoPalco,
@@ -517,6 +518,7 @@ describe('o passo do palco publica o chão do anel como `<id>-anel`', () => {
       carregando: false,
       friaNoGate: false,
       aCaminho: false,
+      subindo: false,
     };
     passoDoPalco([posto], quadroDoPalcoVazio(), {
       palco,
@@ -617,7 +619,7 @@ describe('o bump por derivada do albedo: quem tem normal medida saiu (140/141)',
 
 describe('o passo do palco separa o corpo A CAMINHO do frio no gate', () => {
   function postoDoPasso(
-    estado: Pick<EstadoNoPalco, 'emQuadro' | 'carregando' | 'gateArmado'>,
+    estado: Pick<EstadoNoPalco, 'emQuadro' | 'carregando' | 'gateArmado' | 'diametroPx'>,
     efemeride: unknown = {},
     centroPc = new THREE.Vector3(0, 0, 0)
   ) {
@@ -644,6 +646,7 @@ describe('o passo do palco separa o corpo A CAMINHO do frio no gate', () => {
       carregando: false,
       friaNoGate: false,
       aCaminho: false,
+      subindo: false,
     };
     passoDoPalco([posto], quadro, {
       palco,
@@ -678,5 +681,15 @@ describe('o passo do palco separa o corpo A CAMINHO do frio no gate', () => {
     const longe = 100 * RAIO_SATURNO_PC;
     expect(postoDoPasso(estado, {}, new THREE.Vector3(0, 0, -longe)).aCaminho).toBe(true);
     expect(postoDoPasso(estado, {}, new THREE.Vector3(longe, 0, 0)).aCaminho).toBe(false);
+  });
+
+  it('em quadro e subindo de resolução: segura a cortina só acima de PISO/π px e no cone (19/12)', () => {
+    const subindo = (diametroPx: number, carregando = true, centro = new THREE.Vector3(0, 0, -100 * RAIO_SATURNO_PC)) =>
+      postoDoPasso({ emQuadro: true, carregando, gateArmado: true, diametroPx }, {}, centro).subindo;
+    // a Lua do chão na abertura do `luz` segura; a Terra de 87 px, não
+    expect(subindo(SUBINDO_ACIMA_DE_PX + 1)).toBe(true);
+    expect(subindo(87)).toBe(false);
+    expect(subindo(SUBINDO_ACIMA_DE_PX + 1, false)).toBe(false);
+    expect(subindo(SUBINDO_ACIMA_DE_PX + 1, true, new THREE.Vector3(100 * RAIO_SATURNO_PC, 0, 0))).toBe(false);
   });
 });

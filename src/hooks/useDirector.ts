@@ -29,7 +29,7 @@ import type { EntradaDaBusca } from '../lib/buscaEstrelas';
 import { LUGARES_DA_BUSCA } from '../three/world/lugaresDoCeu';
 import { ID_DO_PONTO_DO_ANEL, PLANETA_DO_PONTO_DO_ANEL } from '../three/world/pontoDoAnel';
 import { lerPortaAnel, lerPortaCam, lerPortaVer } from '../three/selo';
-import { ENTRADA_NA_TERRA, chegadaDaVisita, entradaPedida } from '../three/director/abertura';
+import { ENTRADA_NA_TERRA, chegadaDaVisita, entradaPedida, partidaTocaOFilme } from '../three/director/abertura';
 import type { EstadoDaPoeira, VerDaEscada } from '../three/selo';
 
 /** os lugares do céu moram no lado three (`world/lugaresDoCeu.ts`): a
@@ -374,7 +374,7 @@ export function useDirector(fios: FiosDoDirector) {
           const cam = lerPortaCam(query.get('cam'));
           if (cam) d.aplicarCamDoLink(cam);
           else if (query.get('cam')) console.warn('?cam= inválido:', query.get('cam'));
-        } else if (!pos && (hasTime || query.get('play'))) {
+        } else if (partidaTocaOFilme(query.toString(), chegada.search)) {
           d.play();
           if (momento !== undefined) d.seek(momento);
           // ?t= sozinho continua CONGELANDO (contrato das capturas: o

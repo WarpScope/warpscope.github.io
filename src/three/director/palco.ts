@@ -34,7 +34,7 @@ import type * as THREE from 'three';
 import { Vector3 } from 'three';
 import type { CorposResolvidos } from '../world/corpos/corpos';
 import type { QuadroDaTerra } from '../world/corpos/terra';
-import { noConeDaTela } from '../world/corpos/texturas';
+import { PISO_DA_TELA_PX, noConeDaTela } from '../world/corpos/texturas';
 import type { Planetas } from '../world/planetas/planetas';
 import type { Rotulos } from './rotulos';
 
@@ -132,7 +132,22 @@ export interface PostoNoPalco<T extends AtorDoPalco = AtorDoPalco> {
    * filme espera por isto
    */
   aCaminho: boolean;
+  /**
+   * o corpo está em quadro, no cone da tela, com a textura subindo, e grande
+   * o bastante para a troca se ver: a cortina de abertura espera por isto
+   * também (`SUBINDO_ACIMA_DE_PX`)
+   */
+  subindo: boolean;
 }
+
+/**
+ * O DIÂMETRO A PARTIR DO QUAL A SUBIDA DE TEXTURA SE VÊ (19/12): no centro
+ * do disco um texel do piso (`PISO_DA_TELA_PX` em 360°) cobre mais de um
+ * pixel da tela quando o diâmetro aparente passa de PISO/π. Acima disto a
+ * troca do piso para o teto é um salto de borrado a nítido (a Lua do chão
+ * na abertura do `luz`); abaixo não se vê (a Terra de 87 px).
+ */
+export const SUBINDO_ACIMA_DE_PX = PISO_DA_TELA_PX / Math.PI;
 
 /** o que é da instância do Director e o laço precisa alcançar */
 export interface FiosDoPalco {
@@ -269,6 +284,14 @@ export function passoDoPalco(
       e.gateArmado &&
       !e.emQuadro &&
       e.carregando &&
+      noConeDaTela(e.raioPc, e.centroPc, quadro);
+    // o corpo SUBINDO (19/12): o par do "a caminho" já em quadro — com o
+    // piso desenhado e o teto em voo, grande o bastante para a troca se ver
+    posto.subindo =
+      palco.ligado &&
+      e.emQuadro &&
+      e.carregando &&
+      (e.diametroPx ?? 0) > SUBINDO_ACIMA_DE_PX &&
       noConeDaTela(e.raioPc, e.centroPc, quadro);
 
     // corpo entrando/saindo do quadro, textura que acabou de chegar e a

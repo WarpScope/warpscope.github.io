@@ -139,7 +139,12 @@ import type {
 import { JourneyRig, FreeRoam } from './cinematic/cameraRig';
 import { NuvensSemente } from './director/nuvensSemente';
 import { VeuDoAtlas } from './director/veu';
-import { QUADROS_TENTANDO_FONTE, julgarAbertura, julgarProntidao } from './director/prontidao';
+import {
+  QUADROS_QUIETOS_DA_ABERTURA,
+  QUADROS_TENTANDO_FONTE,
+  julgarAbertura,
+  julgarProntidao,
+} from './director/prontidao';
 import { MaquinaDoTempo } from './director/maquinaDoTempo';
 import { ligarGestos } from './director/gestos';
 import { distanciaAposEstalos } from './zoomDaRoda';
@@ -2955,12 +2960,44 @@ export class Director {
    * o teto) — a regra mora em `julgarAbertura`. Nulo fora dela. Quem
    * chama `subirCortina` confere antes que ela está pendente.
    */
-  private aberturaDoFilme: { desdeMs: number; quietos: number } | null = null;
+  private aberturaDoFilme: { motorMs: number; quietos: number } | null = null;
+
+  /**
+   * A TELA DE CARGA COBRE O FILME (19/12; o App avisa, `cobrirAbertura`):
+   * coberta, a abertura não abre — o relógio fica no instante da partida,
+   * também depois do `seek` de um link de retomada — e o canvas fica à
+   * mostra, porque a cortina é ela (e ela mede os quadros do motor).
+   */
+  private aberturaCoberta = false;
+
+  /**
+   * O App avisa enquanto a tela de carga cobre. Na saída dela a abertura
+   * pendente solta no mesmo quadro, sem a fusão própria (a fusão da tela é
+   * a entrada do filme). A ordem com o `play()` não importa: o estado do
+   * canvas sai dos dois sinais juntos.
+   */
+  cobrirAbertura(coberta: boolean) {
+    this.aberturaCoberta = coberta;
+    if (!this.aberturaDoFilme) return;
+    if (coberta) this.baixarCortina();
+    else this.subirCortina(false);
+  }
+
+  /**
+   * A PRIMEIRA TOMADA ESTÁ PRONTA (a tela de carga espera por isto na
+   * partida que toca o filme): nada pendente, ou os quadros quietos
+   * DESENHADOS da regra da cortina (`julgarAbertura`).
+   */
+  get aberturaPronta(): boolean {
+    const abertura = this.aberturaDoFilme;
+    return !abertura || abertura.quietos >= QUADROS_QUIETOS_DA_ABERTURA;
+  }
 
   private baixarCortina() {
     const estilo = this.engine.renderer.domElement.style;
-    estilo.transition = 'none';
-    estilo.opacity = '0';
+    // sob a tela de carga a cortina é ela: o canvas segue como estava
+    estilo.transition = this.aberturaCoberta ? '' : 'none';
+    estilo.opacity = this.aberturaCoberta ? '' : '0';
   }
 
   /** sem `fade` a tela volta como era antes da cortina, no mesmo instante */
@@ -2982,19 +3019,25 @@ export class Director {
    * nenhum termo frio a acusava (medido em 18/12); mais o clarão pendente:
    * sob a cortina o clarão assenta de uma vez, e o que fica pendente é a
    * 1ª resposta da sonda de oclusão — sem este termo a cortina subia com a
-   * estrela de trás do limbo da Lua ainda acesa.
+   * estrela de trás do limbo da Lua ainda acesa; mais o corpo grande
+   * subindo de resolução (`subindo`, 19/12): a Lua do chão na abertura do
+   * `luz` saltava de borrada a nítida ~0,7 s depois da cortina.
+   * Quadro sem desenho (`suspenderDesenho`) conta o teto mas não é quieto.
    */
-  private avaliarAbertura() {
+  private avaliarAbertura(dt: number, desenhado: boolean) {
     const abertura = this.aberturaDoFilme;
     if (!abertura) return;
+    abertura.motorMs += dt * 1000;
     const frio =
+      !desenhado ||
       !this.sun.assentado ||
       this.noPalco.some((p) => p.friaNoGate) ||
       this.noPalco.some((p) => p.aCaminho) ||
+      this.noPalco.some((p) => p.subindo) ||
       (this.estrelasNoQuadro?.montando ?? false) ||
       (this.exoplanetas?.aquecendo ?? false) ||
       (this.clarao?.mudancaPendente ?? false);
-    const r = julgarAbertura(frio, abertura.quietos, performance.now() - abertura.desdeMs);
+    const r = julgarAbertura(frio, abertura.quietos, abertura.motorMs, this.aberturaCoberta);
     abertura.quietos = r.quietos;
     if (r.abre) this.subirCortina(true);
   }
@@ -3162,7 +3205,7 @@ export class Director {
     // três formatos: câmera, lente e tela idênticas, só o relógio mudou).
     this.maquinaDoTempo.andarNoTempo(0);
     // a abertura antes da fase: é o `setPhase` que baixa a cortina
-    this.aberturaDoFilme = { desdeMs: performance.now(), quietos: 0 };
+    this.aberturaDoFilme = { motorMs: 0, quietos: 0 };
     this.setPhase('journey');
   }
 
@@ -3176,8 +3219,9 @@ export class Director {
    * jusante para não passar de 1. Achado de auditoria externa.
    */
   seek(t: number) {
-    // quem salta escolheu o instante: nada a esperar (links `?t=` e fotos)
-    if (this.aberturaDoFilme) this.subirCortina(false);
+    // quem salta escolheu o instante: nada a esperar (links `?t=` e fotos) —
+    // salvo sob a tela de carga, que segura o relógio no instante do salto
+    if (this.aberturaDoFilme && !this.aberturaCoberta) this.subirCortina(false);
     this.journeyT = Math.min(t, this.rig.duration);
     this.rig.reset(); // a mira suavizada também salta para o instante certo
     // ...e a cessão dos corpos também: sem isto o ponto de luz animava
@@ -5271,7 +5315,7 @@ export class Director {
     // daqui para baixo é desenho (`suspenderDesenho`)
     if (this.desenhoSuspenso) {
       // sem desenho a abertura ainda conta o teto: a cortina nunca fica presa
-      this.avaliarAbertura();
+      this.avaliarAbertura(dt, false);
       return;
     }
     let superficie = this.palco.superficieMaisProxima(cam.position);
@@ -5840,7 +5884,7 @@ export class Director {
     this.quadrosEstaveis++;
     // e o mesmo critério — DESENHADO — para "o modo já está na tela"
     this.quadrosDaFase++;
-    this.avaliarAbertura();
+    this.avaliarAbertura(dt, true);
     // CONTADOR DE FPS NA TELA (E2): só existe com ?fps=1 (ver
     // constructor); lê `window.__poeira` por conta própria (bake mais
     // recente da Nebula + o relógio de quadro logo abaixo — ver

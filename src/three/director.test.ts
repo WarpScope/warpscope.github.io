@@ -9,7 +9,13 @@ import { describe, expect, it } from 'vitest';
 import { poeiraParaMotor } from './atlasConfig';
 import type { VolumeDePoeira } from './cartography/galacticAssets';
 import { MaquinaDoTempo } from './director/maquinaDoTempo';
-import { QUADROS_TENTANDO_FONTE, julgarProntidao } from './director/prontidao';
+import {
+  QUADROS_QUIETOS_DA_ABERTURA,
+  QUADROS_TENTANDO_FONTE,
+  TETO_DA_ABERTURA_MS,
+  julgarAbertura,
+  julgarProntidao,
+} from './director/prontidao';
 import { Nebula } from './world/nebula';
 import { ClaraoDeAsas } from './world/clarao';
 import { EXPO_M0, SIGMA_PX } from './luzDaCasa';
@@ -1011,5 +1017,105 @@ describe('o giro do aparelho na chegada pela Terra: recompõe enquanto ela é in
     const conta = chamadas(b);
     b.chegouAEfemeride();
     expect(conta).toEqual({ reenquadrar: 1, recompor: 0, semMover: 0 });
+  });
+});
+
+describe('a capa segura a abertura do filme (19/12): as duas ordens dão no mesmo, o seek fica parado, a saída solta sem fusão', () => {
+  // Os métodos REAIS do director.ts num Director de mentira (como as bancadas
+  // acima). A partida é o que o `play()` faz: marca a abertura e o
+  // `setPhase('journey')` baixa a cortina — conferido no texto.
+  const corpo = (assinatura: string) => {
+    const i = FONTE.indexOf(`\n  ${assinatura} {\n`);
+    expect(i, `\`${assinatura}\` sumiu do director.ts`).toBeGreaterThan(0);
+    const ini = i + assinatura.length + 6;
+    return FONTE.slice(ini, FONTE.indexOf('\n  }', ini));
+  };
+  const COBRIR = corpo('cobrirAbertura(coberta: boolean)');
+  const BAIXAR = corpo('private baixarCortina()');
+  const SUBIR = corpo('private subirCortina(fade: boolean)');
+  const SEEK = corpo('seek(t: number)');
+  const AVALIAR = corpo('private avaliarAbertura(dt: number, desenhado: boolean)');
+  const PRONTA = corpo('get aberturaPronta(): boolean');
+
+  const bancada = () => {
+    const estilo = { transition: '', opacity: '' };
+    const b = {
+      engine: { renderer: { domElement: { style: estilo } } },
+      aberturaDoFilme: null as { motorMs: number; quietos: number } | null,
+      aberturaCoberta: false,
+      sun: { assentado: true },
+      noPalco: [] as { friaNoGate: boolean; aCaminho: boolean; subindo: boolean }[],
+      journeyT: 0,
+      saltoDeCamera: false,
+      rig: { duration: 84, reset() {} },
+      perturbar() {},
+      estilo,
+      cobrirAbertura(c: boolean) { new Function('coberta', COBRIR).call(b, c); },
+      baixarCortina() { new Function(BAIXAR).call(b); },
+      subirCortina(f: boolean) { new Function('fade', SUBIR).call(b, f); },
+      seek(t: number) { new Function('t', SEEK).call(b, t); },
+      avaliar(dt: number, desenhado = true) {
+        new Function('dt', 'desenhado', 'julgarAbertura', AVALIAR).call(b, dt, desenhado, julgarAbertura);
+      },
+      get pronta(): boolean {
+        return new Function('QUADROS_QUIETOS_DA_ABERTURA', PRONTA).call(b, QUADROS_QUIETOS_DA_ABERTURA) as boolean;
+      },
+      partir() {
+        b.aberturaDoFilme = { motorMs: 0, quietos: 0 };
+        b.baixarCortina();
+      },
+    };
+    return b;
+  };
+
+  it('a partida é a que a bancada imita', () => {
+    expect(FONTE).toMatch(/this\.aberturaDoFilme = \{ motorMs: 0, quietos: 0 \};\n {4}this\.setPhase\('journey'\);/);
+    expect(FONTE).toContain("if (p === 'journey') this.baixarCortina();");
+  });
+
+  it('aviso antes ou depois do play: a abertura pendente, o relógio parado e o canvas à mostra', () => {
+    const antes = bancada();
+    antes.cobrirAbertura(true);
+    antes.partir();
+    const depois = bancada();
+    depois.partir();
+    expect(depois.estilo.opacity).toBe('0');
+    depois.cobrirAbertura(true);
+    for (const b of [antes, depois]) {
+      expect(b.aberturaDoFilme).not.toBeNull();
+      expect(b.estilo).toEqual({ transition: '', opacity: '' });
+    }
+  });
+
+  it('coberta não abre nem por quietos nem pelo teto, e o seek do link de retomada não a solta', () => {
+    const b = bancada();
+    b.cobrirAbertura(true);
+    b.partir();
+    b.seek(30);
+    expect(b.journeyT).toBe(30);
+    expect(b.pronta).toBe(false);
+    for (let i = 0; i < QUADROS_QUIETOS_DA_ABERTURA; i++) b.avaliar(0.05);
+    expect(b.pronta).toBe(true);
+    b.avaliar(TETO_DA_ABERTURA_MS / 1000);
+    expect(b.aberturaDoFilme).not.toBeNull();
+    // a fusão da capa começa: solta no mesmo instante, sem a fusão própria
+    b.cobrirAbertura(false);
+    expect(b.aberturaDoFilme).toBeNull();
+    expect(b.estilo).toEqual({ transition: '', opacity: '' });
+  });
+
+  it('o teto conta tempo de motor, e quadro sem desenho não é quieto', () => {
+    const b = bancada();
+    b.partir();
+    for (let i = 0; i < 2 * QUADROS_QUIETOS_DA_ABERTURA; i++) b.avaliar(0.05, false);
+    expect(b.pronta).toBe(false);
+    expect(b.aberturaDoFilme).not.toBeNull();
+    b.noPalco.push({ friaNoGate: false, aCaminho: false, subindo: true });
+    // 10 quadros de 50 ms já contaram 500 ms: faltam 50 ms de motor
+    b.avaliar(TETO_DA_ABERTURA_MS / 1000 - 0.55);
+    expect(b.aberturaDoFilme).not.toBeNull();
+    b.avaliar(0.05);
+    expect(b.aberturaDoFilme).toBeNull();
+    expect(b.estilo.opacity).toBe('1');
   });
 });

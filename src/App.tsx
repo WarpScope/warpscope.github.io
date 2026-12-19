@@ -39,7 +39,7 @@ import { FichaDoObjeto } from './components/FichaDoObjeto';
 import { construirIndice } from './lib/buscaEstrelas';
 import { chaveDoAlvo, corpoDoAlvo } from './lib/alvoEmFoco';
 import { chegadaDaEntrada } from './lib/destinosDaBusca';
-import { ENTRADA_NA_TERRA, entradaPedida, solDaChegada } from './three/director/abertura';
+import { ENTRADA_NA_TERRA, entradaPedida, lerChegada, partidaTocaOFilme, solDaChegada } from './three/director/abertura';
 import {
   Convite,
 } from './components/Spotlight';
@@ -1235,9 +1235,19 @@ export default function App() {
   // da vista enquanto o desfecho toca — a GPU fica com a cena, que só
   // divide a placa com as subidas, uma por quadro. No `aquecendo` volta a
   // desenhar pelo MESMO religamento (parar + start) das outras portas.
+  //
+  // NA PARTIDA QUE TOCA O FILME (`?play=1`, `?t=`) também (19/12): o palco
+  // pede e sobe a primeira tomada sob a capa, e a capa espera por ela
+  // (`aberturaPronta`) — com o motor parado a cortina do filme abria no 1º
+  // quadro religado, com a tomada ainda subindo.
   const motorEspera = carga === 'no-ar' && !bareMode;
   const motorEsperando = useRef(false);
   const preparaSobACapa = chegadaQuieta !== null;
+  // o endereço como chegou, lido sem `chegadaDaVisita`: ela limpa o endereço, e isso é do boot
+  const [partidaToca] = useState(() =>
+    partidaTocaOFilme(window.location.search, lerChegada(window.location.search).search)
+  );
+  const suspendeSobACapa = preparaSobACapa || partidaToca;
   useLayoutEffect(() => {
     const d = directorRef.current;
     const motor = d?.engine;
@@ -1245,7 +1255,7 @@ export default function App() {
     if (!motorEsperando.current) {
       if (loaderState === 'done' && motorEspera && !shotMode) {
         motorEsperando.current = true;
-        if (preparaSobACapa) d.suspenderDesenho(true);
+        if (suspendeSobACapa) d.suspenderDesenho(true);
         else motor.parar();
       }
     } else if (!motorEspera && loaderState !== 'error') {
@@ -1254,7 +1264,15 @@ export default function App() {
       motor.parar();
       motor.start();
     }
-  }, [loaderState, motorEspera, shotMode, preparaSobACapa]);
+  }, [loaderState, motorEspera, shotMode, suspendeSobACapa]);
+
+  // A CAPA SEGURA A ABERTURA DO FILME (19/12): enquanto ela cobre, o filme
+  // não parte; na fusão dela ele parte no mesmo instante. Efeito passivo de
+  // propósito: o da montagem roda depois do boot do Director (`useDirector`,
+  // acima) e antes do `play()` e do `seek` do fim da carga.
+  useEffect(() => {
+    directorRef.current?.cobrirAbertura(cargaCobre);
+  }, [cargaCobre]);
 
   /**
    * A GPU DO MOTOR JÁ TERMINOU OS PRIMEIROS QUADROS? Uma cerca na fila
@@ -1278,6 +1296,8 @@ export default function App() {
   }, []);
   /** a chegada pela Terra só se revela com a Terra inteira (a capa tem teto para isso) */
   const terraInteira = useCallback(() => directorRef.current?.terraInteira ?? true, []);
+  /** a partida que toca o filme só se revela com a primeira tomada pronta */
+  const aberturaPronta = useCallback(() => directorRef.current?.aberturaPronta ?? true, []);
   /** o teto da capa na chegada pela Terra só a solta com a Terra já desenhada */
   const terraMostravel = useCallback(() => directorRef.current?.terraMostravel ?? true, []);
   const terraSemFolga = useCallback((restanteMs: number) => directorRef.current?.terraSemFolga(restanteMs) ?? false, []);
@@ -1855,9 +1875,10 @@ export default function App() {
           onRetry={recomecar}
           aoSair={setCarga}
           motorPronto={motorPronto}
-          cenaInteira={preparaSobACapa ? terraInteira : undefined}
+          cenaInteira={preparaSobACapa ? terraInteira : partidaToca ? aberturaPronta : undefined}
           cenaMostravel={preparaSobACapa ? terraMostravel : undefined}
           cenaSemFolga={preparaSobACapa ? terraSemFolga : undefined}
+          desfechoInteiroNaVolta={preparaSobACapa}
           chegada={preparaSobACapa ? chegadaDaCapa : undefined}
         />
       )}
