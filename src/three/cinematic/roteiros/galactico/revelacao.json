@@ -177,6 +177,7 @@
         }
       },
       "assuntos": ["grande-nuvem-de-magalhaes", "pequena-nuvem-de-magalhaes"],
+      "fundoSilencioso": true,
       "olhar": "assunto",
       "legendas": [
         {
@@ -211,6 +212,7 @@
         }
       },
       "assuntos": ["andromeda"],
+      "fundoSilencioso": true,
       "olhar": "assunto",
       "legendas": [{
         "em": 0.257,
@@ -230,6 +232,7 @@
         "inclinacao": { "tipo": "fixo", "valor": "inclinacaoDeAndromeda" }
       },
       "assuntos": ["andromeda"],
+      "fundoSilencioso": true,
       "olhar": "assunto",
       "legendas": [{
         "em": 0.08,

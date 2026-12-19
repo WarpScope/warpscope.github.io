@@ -141,6 +141,14 @@ describe('lerSequencia — item 75', () => {
       vi.resetModules();
     }
   });
+
+  it('as vizinhas falam sozinhas: a 70 kpc o fundo só teria o Sol apagado em cima do disco', async () => {
+    const { Journey } = await import('./journey');
+    const planos = new Journey().planos;
+    for (const nome of ['nuvens', 'anguloDeAndromeda', 'andromeda']) {
+      expect(planos.find((p) => p.nome === nome)?.quiet, nome).toBe(true);
+    }
+  });
 });
 
 // ============================================================
