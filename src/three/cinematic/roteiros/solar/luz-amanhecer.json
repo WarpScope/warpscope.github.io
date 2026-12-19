@@ -32,6 +32,12 @@
           "duracao": 5.5
         },
         {
+          "em": 0.39,
+          "texto": "O ponto menor, à esquerda do Sol, é o planeta Vênus.",
+          "en": {"texto": "The smaller point, to the left of the Sun, is the planet Venus."},
+          "duracao": 5
+        },
+        {
           "em": 0.55,
           "texto": "O Sol nasce. Esta luz saiu dele há oito minutos.",
           "en": {"texto": "The Sun rises. This light left it eight minutes ago."},

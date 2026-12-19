@@ -12,7 +12,7 @@ const { CORTE_LUZ, montarFilmeSolar } = await import('../montar');
 const { Journey } = await import('../../../journey');
 const { JourneyRig } = await import('../../../cameraRig');
 const { RELOGIOS_SOLAR } = await import('../pinos');
-const { R_TERRA, SOL, TERRA } = await import('./geometria');
+const { R_TERRA, SOL, TERRA, VENUS } = await import('./geometria');
 const { BODY_AXES } = await import('../../../../../lib/atlas/iauOrientation');
 
 const filme = montarFilmeSolar(CORTE_LUZ.roteiros, CORTE_LUZ);
@@ -59,6 +59,26 @@ describe('o ato final de "O que a luz toca": o amanhecer na Terra', () => {
       expect(Math.abs(sol.x), `x, t=${t.toFixed(2)}`).toBeLessThan(0.8);
       expect(sol.y, `y, t=${t.toFixed(2)}`).toBeGreaterThan(-0.4);
       expect(sol.y, `y, t=${t.toFixed(2)}`).toBeLessThan(0.8);
+    }
+  });
+
+  it('enquanto a legenda de Vênus está na tela, Vênus está acima do horizonte e à esquerda do Sol, deitado e em pé', () => {
+    const { i, inicio } = plano('terraAmanhecer');
+    const legenda = filme.shots[i].captions!.find((c) => c.text.includes('Vênus'))!;
+    const t0 = inicio + legenda.at * filme.shots[i].dur;
+    for (const aspect of [16 / 9, 390 / 844]) {
+      for (let t = t0; t <= t0 + legenda.dur!; t += 0.5) {
+        const cam = new THREE.PerspectiveCamera(50, aspect, 1e-12, 1);
+        new JourneyRig(journey, filme.cima).apply(cam, t, 0);
+        cam.updateMatrixWorld();
+        const paraVenus = VENUS.clone().sub(cam.position);
+        const paraTerra = TERRA.clone().sub(cam.position);
+        const horizonte = Math.asin(R_TERRA / paraTerra.length());
+        expect(paraVenus.angleTo(paraTerra), `horizonte, t=${t.toFixed(2)}`).toBeGreaterThan(horizonte);
+        const venus = VENUS.clone().project(cam);
+        expect(Math.abs(venus.x), `no quadro, t=${t.toFixed(2)}`).toBeLessThan(0.9);
+        expect(venus.x, `à esquerda, aspect ${aspect.toFixed(2)}`).toBeLessThan(SOL.clone().project(cam).x);
+      }
     }
   });
 });

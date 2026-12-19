@@ -3,7 +3,6 @@
     {
       "nome": "plutaoSolEstrela",
       "lenteDeCinema": "hollywood",
-      "preload": {"corpos": ["earth"]},
       "camera": {
         "duracao": 23,
         "corte": true,
