@@ -184,6 +184,10 @@ export class SolNoQuadro {
     tanHalfFov: number;
     camPos: THREE.Vector3;
     dtS: number;
+    /** a câmera saltou neste tick (`QuadroDoPalco.salto`) */
+    salto: boolean;
+    /** a cortina de abertura do filme está baixa */
+    telaApagada: boolean;
   }) {
     const sun = this.fios.sun();
     const stars = this.fios.stars();
@@ -276,6 +280,8 @@ export class SolNoQuadro {
         lente: this.fios.lente(),
         aneis,
         tanHalfFov: q.tanHalfFov,
+        salto: q.salto,
+        telaApagada: q.telaApagada,
       });
     }
   }

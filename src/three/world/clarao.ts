@@ -135,6 +135,10 @@ function picoDoIndice(elegiveis: readonly CandidatoAoClarao[], indice: number): 
  * ainda não terminou, mesmo no quadro em que nenhuma rampa anda (o
  * deslocado zerou na fase 3, depois de a fase 2 procurar vaga).
  *
+ * `assentarJa` (o quadro do salto de câmera, ou a tela apagada): ninguém
+ * vê a troca, então ela assenta NESTE quadro — quem sai libera a vaga
+ * antes de a fase 2 procurá-la, e as rampas andam com duração 0.
+ *
  * Custo: `dentro` tem ≤ orçamento entradas por quadro — a mesma ordem
  * de alocação dos 16 literais que a velha política de dominância pagava
  * (1,54 µs medidos por quadro, na época).
@@ -142,7 +146,8 @@ function picoDoIndice(elegiveis: readonly CandidatoAoClarao[], indice: number): 
 export function passoDoOrcamento(
   slots: SlotDoClarao[],
   elegiveis: readonly CandidatoAoClarao[],
-  dtS: number
+  dtS: number,
+  assentarJa = false
 ): boolean {
   // fase 1 — o conjunto desejado, mantido ordenado por pico DESC. Os
   // MEMBROS entram todos ANTES de qualquer entrante: capacidade "livre"
@@ -183,6 +188,10 @@ export function passoDoOrcamento(
   for (const s of slots) {
     if (s.indice < 0) continue;
     s.alvo = picoDoIndice(dentro, s.indice) >= 0 ? 1 : 0;
+    if (assentarJa && s.alvo === 0) {
+      s.indice = -1;
+      s.ganho = 0;
+    }
   }
   for (const c of dentro) {
     let temSlot = false;
@@ -211,7 +220,7 @@ export function passoDoOrcamento(
 
   // fase 3 — as rampas
   for (const s of slots) {
-    s.ganho = stepRampToward(s.ganho, s.alvo, dtS, RAMP_DURATION_MS);
+    s.ganho = stepRampToward(s.ganho, s.alvo, dtS, assentarJa ? 0 : RAMP_DURATION_MS);
     if (s.indice >= 0 && s.alvo === 0 && s.ganho === 0) s.indice = -1;
   }
   return esperando;
@@ -469,6 +478,13 @@ export interface QuadroDoClarao {
   aneis?: readonly Readonly<AnelComPerfil>[];
   /** tan(fov vertical / 2) — a pegada de um pixel no anel; ausente = 0 */
   tanHalfFov?: number;
+  /** a câmera saltou NESTE quadro (corte, seek, teletransporte): o orçamento
+   *  assenta já, as respostas de sonda de antes não valem, e a primeira de
+   *  cada vaga depois do salto assenta a oclusão sem rampa */
+  salto?: boolean;
+  /** a cortina de abertura do filme está baixa: ninguém vê, e orçamento e
+   *  oclusão assentam sem rampa (nenhuma sonda é invalidada) */
+  telaApagada?: boolean;
 }
 
 /** Quantas vagas de visitada o cadastro reserva (duas por estrela: a
@@ -952,6 +968,8 @@ export class ClaraoDeAsas {
   private readonly respondida: Uint8Array;
   /** por vaga: quadros que a vaga já esperou a 1ª resposta (para em `QUADROS_DE_ESPERA_DA_SONDA`) */
   private readonly esperaDaSonda: Uint8Array;
+  /** por vaga: a câmera saltou e a 1ª resposta da sonda ainda não veio — ela assenta sem rampa */
+  private readonly assentarNaResposta: Uint8Array;
   private readonly vSonda = new THREE.Vector3();
   /** por vaga, deste quadro: magnitude, meia em px do buffer e o ganho
    *  ANTES da cessão (0 = não desenha) — o que `cederAoMaisForte` compara */
@@ -995,6 +1013,7 @@ export class ClaraoDeAsas {
     this.donoDaSonda = new Int32Array(this.slots.length).fill(-1);
     this.respondida = new Uint8Array(this.slots.length);
     this.esperaDaSonda = new Uint8Array(this.slots.length);
+    this.assentarNaResposta = new Uint8Array(this.slots.length);
     this.mDaVaga = new Float64Array(this.slots.length);
     this.meiaDaVaga = new Float64Array(this.slots.length);
     this.ganhoDaVaga = new Float64Array(this.slots.length);
@@ -1245,6 +1264,11 @@ export class ClaraoDeAsas {
       this.candidatar(i, q, cssH, sigma);
     }
 
+    // O SALTO: as respostas de antes dele não valem — toda vaga volta a
+    // "sem resposta = à vista" ANTES de a fila abaixo ler a oclusão
+    if (q.salto) {
+      for (let k = 0; k < this.slots.length; k++) this.recomecarSonda(k, this.slots[k].indice, true);
+    }
     // A FRONTEIRA DO ORÇAMENTO NÃO CORTA (`presencaNaFronteira`): o corte é
     // o pico do primeiro elegível que ficou DE FORA × a folga da troca; sem
     // ninguém de fora, não há fronteira (0). A fila conta só quem se VÊ: a
@@ -1260,7 +1284,7 @@ export class ClaraoDeAsas {
       }
     }
 
-    let pendente = passoDoOrcamento(this.slots, el, q.dtS);
+    let pendente = passoDoOrcamento(this.slots, el, q.dtS, q.salto === true || q.telaApagada === true);
     const veu = veuDaLente(q.lente);
 
     for (let k = 0; k < this.slots.length; k++) {
@@ -1275,14 +1299,7 @@ export class ClaraoDeAsas {
       if (s.ganho !== s.alvo) pendente = true;
       // a vaga trocou de dono: as respostas em voo eram do anterior, e o
       // novo começa à vista (a mesma regra de "sem resposta")
-      if (this.donoDaSonda[k] !== s.indice) {
-        this.donoDaSonda[k] = s.indice;
-        this.oculta[k] = 0;
-        this.visibilidade[k] = 1;
-        this.respondida[k] = 0;
-        this.esperaDaSonda[k] = 0;
-        this.consultas[k].invalidar();
-      }
+      if (this.donoDaSonda[k] !== s.indice) this.recomecarSonda(k, s.indice, q.salto === true);
       if (s.indice < 0 || s.ganho <= 0) {
         mesh.visible = false;
         continue;
@@ -1321,12 +1338,14 @@ export class ClaraoDeAsas {
       }
       sonda.position.set(this.pos[i * 3], this.pos[i * 3 + 1], this.pos[i * 3 + 2]);
       const alvoDaVis = this.oculta[k] ? 0 : 1;
-      const vis = (this.visibilidade[k] = stepRampToward(
-        this.visibilidade[k],
-        alvoDaVis,
-        q.dtS,
-        RAMP_DURATION_MS
-      ));
+      // a 1ª resposta depois do salto e a tela apagada assentam sem rampa
+      let duracao = RAMP_DURATION_MS;
+      if (this.assentarNaResposta[k] && this.respondida[k]) {
+        this.assentarNaResposta[k] = 0;
+        duracao = 0;
+      }
+      if (q.telaApagada) duracao = 0;
+      const vis = (this.visibilidade[k] = stepRampToward(this.visibilidade[k], alvoDaVis, q.dtS, duracao));
       // só conta onde a rampa anda: a vaga que não desenha congela a dela
       if (vis !== alvoDaVis) pendente = true;
       if (!(vis > 0)) {
@@ -1502,6 +1521,18 @@ export class ClaraoDeAsas {
   private registrarOclusao(vaga: number, oculto: boolean): void {
     this.oculta[vaga] = oculto ? 1 : 0;
     this.respondida[vaga] = 1;
+  }
+
+  /** a vaga começa de novo com `dono`: as respostas em voo não valem, e
+   *  sem resposta é à vista; depois de um salto, a 1ª assenta sem rampa */
+  private recomecarSonda(k: number, dono: number, depoisDoSalto: boolean): void {
+    this.donoDaSonda[k] = dono;
+    this.oculta[k] = 0;
+    this.visibilidade[k] = 1;
+    this.respondida[k] = 0;
+    this.esperaDaSonda[k] = 0;
+    this.assentarNaResposta[k] = depoisDoSalto ? 1 : 0;
+    this.consultas[k].invalidar();
   }
 
   /** leitura para depuração/oráculos: quem ocupa os slots agora */

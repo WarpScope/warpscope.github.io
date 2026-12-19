@@ -179,6 +179,21 @@ describe('1. o orçamento com histerese (§5.21)', () => {
     expect(slots.filter((s) => s.indice >= 0)).toHaveLength(ORCAMENTO_DO_CLARAO);
   });
 
+  it('no salto de câmera a troca assenta num quadro só — o entrante herda a vaga de quem saiu', () => {
+    const slots = criarSlots();
+    const cheios: [number, number][] = Array.from({ length: ORCAMENTO_DO_CLARAO }, (_, i) => [
+      i,
+      i === 3 ? 100 : 500,
+    ]);
+    assentar(slots, elegiveis(...cheios));
+    const forte: [number, number] = [99, 100 * RAZAO_DE_TROCA * 1.01];
+    expect(passoDoOrcamento(slots, elegiveis(...cheios, forte), DT, true), 'ninguém pode ficar esperando').toBe(false);
+    expect(slots.some((s) => s.indice === 3)).toBe(false);
+    expect(slots.find((s) => s.indice === 99)!.ganho).toBe(1);
+    expect(slots.filter((s) => s.indice >= 0)).toHaveLength(ORCAMENTO_DO_CLARAO);
+    expect(slots.every((s) => s.ganho === 1)).toBe(true);
+  });
+
   it('dois quase-empatados na fronteira NÃO piscam: o de dentro fica', () => {
     const slots = criarSlots();
     const cheios: [number, number][] = Array.from({ length: ORCAMENTO_DO_CLARAO }, (_, i) => [
@@ -471,6 +486,64 @@ describe('3. a camada de verdade, com o sidecar real', () => {
     expect(c.mudancaPendente, 'desistiu de esperar antes do teto').toBe(true);
     c.atualizar(lento);
     expect(c.mudancaPendente, 'o pronto ficou preso numa resposta que não vem').toBe(false);
+    c.dispose();
+  });
+
+  it('depois de um salto, a 1ª resposta da sonda assenta na hora; a seguinte volta à rampa de 300 ms', () => {
+    const interna = (c: ClaraoDeAsas) =>
+      c as unknown as {
+        registrarOclusao(vaga: number, oculto: boolean): void;
+        slots: { indice: number; ganho: number }[];
+        mats: THREE.ShaderMaterial[];
+        meshes: THREE.Mesh[];
+      };
+    const c = new ClaraoDeAsas([]);
+    // o salto entra pelo quadro: o Sol chega pleno num quadro só
+    c.atualizar({ ...quadroEmCasa(true), salto: true });
+    const k = interna(c).slots.findIndex((s) => s.indice === 0);
+    expect(k, 'o Sol de casa não ganhou vaga — a prova seria vazia').toBeGreaterThanOrEqual(0);
+    expect(interna(c).slots[k].ganho).toBe(1);
+    const pleno = interna(c).mats[k].uniforms.uGanho.value as number;
+    expect(pleno).toBeGreaterThan(0);
+    // a 1ª resposta (tapado) apaga no quadro seguinte, sem rampa
+    interna(c).registrarOclusao(k, true);
+    c.atualizar(quadroEmCasa(true));
+    expect(interna(c).meshes[k].visible).toBe(false);
+    // a próxima mudança anda pela rampa de sempre
+    interna(c).registrarOclusao(k, false);
+    c.atualizar(quadroEmCasa(true));
+    const passo = interna(c).mats[k].uniforms.uGanho.value as number;
+    expect(passo).toBeGreaterThan(0);
+    expect(passo).toBeLessThan(pleno);
+    // o dono que SOBREVIVE ao salto: tapado antes dele, volta à vista no
+    // quadro do salto (a resposta de antes não vale) e a 1ª nova assenta
+    for (let i = 0; i < 30; i++) c.atualizar(quadroEmCasa(true));
+    interna(c).registrarOclusao(k, true);
+    for (let i = 0; i < 30; i++) c.atualizar(quadroEmCasa(true));
+    expect(interna(c).meshes[k].visible).toBe(false);
+    c.atualizar({ ...quadroEmCasa(true), salto: true });
+    expect(interna(c).meshes[k].visible).toBe(true);
+    expect(interna(c).mats[k].uniforms.uGanho.value as number).toBeCloseTo(pleno, 9);
+    expect(c.mudancaPendente, 'a vaga espera a 1ª resposta depois do salto').toBe(true);
+    interna(c).registrarOclusao(k, true);
+    c.atualizar(quadroEmCasa(true));
+    expect(interna(c).meshes[k].visible).toBe(false);
+    c.dispose();
+  });
+
+  it('com a tela apagada, nada fica pendente depois da resposta da sonda', () => {
+    const interna = (c: ClaraoDeAsas) =>
+      c as unknown as { registrarOclusao(vaga: number, oculto: boolean): void; slots: { indice: number; ganho: number }[] };
+    const apagada = { ...quadroEmCasa(true), telaApagada: true };
+    const c = new ClaraoDeAsas([]);
+    c.atualizar(apagada);
+    const k = interna(c).slots.findIndex((s) => s.indice === 0);
+    expect(k, 'o Sol de casa não ganhou vaga — a prova seria vazia').toBeGreaterThanOrEqual(0);
+    expect(interna(c).slots[k].ganho).toBe(1);
+    expect(c.mudancaPendente, 'a vaga ainda espera a 1ª resposta').toBe(true);
+    interna(c).registrarOclusao(k, true);
+    c.atualizar(apagada);
+    expect(c.mudancaPendente).toBe(false);
     c.dispose();
   });
 
@@ -893,9 +966,12 @@ describe('3. a camada de verdade, com o sidecar real', () => {
     //     (13/11: `aneis` e `tanHalfFov` entraram por decisão — o anel no
     //     caminho multiplica a presença por uma transmitância ≤ 1; tamanho
     //     e teto não passam por eles.)
+    //     (18/12: `salto` e `telaApagada` entraram por decisão — só mudam a
+    //     DURAÇÃO das rampas (0 onde ninguém vê a troca); estado final,
+    //     tamanho e teto não passam por eles.)
     expect(camposDaInterface(CLARAO, 'QuadroDoClarao')).toEqual([
       'camPos', 'screenH', 'dtS', 'solVisivel', 'solturaDoSol', 'expoM0', 'sigmaPx', 'pr',
-      'transmitanciaDoSol', 'visitadas', 'lente', 'aneis', 'tanHalfFov',
+      'transmitanciaDoSol', 'visitadas', 'lente', 'aneis', 'tanHalfFov', 'salto', 'telaApagada',
     ]);
     //     ...e o módulo do Sol no quadro não recebe MODO nenhum para
     //     repassar: o `fase: Phase` que sobrava no parâmetro (sem leitor,
@@ -906,7 +982,7 @@ describe('3. a camada de verdade, com o sidecar real', () => {
       'utf8'
     );
     expect(camposDoParametro(SOL_NO_QUADRO, 'atualizarCorpoEClarao')).toEqual([
-      'dHome', 'hPx', 'prAtual', 'tanHalfFov', 'camPos', 'dtS',
+      'dHome', 'hPx', 'prAtual', 'tanHalfFov', 'camPos', 'dtS', 'salto', 'telaApagada',
     ]);
   });
 });

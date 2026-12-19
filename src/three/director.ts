@@ -5356,6 +5356,10 @@ export class Director {
       tanHalfFov,
       camPos: cam.position,
       dtS: dt,
+      // o clarão assenta sem rampa no salto e sob a cortina (o salto já
+      // foi publicado no quadro do palco, acima, e o tick o zerou)
+      salto: this.quadroDoPalco.salto,
+      telaApagada: this.aberturaDoFilme !== null,
     });
     // O SOL OBEDECE AO CALENDÁRIO (item 5): a fase do ciclo sai da data
     // simulada, e o filme só atenua a OCUPAÇÃO no arranque — uma dose
