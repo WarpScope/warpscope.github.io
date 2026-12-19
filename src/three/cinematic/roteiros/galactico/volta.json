@@ -3,6 +3,7 @@
     {
       "camera": {
         "duracao": 5,
+        "corte": true,
         "movimento": {
           "tipo": "aproximacao",
           "centro": "Terra",

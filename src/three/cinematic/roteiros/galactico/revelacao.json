@@ -163,6 +163,80 @@
         },
         "duracao": 5.4
       }]
+    },
+    {
+      "nome": "nuvens",
+      "camera": {
+        "duracao": 9,
+        "movimento": { "tipo": "reta", "de": "fimDaDeriva", "para": "miranteDasNuvens" },
+        "mira": { "tipo": "pan", "de": "miraDaDeriva", "para": "miraDasNuvens", "ritmo": "smooth" },
+        "lente": [54, "lenteDasNuvens"],
+        "ritmo": "smooth",
+        "inclinacao": {
+          "tipo": "rampa", "de": 0, "para": "inclinacaoDasNuvens", "ritmo": "smooth"
+        }
+      },
+      "assuntos": ["grande-nuvem-de-magalhaes", "pequena-nuvem-de-magalhaes"],
+      "olhar": "assunto",
+      "legendas": [
+        {
+          "em": 0.1,
+          "texto": "A nossa galáxia não está sozinha.",
+          "en": { "texto": "Our galaxy is not alone." },
+          "duracao": 3.6
+        },
+        {
+          "em": 0.55,
+          "texto": "Galáxias menores a acompanham.",
+          "en": { "texto": "Smaller galaxies travel with it." },
+          "duracao": 3.8
+        }
+      ]
+    },
+    {
+      "nome": "anguloDeAndromeda",
+      "camera": {
+        "duracao": 7,
+        "corte": true,
+        "movimento": {
+          "tipo": "arco", "centro": "centroDoAngulo",
+          "direcaoDe": "direcaoDeEntradaDoAngulo", "direcaoPara": "direcaoDoMirante",
+          "raio": ["raioDoAngulo", "raioDoAngulo"]
+        },
+        "mira": { "tipo": "fixo", "ponto": "miraDeAndromeda" },
+        "lente": ["lenteDeAndromeda", "lenteDeAndromeda"],
+        "ritmo": "glide",
+        "inclinacao": {
+          "tipo": "rampa", "de": "inclinacaoDeEntradaDoAngulo", "para": "inclinacaoDeAndromeda", "ritmo": "glide"
+        }
+      },
+      "assuntos": ["andromeda"],
+      "olhar": "assunto",
+      "legendas": [{
+        "em": 0.257,
+        "texto": "Lá longe, outra galáxia inteira: Andrômeda.",
+        "en": { "texto": "Far away, another whole galaxy: Andromeda." },
+        "duracao": 3.3
+      }]
+    },
+    {
+      "nome": "andromeda",
+      "camera": {
+        "duracao": 5,
+        "movimento": { "tipo": "fixo", "ponto": "miranteDeAndromeda" },
+        "mira": { "tipo": "fixo", "ponto": "miraDeAndromeda" },
+        "lente": ["lenteDeAndromeda", "lenteDeAndromeda"],
+        "ritmo": "linear",
+        "inclinacao": { "tipo": "fixo", "valor": "inclinacaoDeAndromeda" }
+      },
+      "assuntos": ["andromeda"],
+      "olhar": "assunto",
+      "legendas": [{
+        "em": 0.08,
+        "texto": "A luz dela leva 2,5 milhões de anos para chegar à Terra.",
+        "en": { "texto": "Its light takes 2.5 million years to reach Earth." },
+        "duracao": 4.2
+      }]
     }
   ]
 }

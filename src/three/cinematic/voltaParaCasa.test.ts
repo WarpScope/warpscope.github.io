@@ -39,6 +39,7 @@ import { AU_KM } from '../../lib/atlas/elementosOrbitais';
 const { Journey } = await import('./journey');
 const { TERRA_PC, LUA_PC, MIRA_DO_POUSO, JD_DO_FILME_TDB } = await import('./filmes/galactico/atos/volta');
 const { T_DO_TAKE, T_DA_VOLTA, T_DO_DOLLY } = await import('./filmes/galactico/montar');
+const { PONTOS_DAS_JUNTAS } = await import('./filmes/galactico/atos/juntas');
 const { galacticUp } = await import('./cameraRig');
 
 const DATA_DIR = fileURLToPath(new URL('../../../public/data/atlas/', import.meta.url));
@@ -89,8 +90,12 @@ describe('a encenação pedida, medida na trajetória', () => {
     AMOSTRAS.push({ t, pos: j.at(t).pos.clone() });
   }
 
-  it('a coda parte do quadro congelado da deriva, sem salto', () => {
-    const fimDaDeriva = j.at(T_CODA - 0.001).pos;
+  it('a coda abre num corte, no quadro congelado da deriva', () => {
+    // desde 18/12/2026 as vizinhas (Nuvens e Andrômeda) vêm entre a deriva
+    // e a coda: a volta corta de Andrômeda de volta ao ponto da deriva
+    const iDaCoda = j.planos.findIndex((_, i) => j.inicioDoPlano(i) === T_CODA);
+    expect(j.abreNumCorte(iDaCoda)).toBe(true);
+    const fimDaDeriva = PONTOS_DAS_JUNTAS.fimDaDeriva;
     const inicioDaCoda = j.at(T_CODA).pos;
     expect(inicioDaCoda.distanceTo(fimDaDeriva) / fimDaDeriva.length()).toBeLessThan(1e-12);
   });

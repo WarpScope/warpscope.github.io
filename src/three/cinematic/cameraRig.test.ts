@@ -204,8 +204,8 @@ describe('O ROTEIRO INTEIRO — onde o filme encosta no domínio profundo', () =
   /** o instante em que a hélice cruza o limiar do sistema solar. */
   const T_SAIDA = AMOSTRAS.find((a) => a.dHome >= LIMIAR_SISTEMA_SOLAR_PC)?.t ?? -1;
 
-  it('a duração é 210 s e o piso do filme é a abertura refilmada, em t=0', () => {
-    expect(j.duration).toBe(210);
+  it('a duração é 231 s e o piso do filme é a abertura refilmada, em t=0', () => {
+    expect(j.duration).toBe(231);
     // a PAREDE (t<6) devolve a constante bit a bit; a hélice em k=0
     // devolve o mesmo ponto a 1 ULP, porque ela normaliza a direção e
     // reescala (`v · (d/|v|)`). É 1,7e-23 pc — 5e-10 metro.
@@ -228,7 +228,7 @@ describe('O ROTEIRO INTEIRO — onde o filme encosta no domínio profundo', () =
   it('o domínio profundo é a abertura e a coda — e nada no meio', () => {
     expect(T_SAIDA).toBeCloseTo(26.17, 2); // 6 s de parede + 20,17 s de hélice
     // o mergulho de volta cruza o limiar a meio caminho das 11,5 décadas
-    expect(T_VOLTA).toBeCloseTo(195.52, 1);
+    expect(T_VOLTA).toBeCloseTo(216.52, 1);
     for (const a of AMOSTRAS) {
       expect(a.dHome < LIMIAR_SISTEMA_SOLAR_PC, `t=${a.t}`).toBe(
         a.t < T_SAIDA || a.t >= T_VOLTA
@@ -294,10 +294,10 @@ describe('a auditoria editorial do filme', () => {
   // ancorada, e a parada final, que é o que mantém a promessa de o
   // filme acabar congelado. A duração total NÃO mudou: os 3 s vieram do
   // take, que foi de 12 s para 9 s.
-  it('o corte de 19/08 à noite: 29 planos, 210 s e os dois holds de medição', () => {
-    expect(auditoria.shotCount).toBe(29);
-    expect(auditoria.duration).toBe(210);
-    expect(journey.duration).toBe(210);
+  it('o corte de 19/08 à noite: 32 planos, 231 s e os dois holds de medição', () => {
+    expect(auditoria.shotCount).toBe(32);
+    expect(auditoria.duration).toBe(231);
+    expect(journey.duration).toBe(231);
     expect(CAPTURE_T).toEqual({ edge: 170, face: 184 });
   });
 
@@ -312,7 +312,7 @@ describe('a auditoria editorial do filme', () => {
     expect(auditoria.crossings.filter((caption) => !caption.bridge)).toEqual([]);
     expect(auditoria.crossings).toEqual([
       { text: 'Sol', shotIndex: 0, shotEnd: 6, t1: 10.8, bridge: true },
-      { text: 'A Terra', shotIndex: 26, shotEnd: 207, t1: 263.28, bridge: true },
+      { text: 'A Terra', shotIndex: 29, shotEnd: 228, t1: 284.28, bridge: true },
     ]);
     expect(auditoria.captions.filter((caption) => caption.bridge).map((caption) => caption.text))
       .toEqual(['Sol', 'A Terra']);
@@ -378,8 +378,8 @@ describe('a auditoria editorial do filme', () => {
     expect(journey.captionAt(126.97).key.caption).toBe(texto);
   });
 
-  it('o roteiro final tem as 27 janelas editoriais do corte', () => {
-    expect(auditoria.captions).toHaveLength(27);
+  it('o roteiro final tem as 31 janelas editoriais do corte', () => {
+    expect(auditoria.captions).toHaveLength(31);
   });
 
   it('o berçário é nomeado onde as estrelas reais passam', () => {
@@ -413,12 +413,12 @@ describe('a auditoria editorial do filme', () => {
       );
     };
     rig.reset();
-    rig.apply(cam, 187, dt);
-    for (let t = 187 + dt; t <= 198; t += dt) rig.apply(cam, t, dt);
+    rig.apply(cam, 208, dt);
+    for (let t = 208 + dt; t <= 219; t += dt) rig.apply(cam, t, dt);
     expect(angCasa(), 'entrada do take').toBeLessThan(20);
     let dMin = Infinity;
     let angLuaJoelho = 180;
-    for (let t = 198 + dt; t <= 203; t += dt) {
+    for (let t = 219 + dt; t <= 224; t += dt) {
       rig.apply(cam, t, dt);
       const d = cam.position.distanceTo(LUA_PC);
       cam.getWorldDirection(dir);
@@ -432,7 +432,7 @@ describe('a auditoria editorial do filme', () => {
     }
     expect(angCasa(), 'raspão da Lua').toBeLessThan(25);
     expect(angLuaJoelho, 'no joelho a Lua toma o quadro').toBeLessThan(15);
-    for (let t = 203 + dt; t <= 208; t += dt) rig.apply(cam, t, dt);
+    for (let t = 224 + dt; t <= 229; t += dt) rig.apply(cam, t, dt);
     expect(angCasa(), 'pouso nas Américas').toBeLessThan(15);
   });
 
@@ -492,7 +492,7 @@ describe('a auditoria editorial do filme', () => {
     // movimento rápido — Rigel quase uma tela fora do quadro planejado, a
     // Terra do retrato escorregando no dolly zoom. Longe de uma junta, a
     // câmera tocando tem de ser a do roteiro, mira E lente; perto dela, o
-    // desvio é o do corte da coda (4,8°) ou o de um giro que começa.
+    // desvio é o de um giro que começa (o corte da volta não tem mola).
     const rig = new JourneyRig();
     const cam = new THREE.PerspectiveCamera();
     const dt = 1 / 60;
@@ -528,43 +528,65 @@ describe('a auditoria editorial do filme', () => {
     }
     expect(piorLonge, 'mira longe das juntas (°)').toBeLessThan(0.05);
     expect(piorLente, 'lente longe das juntas (°)').toBeLessThan(0.02);
-    expect(piorNaJunta, 'mira na junta (°): o corte da coda é o maior').toBeLessThan(5);
+    expect(piorNaJunta, 'mira na junta (°)').toBeLessThan(5);
   });
 
-  it('a junta do corte da coda chega sem salto e sem tranco', () => {
-    // O único salto de mira do roteiro (t=193 s, deriva → volta para
-    // casa, 4,8°). O amortecedor antigo o transformava numa largada
-    // seca — 12°/s de um quadro para o outro. A mola crítica nasce
-    // parada: a mira muda de velocidade aos poucos, quadro a quadro.
-    const rig = new JourneyRig();
+  it('a volta para casa abre num corte: o 1º quadro dela já é o roteiro, sem mola', () => {
+    // Até 18/12/2026 a deriva entregava à volta com um salto de mira de
+    // 4,8° que a mola amaciava. Com as vizinhas no meio a volta salta de
+    // Andrômeda de volta ao ponto da deriva — um CORTE declarado no roteiro
+    // (provisório: o ato da volta será redesenhado).
+    const j = new Journey();
+    const rig = new JourneyRig(j);
     const cam = new THREE.PerspectiveCamera();
+    const dir = new THREE.Vector3();
     const dt = 1 / 60;
-    const antes = new THREE.Vector3();
-    const agora = new THREE.Vector3();
+    const tCorte = j.duration - 17;
     rig.reset();
-    rig.apply(cam, 191, dt);
-    cam.getWorldDirection(antes);
-    let velAnterior = 0;
-    let piorPasso = 0;
-    let piorTranco = 0;
-    for (let t = 191 + dt; t <= 196; t += dt) {
-      rig.apply(cam, t, dt);
-      cam.getWorldDirection(agora);
-      const vel = THREE.MathUtils.radToDeg(agora.angleTo(antes)) / dt;
-      if (t > 191 + 2 * dt) piorTranco = Math.max(piorTranco, Math.abs(vel - velAnterior));
-      piorPasso = Math.max(piorPasso, vel * dt);
-      velAnterior = vel;
-      antes.copy(agora);
+    let erroNoCorte = Infinity;
+    for (let t = tCorte - 2; t <= tCorte + 0.5; t += dt) {
+      if (!rig.apply(cam, t, dt).corte) continue;
+      const s = j.at(t);
+      cam.getWorldDirection(dir);
+      erroNoCorte = THREE.MathUtils.radToDeg(dir.angleTo(s.look.clone().sub(s.pos).normalize()));
     }
-    expect(piorPasso, 'maior passo de mira num quadro (°)').toBeLessThan(0.5);
-    expect(piorTranco, 'maior troca de velocidade num quadro (°/s)').toBeLessThan(3);
+    expect(erroNoCorte, 'mira no 1º quadro da volta (°)').toBeLessThan(1e-9);
+  });
+
+  it('as vizinhas não giram o quadro: a orientação inteira anda a menos de 45°/s', () => {
+    // O arco Nuvens → Andrômeda cruzava a faixa em que o "cima" troca o polo
+    // pelo eixo centro→Sol (`cimaDoFilme`) e a imagem girava ~145° em 0,3 s
+    // (646°/s em 206,7 s, medido em 18/12/2026). Mede o quaternion, não só a
+    // mira: o giro era do quadro em volta dela. O quadro do corte declarado
+    // salta de propósito e fica de fora.
+    const j = new Journey();
+    const rig = new JourneyRig(j);
+    const cam = new THREE.PerspectiveCamera(50, 16 / 9);
+    const dt = 1 / 60;
+    const plano = (nome: string) => j.planos.findIndex((s) => s.nome === nome);
+    const t0 = j.inicioDoPlano(plano('nuvens'));
+    const iFim = plano('andromeda');
+    const t1 = j.inicioDoPlano(iFim) + j.planos[iFim].dur;
+    const antes = new THREE.Quaternion();
+    let pior = 0;
+    rig.reset();
+    rig.apply(cam, t0 - 1, dt);
+    for (let t = t0 - 1 + dt; t < t1 - 1e-6; t += dt) {
+      antes.copy(cam.quaternion);
+      const { corte } = rig.apply(cam, t, dt);
+      if (t < t0 || corte) continue;
+      pior = Math.max(pior, THREE.MathUtils.radToDeg(antes.angleTo(cam.quaternion)) / dt);
+    }
+    expect(pior, 'giro do quadro (°/s)').toBeLessThan(45);
   });
 
   it('nenhuma junta de plano salta posição, mira, lente ou roll', () => {
     // o microtravamento que o dono viu no play contínuo: posição
     // copiada sem amortecer (cameraRig.apply). 2° a 120 pc eram 4 pc.
+    // o plano que abre num CORTE declarado salta de propósito: fica de fora
     const juncao = new Journey();
-    for (const s of auditoria.shots.slice(1)) {
+    for (const [i, s] of auditoria.shots.entries()) {
+      if (i === 0 || juncao.abreNumCorte(i)) continue;
       const a = juncao.at(s.t0 - 1e-6);
       const b = juncao.at(s.t0);
       const rel = a.pos.distanceTo(b.pos) / Math.max(a.pos.length(), 1e-12);
@@ -572,11 +594,9 @@ describe('a auditoria editorial do filme', () => {
         a.look.clone().sub(a.pos).normalize().angleTo(b.look.clone().sub(b.pos).normalize())
       );
       expect(rel, `pos t=${s.t0}`).toBeLessThan(1e-5);
-      // a folga de 6° é SÓ o corte da coda (deriva→mergulho, ~4,8°).
-      // Nas outras juntas o olhar cola a 0,6° — 6° em todas era o
-      // juiz cedendo para um conserto passar.
-      const coda = Math.abs(s.t0 - (juncao.duration - 17)) < 1e-9;
-      expect(dLook, `look t=${s.t0}`).toBeLessThan(coda ? 6 : 0.6);
+      // o olhar cola a 0,6° — a folga de 6° que a junta da coda tinha
+      // (4,8°) morreu quando ela virou corte, em 18/12/2026
+      expect(dLook, `look t=${s.t0}`).toBeLessThan(0.6);
       expect(Math.abs(b.fov - a.fov), `fov t=${s.t0}`).toBeLessThan(0.6);
       expect(Math.abs(b.roll - a.roll), `roll t=${s.t0}`).toBeLessThan(0.02);
     }
@@ -987,9 +1007,13 @@ describe('o corte seco (F4) — o plano que abre num corte não herda a junta', 
     const { erro, fov } = tocar(filme(), 1);
     expect(erro).toBeGreaterThan(45);
     expect(fov).toBeLessThan(45);
-    // o filme galáctico não declara corte nenhum: a junta dele é a de antes
+    // o filme galáctico declara dois cortes: o ângulo de Andrômeda, que
+    // salta das Nuvens para o lado oposto a M31, e a volta para casa, que
+    // salta de Andrômeda de volta ao ponto da deriva
     const galactico = new Journey();
-    expect(auditarRoteiro().shots.some((_, i) => galactico.abreNumCorte(i))).toBe(false);
+    const cortes = auditarRoteiro().shots.flatMap((_, i) => (galactico.abreNumCorte(i) ? [i] : []));
+    expect(cortes).toEqual([galactico.planos.length - 6, galactico.planos.length - 4]);
+    expect(galactico.planos[cortes[0]!]!.nome).toBe('anguloDeAndromeda');
   });
 
   it('o `apply` devolve `corte` no 1º quadro do plano novo, e só nele — é o aviso que o director passa aos corpos', () => {
