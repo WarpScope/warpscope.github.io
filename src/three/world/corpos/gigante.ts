@@ -677,7 +677,7 @@ function faseDoAnelCpu(cosTheta: number, poeira: number): number {
 /** `camadaDeParticulas` do GLSL, na CPU, devolvendo o I/F JÁ NA ÁREA (o
  *  produto `x·y` de lá) — que é o que uma integral de fonte extensa
  *  quer. */
-function camadaDeParticulasCpu(
+export function camadaDeParticulasCpu(
   tau: number, mu0: number, mu: number, fase: number, mesmoLado: number
 ): number {
   const amp = 2 * fase;

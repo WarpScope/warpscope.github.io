@@ -7,6 +7,7 @@ import {
   GLSL_CONSTANTES_DO_ANEL,
   GLSL_REGIAO_DO_ANEL,
   GLSL_SOMBRA_DO_PLANETA_NO_ANEL,
+  camadaDeParticulasCpu,
 } from './gigante';
 import {
   ALCANCE_DA_NEVOA_KM,
@@ -861,6 +862,26 @@ describe('pedras 3D do anel', () => {
     // sem pedaços entre ele e o Sol, Sol inteiro; o teto de x segura o de cima
     expect(atenuacaoDoSol(0.3, 0, 0.4)).toBe(1);
     expect(atenuacaoDoSol(0, 5, 0.05)).toBeLessThan(3.2);
+  });
+
+  it('o Sol na camada, prova anelsol=2: a média vista pela câmera bate com o disco onde cobre, nas duas faces', () => {
+    for (const [tau, mu0, mu] of [[0.5, 0.063, 0.26], [0.5, 0.33, 0.26], [1.2, 0.42, 0.7], [0.2, 0.1, 0.5]] as const) {
+      for (const mesmoLado of [1, -1]) {
+        const n = 4000;
+        let campo = 0;
+        let peso = 0;
+        for (let k = 0; k < n; k++) {
+          const F = (k + 0.5) / n;
+          // a fração acima vista pela câmera: F na face do Sol, 1 − F na oposta
+          const w = Math.exp((-tau * (mesmoLado > 0 ? F : 1 - F)) / mu);
+          campo += w * atenuacaoDoSol(F, tau, mu0, 2);
+          peso += w;
+        }
+        // o disco devolve o I/F na área; onde cobre é ÷ (1 − e^(−τ/μ)), na fase 1
+        const disco = camadaDeParticulasCpu(tau, mu0, mu, 1, mesmoLado) / -Math.expm1(-tau / mu);
+        expect(campo / peso / disco).toBeCloseTo(1, 4);
+      }
+    }
   });
 
   it('as formas assadas: a de longe é o corpo que o ponto acerta, e toda normal aponta para fora', () => {

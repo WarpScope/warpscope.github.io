@@ -822,7 +822,21 @@ export const PISO_DA_NOITE = 0.006;
  * cima teria de brilhar mais que 3× a face ao Sol só para pagar a média.
  */
 export const X_DO_SOL = 3;
-export function atenuacaoDoSol(fracaoAcima: number, tau: number, mu0: number): number {
+/**
+ * PROVA (`?anelsol=K`, preso a [0, 4]; ausente, vazio ou 0 = a lei de
+ * cima): a lei crua K·e^(−τF/μ0), sem teto, com o piso de μ0 do disco
+ * (0,02). Pesada pelo que a câmera vê, a média dela em F é K/2 do I/F do
+ * disco onde ele cobre, nas duas faces — K = 2 conserva a luz.
+ */
+export const K_DO_SOL_NA_CAMADA: number = (() => {
+  if (typeof window === 'undefined') return 0;
+  const k = Number(new URLSearchParams(window.location.search).get('anelsol'));
+  return Number.isFinite(k) ? Math.min(Math.max(k, 0), 4) : 0;
+})();
+export function atenuacaoDoSol(
+  fracaoAcima: number, tau: number, mu0: number, k: number = K_DO_SOL_NA_CAMADA
+): number {
+  if (k > 0) return k * Math.exp((-Math.max(tau, 0) / Math.max(mu0, 0.02)) * grampo(fracaoAcima));
   const x = Math.min(Math.max(tau, 0) / Math.max(mu0, 1e-3), X_DO_SOL);
   if (x < 1e-4) return 1;
   return (Math.exp(-x * grampo(fracaoAcima)) * x) / -Math.expm1(-x);
@@ -1959,8 +1973,12 @@ void luzDaPedra(vec3 vistaKm) {
   float cdf = z0 < 0.0 ? 0.5 * (1.0 + z0) * (1.0 + z0) : 1.0 - 0.5 * (1.0 - z0) * (1.0 - z0);
   float F = uDirSolLocal.z >= 0.0 ? 1.0 - cdf : cdf;
   float senE = abs(uDirSolLocal.z) / max(length(uDirSolLocal), 1.0e-9);
-  float xSol = min(max(gTau, 0.0) / max(senE, 1.0e-3), X_DO_SOL);
-  float mutua = xSol < 1.0e-4 ? 1.0 : exp(-xSol * clamp(F, 0.0, 1.0)) * xSol / (1.0 - exp(-xSol));
+${
+  K_DO_SOL_NA_CAMADA > 0
+    ? `  float mutua = ${glslF(K_DO_SOL_NA_CAMADA)} * exp(-max(gTau, 0.0) / max(senE, 0.02) * clamp(F, 0.0, 1.0));`
+    : `  float xSol = min(max(gTau, 0.0) / max(senE, 1.0e-3), X_DO_SOL);
+  float mutua = xSol < 1.0e-4 ? 1.0 : exp(-xSol * clamp(F, 0.0, 1.0)) * xSol / (1.0 - exp(-xSol));`
+}
 
   // A NÉVOA entre o pedaço e a lente: os não resolvidos no trecho do raio
   // que corre dentro da camada (\`tauDaNevoa\`), com o peso da névoa
