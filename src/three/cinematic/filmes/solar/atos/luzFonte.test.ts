@@ -11,6 +11,7 @@ const { CORTE_LUZ, montarFilmeSolar } = await import('../montar');
 const { Journey } = await import('../../../journey');
 const { JourneyRig } = await import('../../../cameraRig');
 const { R_SOL, R_TERRA, SOL, TERRA } = await import('./geometria');
+const { JANELA_DO_QUADRO, discoAparentePx, filtroPeloQuadro } = await import('../../../../estrela');
 
 const filme = montarFilmeSolar(CORTE_LUZ.roteiros, CORTE_LUZ);
 const journey = new Journey(filme.shots, filme.starts);
@@ -49,6 +50,19 @@ describe('a fonte de "O que a luz toca": o Sol', () => {
       // e a Terra está mesmo no quadro, abaixo do centro, ≥ 12% da altura deitado
       expect(terra.y).toBeGreaterThan(0.5);
       if (aspect > 1) expect(terra.diametro).toBeGreaterThanOrEqual(0.12);
+    }
+  });
+
+  it('o Sol do corte sai como disco com manchas, deitado e em pé: nunca cai na rampa do clarão da lei do quadro', () => {
+    const { inicio, fim } = plano('solNoLugarDaTerra');
+    for (const aspect of [16 / 9, 390 / 844]) {
+      for (let t = inicio; t < fim; t += 0.25) {
+        const cam = new THREE.PerspectiveCamera(50, aspect);
+        new JourneyRig(journey, filme.cima).apply(cam, t, 0);
+        const tanHalfFov = Math.tan(THREE.MathUtils.degToRad(cam.fov) / 2);
+        const disco = discoAparentePx(R_SOL, cam.position.distanceTo(SOL), 1, tanHalfFov);
+        expect(filtroPeloQuadro(disco, 1, JANELA_DO_QUADRO), `aspect ${aspect.toFixed(2)} t=${t.toFixed(2)} disco ${disco.toFixed(3)}`).toBe(0);
+      }
     }
   });
 

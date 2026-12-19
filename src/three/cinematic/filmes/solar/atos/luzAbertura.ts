@@ -27,9 +27,13 @@ const SOL_NO_HORIZONTE = 6;
 /** o topo da Terra no começo e a base dela no fim, graus acima do horizonte */
 const TOPO_NO_COMECO = 0.4;
 const BASE_NO_FIM = 0.15;
-/** a lente (graus, vertical), deitado e em pé */
+/** a lente (graus, vertical), deitado e em pé. A de em pé não passa de 18°:
+ *  o corte para o Sol herda a lente e o tamanho da Terra, e o Sol só sai como
+ *  disco com manchas enchendo 1/10 da altura do quadro (`JANELA_DO_QUADRO`, em
+ *  `estrela.ts`); com 22° ele enchia 8% e saía branco estourado. Com 17° enche
+ *  10,6%, e o chão fica com a ampliação da lente deitada */
 const LENTE = 15;
-const LENTE_EM_PE = 22;
+const LENTE_EM_PE = 17;
 /** o horizonte sob a Terra, abaixo do centro do quadro deitado (fração da altura) */
 const HORIZONTE_ABAIXO_DO_CENTRO = 0.2;
 
