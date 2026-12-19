@@ -13,7 +13,7 @@ import { CIMA_DA_ECLIPTICA, EQUINOCIO, R_SOL, girar } from './geometria';
 // a 2 raios com lente de 58° a rede fica nítida; com 25°, 2 raios é o
 // limite; abaixo de 1,5 raio vira borrão — o voo não desce de 2 raios.
 /** a direção no meridiano do voo, `graus` ao norte da eclíptica */
-const noMeridiano = (graus: number) => girar(EQUINOCIO, CIMA_DA_ECLIPTICA, graus);
+export const noMeridiano = (graus: number) => girar(EQUINOCIO, CIMA_DA_ECLIPTICA, graus);
 /** o voo rasante: desce de 2,6 a 2,12 raios subindo o meridiano */
 const VOO_DO_SOL = { de: -46, para: -10, raioDe: 2.6 * R_SOL, raioPara: 2.12 * R_SOL };
 /** a mira do voo, na superfície: no começo o chão quase sob a câmera (a

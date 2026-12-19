@@ -1,6 +1,7 @@
 // A MONTAGEM DO FILME SOLAR (item 210) — os seis roteiros (o prólogo
 // no Sol, o ato I dos mundos de pedra, os três atos de fora e o epílogo
-// de volta à Terra) lidos pelo MESMO leitor do filme galáctico, com os
+// de volta à Terra; e, ao lado, o corte novo "O que a luz toca", `CORTE_LUZ`)
+// lidos pelo MESMO leitor do filme galáctico, com os
 // pontos e os números nomeados calculados a partir dos pinos (nada de
 // coordenada copiada no JSON). A geometria de cada ato mora em `atos/` (um módulo
 // por roteiro, mais `atos/geometria.ts` com o que é comum); aqui os
@@ -23,26 +24,30 @@ import { NUMEROS_JUPITER, PONTOS_JUPITER } from './atos/jupiter';
 import { NUMEROS_SATURNO, PONTOS_SATURNO } from './atos/saturno';
 import { NUMEROS_AFASTAMENTO, PONTOS_AFASTAMENTO } from './atos/afastamento';
 import { NUMEROS_EPILOGO, PONTOS_EPILOGO } from './atos/epilogo';
+import { NUMEROS_LUZ_ABERTURA, PONTOS_LUZ_ABERTURA } from './atos/luzAbertura';
+import { NUMEROS_LUZ_FONTE, PONTOS_LUZ_FONTE } from './atos/luzFonte';
 import prologo from '../../roteiros/solar/prologo.json';
 import casa from '../../roteiros/solar/casa.json';
 import jupiter from '../../roteiros/solar/jupiter.json';
 import saturno from '../../roteiros/solar/saturno.json';
 import afastamento from '../../roteiros/solar/afastamento.json';
 import epilogo from '../../roteiros/solar/epilogo.json';
+import luzAbertura from '../../roteiros/solar/luz-abertura.json';
+import luzFonte from '../../roteiros/solar/luz-fonte.json';
 
 export { raioPc };
 export { RAIO_DOS_ANEIS, RAIO_DO_CRUZAMENTO } from './atos/saturno';
 
-/** os pontos nomeados dos seis roteiros, em pc */
+/** os pontos nomeados dos roteiros dos dois cortes, em pc */
 const PONTOS: Readonly<Record<string, THREE.Vector3>> = {
   ...PONTOS_DOS_CORPOS, ...PONTOS_PROLOGO, ...PONTOS_CASA, ...PONTOS_JUPITER,
-  ...PONTOS_SATURNO, ...PONTOS_AFASTAMENTO, ...PONTOS_EPILOGO,
+  ...PONTOS_SATURNO, ...PONTOS_AFASTAMENTO, ...PONTOS_EPILOGO, ...PONTOS_LUZ_ABERTURA, ...PONTOS_LUZ_FONTE,
 };
 
 /** os números nomeados: distâncias em pc; o rolamento em radianos; a lente do epílogo em graus */
 const NUMEROS: Readonly<Record<string, number>> = {
   ...NUMEROS_PROLOGO, ...NUMEROS_CASA, ...NUMEROS_JUPITER, ...NUMEROS_SATURNO, ...NUMEROS_AFASTAMENTO,
-  ...NUMEROS_EPILOGO,
+  ...NUMEROS_EPILOGO, ...NUMEROS_LUZ_ABERTURA, ...NUMEROS_LUZ_FONTE,
 };
 
 export interface FilmeSolarMontado {
@@ -65,23 +70,48 @@ export interface FilmeSolarMontado {
   planosPorAto: number[];
 }
 
-/** o relógio de cada roteiro, na ordem prólogo → epílogo */
-const RELOGIO_DO_ATO: readonly RelogioSolar[] = ['a', 'a', 'jupiter', 'fora', 'escuro', 'a'];
 /** quanto dura cada rampa de um relógio ao outro, em segundos */
 const DURACAO_DA_TROCA = 1.5;
+
 /** a troca PARA cada relógio: onde começa, em segundos do início do
  *  roteiro em que ele volta a valer (negativo: antes do corte), e quanto
  *  dura — 0 é um degrau, e só cabe no começo de um roteiro que abre num
  *  corte — ver `trocas` */
-const TROCA_PARA: Readonly<Partial<Record<RelogioSolar, { inicio: number; duracao: number }>>> = {
-  jupiter: { inicio: -DURACAO_DA_TROCA, duracao: DURACAO_DA_TROCA },
-  fora: { inicio: 1, duracao: DURACAO_DA_TROCA },
-  escuro: { inicio: 4.5, duracao: DURACAO_DA_TROCA },
-  a: { inicio: 0, duracao: 0 },
+type TrocaPara = Readonly<Partial<Record<RelogioSolar, { inicio: number; duracao: number }>>>;
+
+/** O QUE VARIA ENTRE OS CORTES do filme solar: os roteiros, na ordem, o
+ *  relógio de cada um e onde cai a troca para cada relógio. Pinos, tabelas
+ *  de pontos e números e os quatro relógios são os mesmos. */
+export interface CorteSolar {
+  roteiros: readonly unknown[];
+  relogioDoAto: readonly RelogioSolar[];
+  trocaPara: TrocaPara;
+}
+
+/** o filme de hoje: os seis roteiros, do prólogo ao epílogo */
+export const CORTE_DE_HOJE: CorteSolar = {
+  roteiros: [prologo, casa, jupiter, saturno, afastamento, epilogo],
+  relogioDoAto: ['a', 'a', 'jupiter', 'fora', 'escuro', 'a'],
+  trocaPara: {
+    jupiter: { inicio: -DURACAO_DA_TROCA, duracao: DURACAO_DA_TROCA },
+    fora: { inicio: 1, duracao: DURACAO_DA_TROCA },
+    escuro: { inicio: 4.5, duracao: DURACAO_DA_TROCA },
+    a: { inicio: 0, duracao: 0 },
+  },
 };
 
-/** os seis roteiros, na ordem prólogo → epílogo (a ordem de `RELOGIO_DO_ATO`) */
-const ROTEIROS: readonly unknown[] = [prologo, casa, jupiter, saturno, afastamento, epilogo];
+/** "O que a luz toca" (19/12/2026, em montagem; só por `?filme=luz`): todo
+ *  ato abre num corte, então toda troca de relógio é um degrau no corte */
+export const CORTE_LUZ: CorteSolar = {
+  roteiros: [luzAbertura, luzFonte],
+  relogioDoAto: ['a', 'a'],
+  trocaPara: {
+    a: { inicio: 0, duracao: 0 },
+    jupiter: { inicio: 0, duracao: 0 },
+    fora: { inicio: 0, duracao: 0 },
+    escuro: { inicio: 0, duracao: 0 },
+  },
+};
 
 /**
  * O QUE UM PLANO DO FILME SOLAR PODE NOMEAR: o que as tabelas dos assuntos
@@ -92,7 +122,10 @@ const ROTEIROS: readonly unknown[] = [prologo, casa, jupiter, saturno, afastamen
  */
 const conheceAssunto = (nome: string): boolean => assuntoDasTabelas(nome) !== null;
 
-export function montarFilmeSolar(roteiros: readonly unknown[] = ROTEIROS): FilmeSolarMontado {
+export function montarFilmeSolar(
+  roteiros: readonly unknown[] = CORTE_DE_HOJE.roteiros,
+  { relogioDoAto, trocaPara }: Omit<CorteSolar, 'roteiros'> = CORTE_DE_HOJE
+): FilmeSolarMontado {
   const { shots, starts, duracao, inicioDoAto, planosPorAto } = montarAtos(
     roteiros, PONTOS, NUMEROS, conheceAssunto
   );
@@ -138,10 +171,10 @@ export function montarFilmeSolar(roteiros: readonly unknown[] = ROTEIROS): Filme
   const camera = new Journey(shots, starts);
   const trocas: FilmeSolarMontado['trocas'] = [];
   for (let n = 1; n < inicioDoAto.length; n++) {
-    const de = RELOGIO_DO_ATO[n - 1];
-    const para = RELOGIO_DO_ATO[n];
+    const de = relogioDoAto[n - 1];
+    const para = relogioDoAto[n];
     if (de === para) continue;
-    const troca = TROCA_PARA[para];
+    const troca = trocaPara[para];
     if (troca === undefined) throw new Error(`filme solar: sem lugar para a troca de ${de} a ${para}`);
     trocas.push({ t: inicioDoAto[n] + troca.inicio, duracao: troca.duracao, de, para });
   }
@@ -162,7 +195,7 @@ export function montarFilmeSolar(roteiros: readonly unknown[] = ROTEIROS): Filme
     jd: JD2_SOLAR_TDB,
     trocas,
     jdDoFilme: (t) => {
-      let jd = RELOGIOS_SOLAR[RELOGIO_DO_ATO[0]];
+      let jd = RELOGIOS_SOLAR[relogioDoAto[0]];
       // `<` e não `<=`: no começo de uma rampa o glide dá 0 e o céu é o de
       // antes do mesmo jeito; no degrau, o instante do corte já é o novo
       for (const troca of trocas) {

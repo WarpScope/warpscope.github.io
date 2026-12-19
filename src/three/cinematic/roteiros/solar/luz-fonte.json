@@ -1,0 +1,80 @@
+{
+  "planos": [
+    {
+      "nome": "solNoLugarDaTerra",
+      "lenteDeCinema": "hollywood",
+      "qa": {"luzSolNoLugarDaTerra": 0.5},
+      "camera": {
+        "duracao": 15,
+        "corte": true,
+        "movimento": {
+          "tipo": "aproximacao",
+          "centro": "Sol",
+          "de": "luzSolNoLugarDaTerra",
+          "para": "luzFimDoDisco"
+        },
+        "mira": {"tipo": "pan-direcao", "de": "luzMiraDoCorte", "para": "Sol", "ate": 0.5},
+        "lente": ["luzLenteDoCorte", 38],
+        "retrato": {"lente": ["luzLenteDoCorteEmPe", 68]}
+      },
+      "fundoSilencioso": true,
+      "olhar": "assunto",
+      "legendas": [
+        {
+          "em": 0.12,
+          "texto": "Ela vem daqui.",
+          "en": {"texto": "It comes from here."},
+          "duracao": 4.5
+        }
+      ]
+    },
+    {
+      "nome": "solMancha",
+      "lenteDeCinema": "hollywood",
+      "qa": {"luzMancha": 0.5},
+      "camera": {
+        "duracao": 12,
+        "corte": true,
+        "movimento": {"tipo": "reta", "de": "luzManchaDe", "para": "luzManchaPara"},
+        "mira": {"tipo": "fixo", "ponto": "Sol"},
+        "lente": [40, 40],
+        "ritmo": "linear",
+        "retrato": {"lente": 62}
+      },
+      "fundoSilencioso": true,
+      "olhar": "assunto",
+      "legendas": [
+        {
+          "em": 0.2,
+          "texto": "A cada segundo, quatro milhões de toneladas de matéria viram luz.",
+          "en": {"texto": "Every second, four million tonnes of matter become light."},
+          "duracao": 7
+        }
+      ]
+    },
+    {
+      "nome": "solLimbo",
+      "lenteDeCinema": "hollywood",
+      "qa": {"luzLimbo": 0.5},
+      "camera": {
+        "duracao": 15,
+        "corte": true,
+        "movimento": {"tipo": "reta", "de": "luzLimboDe", "para": "luzLimboPara"},
+        "mira": {"tipo": "fixo", "ponto": "luzMiraDoLimbo"},
+        "lente": [20, 20],
+        "ritmo": "linear",
+        "retrato": {"lente": 34}
+      },
+      "fundoSilencioso": true,
+      "olhar": "assunto",
+      "legendas": [
+        {
+          "em": 0.55,
+          "texto": "Daqui até a Terra, oito minutos.",
+          "en": {"texto": "From here to Earth: eight minutes."},
+          "duracao": 5.5
+        }
+      ]
+    }
+  ]
+}

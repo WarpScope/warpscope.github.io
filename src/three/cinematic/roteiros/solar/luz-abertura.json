@@ -1,0 +1,47 @@
+{
+  "planos": [
+    {
+      "nome": "luaTerraNasce",
+      "lenteDeCinema": "hollywood",
+      "preload": {"corpos": ["moon", "earth"], "efemerides": true},
+      "qa": {"luzTerraNasce": 0.95},
+      "camera": {
+        "duracao": "luzDuracaoDaAbertura",
+        "movimento": {
+          "tipo": "arco",
+          "centro": "Lua",
+          "direcaoDe": "luzAberturaDe",
+          "direcaoPara": "luzAberturaPara",
+          "raio": ["luzRaioDaAbertura", "luzRaioDaAbertura"]
+        },
+        "mira": {"tipo": "pan", "de": "luzMiraDaAberturaDe", "para": "luzMiraDaAberturaPara", "ritmo": "linear"},
+        "lente": ["luzLenteDaAbertura", "luzLenteDaAbertura"],
+        "ritmo": "linear",
+        "inclinacao": {
+          "tipo": "rampa",
+          "de": "luzRolagemDaAberturaDe",
+          "para": "luzRolagemDaAberturaPara",
+          "ritmo": "linear"
+        },
+        "retrato": {"lente": "luzLenteDaAberturaEmPe"}
+      },
+      "fundoSilencioso": true,
+      "olhar": "assunto",
+      "legendas": [
+        {
+          "em": 0.06,
+          "texto": "Órbita da Lua",
+          "subtexto": "520 km de altura · tempo real",
+          "en": {"texto": "Lunar orbit", "subtexto": "520 km up · real time"},
+          "duracao": 6
+        },
+        {
+          "em": 0.81,
+          "texto": "Nem a Lua nem a Terra têm luz própria.",
+          "en": {"texto": "Neither the Moon nor the Earth shines on its own."},
+          "duracao": 7
+        }
+      ]
+    }
+  ]
+}

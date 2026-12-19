@@ -14,7 +14,7 @@ import type { montarApoiosDoRoteiro } from './apoiosDoRoteiro';
 import { Journey } from './journey';
 import { APOIOS_DO_FILME, REVEAL_T, jdDoFilme } from './filmes/galactico/montar';
 import { LUA_PC, TERRA_PC } from './filmes/galactico/atos/volta';
-import { montarFilmeSolar } from './filmes/solar/montar';
+import { CORTE_DE_HOJE, CORTE_LUZ, montarFilmeSolar, type CorteSolar } from './filmes/solar/montar';
 import { corteGalactico, documentario } from './filmes/cinema';
 import { montarFilmeEstelar } from './filmes/estelar/montar';
 
@@ -91,11 +91,12 @@ function montarGalactico(): Filme {
 
 /** a viagem solar (item 210): dois relógios (a Terra às 16:00 UTC, os atos de fora
  *  horas antes, para Io e Encélado acesas), sem galáxia a revelar, Sol inteiro do
- *  primeiro segundo e o polo da eclíptica no alto */
-function montarSolar(): Filme {
-  const m = montarFilmeSolar();
+ *  primeiro segundo e o polo da eclíptica no alto. O mesmo molde monta o corte
+ *  novo, "O que a luz toca" (`luz`), com os textos do solar até a troca */
+function montarSolar(id: string, corte: CorteSolar): Filme {
+  const m = montarFilmeSolar(corte.roteiros, corte);
   return {
-    id: 'solar',
+    id,
     titulo: 'hud.filme.solar.titulo',
     previa: 'saturn',
     nota: 'hud.filme.solar.nota',
@@ -138,7 +139,9 @@ function montarEstelar(): Filme {
 /** O REGISTRO: id → quem monta. Cada filme só é montado quando pedido. */
 export const FILMES: ReadonlyMap<string, () => Filme> = new Map([
   [FILME_PADRAO, montarGalactico],
-  ['solar', montarSolar],
+  ['solar', () => montarSolar('solar', CORTE_DE_HOJE)],
+  // em montagem (19/12/2026): só por `?filme=luz`, fora do cartaz até a troca
+  ['luz', () => montarSolar('luz', CORTE_LUZ)],
   ['estelar', montarEstelar],
   ['endereco', () => {
     const solar = filmeDe('solar');
@@ -155,9 +158,12 @@ export const FILMES: ReadonlyMap<string, () => Filme> = new Map([
   }],
 ]);
 
-/** os filmes que o HUD oferece, na ordem do cartaz (capa, "Mais" e Atlas): o do
- *  registro, nunca uma segunda lista de ids */
-export const FILMES_EM_CARTAZ: readonly string[] = [...FILMES.keys()];
+/** os filmes do registro que ainda não vão ao cartaz (só por `?filme=`) */
+const FORA_DO_CARTAZ: ReadonlySet<string> = new Set(['luz']);
+
+/** os filmes que o HUD oferece, na ordem do cartaz (capa, "Mais" e Atlas): os do
+ *  registro, menos os em montagem — nunca uma segunda lista de ids */
+export const FILMES_EM_CARTAZ: readonly string[] = [...FILMES.keys()].filter((id) => !FORA_DO_CARTAZ.has(id));
 
 const montados = new Map<string, Filme>();
 
