@@ -1,0 +1,72 @@
+{
+  "planos": [
+    {
+      "nome": "enceladoContraluz",
+      "lenteDeCinema": "hollywood",
+      "qa": {"luzEncelado": 0.5},
+      "camera": {
+        "duracao": 16,
+        "corte": true,
+        "movimento": {
+          "tipo": "arco", "centro": "Encelado", "direcaoDe": "luzEnceladoDe", "direcaoPara": "luzEnceladoPara",
+          "raio": ["luzEnceladoRaioDe", "luzEnceladoRaioPara"]
+        },
+        "mira": {"tipo": "fixo", "ponto": "Encelado"},
+        "lente": [20, 20],
+        "ritmo": "linear",
+        "inclinacao": {"tipo": "fixo", "valor": "luzEnceladoInclinacao"},
+        "retrato": {"lente": 34, "inclinacao": "luzEnceladoInclinacaoEmPe"}
+      },
+      "fundoSilencioso": true,
+      "olhar": "assunto",
+      "legendas": [
+        {
+          "em": 0.06,
+          "texto": "Em Encélado, o oceano escapa para o espaço.",
+          "en": {"texto": "On Enceladus, the ocean escapes into space."},
+          "duracao": 6
+        },
+        {
+          "em": 0.5,
+          "texto": "O calor é de Saturno. Quem mostra é o Sol.",
+          "en": {"texto": "The heat is Saturn's. The Sun is what shows it."},
+          "duracao": 6.5
+        }
+      ]
+    },
+    {
+      "nome": "saturnoSombraNoAnel",
+      "lenteDeCinema": "hollywood",
+      "qa": {"luzSaturno": 0.5},
+      "camera": {
+        "duracao": 14,
+        "corte": true,
+        "movimento": {
+          "tipo": "arco", "centro": "Saturno", "direcaoDe": "luzSombraDe", "direcaoPara": "luzSombraPara",
+          "raio": ["luzSombraRaio", "luzSombraRaio"]
+        },
+        "mira": {"tipo": "fixo", "ponto": "Saturno"},
+        "lente": [32, 32],
+        "ritmo": "linear",
+        "inclinacao": {"tipo": "fixo", "valor": "luzSombraInclinacao"},
+        "retrato": {"lente": 75, "inclinacao": "luzSombraInclinacao"}
+      },
+      "fundoSilencioso": true,
+      "olhar": "assunto",
+      "legendas": [
+        {
+          "em": 0.06,
+          "texto": "Uma hora e vinte depois, a luz chega a Saturno.",
+          "en": {"texto": "An hour and twenty minutes out, the light reaches Saturn."},
+          "duracao": 5.5
+        },
+        {
+          "em": 0.5,
+          "texto": "Onde o planeta entra na frente, o anel apaga.",
+          "en": {"texto": "Where the planet stands in the way, the ring goes dark."},
+          "duracao": 5.5
+        }
+      ]
+    }
+  ]
+}

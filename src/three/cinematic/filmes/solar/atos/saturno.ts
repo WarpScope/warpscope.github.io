@@ -2,25 +2,15 @@
 // Hipérion. Pontos e números nomeados de `roteiros/solar/saturno.json`.
 import * as THREE from 'three';
 import { BODY_AXES, IAU_ORIENTATIONS } from '../../../../../lib/atlas/iauOrientation';
-import { baseCorpoEquatorial } from '../../../../../lib/atlas/orientacao';
 import { JD2_SOLAR_TDB } from '../pinos';
 import {
-  CIMA_DA_ECLIPTICA, ENCELADO, HIPERION, JAPETO, JUPITER, R_ENCELADO, R_HIPERION, R_JAPETO, R_SATURNO, R_TITA, SATURNO, SOL, TITA,
-  ate, girar, naSuperficie, perpendicular, rad, versor,
+  CIMA_DA_ECLIPTICA, ENCELADO, E_SATURNO, F_SATURNO, HIPERION, JAPETO, JUPITER, POLO_DE_SATURNO, R_ENCELADO, R_HIPERION,
+  R_JAPETO, R_SATURNO, R_TITA, SATURNO, SOL, TITA, ate, emSaturno, girar, naSuperficie, perpendicular, rad, versor,
 } from './geometria';
 
 // ================= ATO III — SATURNO =================
-// Referencial dos anéis: E aponta o Sol no plano do anel, P é o polo;
-// a face acesa dos anéis é a SUL (o Sol está 3,6° abaixo do plano).
-const POLO_DE_SATURNO = new THREE.Vector3(
-  ...baseCorpoEquatorial(IAU_ORIENTATIONS.saturn, JD2_SOLAR_TDB).polo
-);
-const E_SATURNO = perpendicular(ate(SATURNO, SOL), POLO_DE_SATURNO);
-const F_SATURNO = new THREE.Vector3().crossVectors(POLO_DE_SATURNO, E_SATURNO);
-/** ponto em raios de Saturno: raio no plano, azimute (0° = Sol), altura */
-const emSaturno = (raio: number, azGraus: number, altura: number) => SATURNO.clone()
-  .addScaledVector(girar(E_SATURNO, F_SATURNO, azGraus), raio * R_SATURNO)
-  .addScaledVector(POLO_DE_SATURNO, altura * R_SATURNO);
+// Referencial dos anéis (`POLO_DE_SATURNO`, `E_SATURNO`, `F_SATURNO`,
+// `emSaturno`): em `geometria.ts`, comum com o ato V de "luz".
 /** o mesmo, por distância, azimute e elevação (negativa = face sul, acesa) */
 const vistaDeSaturno = (d: number, azGraus: number, elevGraus: number) =>
   emSaturno(d * Math.cos(rad(elevGraus)), azGraus, d * Math.sin(rad(elevGraus)));

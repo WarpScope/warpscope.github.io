@@ -56,7 +56,7 @@ describe('o ato IV de "O que a luz toca": Io e Europa', () => {
     expect(journey.abreNumCorte(io.i) && journey.abreNumCorte(eu.i)).toBe(true);
     expect(filme.shots[io.i].dur).toBe(DURACAO_DE_IO);
     expect(filme.shots[eu.i].dur).toBe(DURACAO_DE_EUROPA);
-    expect(filme.trocas.at(-1)).toEqual({ t: io.inicio, duracao: 0, de: 'luzJupiter', para: 'jupiter' });
+    expect(filme.trocas.find((x) => x.para === 'jupiter')).toEqual({ t: io.inicio, duracao: 0, de: 'luzJupiter', para: 'jupiter' });
     for (const p of [io, eu]) {
       expect(filme.shots[p.i].acompanha).toBeUndefined();
       expect(filme.jdDoFilme(p.inicio)).toBe(RELOGIOS_SOLAR.jupiter);

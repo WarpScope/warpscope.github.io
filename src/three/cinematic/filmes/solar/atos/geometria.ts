@@ -6,10 +6,10 @@
 import * as THREE from 'three';
 import { AU_PARA_PC, eclipticaParaEquatorial } from '../../../../../lib/atlas/frameGalactico';
 import { AU_KM } from '../../../../../lib/atlas/elementosOrbitais';
-import { BODY_AXES, type IauOrientation } from '../../../../../lib/atlas/iauOrientation';
+import { BODY_AXES, IAU_ORIENTATIONS, type IauOrientation } from '../../../../../lib/atlas/iauOrientation';
 import { baseCorpoEquatorial } from '../../../../../lib/atlas/orientacao';
 import { RAIO_SOL_PC } from '../../../../escala';
-import { pino } from '../pinos';
+import { JD2_SOLAR_TDB, pino } from '../pinos';
 
 const PC_POR_KM = AU_PARA_PC / AU_KM;
 /** raio equatorial em pc, da fonte única BODY_AXES (a mesma do palco) */
@@ -72,6 +72,19 @@ export const R_TITA = raioPc('titan');
 export const R_JAPETO = raioPc('iapetus');
 /** o polo norte da eclíptica na cena (equatorial J2000): o cima do filme */
 export const CIMA_DA_ECLIPTICA = new THREE.Vector3(...eclipticaParaEquatorial([0, 0, 1])).normalize();
+
+// Referencial dos anéis de Saturno no céu dos atos de fora (JD2): E aponta
+// o Sol no plano do anel, P é o polo; a face acesa dos anéis é a SUL (o Sol
+// está 3,6° abaixo do plano).
+export const POLO_DE_SATURNO = new THREE.Vector3(
+  ...baseCorpoEquatorial(IAU_ORIENTATIONS.saturn, JD2_SOLAR_TDB).polo
+);
+export const E_SATURNO = perpendicular(ate(SATURNO, SOL), POLO_DE_SATURNO);
+export const F_SATURNO = new THREE.Vector3().crossVectors(POLO_DE_SATURNO, E_SATURNO);
+/** ponto em raios de Saturno: raio no plano, azimute (0° = Sol), altura */
+export const emSaturno = (raio: number, azGraus: number, altura: number) => SATURNO.clone()
+  .addScaledVector(girar(E_SATURNO, F_SATURNO, azGraus), raio * R_SATURNO)
+  .addScaledVector(POLO_DE_SATURNO, altura * R_SATURNO);
 
 /**
  * A INCLINAÇÃO QUE PÕE `cima` NO ALTO DO QUADRO: a câmera do rig tem o polo
