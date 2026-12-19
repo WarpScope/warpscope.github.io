@@ -1273,7 +1273,12 @@ export class Post {
    * geometria tem de ser a do FullScreenQuad (position+uv, sem normal).
    */
   get warmupMaterials(): THREE.Material[] {
-    return this.kneeOn ? [this.knee.material] : [];
+    return [...(this.kneeOn ? [this.knee.material] : []), ...this.passeDaLente.materiaisDeTela];
+  }
+
+  /** Os fantasmas e o anel da lente, na cena deles (ver `PasseDaLente.aquecer`). */
+  aquecerLente(renderer: THREE.WebGLRenderer): Promise<unknown> {
+    return this.passeDaLente.aquecer(renderer);
   }
 
   /** amplitude do grão por preset de qualidade */

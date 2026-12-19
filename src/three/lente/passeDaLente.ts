@@ -889,6 +889,22 @@ export class PasseDaLente extends Pass {
     );
   }
 
+  /**
+   * Os materiais de TELA (luz, os dois borrões, final) para o aquecimento do
+   * arranque: compilam no quad position+uv da cena de aquecimento, que é a
+   * geometria do `FullScreenQuad`. Sem eles, os cinco programas da lente
+   * ligavam no fio principal no 1º quadro do reflexo (~150 ms aos 14,7 s
+   * do filme galáctico).
+   */
+  get materiaisDeTela(): THREE.Material[] {
+    return [this.quadLuz, this.quadBorraoH, this.quadBorraoV, this.quadFinal].map((q) => q.material);
+  }
+
+  /** Fantasmas e anel compilados com a geometria e a câmera de verdade; quem chama amarra um alvo (saída linear, como no quadro). */
+  aquecer(renderer: THREE.WebGLRenderer): Promise<unknown> {
+    return renderer.compileAsync(this.cenaMacia, this.cameraNula);
+  }
+
   definirLente(modo: ModoDaLente) {
     this.modo = modo;
     if (modo === 'nenhuma') {

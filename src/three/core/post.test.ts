@@ -18,7 +18,8 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
-import { AMOSTRAS_DO_ALVO, AMOSTRAS_POR_TIER, MARGEM_DO_CAMPO, criarSomaComRecorte } from './post';
+import { AMOSTRAS_DO_ALVO, AMOSTRAS_POR_TIER, MARGEM_DO_CAMPO, Post, criarSomaComRecorte } from './post';
+import { PasseDaLente } from '../lente/passeDaLente';
 
 const dustShaders = readFileSync(new URL('../shaders/dustShaders.ts', import.meta.url), 'utf8');
 
@@ -114,5 +115,17 @@ describe('o halo de contorno fundido no FILM_SHADER (C6)', () => {
     const fim = dustShaders.indexOf('void main()', inicio);
     const corpo = dustShaders.slice(inicio, fim);
     expect(corpo).not.toMatch(/pow\(/);
+  });
+});
+
+describe('o aquecimento do arranque leva a lente de cinema', () => {
+  it('os quatro materiais de tela do reflexo entram em `warmupMaterials`, com e sem o knee', () => {
+    const passeDaLente = new PasseDaLente(new THREE.PerspectiveCamera(50, 16 / 9));
+    const ler = Object.getOwnPropertyDescriptor(Post.prototype, 'warmupMaterials')!.get!;
+    const knee = { material: new THREE.ShaderMaterial() };
+    expect(passeDaLente.materiaisDeTela).toHaveLength(4);
+    expect(ler.call({ kneeOn: false, knee, passeDaLente })).toEqual(passeDaLente.materiaisDeTela);
+    expect(ler.call({ kneeOn: true, knee, passeDaLente })).toEqual([knee.material, ...passeDaLente.materiaisDeTela]);
+    passeDaLente.dispose();
   });
 });

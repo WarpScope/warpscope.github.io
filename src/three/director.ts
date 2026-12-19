@@ -2788,9 +2788,13 @@ export class Director {
           this.definirLente(lente);
           cenaDaLente = this.engine.renderer.compileAsync(this.engine.scene, this.engine.camera);
         }
+        // os fantasmas e o anel do reflexo, na cena deles e com a receita
+        // já posta (os quads de tela vêm em `post.warmupMaterials`)
+        const reflexo = this.post.aquecerLente(this.engine.renderer);
         this.warmup = Promise.all([
           cena,
           cenaDaLente,
+          reflexo,
           this.engine.renderer.compileAsync(warm, this.engine.camera),
           this.warmup,
         ]);
