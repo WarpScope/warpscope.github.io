@@ -2755,6 +2755,7 @@ export class StellarBody {
       UNIDADES_POR_CICLO,
       // a DOSE de ocupação da dramaturgia (1 = sem assistência)
       doseDoSol: 1,
+      semEjecoes: false,
       // A CORRENTE DE UMA VIDA. Semente por (família, índice, vida) — é
       // o que substituiu o stream compartilhado que ANDAVA a cada
       // renascimento. A família separa regiões de grupos de manchas para
@@ -3947,6 +3948,15 @@ ${glslDoGas(gas, rGas, kAch, true)}
   escreverDose(d: number) {
     if (!Number.isFinite(d)) return;
     this.ctx.doseDoSol = d <= 0 ? 0 : d >= 1 ? 1 : d;
+  }
+
+  /**
+   * AS EJEÇÕES DE MASSA ligadas ou não (pedido do filme, `Filme.ejecoesDoSol`).
+   * Desligadas, nenhuma sai e a que estiver em voo é recolhida; clarões,
+   * arcos, proeminências e granulação seguem como estão.
+   */
+  escreverEjecoes(ligadas: boolean) {
+    this.ctx.semEjecoes = !ligadas;
   }
 
   /**

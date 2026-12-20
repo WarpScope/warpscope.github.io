@@ -9,6 +9,7 @@
 // ============================================================
 import type * as THREE from 'three';
 import type { ChaveDeTexto } from '../../lib/idioma';
+import type { ModoDaLente } from '../core/engine';
 import { doseDaDramaturgia } from '../director/doseDoSol';
 import type { montarApoiosDoRoteiro } from './apoiosDoRoteiro';
 import { Journey } from './journey';
@@ -62,6 +63,12 @@ export interface Filme {
    *  instante, em toda sessão) em vez do tempo de tela. O galáctico fica no
    *  giro de tela — a abertura que o dono aprovou; a capa também, sempre */
   giroPeloRelogio: boolean;
+  /** as ejeções de massa do Sol (a nuvem em anel que se solta dele) tocam neste
+   *  filme e na tela final dele? Ausente = sim. A ejeção corre no relógio de tela
+   *  do Sol, não no do filme: o instante dela mudava com a carga do aparelho */
+  ejecoesDoSol?: boolean;
+  /** a lente de cinema na tela final; ausente, a do visitante (regra de 09/10) */
+  lenteNoFim?: ModoDaLente;
   /** o "cima" da câmera enquanto ele toca (`cimaDoFilme`); ausente, o polo galáctico */
   cima?: THREE.Vector3;
 }
@@ -145,6 +152,10 @@ export const FILMES: ReadonlyMap<string, () => Filme> = new Map([
   ['luz', () => ({
     ...montarSolar('luz', CORTE_LUZ),
     encerramento: { linha: 'hud.fim.luz.linha', credito: 'hud.fim.solar.credito' },
+    // 20/12: o anel solto da ejeção cruzava o plano do Sol num instante que
+    // mudava a cada reprodução; e o filme fecha sem lente, como o amanhecer
+    ejecoesDoSol: false,
+    lenteNoFim: 'nenhuma',
   })],
   ['estelar', montarEstelar],
   ['endereco', () => {

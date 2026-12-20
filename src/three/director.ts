@@ -4091,7 +4091,12 @@ export class Director {
    */
   private aplicarLente() {
     const daCena = this.phase === 'journey' ? this.rig.metaAt(this.journeyT).lenteDeCinema : undefined;
-    const modo = lenteEfetiva(this.phase, daCena, this.lenteForcada ?? this.engine.preset.lente);
+    const modo = lenteEfetiva(
+      this.phase,
+      daCena,
+      this.lenteForcada ?? this.engine.preset.lente,
+      this.filme.lenteNoFim
+    );
     if (modo !== this.post.lente) this.post.definirLente(modo);
   }
 
@@ -5471,6 +5476,11 @@ export class Director {
     this.sun.escreverCiclo(faseDoCiclo(this.maquinaDoTempo.jdVivo));
     this.sun.escreverDose(
       this.phase === 'journey' ? this.filme.doseDoSol(this.journeyT) : 1
+    );
+    // AS EJEÇÕES: o filme que as dispensa (`ejecoesDoSol: false`) fica sem
+    // elas enquanto toca e na tela final; fora dele voltam, como sempre
+    this.sun.escreverEjecoes(
+      !((this.phase === 'journey' || this.phase === 'end') && this.filme.ejecoesDoSol === false)
     );
     // O SOLAVANCO (item 17): a taxa do relógio do ATLAS, e só dele. No
     // filme e na foto a máquina do tempo está parada, então `taxaViva` é

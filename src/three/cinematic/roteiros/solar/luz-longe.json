@@ -2,7 +2,7 @@
   "planos": [
     {
       "nome": "plutaoSolEstrela",
-      "lenteDeCinema": "hollywood",
+      "lenteDeCinema": "nenhuma",
       "camera": {
         "duracao": 23,
         "corte": true,

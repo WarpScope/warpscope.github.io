@@ -5,7 +5,8 @@
 // segue limpo". No filme vale a lente que o roteiro declarou para a
 // cena (`lenteDeCinema`, `cinematic/lerSequencia.ts`), e a cena que não
 // declara vai sem lente; fora do filme (Atlas, voo livre, tela de
-// título, tela final) vale a escolha do visitante em Ajustes, que o
+// título, tela final; a do filme pode declarar a sua, `Filme.lenteNoFim`)
+// vale a escolha do visitante em Ajustes, que o
 // Director guarda à parte e que volta no quadro em que o filme acaba ou
 // é deixado. Mora aqui, fora do `director.ts`, pelo motivo do
 // `legendaNoAr.ts`: o Director não abre no runner `node` da casa.
@@ -21,7 +22,9 @@ import type { Phase } from '../fases';
 export function lenteEfetiva(
   fase: Phase,
   daCena: ModoDaLente | undefined,
-  doVisitante: ModoDaLente
+  doVisitante: ModoDaLente,
+  noFim?: ModoDaLente
 ): ModoDaLente {
-  return fase === 'journey' ? (daCena ?? 'nenhuma') : doVisitante;
+  if (fase === 'journey') return daCena ?? 'nenhuma';
+  return fase === 'end' && noFim ? noFim : doVisitante;
 }

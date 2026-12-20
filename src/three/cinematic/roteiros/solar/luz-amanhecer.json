@@ -2,7 +2,7 @@
   "planos": [
     {
       "nome": "terraAmanhecer",
-      "lenteDeCinema": "hollywood",
+      "lenteDeCinema": "nenhuma",
       "camera": {
         "duracao": "luzAmanhecerDuracao",
         "corte": true,

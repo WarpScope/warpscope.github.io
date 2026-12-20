@@ -120,7 +120,7 @@ export function createCME(ctx){
   // flare GRANDE solta CME — a probabilidade cresce com a amplitude
   // (X-class ~certo, M-class raro), no stream próprio cmeRand.
   function maybeLaunchCME(){
-    if (ctx.CME_K <= 0.001 || CME_STEPS <= 0 || ctx.cmeKilled) return false;
+    if (ctx.CME_K <= 0.001 || CME_STEPS <= 0 || ctx.cmeKilled || ctx.semEjecoes) return false;
     if (ctx.cmeT < 900 || ctx.cmeCooldown > 0) return false;
     var p = (ctx.surfFlareAmp - 0.85)/0.45;
     p = Math.max(0, Math.min(1, p)) * Math.min(1, ctx.CME_K);
@@ -648,6 +648,7 @@ export function createCME(ctx){
   // Com knob 0 ou sem evento: só comparações — custo ~zero, sem estado.
   function updateCME(delta){
     if (ctx.cmeCooldown > 0) ctx.cmeCooldown -= delta;
+    if (ctx.semEjecoes && ctx.cmeT < 900) ctx.cmeT = 999;   // o filme que dispensa a ejeção recolhe a que estiver em voo
     var active = ctx.cmeT < 900;
     if (active){
       ctx.cmeT += delta;

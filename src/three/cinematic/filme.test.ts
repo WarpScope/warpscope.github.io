@@ -42,6 +42,15 @@ describe('o filme como objeto (E1 da viagem solar)', () => {
     expect(filmeDe('solar').giroPeloRelogio).toBe(true);
   });
 
+  it('o luz segura as ejeções do Sol e fecha sem lente; os outros filmes ficam como estavam', () => {
+    expect(filmeDe('luz').ejecoesDoSol).toBe(false);
+    expect(filmeDe('luz').lenteNoFim).toBe('nenhuma');
+    for (const id of [undefined, 'solar', 'estelar']) {
+      expect(filmeDe(id).ejecoesDoSol, String(id)).toBeUndefined();
+      expect(filmeDe(id).lenteNoFim, String(id)).toBeUndefined();
+    }
+  });
+
   it('o céu do galáctico anda 16 anos no plano das estrelas S e volta ao dia do filme na revelação', () => {
     const filme = filmeDe();
     const j = filme.journey;
