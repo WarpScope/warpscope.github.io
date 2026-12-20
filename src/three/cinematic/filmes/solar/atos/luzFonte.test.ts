@@ -67,9 +67,9 @@ describe('a fonte de "O que a luz toca": o Sol', () => {
     }
   });
 
-  it('em pé, enquanto a legenda da borda está na tela, o limbo do Sol fica no quadro com céu acima dele', () => {
+  it('em pé, enquanto a primeira legenda do plano da borda está na tela, o limbo do Sol fica no quadro com céu acima dele', () => {
     const { i, inicio } = plano('solLimbo');
-    const borda = filme.shots[i].captions!.find((c) => c.text.startsWith('Esta é a borda do Sol'))!;
+    const borda = filme.shots[i].captions![0];
     const t0 = inicio + borda.at * filme.shots[i].dur;
     for (let t = t0; t <= t0 + borda.dur!; t += 0.5) {
       const cam = new THREE.PerspectiveCamera(50, 390 / 844);

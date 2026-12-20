@@ -4,7 +4,7 @@
 // nomeados de `roteiros/solar/luz-saturno.json`, calculados dos pinos.
 //
 // A geometria de JD2 (medida dos pinos): Saturno a 9,518 UA do Sol (a luz
-// leva 79,2 min: "uma hora e vinte"); o Sol 3,6° abaixo do plano do anel (a
+// leva 79,2 min: "quase 80 minutos"); o Sol 3,6° abaixo do plano do anel (a
 // face sul é a acesa); Encélado a 3,97 raios de Saturno, a 91,9° do Sol (em
 // quadratura, longe da sombra do planeta), e visto dele Saturno fica a 88°
 // do Sol — fora do quadro de quem olha Encélado contra o Sol.

@@ -21,26 +21,26 @@
       "legendas": [
         {
           "em": 0.08,
-          "texto": "Esta é a Terra à noite. Os pontos de luz são cidades.",
-          "en": {"texto": "This is Earth at night. The points of light are cities."},
-          "duracao": 5
+          "texto": "As luzes das cidades nos dizem que estamos de volta à Terra.",
+          "en": {"texto": "The city lights tell us we are back at Earth."},
+          "duracao": 5.3
         },
         {
           "em": 0.225,
-          "texto": "A linha azul no horizonte é o ar da Terra, iluminado pelo Sol.",
-          "en": {"texto": "The blue line on the horizon is Earth's air, lit by the Sun."},
+          "texto": "No horizonte, a luz do Sol já alcança o alto da atmosfera.",
+          "en": {"texto": "At the horizon, sunlight already reaches the upper atmosphere."},
           "duracao": 5.5
         },
         {
           "em": 0.39,
-          "texto": "O ponto menor, à esquerda do Sol, é o planeta Vênus.",
-          "en": {"texto": "The smaller point, to the left of the Sun, is the planet Venus."},
+          "texto": "À esquerda do Sol, ainda podemos ver Vênus.",
+          "en": {"texto": "To the left of the Sun, we can still see Venus."},
           "duracao": 5
         },
         {
           "em": 0.55,
-          "texto": "O Sol nasce. Esta luz saiu dele há oito minutos.",
-          "en": {"texto": "The Sun rises. This light left it eight minutes ago."},
+          "texto": "A luz deste amanhecer saiu do Sol há oito minutos.",
+          "en": {"texto": "The light of this sunrise left the Sun eight minutes ago."},
           "duracao": 5.5
         }
       ]

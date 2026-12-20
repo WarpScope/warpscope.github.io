@@ -21,22 +21,22 @@
       "olhar": "assunto",
       "legendas": [
         {
-          "em": 0.05,
-          "texto": "Esta é Encélado, uma lua de Saturno.",
-          "en": {"texto": "This is Enceladus, a moon of Saturn."},
-          "duracao": 4.5
+          "em": 0.04,
+          "texto": "Em Encélado, lua de Saturno, a água escapa para o espaço.",
+          "en": {"texto": "On Enceladus, a moon of Saturn, water escapes into space."},
+          "duracao": 4.8
         },
         {
           "em": 0.37,
-          "texto": "Esses jatos de gelo saem de fissuras na superfície.",
-          "en": {"texto": "These jets of ice come from cracks in the surface."},
-          "duracao": 5
+          "texto": "Fendas na superfície lançam vapor e grãos de gelo.",
+          "en": {"texto": "Cracks in the surface shoot out vapour and grains of ice."},
+          "duracao": 4.8
         },
         {
-          "em": 0.71,
-          "texto": "A luz do Sol ilumina os jatos por trás.",
-          "en": {"texto": "The Sun lights the jets from behind."},
-          "duracao": 4.3
+          "em": 0.7,
+          "texto": "Vistos contra a luz do Sol, os grãos de gelo brilham.",
+          "en": {"texto": "Seen against the sunlight, the ice grains glow."},
+          "duracao": 4.5
         }
       ]
     },
@@ -62,13 +62,13 @@
       "legendas": [
         {
           "em": 0.06,
-          "texto": "A luz do Sol chega a Saturno em uma hora e vinte.",
-          "en": {"texto": "Sunlight reaches Saturn in an hour and twenty minutes."},
+          "texto": "Do Sol até Saturno, a luz viaja por quase 80 minutos.",
+          "en": {"texto": "From the Sun to Saturn, light travels for almost 80 minutes."},
           "duracao": 5.5
         },
         {
           "em": 0.52,
-          "texto": "A faixa escura nos anéis é a sombra de Saturno.",
+          "texto": "A faixa escura que atravessa os anéis é a sombra de Saturno.",
           "en": {"texto": "The dark band across the rings is Saturn's shadow."},
           "duracao": 5.5
         }
@@ -92,27 +92,27 @@
       "legendas": [
         {
           "em": 0.03,
-          "texto": "De perfil, os anéis de Saturno são uma linha fina.",
-          "en": {"texto": "Seen edge-on, Saturn's rings are a thin line."},
+          "texto": "Por que os anéis quase desaparecem quando vistos de perfil?",
+          "en": {"texto": "Why do the rings almost disappear when seen edge-on?"},
           "duracao": 5.5
         },
         {
           "em": 0.26,
-          "texto": "Eles medem 270 mil quilômetros de uma ponta à outra.",
-          "en": {"texto": "They measure 270,000 kilometres from one side to the other."},
+          "texto": "De ponta a ponta, são cerca de 270 mil quilômetros.",
+          "en": {"texto": "From end to end, they span about 270,000 kilometres."},
           "duracao": 5
         },
         {
           "em": 0.47,
-          "texto": "E têm só uns dez metros de espessura.",
-          "en": {"texto": "And they are only about ten metres thick."},
+          "texto": "Mas há trechos com só dez metros de espessura.",
+          "en": {"texto": "But in places they are only ten metres thick."},
           "duracao": 4.5
         },
         {
           "em": 0.76,
-          "texto": "Os riscos escuros são vãos quase vazios entre os anéis.",
-          "en": {"texto": "The dark lines are nearly empty gaps between the rings."},
-          "duracao": 5.5
+          "texto": "Nas faixas escuras, há menos partículas de gelo para refletir a luz.",
+          "en": {"texto": "The dark bands have fewer ice particles to reflect the light."},
+          "duracao": 5.8
         }
       ]
     }

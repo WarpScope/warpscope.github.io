@@ -22,14 +22,14 @@
       "legendas": [
         {
           "em": 0.1,
-          "texto": "Este é o Sol. É ele que ilumina a Terra e a Lua.",
-          "en": {"texto": "This is the Sun. It lights the Earth and the Moon."},
+          "texto": "O Sol produz essa luz há bilhões de anos.",
+          "en": {"texto": "The Sun has been making this light for billions of years."},
           "duracao": 5
         },
         {
           "em": 0.5,
-          "texto": "No centro do Sol, o hidrogênio se funde e vira hélio.",
-          "en": {"texto": "In the Sun's core, hydrogen fuses into helium."},
+          "texto": "No coração do Sol, núcleos de hidrogênio se unem e formam hélio.",
+          "en": {"texto": "In the heart of the Sun, hydrogen nuclei join to form helium."},
           "duracao": 6
         }
       ]
@@ -52,14 +52,14 @@
       "legendas": [
         {
           "em": 0.06,
-          "texto": "Essa fusão libera a energia que faz o Sol brilhar.",
-          "en": {"texto": "That fusion releases the energy that makes the Sun shine."},
+          "texto": "Essa fusão libera a energia que mantém o Sol aceso.",
+          "en": {"texto": "That fusion releases the energy that keeps the Sun shining."},
           "duracao": 5
         },
         {
           "em": 0.53,
-          "texto": "As manchas são mais escuras porque são mais frias.",
-          "en": {"texto": "The spots look darker because they are cooler."},
+          "texto": "As regiões mais frias aparecem como manchas escuras.",
+          "en": {"texto": "The cooler regions show up as dark spots."},
           "duracao": 5.3
         }
       ]
@@ -82,14 +82,14 @@
       "legendas": [
         {
           "em": 0.08,
-          "texto": "Esta é a borda do Sol. Daqui a luz parte para o espaço.",
-          "en": {"texto": "This is the edge of the Sun. From here, light leaves for space."},
+          "texto": "Quanto tempo a luz leva para chegar aos planetas?",
+          "en": {"texto": "How long does light take to reach the planets?"},
           "duracao": 5.5
         },
         {
           "em": 0.52,
-          "texto": "A luz do Sol viaja a 300 mil quilômetros por segundo.",
-          "en": {"texto": "Sunlight travels at 300,000 kilometres per second."},
+          "texto": "Em um segundo, a luz percorre quase 300 mil quilômetros.",
+          "en": {"texto": "In one second, light travels almost 300,000 kilometres."},
           "duracao": 5.5
         }
       ]

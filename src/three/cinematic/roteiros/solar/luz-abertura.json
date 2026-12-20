@@ -31,27 +31,27 @@
         {
           "em": 0.06,
           "texto": "Em órbita da Lua",
-          "subtexto": "520 km acima da superfície · tempo real",
-          "en": {"texto": "In orbit around the Moon", "subtexto": "520 km above the surface · real time"},
+          "subtexto": "A 520 km da superfície · Em tempo real",
+          "en": {"texto": "In orbit around the Moon", "subtexto": "520 km above the surface · In real time"},
           "duracao": 6
         },
         {
           "em": 0.36,
-          "texto": "A Terra nasce no horizonte da Lua.",
-          "en": {"texto": "The Earth rises over the Moon's horizon."},
-          "duracao": 5.5
+          "texto": "Vista da Lua, a Terra parece uma esfera azul suspensa no espaço.",
+          "en": {"texto": "Seen from the Moon, Earth looks like a blue sphere hanging in space."},
+          "duracao": 5.8
         },
         {
           "em": 0.64,
-          "texto": "A Terra brilha pelo mesmo motivo que a Lua.",
-          "en": {"texto": "The Earth shines for the same reason the Moon does."},
+          "texto": "O que faz nosso planeta brilhar tanto?",
+          "en": {"texto": "What makes our planet shine so brightly?"},
           "duracao": 5.5
         },
         {
           "em": 0.8,
-          "texto": "As duas refletem a luz do Sol.",
-          "en": {"texto": "Both reflect the light of the Sun."},
-          "duracao": 5.5
+          "texto": "A Terra reflete a luz de uma estrela a 150 milhões de quilômetros.",
+          "en": {"texto": "Earth reflects the light of a star 150 million kilometres away."},
+          "duracao": 6
         }
       ]
     }

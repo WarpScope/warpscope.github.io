@@ -21,20 +21,20 @@
       "legendas": [
         {
           "em": 0.05,
-          "texto": "Na frente de Júpiter está Io, uma de suas luas.",
-          "en": {"texto": "In front of Jupiter is Io, one of its moons."},
+          "texto": "A lua que passa diante de Júpiter se chama Io.",
+          "en": {"texto": "The moon passing in front of Jupiter is called Io."},
           "duracao": 4.8
         },
         {
           "em": 0.35,
-          "texto": "A gravidade de Júpiter deforma Io e aquece seu interior.",
-          "en": {"texto": "Jupiter's gravity flexes Io and heats its interior."},
+          "texto": "A cada órbita, a gravidade de Júpiter estica e comprime Io.",
+          "en": {"texto": "On every orbit, Jupiter's gravity stretches and squeezes Io."},
           "duracao": 5.5
         },
         {
           "em": 0.68,
-          "texto": "Esse calor alimenta os vulcões que dão cor a Io.",
-          "en": {"texto": "That heat feeds the volcanoes that give Io its colour."},
+          "texto": "O calor gerado por esse movimento alimenta os vulcões de Io.",
+          "en": {"texto": "The heat from that motion feeds Io's volcanoes."},
           "duracao": 5.5
         }
       ]
@@ -61,20 +61,20 @@
       "legendas": [
         {
           "em": 0.06,
-          "texto": "Este gelo é a superfície de Europa, outra lua de Júpiter.",
-          "en": {"texto": "This ice is the surface of Europa, another moon of Jupiter."},
+          "texto": "Europa, outra lua de Júpiter, tem a superfície congelada.",
+          "en": {"texto": "Europa, another moon of Jupiter, has a frozen surface."},
           "duracao": 5
         },
         {
           "em": 0.39,
-          "texto": "Como em Io, a gravidade de Júpiter aquece Europa por dentro.",
-          "en": {"texto": "As on Io, Jupiter's gravity heats Europa from within."},
+          "texto": "A força que aquece Io também age sobre Europa.",
+          "en": {"texto": "The force that heats Io also acts on Europa."},
           "duracao": 5
         },
         {
           "em": 0.71,
-          "texto": "Por isso deve existir um oceano debaixo desse gelo.",
-          "en": {"texto": "That is why an ocean probably lies beneath this ice."},
+          "texto": "Sob o gelo, esse calor pode manter um oceano líquido.",
+          "en": {"texto": "Beneath the ice, that heat may keep an ocean liquid."},
           "duracao": 4.6
         }
       ]

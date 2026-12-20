@@ -75,13 +75,13 @@ describe('o ato V de "O que a luz toca": Encélado e a sombra no anel', () => {
       expect(filme.jdDoFilme(p.inicio)).toBe(RELOGIOS_SOLAR.fora);
       expect(filme.jdDoFilme(p.fim - 1e-6)).toBe(RELOGIOS_SOLAR.fora);
     }
-    // "uma hora e vinte": a luz do Sol a Saturno, nos pinos (499,005 s por UA)
+    // "quase 80 minutos": a luz do Sol a Saturno, nos pinos (499,005 s por UA)
     const minutos = (SATURNO.distanceTo(SOL) / UA) * 499.005 / 60;
     expect(minutos).toBeGreaterThan(77);
-    expect(minutos).toBeLessThan(83);
+    expect(minutos).toBeLessThan(80);
     const legendas = (p: { i: number }) => (filme.shots[p.i].captions ?? []).map((c) => c.text);
     expect(legendas(en).some((l) => l.includes('Encélado'))).toBe(true);
-    expect(legendas(sa).some((l) => l.includes('uma hora e vinte'))).toBe(true);
+    expect(legendas(sa).some((l) => l.includes('quase 80 minutos'))).toBe(true);
   });
 
   it('Encélado em contraluz, fora da sombra de Saturno, a pluma do polo sul no quadro e longe da legenda, o Sol fora do quadro', () => {
@@ -167,7 +167,7 @@ describe('o ato V de "O que a luz toca": Encélado e a sombra no anel', () => {
     const p = plano('anelDePerfil');
     const s = filme.shots[p.i];
     const legendas = s.captions ?? [];
-    expect(legendas.map((c) => c.text).join(' ')).toMatch(/Saturno.*270 mil/);
+    expect(legendas.map((c) => c.text).join(' ')).toMatch(/anéis.*270 mil/);
     // [entrada, saída] em segundos do plano
     const janelas = legendas.map((c) => [c.at * s.dur, c.at * s.dur + (c.dur ?? Infinity)]);
     for (let i = 1; i < janelas.length; i++) expect(janelas[i][0] - janelas[i - 1][1]).toBeGreaterThanOrEqual(0.6);

@@ -45,7 +45,7 @@ describe('o ato VI de "O que a luz toca": Plutão e o Sol-estrela', () => {
 
   it('em pé, enquanto a legenda da estrela está na tela, o Sol fica no quadro, acima da faixa da legenda', () => {
     const { i, inicio } = plano('plutaoSolEstrela');
-    const estrela = filme.shots[i].captions!.find((c) => c.text.startsWith('Daqui, o Sol'))!;
+    const estrela = filme.shots[i].captions!.find((c) => c.text.includes('estrela mais brilhante'))!;
     const t0 = inicio + estrela.at * filme.shots[i].dur;
     for (let t = t0; t <= t0 + estrela.dur!; t += 0.5) {
       const cam = new THREE.PerspectiveCamera(50, 390 / 844, 1e-12, 1);

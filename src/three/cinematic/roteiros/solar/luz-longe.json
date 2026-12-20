@@ -23,21 +23,21 @@
       "legendas": [
         {
           "em": 0.03,
-          "texto": "Este é Plutão. A luz do Sol leva quase cinco horas para chegar aqui.",
-          "en": {"texto": "This is Pluto. Sunlight takes almost five hours to get here."},
+          "texto": "A luz que ilumina Plutão saiu do Sol há quase cinco horas.",
+          "en": {"texto": "The light shining on Pluto left the Sun almost five hours ago."},
           "duracao": 5.5
         },
         {
           "em": 0.3,
-          "texto": "Mesmo de tão longe, o Sol ainda ilumina Plutão.",
-          "en": {"texto": "Even from this far, the Sun still lights Pluto."},
+          "texto": "Como será o Sol visto de tão longe?",
+          "en": {"texto": "What would the Sun look like from this far away?"},
           "duracao": 5
         },
         {
           "em": 0.74,
-          "texto": "Daqui, o Sol é só a estrela mais brilhante do céu.",
-          "en": {"texto": "From here, the Sun is just the brightest star in the sky."},
-          "duracao": 5
+          "texto": "Parece um ponto, mas é a estrela mais brilhante do céu.",
+          "en": {"texto": "It looks like a point, but it is the brightest star in the sky."},
+          "duracao": 5.3
         }
       ]
     }

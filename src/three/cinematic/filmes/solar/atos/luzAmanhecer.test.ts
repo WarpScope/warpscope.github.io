@@ -48,7 +48,7 @@ describe('o ato final de "O que a luz toca": o amanhecer na Terra', () => {
 
   it('em pé, enquanto a legenda do nascer está na tela, o Sol fica no quadro, acima da faixa da legenda', () => {
     const { i, inicio } = plano('terraAmanhecer');
-    const nasce = filme.shots[i].captions!.find((c) => c.text.startsWith('O Sol nasce'))!;
+    const nasce = filme.shots[i].captions!.find((c) => c.text.includes('amanhecer'))!;
     const t0 = inicio + nasce.at * filme.shots[i].dur;
     for (let t = t0; t <= t0 + nasce.dur!; t += 0.5) {
       const cam = new THREE.PerspectiveCamera(50, 390 / 844, 1e-12, 1);
