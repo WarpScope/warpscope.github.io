@@ -4087,17 +4087,15 @@ export class Director {
    * fala com o Post quando a lente efetiva MUDA: o corte do plano, o fim do
    * filme, a saída dele — e a troca de tier, Auto incluído, que por isso
    * não precisa de gancho no `onQuality` nem de semente no construtor: o
-   * primeiro quadro já sai com a lente do tier.
+   * primeiro quadro já sai com a lente do tier. A força dos fantasmas é da
+   * cena e vale também na tela final do filme.
    */
   private aplicarLente() {
-    const daCena = this.phase === 'journey' ? this.rig.metaAt(this.journeyT).lenteDeCinema : undefined;
-    const modo = lenteEfetiva(
-      this.phase,
-      daCena,
-      this.lenteForcada ?? this.engine.preset.lente,
-      this.filme.lenteNoFim
-    );
+    // a cena do filme, que na tela final continua sendo a última: o cartão segura a imagem dela
+    const cena = this.phase === 'journey' || this.phase === 'end' ? this.rig.metaAt(this.journeyT) : undefined;
+    const modo = lenteEfetiva(this.phase, cena?.lenteDeCinema, this.lenteForcada ?? this.engine.preset.lente);
     if (modo !== this.post.lente) this.post.definirLente(modo);
+    this.post.definirFantasmasDaLente(cena?.fantasmasDaLente ?? 1);
   }
 
   /** a força da lente de cinema (Ajustes · Lente), em %: mora no passe, daqui só sai o pedido */

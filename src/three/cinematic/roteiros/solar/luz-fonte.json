@@ -2,7 +2,7 @@
   "planos": [
     {
       "nome": "solNoLugarDaTerra",
-      "lenteDeCinema": "nenhuma",
+      "lenteDeCinema": "hollywood",
       "qa": {"luzSolNoLugarDaTerra": 0.5},
       "camera": {
         "duracao": 15,

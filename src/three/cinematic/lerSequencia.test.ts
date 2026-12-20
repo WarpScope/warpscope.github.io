@@ -87,6 +87,19 @@ describe('lerSequencia — item 75', () => {
     }
   });
 
+  it('lê a força dos fantasmas da lente (0 a 1, ausente = undefined) e recusa o que está fora', () => {
+    const lidos = lerSequencia(
+      { planos: [{ ...plano, fantasmasDaLente: 0.5 }, plano, { ...plano, fantasmasDaLente: 0 }, { ...plano, fantasmasDaLente: 1 }] },
+      pontos
+    );
+    expect(lidos.map((p) => p.fantasmasDaLente)).toEqual([0.5, undefined, 0, 1]);
+    for (const errada of [-0.1, 1.5, '0.5', null, NaN]) {
+      expect(() => lerSequencia({ planos: [{ ...plano, fantasmasDaLente: errada }] }, pontos)).toThrow(
+        /planos\[0\]\.fantasmasDaLente/
+      );
+    }
+  });
+
   it('mudar a sequência muda ordem, duração, legendas, capítulos e direção no filme real', async () => {
     const { auditarRoteiro: original } = await import('./journey');
     const quantidadeOriginal = original().shotCount;

@@ -393,6 +393,7 @@ const FRAGMENTO_FANTASMA = /* glsl */ `
   uniform vec2 uL;
   uniform float uKTam;
   uniform float uG;
+  uniform float uFantasmas;
   uniform sampler2D tPoeira;
   uniform vec2 uLadrilhos; // colunas, linhas
   in vec2 vQ;
@@ -432,7 +433,7 @@ const FRAGMENTO_FANTASMA = /* glsl */ `
     float sr = sin(-vForma.w);
     vec2 a = vec2(q.x * cr - q.y * sr, q.x * sr + q.y * cr);
     float rho0 = raioDaForma(a);
-    float k = uG * (1.0 + vIris.z * (poeira(a / tam) - 0.5) * 2.0);
+    float k = uG * uFantasmas * (1.0 + vIris.z * (poeira(a / tam) - 0.5) * 2.0);
     if (vCorte.w > 0.5) {
       float cR = max(vCorte.y * tam, 1e-6);
       k *= 1.0 - smoothstep(cR * (1.0 - max(vCorte.z, 1e-3)), cR, length(vQ - vCorte.x * uL));
@@ -459,6 +460,7 @@ const FRAGMENTO_ANEL = /* glsl */ `
   precision highp float;
   uniform vec2 uL;
   uniform float uG;
+  uniform float uFantasmas;
   uniform vec4 uAnel;
   uniform vec2 uAnelArco; // expoente, saturacao
   uniform vec3 uAnelCor;  // cor × intensidade
@@ -483,7 +485,7 @@ const FRAGMENTO_ANEL = /* glsl */ `
     vec3 arco = vec3(g2((s - 0.8) / 0.2), g2((s - 0.5) / 0.18), g2((s - 0.2) / 0.2));
     float cosA = dot(q, l) / (d * ll);
     float m = mix(1.0, pow(max((1.0 + cosA) * 0.5, 0.0), uAnelArco.x), temLuz);
-    saida = vec4(clamp(uG * faixa * m * mix(vec3(1.0), arco, uAnelArco.y) * uAnelCor, 0.0, 1.0e3), 1.0);
+    saida = vec4(clamp(uG * uFantasmas * faixa * m * mix(vec3(1.0), arco, uAnelArco.y) * uAnelCor, 0.0, 1.0e3), 1.0);
   }
 `;
 
@@ -806,6 +808,7 @@ export class PasseDaLente extends Pass {
       uL: v2(),
       uKTam: { value: 1 },
       uG: { value: 0 },
+      uFantasmas: { value: 1 },
       uRaioDisco: { value: 0 },
       uAlfaDisco: { value: 0 },
       uForcaDisco: { value: 0 },
@@ -923,6 +926,11 @@ export class PasseDaLente extends Pass {
   /** A força da lente (Ajustes · Lente), em %: vale para qualquer estilo, e fica guardada com `nenhuma`. */
   definirForca(forca: number) {
     this.multiplicador = multiplicadorDaForca(forca);
+  }
+
+  /** A força dos fantasmas e do anel na cena do filme, de 0 a 1: o brilho, os raios e o risco não a leem. */
+  definirFantasmas(fracao: number) {
+    this.u.uFantasmas.value = fracao;
   }
 
   /** A sujeira da lente (Ajustes · Lente), em %: como a força, vale para qualquer estilo e fica guardada com `nenhuma`. */

@@ -58,6 +58,19 @@ describe('o passe da lente', () => {
     passe.dispose();
   });
 
+  it('a força dos fantasmas: padrão 1, escrita no uniforme e lida pelos materiais dos fantasmas e do anel', () => {
+    const passe = new PasseDaLente(new THREE.PerspectiveCamera(50, 16 / 9));
+    const u = (passe as unknown as { u: Record<string, { value: unknown }> }).u;
+    const materiais = (passe as unknown as { materiais: THREE.ShaderMaterial[] }).materiais;
+    expect(u.uFantasmas.value).toBe(1);
+    passe.definirFantasmas(0.5);
+    expect(u.uFantasmas.value).toBe(0.5);
+    const leem = materiais.filter((m) => m.fragmentShader.includes('uniform float uFantasmas;'));
+    expect(leem.length).toBeGreaterThanOrEqual(2);
+    for (const m of leem) expect(m.uniforms.uFantasmas).toBe(u.uFantasmas);
+    passe.dispose();
+  });
+
   it('a sujeira é linear na luz: o gatilho de borda já vem em tLuz e não entra de novo no quadro final', () => {
     const passe = new PasseDaLente(new THREE.PerspectiveCamera(50, 16 / 9));
     const final = (passe as unknown as { quadFinal: { material: THREE.ShaderMaterial } }).quadFinal.material;

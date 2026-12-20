@@ -42,12 +42,10 @@ describe('o filme como objeto (E1 da viagem solar)', () => {
     expect(filmeDe('solar').giroPeloRelogio).toBe(true);
   });
 
-  it('o luz segura as ejeções do Sol e fecha sem lente; os outros filmes ficam como estavam', () => {
+  it('o luz segura as ejeções do Sol; os outros filmes ficam como estavam', () => {
     expect(filmeDe('luz').ejecoesDoSol).toBe(false);
-    expect(filmeDe('luz').lenteNoFim).toBe('nenhuma');
     for (const id of [undefined, 'solar', 'estelar']) {
       expect(filmeDe(id).ejecoesDoSol, String(id)).toBeUndefined();
-      expect(filmeDe(id).lenteNoFim, String(id)).toBeUndefined();
     }
   });
 

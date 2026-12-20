@@ -178,6 +178,8 @@ export interface JourneyMeta {
   dest?: string;
   /** a lente de cinema que o diretor escolheu para o shot (ausente: nenhuma) */
   lenteDeCinema?: Shot['lenteDeCinema'];
+  /** a força dos fantasmas da lente no shot (ausente: 1) */
+  fantasmasDaLente?: Shot['fantasmasDaLente'];
   /** as camadas que o plano desliga (ausente: as do Atlas valem) */
   camadas?: Shot['camadas'];
 }
@@ -314,7 +316,7 @@ export class Journey {
 
   metaAt(t: number): JourneyMeta {
     const s = this.planos[this.shotAt(t).i];
-    return { target: s.target, quiet: s.quiet ?? false, dest: s.dest, lenteDeCinema: s.lenteDeCinema, camadas: s.camadas };
+    return { target: s.target, quiet: s.quiet ?? false, dest: s.dest, lenteDeCinema: s.lenteDeCinema, fantasmasDaLente: s.fantasmasDaLente, camadas: s.camadas };
   }
 
   /** cada marca da barra É uma legenda — leva o título junto, para o HUD

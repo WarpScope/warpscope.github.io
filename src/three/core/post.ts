@@ -1379,6 +1379,11 @@ export class Post {
     this.passeDaLente.definirForca(forca);
   }
 
+  /** a força dos fantasmas da lente na cena do filme, de 0 a 1 (o passe a multiplica só nos fantasmas e no anel) */
+  definirFantasmasDaLente(fracao: number) {
+    this.passeDaLente.definirFantasmas(fracao);
+  }
+
   /** a sujeira da lente escolhida em Ajustes, em % (o passe a multiplica na sujeira da receita) */
   definirSujeiraDaLente(sujeira: number) {
     this.passeDaLente.definirSujeira(sujeira);

@@ -62,6 +62,13 @@ export interface Shot extends CameraDoPlano, ApoiosDoPlano {
    */
   lenteDeCinema?: ModoDaLente;
   /**
+   * A FORÇA DOS FANTASMAS DA LENTE neste plano (dono, 20/12: "no máximo pode
+   * mexer na força dos efeitos"): multiplica só os fantasmas e o anel da
+   * lente da cena (hexágonos, orbes, halo arco-íris); o brilho, os raios e o
+   * risco ficam inteiros. De 0 a 1; ausente = 1.
+   */
+  fantasmasDaLente?: number;
+  /**
    * O RELÓGIO QUE ANDA (E0 do filme estelar): durante este plano a data do
    * céu avança tantos dias por segundo de filme — os planetas de TRAPPIST-1
    * giram na tela. Ausente, o céu fica parado no plano. Quem faz a data é o
@@ -170,6 +177,8 @@ export function lerSequencia(
       }),
       lenteDeCinema: opcional(p.lenteDeCinema, `${campo}.lenteDeCinema`, (v, c) =>
         MODOS_DA_LENTE.find((m) => m === v) ?? erro(c, 'deve ser nenhuma, redonda, anamorfica ou hollywood')),
+      fantasmasDaLente: opcional(p.fantasmasDaLente, `${campo}.fantasmasDaLente`, (v, c) =>
+        typeof v === 'number' && v >= 0 && v <= 1 ? v : erro(c, 'deve ser um número de 0 a 1')),
     };
   });
 }

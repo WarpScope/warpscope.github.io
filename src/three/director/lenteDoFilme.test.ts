@@ -17,13 +17,4 @@ describe('a lente de cinema no ar', () => {
       }
     }
   });
-
-  it('a tela final fica com a lente que o filme declarou para ela; sem declaração, e nas outras fases, vale o visitante', () => {
-    for (const visitante of MODOS_DA_LENTE) {
-      expect(lenteEfetiva('end', undefined, visitante, 'nenhuma')).toBe('nenhuma');
-      expect(lenteEfetiva('end', undefined, visitante, undefined)).toBe(visitante);
-      expect(lenteEfetiva('free', undefined, visitante, 'nenhuma')).toBe(visitante);
-      expect(lenteEfetiva('journey', 'redonda', visitante, 'nenhuma')).toBe('redonda');
-    }
-  });
 });
