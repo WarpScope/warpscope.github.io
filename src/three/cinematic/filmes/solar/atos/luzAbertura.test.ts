@@ -24,24 +24,25 @@ const DUR = filme.shots[0].dur;
 const vertical = (pos: THREE.Vector3) => pos.clone().sub(LUA).normalize();
 
 describe('a abertura de "O que a luz toca": a Terra nasce sobre a Lua', () => {
-  it('é um plano só, de no máximo 60 s, com a duração que a conta da órbita deu', () => {
+  it('é um plano só, de 30 s: o trecho final da órbita', () => {
     expect(filme.shots[0].nome).toBe('luaTerraNasce');
     expect(filme.planosPorAto[0]).toBe(1);
     expect(DUR).toBe(DURACAO_DA_ABERTURA);
-    expect(DUR).toBeLessThanOrEqual(60);
+    expect(DUR).toBe(30);
   });
 
   it('a câmera gira em volta da Lua à velocidade orbital verdadeira, a 1% em cada segundo', () => {
     for (let t = 0; t + 1 <= DUR; t++) {
       const a = journey.at(t).pos.sub(LUA);
-      const b = journey.at(t + 1).pos.sub(LUA);
+      // o último segundo acaba no corte: um instante antes dele, ainda neste plano
+      const b = journey.at(Math.min(t + 1, DUR - 1e-6)).pos.sub(LUA);
       const omega = Math.sqrt(GM_LUA_KM3_S2 / ((a.length() / R_LUA) * R_LUA_KM) ** 3);
       expect(a.angleTo(b) / omega, `t=${t}`).toBeCloseTo(1, 2);
       expect(Math.abs(b.length() / a.length() - 1)).toBeLessThan(1e-9);
     }
   });
 
-  it('a Terra só sobe: do topo 0,4° acima do horizonte, já no primeiro quadro, à base 0,15° acima', () => {
+  it('a Terra só sobe: meio nascida no primeiro quadro (o centro no horizonte), até a base 0,15° acima', () => {
     const graus = THREE.MathUtils.radToDeg;
     let antes = -Infinity;
     for (let t = 0; t <= DUR; t += 0.5) {
@@ -53,7 +54,8 @@ describe('a abertura de "O que a luz toca": a Terra nasce sobre a Lua', () => {
     const comeco = terraSobreOHorizonte(journey.at(0).pos, vertical(journey.at(0).pos));
     const fim = journey.at(DUR - 1e-9).pos;
     const ultimo = terraSobreOHorizonte(fim, vertical(fim));
-    expect(graus(comeco.elevacao + comeco.raio)).toBeCloseTo(0.4, 3);
+    expect(Math.abs(graus(comeco.elevacao))).toBeLessThan(0.2);
+    expect(graus(comeco.elevacao + comeco.raio)).toBeGreaterThan(0.7);
     expect(graus(ultimo.elevacao - ultimo.raio)).toBeCloseTo(0.15, 3);
   });
 

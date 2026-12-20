@@ -56,14 +56,14 @@
       "legendas": [
         {
           "em": 0.06,
-          "texto": "Para chegar à Terra, a luz do Sol leva cerca de oito minutos.",
-          "en": {"texto": "To reach Earth, sunlight takes about eight minutes."},
+          "texto": "Aquele brilho no oceano é o reflexo do Sol.",
+          "en": {"texto": "That glare on the ocean is the Sun's reflection."},
           "duracao": 5.5
         },
         {
           "em": 0.5,
-          "texto": "Aquele brilho no oceano é o reflexo do Sol.",
-          "en": {"texto": "That glare on the ocean is the Sun's reflection."},
+          "texto": "Para chegar à Terra, a luz do Sol leva cerca de oito minutos.",
+          "en": {"texto": "To reach Earth, sunlight takes about eight minutes."},
           "duracao": 5.5
         }
       ]

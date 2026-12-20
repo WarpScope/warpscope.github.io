@@ -36,19 +36,19 @@
           "duracao": 6
         },
         {
-          "em": 0.36,
-          "texto": "Vista da Lua, a Terra parece uma esfera azul suspensa no espaço.",
-          "en": {"texto": "Seen from the Moon, Earth looks like a blue sphere hanging in space."},
-          "duracao": 5.8
+          "em": 0.29,
+          "texto": "Vista da Lua, a Terra também tem fases.",
+          "en": {"texto": "Seen from the Moon, Earth has phases too."},
+          "duracao": 4.5
         },
         {
-          "em": 0.64,
+          "em": 0.49,
           "texto": "O que faz nosso planeta brilhar tanto?",
           "en": {"texto": "What makes our planet shine so brightly?"},
-          "duracao": 5.5
+          "duracao": 4.5
         },
         {
-          "em": 0.8,
+          "em": 0.7,
           "texto": "A Terra reflete a luz de uma estrela a 150 milhões de quilômetros.",
           "en": {"texto": "Earth reflects the light of a star 150 million kilometres away."},
           "duracao": 6

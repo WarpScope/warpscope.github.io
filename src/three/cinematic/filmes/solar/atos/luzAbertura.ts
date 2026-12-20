@@ -8,10 +8,11 @@
 // rasante; a conta de `capturas/cinema-1812/solar/lab/ferramentas/S1.mjs`).
 // Nada mais se move: o céu está parado no relógio `a`, então a Terra sobe
 // porque a câmera gira em volta da Lua. A mira gira junto (presa ao
-// horizonte, nivelado no terço de baixo do quadro), a lente é fixa, e a
-// DURAÇÃO SAI DA CONTA: do topo da Terra 0,4° acima do horizonte (o filme
-// abre com ela já nascendo: o primeiro quadro tem assunto) à base dela 0,15°
-// acima, medidos da câmera (com a paralaxe, que é desse tamanho).
+// horizonte, nivelado no terço de baixo do quadro) e a lente é fixa. O FIM
+// SAI DA CONTA: a base da Terra 0,15° acima do horizonte, medida da câmera
+// (com a paralaxe, que é desse tamanho). A duração é da montagem: 30 s, o
+// trecho final da mesma órbita (a conta inteira, do topo da Terra 0,4° acima
+// do horizonte, dava 42,28 s, longo com a Terra já no quadro).
 import * as THREE from 'three';
 import { BODY_AXES } from '../../../../../lib/atlas/iauOrientation';
 import { CIMA_DA_ECLIPTICA, LUA, R_LUA, R_TERRA, SOL, TERRA, perpendicular, rad, versor } from './geometria';
@@ -24,9 +25,11 @@ const GM_LUA = 4902.8;
 const K_ORBITA = 1.3;
 /** a elevação do Sol no ponto do horizonte sob a Terra, no meio do plano */
 const SOL_NO_HORIZONTE = 6;
-/** o topo da Terra no começo e a base dela no fim, graus acima do horizonte */
-const TOPO_NO_COMECO = 0.4;
+/** a base da Terra no fim, graus acima do horizonte */
 const BASE_NO_FIM = 0.15;
+/** a duração do plano, s: a montagem abre 12,28 s adiante na órbita, com a
+ *  Terra já meio nascida; o último quadro (e o corte para o Sol) não muda */
+export const DURACAO_DA_ABERTURA = 30;
 /** a lente (graus, vertical), deitado e em pé. A de em pé não passa de 18°:
  *  o corte para o Sol herda a lente e o tamanho da Terra, e o Sol só sai como
  *  disco com manchas enchendo 1/10 da altura do quadro (`JANELA_DO_QUADRO`, em
@@ -87,10 +90,9 @@ function anguloEm(lado: 1 | -1, graus: number): number {
   }
   return (a + b) / 2;
 }
-const THETA_DE = anguloEm(1, TOPO_NO_COMECO);
 const THETA_PARA = anguloEm(-1, BASE_NO_FIM);
-/** a duração do plano, s: o arco dividido pela velocidade da órbita */
-export const DURACAO_DA_ABERTURA = (THETA_DE - THETA_PARA) / OMEGA_DA_ABERTURA;
+/** o começo: a duração para trás do fim, à velocidade da órbita */
+const THETA_DE = THETA_PARA + OMEGA_DA_ABERTURA * DURACAO_DA_ABERTURA;
 
 // a mira: o horizonte sob a Terra a HORIZONTE_ABAIXO_DO_CENTRO do quadro
 // deitado, presa à vertical local (gira junto com a câmera)

@@ -19,8 +19,8 @@
       "legendas": [
         {
           "em": 0.08,
-          "texto": "De Júpiter, vemos o Sol como era há 43 minutos.",
-          "en": {"texto": "From Jupiter, we see the Sun as it was 43 minutes ago."},
+          "texto": "A luz que ilumina Júpiter viajou por cerca de 43 minutos.",
+          "en": {"texto": "The sunlight on Jupiter travelled for about 43 minutes."},
           "duracao": 5.5
         },
         {
