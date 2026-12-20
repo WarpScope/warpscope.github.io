@@ -30,3 +30,20 @@ describe('a alça do Tempo diz o estado por ícone, e o instante por rótulo', (
     }
   });
 });
+
+describe('o selo do filme `luz` é só o interruptor da luz', () => {
+  const selo = FONTE.slice(FONTE.indexOf('export function Selo('), FONTE.indexOf('export function Bussola('));
+  const variante = selo.slice(selo.indexOf('if (luzDoFilme) {'), selo.indexOf('\n  return (\n'));
+
+  it('uma linha que lê a política, troca só a luz e some inerte; os textos falam de luz, nunca de BRILHO REAL', () => {
+    expect(variante).toContain("vista.luz === 'real'");
+    expect(variante).toContain('onClick={luzDoFilme.aoAlternar}');
+    expect(variante).toContain('inert={luzDoFilme.sumido}');
+    for (const fora of ['onBrilhoReal', 'onEscalaReal', 'atlas-selo-detalhe', 'atlas-selo-seta', 'aria-expanded']) {
+      expect(variante).not.toContain(fora);
+    }
+    for (const chave of ['atlas.luzDoFilmeAssistida', 'atlas.luzDoFilmeReal', 'atlas.irALuzReal'] as const) {
+      for (const texto of [PT[chave], EN[chave]]) expect(texto).not.toMatch(/BRILHO REAL|REAL BRIGHTNESS/i);
+    }
+  });
+});

@@ -746,6 +746,27 @@ export function useEspelhoDaUrl(dep: {
   };
 
   /**
+   * O INTERRUPTOR DA LUZ DO FILME `luz` (20/12) — o selo junto dos
+   * controles troca SÓ a política de luz, nos dois sentidos, e por isso
+   * não passa por `voltarAoBrilhoReal`: aquela é a restauração geral do
+   * Atlas, e no filme ela desligaria lente, ladrilhos e nuvens e nunca
+   * voltaria, porque a lente do roteiro conta como desvio desfazível.
+   * A URL espelha só a chave `luz` (real escreve, assistida apaga), sem
+   * `urlComMomento`: o instante e as outras portas são do filme.
+   */
+  const alternarLuzDoFilme = () => {
+    const d = directorRef.current;
+    if (!d) return;
+    const real = d.selo.luz !== 'real';
+    d.definirLuz(real ? 'real' : 'assistida');
+    redesenhar();
+    const url = new URL(window.location.href);
+    if (real) url.searchParams.set('luz', 'real');
+    else url.searchParams.delete('luz');
+    window.history.replaceState(null, '', `${url.pathname}${url.search}${url.hash}`);
+  };
+
+  /**
    * O tamanho do texto do HUD. Muda ao vivo (o `--ui` é lido pelo CSS a
    * cada pintura) e conta como troca de ENQUADRAMENTO para o Atlas: o
    * HUD cresceu, o retângulo útil encolheu, a câmera recua.
@@ -861,6 +882,7 @@ export function useEspelhoDaUrl(dep: {
     trocarSujeiraDaLente,
     trocarExposicao,
     voltarAoBrilhoReal,
+    alternarLuzDoFilme,
     trocarEscalaUi,
     rotulos3d,
     trocarRotulos3d,

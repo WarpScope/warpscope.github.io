@@ -290,6 +290,7 @@ export function Selo({
   catalogoJovemACaminho,
   onEscalaReal,
   onBrilhoReal,
+  luzDoFilme,
 }: {
   vista: EstadoDaVista;
   /**
@@ -310,6 +311,16 @@ export function Selo({
   catalogoJovemACaminho?: boolean;
   onEscalaReal: () => void;
   onBrilhoReal: () => void;
+  /**
+   * O SELO DO FILME `luz` (20/12): só o INTERRUPTOR DA LUZ, uma linha, sem
+   * gaveta nem ESCALA. O rótulo lê a política (`vista.luz`), não o
+   * veredito — a lente do roteiro é desvio o filme inteiro e o veredito
+   * nunca diria "real" ali —, e o clique troca SÓ a luz (`aoAlternar`),
+   * nunca a restauração geral de `onBrilhoReal`. `sumido` acompanha os
+   * controles do filme: `hud-sumido` apaga, e `inert` tira toque e foco
+   * (o botão religa o próprio ponteiro em 04-atlas.css, a classe não basta).
+   */
+  luzDoFilme?: { sumido: boolean; aoAlternar: () => void };
 }) {
   const [aberto, setAberto] = useState(false);
   const caixa = useRef<HTMLDivElement>(null);
@@ -390,7 +401,11 @@ export function Selo({
    */
   const desviosDeGesto = desvios.filter((d) => d.volta !== 'nenhuma');
   const brilhoAcionavelPeloVisitante = desviosDeGesto.length === 0;
-  const vezesQueMudouPeloVisitante = useRealce(`${escalaReal}-${brilhoAcionavelPeloVisitante}`);
+  // no filme o resumo só mostra a luz, então só ela acende o realce: a
+  // escala muda sozinha com a câmera do roteiro
+  const vezesQueMudouPeloVisitante = useRealce(
+    luzDoFilme ? vista.luz : `${escalaReal}-${brilhoAcionavelPeloVisitante}`
+  );
 
   /**
    * AS DUAS SAÍDAS que não são o clique na própria linha: Esc e clique
@@ -421,6 +436,43 @@ export function Selo({
       window.removeEventListener('pointerdown', onFora, true);
     };
   }, [aberto]);
+
+  if (luzDoFilme) {
+    const luzReal = vista.luz === 'real';
+    const rotulo = t(luzReal ? 'atlas.luzDoFilmeReal' : 'atlas.luzDoFilmeAssistida');
+    const dica = luzReal
+      ? `${exposicao ?? ''}${t('atlas.voltarAAssistida')}`.trim()
+      : `${t('selo.luzAssistida')}${t('atlas.irALuzReal')}`;
+    return (
+      <div
+        className={'atlas-selo' + (luzDoFilme.sumido ? ' hud-sumido' : '')}
+        ref={caixa}
+        role="group"
+        aria-label={t('atlas.seloAria')}
+        inert={luzDoFilme.sumido}
+      >
+        <button
+          type="button"
+          className={`atlas-selo-resumo ${algumDesvia ? 'desvio' : 'real'}`}
+          aria-pressed={luzReal}
+          aria-label={`${rotulo}: ${dica}`}
+          title={dica}
+          onClick={luzDoFilme.aoAlternar}
+        >
+          <span className="atlas-selo-resumo-texto">
+            <span>{rotulo}</span>
+          </span>
+          {vezesQueMudouPeloVisitante > 0 && (
+            <span
+              className="realce-anel"
+              aria-hidden="true"
+              key={vezesQueMudouPeloVisitante}
+            />
+          )}
+        </button>
+      </div>
+    );
+  }
 
   return (
     <div

@@ -225,6 +225,12 @@
 .hud-root[data-fase='journey'] .atlas-selo {
   right: 6vw;
   bottom: calc(11.6vh + 1.4rem);
+  /* no filme `luz` ele some e volta com os controles (`hud-sumido`), no
+     mesmo fade da barra: sumir suave, voltar rápido (03-controles.css) */
+  transition: opacity 0.45s ease;
+}
+.hud-root[data-fase='journey'] .atlas-selo:not(.hud-sumido) {
+  transition-duration: var(--t-rapido);
 }
 /* a VIDA da legenda é toda do roteiro (janelas em tempo de viagem no
    journey.ts): a ENTRADA (1,4 s, a mesma cubic-bezier(0.22, 1, 0.36, 1)

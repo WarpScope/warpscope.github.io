@@ -1,9 +1,9 @@
 // ============================================================
 // App — canvas WebGL + HUD cinematográfico sobre a simulação.
 // ============================================================
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentProps } from 'react';
 import type { EstadoDaBussola } from './three/cinematic/atlasRig';
-import { FILME_PADRAO } from './three/cinematic/filme';
+import { FILME_PADRAO, filmeDe } from './three/cinematic/filme';
 import { Director, LOAD_STAGES } from './three/director';
 import type {
   EstadoDaEscada,
@@ -1079,6 +1079,7 @@ export default function App() {
     trocarSujeiraDaLente,
     trocarExposicao,
     voltarAoBrilhoReal,
+    alternarLuzDoFilme,
     trocarEscalaUi,
     rotulos3d,
     trocarRotulos3d,
@@ -1127,6 +1128,9 @@ export default function App() {
    */
   const chromeVisivel = useChromeDoFilme(inJourney && !paused && !maisAberto && !montada);
   const chromeSumido = chromeVisivel ? '' : ' hud-sumido';
+  // o filme que traz o selo junto dos controles (o `luz`); por id, porque
+  // `filmeDe` avisa no console a cada id desconhecido
+  const seloNosControles = useMemo(() => filmeDe(filme).seloNosControles === true, [filme]);
   // As peças que só decidem PRESENÇA por fase saem do mapa único
   // (`fases.ts`); as condições compostas continuam aqui, sobre ele.
   const hud = HUD_POR_FASE[phase];
@@ -1321,10 +1325,11 @@ export default function App() {
 
   /**
    * O SELO, UMA PEÇA PARA DUAS CASAS: o rodapé do Atlas (sempre) e o
-   * filme (só com a luz do roteiro no ar, `luzDoRoteiroNoAr`). As fases
-   * se excluem, então nunca há dois na tela.
+   * filme (só com a luz do roteiro no ar, `luzDoRoteiroNoAr`, ou, no
+   * filme que pede `seloNosControles`, como interruptor da luz junto dos
+   * controles). As fases se excluem, então nunca há dois na tela.
    */
-  const selo = (d: Director) => (
+  const selo = (d: Director, luzDoFilme?: ComponentProps<typeof Selo>['luzDoFilme']) => (
     <Selo
       vista={d.selo}
       // os mapas da galáxia chegaram nesta sessão? sem isto a
@@ -1339,6 +1344,7 @@ export default function App() {
       catalogoJovemACaminho={catalogoJovemACaminho}
       onEscalaReal={() => directorRef.current?.focarNoSistema()}
       onBrilhoReal={voltarAoBrilhoReal}
+      luzDoFilme={luzDoFilme}
     />
   );
 
@@ -1487,8 +1493,15 @@ export default function App() {
           está acima de 0 — o Director avisa na virada (`onLuzDoRoteiro`),
           pelo mesmo latch da legenda; fora dela o filme fica como era.
           O lugar é o canto de baixo à direita, acima da linha de rumo
-          (02-filme.css), não o rodapé do Atlas. */}
-      {inJourney && luzDoRoteiroNoAr && directorRef.current && selo(directorRef.current)}
+          (02-filme.css), não o rodapé do Atlas.
+          O filme que pede `seloNosControles` (o `luz`) o traz o filme
+          inteiro como interruptor da luz, e ele some e volta com os
+          controles (`chromeVisivel`), sem depender do beat. */}
+      {inJourney &&
+        directorRef.current &&
+        (seloNosControles
+          ? selo(directorRef.current, { sumido: !chromeVisivel, aoAlternar: alternarLuzDoFilme })
+          : luzDoRoteiroNoAr && selo(directorRef.current))}
 
       {/* progresso (arrastável — scrub). Fica de pé na tela final também:
           seekFraction já sabe retomar a partir da fase 'end', e sem a barra

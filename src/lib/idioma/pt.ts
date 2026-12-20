@@ -452,6 +452,11 @@ export const PT = {
   'atlas.semAjuste': 'a fotometria da casa, sem ajuste',
   'atlas.cliqueAssistida': '{oQueSeVe} — clique: voltar à luz assistida',
   'atlas.cliqueReal': 'clique: voltar ao real — {oQueSeVe}',
+  // o selo no filme `luz` é só o interruptor da luz (`Selo`, `luzDoFilme`):
+  // fala da luz dos mundos, nunca de BRILHO REAL — a lente segue ligada
+  'atlas.luzDoFilmeAssistida': 'LUZ ASSISTIDA',
+  'atlas.luzDoFilmeReal': 'LUZ REAL · EXPOSIÇÃO LONGA',
+  'atlas.irALuzReal': ' Clique para ver com a luz real.',
   'atlas.endireitar': 'Endireitar o horizonte',
   'atlas.maquinaDoTempo': 'Máquina do tempo',
   'atlas.tempo': 'Tempo',

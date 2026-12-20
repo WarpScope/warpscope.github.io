@@ -66,6 +66,10 @@ export interface Filme {
    *  filme e na tela final dele? Ausente = sim. A ejeção corre no relógio de tela
    *  do Sol, não no do filme: o instante dela mudava com a carga do aparelho */
   ejecoesDoSol?: boolean;
+  /** o selo fica junto dos controles do filme (some e volta com eles) como um
+   *  interruptor de luz de uma linha: luz assistida ↔ real, sem a restauração
+   *  geral do Atlas. Ausente = só no beat de luz do roteiro, como antes */
+  seloNosControles?: boolean;
   /** o "cima" da câmera enquanto ele toca (`cimaDoFilme`); ausente, o polo galáctico */
   cima?: THREE.Vector3;
 }
@@ -152,6 +156,7 @@ export const FILMES: ReadonlyMap<string, () => Filme> = new Map([
     // 20/12: o anel solto da ejeção cruzava o plano do Sol num instante que
     // mudava a cada reprodução
     ejecoesDoSol: false,
+    seloNosControles: true,
   })],
   ['estelar', montarEstelar],
   ['endereco', () => {

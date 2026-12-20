@@ -44,6 +44,7 @@ describe('o filme como objeto (E1 da viagem solar)', () => {
 
   it('o luz segura as ejeções do Sol; os outros filmes ficam como estavam', () => {
     expect(filmeDe('luz').ejecoesDoSol).toBe(false);
+    expect(filmeDe('luz').seloNosControles).toBe(true);
     for (const id of [undefined, 'solar', 'estelar']) {
       expect(filmeDe(id).ejecoesDoSol, String(id)).toBeUndefined();
     }
