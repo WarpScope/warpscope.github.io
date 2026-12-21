@@ -436,6 +436,7 @@ export const EN: Record<keyof typeof PT, string> = {
   'atlas.cliqueReal': 'click: back to real — {oQueSeVe}',
   'atlas.luzDoFilmeAssistida': 'ASSISTED LIGHT',
   'atlas.luzDoFilmeReal': 'REAL LIGHT · LONG EXPOSURE',
+  'atlas.luzDoFilmeRealDica': 'Sunlight fades with distance. The long exposure brightens the whole scene.',
   'atlas.irALuzReal': ' Click to see it in real light.',
   'atlas.endireitar': 'Level the horizon',
   'atlas.maquinaDoTempo': 'Time machine',

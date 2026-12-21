@@ -441,7 +441,7 @@ export function Selo({
     const luzReal = vista.luz === 'real';
     const rotulo = t(luzReal ? 'atlas.luzDoFilmeReal' : 'atlas.luzDoFilmeAssistida');
     const dica = luzReal
-      ? `${exposicao ?? ''}${t('atlas.voltarAAssistida')}`.trim()
+      ? `${t('atlas.luzDoFilmeRealDica')}${t('atlas.voltarAAssistida')}`
       : `${t('selo.luzAssistida')}${t('atlas.irALuzReal')}`;
     return (
       <div

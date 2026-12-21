@@ -456,6 +456,7 @@ export const PT = {
   // fala da luz dos mundos, nunca de BRILHO REAL — a lente segue ligada
   'atlas.luzDoFilmeAssistida': 'LUZ ASSISTIDA',
   'atlas.luzDoFilmeReal': 'LUZ REAL · EXPOSIÇÃO LONGA',
+  'atlas.luzDoFilmeRealDica': 'A luz do Sol diminui com a distância. A exposição longa clareia a cena inteira.',
   'atlas.irALuzReal': ' Clique para ver com a luz real.',
   'atlas.endireitar': 'Endireitar o horizonte',
   'atlas.maquinaDoTempo': 'Máquina do tempo',

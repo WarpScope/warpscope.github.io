@@ -46,4 +46,12 @@ describe('o selo do filme `luz` é só o interruptor da luz', () => {
       for (const texto of [PT[chave], EN[chave]]) expect(texto).not.toMatch(/BRILHO REAL|REAL BRIGHTNESS/i);
     }
   });
+
+  it('a dica do modo real não promete passos de exposição: a curva Neutral não os entrega como brilho', () => {
+    expect(variante).not.toContain('exposicao');
+    expect(variante).toContain("t('atlas.luzDoFilmeRealDica')");
+    for (const texto of [PT['atlas.luzDoFilmeRealDica'], EN['atlas.luzDoFilmeRealDica']]) {
+      expect(texto).not.toMatch(/passo|stop|\+3/i);
+    }
+  });
 });
