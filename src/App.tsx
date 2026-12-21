@@ -1126,11 +1126,13 @@ export default function App() {
    * que apagasse a própria legenda por inatividade estaria escondendo a
    * obra, não o controle remoto.
    */
-  const chromeVisivel = useChromeDoFilme(inJourney && !paused && !maisAberto && !montada);
-  const chromeSumido = chromeVisivel ? '' : ' hud-sumido';
   // o filme que traz o selo junto dos controles (o `luz`); por id, porque
   // `filmeDe` avisa no console a cada id desconhecido
   const seloNosControles = useMemo(() => filmeDe(filme).seloNosControles === true, [filme]);
+  // o toque que revela só revela: só no `luz` nesta rodada (revisão de
+  // 20/12); os outros filmes ficam com o toque de sempre
+  const chromeVisivel = useChromeDoFilme(inJourney && !paused && !maisAberto && !montada, seloNosControles);
+  const chromeSumido = chromeVisivel ? '' : ' hud-sumido';
   // As peças que só decidem PRESENÇA por fase saem do mapa único
   // (`fases.ts`); as condições compostas continuam aqui, sobre ele.
   const hud = HUD_POR_FASE[phase];
