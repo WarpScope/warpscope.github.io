@@ -23,22 +23,22 @@
       "olhar": "assunto",
       "legendas": [
         {
-          "em": 0.03,
+          "em": 0.082609,
           "texto": "A luz que ilumina Plutão saiu do Sol há quase cinco horas.",
-          "en": {"texto": "The light shining on Pluto left the Sun almost five hours ago."},
-          "duracao": 5.5
+          "en": {"texto": "The light on Pluto left the Sun almost five hours ago."},
+          "duracao": 4.83
         },
         {
-          "em": 0.3,
+          "em": 0.36087,
           "texto": "Como será o Sol visto de tão longe?",
-          "en": {"texto": "What would the Sun look like from this far away?"},
-          "duracao": 5
+          "en": {"texto": "So what does the Sun look like from way out here?"},
+          "duracao": 3.91
         },
         {
-          "em": 0.74,
+          "em": 0.708696,
           "texto": "Parece um ponto, mas é a estrela mais brilhante do céu.",
-          "en": {"texto": "It looks like a point, but it is the brightest star in the sky."},
-          "duracao": 5.3
+          "en": {"texto": "Just a point of light. But it's still the brightest star in the sky."},
+          "duracao": 6.25
         }
       ]
     }

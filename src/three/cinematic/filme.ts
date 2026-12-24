@@ -17,6 +17,8 @@ import { LUA_PC, TERRA_PC } from './filmes/galactico/atos/volta';
 import { CORTE_DE_HOJE, CORTE_LUZ, montarFilmeSolar, type CorteSolar } from './filmes/solar/montar';
 import { corteGalactico, documentario } from './filmes/cinema';
 import { montarFilmeEstelar } from './filmes/estelar/montar';
+import { comLegendas, type FalaNoRelogio } from './filmes/montagem';
+import legendasDaLuz from '../../assets/voz/legendas-luz.json';
 
 /** o que `montarApoiosDoRoteiro` devolve: os pedidos de carga e os marcos de QA */
 export type ApoiosDoRoteiro = ReturnType<typeof montarApoiosDoRoteiro>;
@@ -101,7 +103,7 @@ function montarGalactico(): Filme {
  *  horas antes, para Io e Encélado acesas), sem galáxia a revelar, Sol inteiro do
  *  primeiro segundo e o polo da eclíptica no alto. O mesmo molde monta o corte
  *  novo, "O que a luz toca" (`luz`), com os textos do solar até a troca */
-function montarSolar(id: string, corte: CorteSolar): Filme {
+function montarSolar(id: string, corte: CorteSolar & { falas?: readonly FalaNoRelogio[] }): Filme {
   const m = montarFilmeSolar(corte.roteiros, corte);
   return {
     id,
@@ -109,7 +111,7 @@ function montarSolar(id: string, corte: CorteSolar): Filme {
     previa: 'saturn',
     nota: 'hud.filme.solar.nota',
     encerramento: { linha: 'hud.fim.solar.linha', credito: 'hud.fim.solar.credito' },
-    journey: new Journey(m.shots, m.starts),
+    journey: new Journey(corte.falas ? comLegendas(m.shots, corte.falas) : m.shots, m.starts),
     apoios: m.apoios,
     jdDoFilme: m.jdDoFilme,
     revealT: null,
@@ -151,7 +153,7 @@ export const FILMES: ReadonlyMap<string, () => Filme> = new Map([
   // em montagem (19/12/2026): só por `?filme=luz`, fora do cartaz até a troca.
   // A frase do fim já é a dele: o dono pediu fala de documentário em todo texto
   ['luz', () => ({
-    ...montarSolar('luz', CORTE_LUZ),
+    ...montarSolar('luz', { ...CORTE_LUZ, falas: legendasDaLuz as unknown as FalaNoRelogio[] }),
     encerramento: { linha: 'hud.fim.luz.linha', credito: 'hud.fim.solar.credito' },
     // 20/12: o anel solto da ejeção cruzava o plano do Sol num instante que
     // mudava a cada reprodução
@@ -176,6 +178,9 @@ export const FILMES: ReadonlyMap<string, () => Filme> = new Map([
 
 /** os filmes do registro que ainda não vão ao cartaz (só por `?filme=`) */
 const FORA_DO_CARTAZ: ReadonlySet<string> = new Set(['luz']);
+
+/** o filme que o HUD não oferece: o link sozinho já o abre, parado no começo (`abertura.ts`) */
+export const soPorLink = (id: string | null): boolean => id !== null && FORA_DO_CARTAZ.has(id);
 
 /** os filmes que o HUD oferece, na ordem do cartaz (capa, "Mais" e Atlas): os do
  *  registro, menos os em montagem — nunca uma segunda lista de ids */

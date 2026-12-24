@@ -2339,6 +2339,7 @@ export class GiganteResolvido {
           uEscala: U_PERFIL_ESCALA,
           uBase: U_PERFIL_BASE,
           fatorTau: (km) => regiaoDoAnelCpu(km).fatorTau,
+          aquecer: (objeto) => this.texturas.aquecer(objeto),
         });
         this.quadroDaLajota = {
           dirSolLocal: new THREE.Vector3(),

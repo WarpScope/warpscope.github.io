@@ -13,10 +13,15 @@
 // e as semânticas abaixo são os que engine.test.ts do doador julgava.
 //
 // CICATRIZES HERDADAS (espec do doador; não redescobrir):
-//   1. Chave de cache `${bodyId}@${jdTdb.toFixed(5)}` — balde ~0,864 s.
-//      Em playback 1× a chave repete (hit); sob time-warp cada frame
-//      gera chave ÚNICA e o Map VAZAVA — daí o teto de 2000 entradas
-//      com evicção da inserção mais antiga (Map preserva ordem).
+//   1. Chave de cache `${bodyId}@${jdTdb}` — a data inteira, sem
+//      arredondar. O doador arredondava (`toFixed(5)`, balde de 0,864 s):
+//      duas datas no mesmo balde recebiam o lugar da primeira que entrou,
+//      e quando a validade de 1 s vencia a MESMA data passava a dar outro
+//      lugar (pausado na descida para Saturno, a câmera saltava km). Agora
+//      a mesma data dá sempre o mesmo lugar; o cache serve quem pergunta
+//      a mesma data no mesmo quadro (ou pausado). Quando a data anda, cada
+//      quadro gera chave ÚNICA e o Map VAZARIA — daí o teto de 2000
+//      entradas com evicção da inserção mais antiga (Map preserva ordem).
 //   2. TTL 1000 ms por Date.now: entrada velha conta como miss e é
 //      recalculada (o set sobrescreve sem mudar a ordem de inserção).
 //   3. getCacheStats() é O(1) e SÓ contadores; getCacheEntries() é
@@ -340,7 +345,7 @@ export class MotorEfemerides {
       return { x: 0, y: 0, z: 0 };
     }
 
-    const chave = `${bodyId}@${jdTdb.toFixed(5)}`;
+    const chave = `${bodyId}@${jdTdb}`;
     const emCache = this.cache.get(chave);
     if (emCache && Date.now() - emCache.timestamp < TTL_CACHE_MS) {
       this.hits++;

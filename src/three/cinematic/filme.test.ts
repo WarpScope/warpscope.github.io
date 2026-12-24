@@ -5,6 +5,7 @@ import type { ChaveDeTexto } from '../../lib/idioma';
 import { EN } from '../../lib/idioma/en';
 import { PT } from '../../lib/idioma/pt';
 import type { Shot } from './lerSequencia';
+import legendasDaLuz from '../../assets/voz/legendas-luz.json';
 
 // mesmo stub e mesma razão dos vizinhos (cameraRig.test.ts): journey.ts
 // puxa world/galaxy.ts, que lê window.location.search no topo do módulo
@@ -40,6 +41,19 @@ describe('o filme como objeto (E1 da viagem solar)', () => {
     // o director só entrega a data ao Sol quando o filme pede
     expect(filmeDe().giroPeloRelogio).toBe(false);
     expect(filmeDe('solar').giroPeloRelogio).toBe(true);
+  });
+
+  it('o luz mostra cada fala de legendas-luz.json no tempo dela, nas duas línguas, sem perder nem sobrepor', () => {
+    const { planos, duration } = filmeDe('luz').journey;
+    const { captions, overlaps } = auditarRoteiro(planos, planos.map((_, i) => filmeDe('luz').journey.inicioDoPlano(i)));
+    expect(duration).toBeCloseTo(299, 6);
+    expect(overlaps).toEqual([]);
+    expect(captions.map((c) => c.text)).toEqual(legendasDaLuz.map(([, , , pt]) => pt));
+    captions.forEach((c, i) => {
+      expect(c.t0).toBeCloseTo(Number(legendasDaLuz[i][0]), 6);
+      expect(c.t1).toBeCloseTo(Number(legendasDaLuz[i][1]), 6);
+    });
+    expect(planos.flatMap((p) => (p.captions ?? []).map((c) => c.en?.text))).toEqual(legendasDaLuz.map(([, , en]) => en));
   });
 
   it('o luz segura as ejeções do Sol; os outros filmes ficam como estavam', () => {

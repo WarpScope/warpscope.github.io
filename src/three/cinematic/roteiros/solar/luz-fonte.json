@@ -21,16 +21,16 @@
       "olhar": "assunto",
       "legendas": [
         {
-          "em": 0.1,
-          "texto": "O Sol produz essa luz há bilhões de anos.",
-          "en": {"texto": "The Sun has been making this light for billions of years."},
-          "duracao": 5
+          "em": 0.14,
+          "texto": "Essa estrela é o Sol. Ele tem 4,6 bilhões de anos.",
+          "en": {"texto": "That star is the Sun, and it's 4.6 billion years old."},
+          "duracao": 5.81
         },
         {
-          "em": 0.5,
-          "texto": "No coração do Sol, núcleos de hidrogênio se unem e formam hélio.",
-          "en": {"texto": "In the heart of the Sun, hydrogen nuclei join to form helium."},
-          "duracao": 6
+          "em": 0.573333,
+          "texto": "Ele brilha porque, no núcleo, o hidrogênio vira hélio.",
+          "en": {"texto": "It shines because hydrogen in its core is turning into helium."},
+          "duracao": 5.47
         }
       ]
     },
@@ -51,16 +51,10 @@
       "olhar": "assunto",
       "legendas": [
         {
-          "em": 0.06,
-          "texto": "Essa fusão libera a energia que mantém o Sol aceso.",
-          "en": {"texto": "That fusion releases the energy that keeps the Sun shining."},
-          "duracao": 5
-        },
-        {
-          "em": 0.53,
-          "texto": "As regiões mais frias aparecem como manchas escuras.",
-          "en": {"texto": "The cooler regions show up as dark spots."},
-          "duracao": 5.3
+          "em": 0.275,
+          "texto": "As manchas são mais frias, mas ainda têm milhares de graus.",
+          "en": {"texto": "The dark spots are cooler, but still thousands of degrees."},
+          "duracao": 4.98
         }
       ]
     },
@@ -81,16 +75,16 @@
       "olhar": "assunto",
       "legendas": [
         {
-          "em": 0.08,
-          "texto": "Quanto tempo a luz leva para chegar aos planetas?",
-          "en": {"texto": "How long does light take to reach the planets?"},
-          "duracao": 5.5
+          "em": 0.113333,
+          "texto": "Em um segundo, a luz percorre quase 300 mil quilômetros.",
+          "en": {"texto": "In a single second, light travels almost 300,000 kilometres."},
+          "duracao": 6.21
         },
         {
-          "em": 0.52,
-          "texto": "Em um segundo, a luz percorre quase 300 mil quilômetros.",
-          "en": {"texto": "In one second, light travels almost 300,000 kilometres."},
-          "duracao": 5.5
+          "em": 0.62,
+          "texto": "Quanto tempo a luz leva para chegar aos planetas?",
+          "en": {"texto": "So how long does it take to reach the planets?"},
+          "duracao": 4.08
         }
       ]
     }

@@ -195,6 +195,8 @@ void main() {
  * cai no piso cobre de Danjon (a blood moon), que é o piso umbral
  * exportado pela lib, nunca uma cor inventada aqui.
  */
+import { ESPERA_DA_LUA_LOCAL_S, GLSL_RECORTE_DA_LUA_LOCAL, LuaLocal } from './luaLocal';
+
 export const LUA_FRAG = /* glsl */ `
 uniform sampler2D uMapaDia;
 uniform vec3 uDirSolLocal;  // corpo→Sol, frame LOCAL (unitário)
@@ -206,7 +208,9 @@ vec3 normSeguro(vec3 v) { return v / max(length(v), 1.0e-6); }
 ${GLSL_SOMBRA_ECLIPSE}
 ${GLSL_LUZ_DA_VISITA}
 ${GLSL_NORMAL_DO_MAPA}
+${GLSL_RECORTE_DA_LUA_LOCAL}
 void main() {
+  recorteDaLuaLocal(vLocal);
   // ITEM 140: o relevo da Lua é MEDIDO — a normal vem do mapa do LDEM
   // do LRO, e a silhueta continua a da esfera (nada desloca vértice).
   vec3 n = normalDoMapa(normSeguro(vLocal), vUv);
@@ -333,6 +337,24 @@ export class LuaResolvida {
   private superficie: THREE.Mesh | null = null;
   private matSuperficie: THREE.ShaderMaterial | null = null;
 
+  /** a Lua local da abertura de "luz" (luaLocal.ts): 0 = fora, 1 = o filme
+   *  que a usa está correndo (carrega e guarda), 2 = o plano dela está na
+   *  tela. Quem escreve é o Director, pelo plano do roteiro. */
+  nivelDaLocal: 0 | 1 | 2 = 0;
+  /** a cortina da abertura (ou a tela de carga) cobre o filme — só coberta a
+   *  local pode chegar e entrar; à vista, a escolha da passagem não muda */
+  localSobCortina = false;
+  /** fora do plano dela, com o filme no ar e nada mais descendo: a local já
+   *  pode vir, para a volta ao começo a achar pronta */
+  prepararLocal = false;
+  /** a escolha DESTA passagem pelo plano: nula enquanto coberta ou fora dele */
+  private passagemDaLocal: 'local' | 'global' | null = null;
+  /** o instante em que a Lua global ficou pronta nesta espera (NaN: ainda não) */
+  private globalProntaS = Number.NaN;
+  private readonly local: LuaLocal;
+  private malhaLocal: THREE.Mesh | null = null;
+  private matLocal: THREE.ShaderMaterial | null = null;
+
   // rascunhos reusados — zero alocação por quadro (M4 da casa)
   private readonly vX = new THREE.Vector3();
   private readonly vY = new THREE.Vector3();
@@ -349,6 +371,12 @@ export class LuaResolvida {
 
   constructor(opcoes: OpcoesDaLua) {
     this.group.visible = false;
+    this.local = new LuaLocal({
+      base: opcoes.base,
+      maxTextureSize: opcoes.maxTextureSize,
+      sinal: opcoes.sinal,
+      carregarTextura: opcoes.carregarTextura,
+    });
     // DOIS canais desde o item 140 (`map` e `normal`), na transação
     // única. A dose de VRAM é POR CANAL (`alvoDePixels`), e as duas
     // doses são as de sempre: `map` é canal de ASSUNTO e fica com o 8k
@@ -472,6 +500,10 @@ export class LuaResolvida {
     this.seguram.tela = this.armado;
     this.seguram.foco = q.focoDoAtlas;
     this.seguram.filme = q.pedidoDoRoteiro;
+    // sob a cortina da abertura, com o piso na tela, o teto dela desce antes do
+    // da Terra, o outro destino do roteiro: é a Lua que enche o 1º quadro
+    this.texturas.primeiroNaFila =
+      this.nivelDaLocal === 2 && this.localSobCortina && this.texturas.pronta;
     this.texturas.aoTick(
       this.seguram,
       q.tS,
@@ -487,7 +519,10 @@ export class LuaResolvida {
     const temLugar = Number.isFinite(this.centro.x);
     const emQuadro = this.armado && q.ligado && this.texturas.pronta && temLugar;
     e.emQuadro = emQuadro;
-    e.carregando = this.texturas.carregando;
+    // a local anda TODO tick, também com a global em voo: dentro do `||` ela
+    // só era pedida com o teto da global já na placa, atrás dos mapas da Terra
+    const localSegura = this.passoDaLocal(q.tS, emQuadro);
+    e.carregando = this.texturas.carregando || localSegura;
     e.gateArmado = this.armado;
     this.group.visible = emQuadro;
 
@@ -552,6 +587,94 @@ export class LuaResolvida {
     escreverLuzDaVisita(u, q.politica, 0, q.luzDoRoteiro, ganho);
     // a sombra do eclipse (F2c) — o mesmo fio da Terra
     escreverSombraDeEclipse(u, this.sombra, this.vX, this.vY, this.vZ, 0);
+
+    // a local entra SÓ no plano dela, com os três recursos prontos, e nunca
+    // no meio de uma passagem que já começou à vista com a global
+    const comLocal =
+      this.nivelDaLocal === 2 && this.local.estado === 'pronta' && this.passagemDaLocal !== 'global';
+    if (comLocal) this.garantirMalhaLocal();
+    u.uLuaCorte.value = comLocal ? 1 : 0;
+    if (this.malhaLocal) {
+      this.malhaLocal.visible = comLocal;
+      if (comLocal) this.malhaLocal.matrix.copy(sup.matrix);
+    }
+  }
+
+  /**
+   * A VIDA DA LOCAL, uma vez por tick. Devolve se ela SEGURA a prontidão
+   * (a cortina): só coberta, só enquanto desce, e no máximo
+   * `ESPERA_DA_LUA_LOCAL_S` depois de a Lua global estar pronta — um
+   * arquivo pendurado não prende a abertura.
+   *
+   * O PEDIDO sai quando o teto da global deixa a rede (falta decodificar):
+   * o relevo é opcional e não divide a banda com ela — a 50 Mb/s dividir
+   * deixava a Lua borrada 1 s a mais à vista. O PRAZO só corre com a global
+   * inteira, como antes.
+   */
+  private passoDaLocal(tS: number, emQuadro: boolean): boolean {
+    if (this.nivelDaLocal === 0) {
+      // o filme acabou de fato: devolve tudo
+      this.soltarLocal();
+      this.passagemDaLocal = null;
+      this.globalProntaS = Number.NaN;
+      return false;
+    }
+    this.local.aoTick(tS);
+    if (this.nivelDaLocal === 1) {
+      this.passagemDaLocal = null;
+      this.globalProntaS = Number.NaN;
+      if (this.prepararLocal) this.local.pedir();
+      return false;
+    }
+    if (!this.texturas.carregando || (this.texturas.pronta && this.texturas.loteForaDaRede)) {
+      this.local.pedir();
+    }
+    if (!this.localSobCortina) {
+      // à vista: a passagem fica com o que havia no primeiro quadro em que a Lua aparece
+      if (emQuadro) this.passagemDaLocal ??= this.local.estado === 'pronta' ? 'local' : 'global';
+      return false;
+    }
+    this.passagemDaLocal = null;
+    if (!this.local.carregando) return false;
+    if (!this.texturas.pronta || this.texturas.carregando) return true;
+    if (Number.isNaN(this.globalProntaS)) this.globalProntaS = tS;
+    return tS - this.globalProntaS < ESPERA_DA_LUA_LOCAL_S;
+  }
+
+  private soltarLocal() {
+    if (this.malhaLocal) {
+      this.group.remove(this.malhaLocal);
+      this.malhaLocal = null;
+    }
+    this.matLocal?.dispose();
+    this.matLocal = null;
+    this.local.soltar();
+  }
+
+  /** a malha do leque: o MESMO shader e os MESMOS uniforms da esfera (os
+   *  objetos são compartilhados), só com os dois mapas locais e sem recorte */
+  private garantirMalhaLocal() {
+    const r = this.local.recursos;
+    if (this.malhaLocal || !r || !this.matSuperficie) return;
+    this.matLocal = new THREE.ShaderMaterial({
+      vertexShader: LUA_VERT,
+      fragmentShader: LUA_FRAG,
+      uniforms: {
+        ...this.matSuperficie.uniforms,
+        uMapaDia: { value: r.cor },
+        uMapaNormal: { value: r.normal },
+        uLuaCorte: { value: 0 },
+      },
+      depthWrite: true,
+      depthTest: true,
+      transparent: false,
+    });
+    ligarGanhoDoObservador(this.matLocal);
+    this.malhaLocal = new THREE.Mesh(r.geometria, this.matLocal);
+    this.malhaLocal.layers.enable(CAMADA_DOS_OCULTADORES);
+    this.malhaLocal.matrixAutoUpdate = false;
+    this.malhaLocal.frustumCulled = false;
+    this.group.add(this.malhaLocal);
   }
 
   /** geometria + material + mesh, UMA vez, na primeira necessidade. */
@@ -568,6 +691,7 @@ export class LuaResolvida {
         uDirSolLocal: { value: new THREE.Vector3(1, 0, 0) },
         uCamLocal: { value: new THREE.Vector3(0, 0, 4) },
         uLuzGanho: { value: 1 },
+        uLuaCorte: { value: 0 },
         ...uniformsDaLuzDaVisita(),
         ...uniformsDeEclipseNeutros(),
       },
@@ -592,6 +716,7 @@ export class LuaResolvida {
     this.group.clear();
     this.geometria?.dispose();
     this.matSuperficie?.dispose();
+    this.soltarLocal();
     this.texturas.dispose();
   }
 }

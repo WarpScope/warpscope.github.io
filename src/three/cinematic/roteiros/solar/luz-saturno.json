@@ -21,22 +21,16 @@
       "olhar": "assunto",
       "legendas": [
         {
-          "em": 0.04,
-          "texto": "Em Encélado, lua de Saturno, a água escapa para o espaço.",
-          "en": {"texto": "On Enceladus, a moon of Saturn, water escapes into space."},
-          "duracao": 4.8
+          "em": 0.09375,
+          "texto": "Encélado, lua de Saturno, lança vapor de água e grãos de gelo.",
+          "en": {"texto": "Saturn's moon Enceladus sprays water vapour and ice into space."},
+          "duracao": 5.17
         },
         {
-          "em": 0.37,
-          "texto": "Fendas na superfície lançam vapor e grãos de gelo.",
-          "en": {"texto": "Cracks in the surface shoot out vapour and grains of ice."},
-          "duracao": 4.8
-        },
-        {
-          "em": 0.7,
-          "texto": "Vistos contra a luz do Sol, os grãos de gelo brilham.",
-          "en": {"texto": "Seen against the sunlight, the ice grains glow."},
-          "duracao": 4.5
+          "em": 0.58125,
+          "texto": "Os grãos brilham porque a luz do Sol vem de trás deles.",
+          "en": {"texto": "The ice lights up because the Sun is behind it."},
+          "duracao": 5.25
         }
       ]
     },
@@ -61,16 +55,16 @@
       "olhar": "assunto",
       "legendas": [
         {
-          "em": 0.06,
+          "em": 0.121429,
           "texto": "Do Sol até Saturno, a luz viaja por quase 80 minutos.",
-          "en": {"texto": "From the Sun to Saturn, light travels for almost 80 minutes."},
-          "duracao": 5.5
+          "en": {"texto": "It takes sunlight almost 80 minutes to get to Saturn."},
+          "duracao": 5.3
         },
         {
-          "em": 0.52,
-          "texto": "A faixa escura que atravessa os anéis é a sombra de Saturno.",
-          "en": {"texto": "The dark band across the rings is Saturn's shadow."},
-          "duracao": 5.5
+          "em": 0.578571,
+          "texto": "Os anéis parecem cortados, mas é só a sombra de Saturno.",
+          "en": {"texto": "The rings look broken there, but it's only Saturn's shadow."},
+          "duracao": 5.0
         }
       ]
     },
@@ -78,41 +72,157 @@
       "nome": "anelDePerfil",
       "lenteDeCinema": "hollywood",
       "camera": {
-        "duracao": 27,
+        "duracao": 19.0,
         "corte": true,
-        "movimento": {"tipo": "aproximacao", "centro": "luzAnelCentro", "de": "luzAnelDe", "para": "luzAnelPara"},
-        "mira": {"tipo": "pan", "de": "luzAnelMiraDe", "para": "luzAnelMiraPara", "ritmo": "linear"},
-        "lente": ["luzAnelLenteDe", "luzAnelLentePara"],
-        "ritmo": "settle",
-        "inclinacao": {"tipo": "rampa", "de": "luzAnelInclinacaoDe", "para": "luzAnelInclinacaoPara", "ritmo": "settle"},
-        "retrato": {"lente": [14, 16], "inclinacao": "luzAnelInclinacaoEmPe"}
+        "movimento": {
+          "tipo": "sequencia",
+          "trechos": [
+            {"ate": 0.315789, "movimento": {"tipo": "curva", "de": "luzAnelK0", "controle1": "luzAnelC0a", "controle2": "luzAnelC0b", "para": "luzAnelK1"}},
+            {"ate": 0.526316, "movimento": {"tipo": "curva", "de": "luzAnelK1", "controle1": "luzAnelC1a", "controle2": "luzAnelC1b", "para": "luzAnelK2"}},
+            {"ate": 0.668421, "movimento": {"tipo": "curva", "de": "luzAnelK2", "controle1": "luzAnelC2a", "controle2": "luzAnelC2b", "para": "luzAnelK3"}},
+            {"ate": 0.905263, "movimento": {"tipo": "curva", "de": "luzAnelK3", "controle1": "luzAnelC3a", "controle2": "luzAnelC3b", "para": "luzAnelK4"}},
+            {"ate": 1, "movimento": {"tipo": "curva", "de": "luzAnelK4", "controle1": "luzAnelC4a", "controle2": "luzAnelC4b", "para": "luzAnelK5"}}
+          ]
+        },
+        "mira": {"tipo": "fixo", "ponto": "luzAnelMira"},
+        "lente": [19, 20],
+        "ritmoDaLente": "launch",
+        "ritmo": "linear",
+        "inclinacao": {
+          "tipo": "soma",
+          "curvas": [
+            {"tipo": "fixo", "valor": 0.4779921},
+            {"tipo": "decaimento", "amplitude": 0.0069631, "ate": 0.284211, "ritmo": "smooth"},
+            {"tipo": "decaimento", "amplitude": -0.0198179, "ate": 0.497368, "ritmo": "smooth"},
+            {"tipo": "decaimento", "amplitude": 0.0817724, "ate": 0.639474, "ritmo": "smooth"},
+            {"tipo": "decaimento", "amplitude": -0.0794165, "ate": 0.738947, "ritmo": "smooth"},
+            {"tipo": "decaimento", "amplitude": 0.0257476, "ate": 0.824211, "ritmo": "smooth"},
+            {"tipo": "decaimento", "amplitude": -0.0151717, "ate": 0.937895, "ritmo": "smooth"},
+            {"tipo": "decaimento", "amplitude": 0.0079849, "ate": 1.0, "ritmo": "smooth"}
+          ]
+        },
+        "retrato": {"lente": [46.0, 48.0], "inclinacao": -0.489472}
       },
       "fundoSilencioso": true,
       "olhar": "assunto",
       "legendas": [
         {
-          "em": 0.03,
-          "texto": "Por que os anéis quase desaparecem quando vistos de perfil?",
-          "en": {"texto": "Why do the rings almost disappear when seen edge-on?"},
-          "duracao": 5.5
+          "em": 0.063158,
+          "texto": "De ponta a ponta, os anéis têm cerca de 270 mil quilômetros.",
+          "en": {"texto": "The rings are about 270,000 kilometres across."},
+          "duracao": 5.39
         },
         {
-          "em": 0.26,
-          "texto": "De ponta a ponta, são cerca de 270 mil quilômetros.",
-          "en": {"texto": "From end to end, they span about 270,000 kilometres."},
-          "duracao": 5
+          "em": 0.415789,
+          "texto": "Agora veja como eles ficam de perfil.",
+          "en": {"texto": "Now watch what happens when we see them edge-on."},
+          "duracao": 4.25
         },
         {
-          "em": 0.47,
-          "texto": "Mas há trechos com só dez metros de espessura.",
-          "en": {"texto": "But in places they are only ten metres thick."},
+          "em": 0.731579,
+          "texto": "Em alguns trechos, eles têm só dez metros de espessura.",
+          "en": {"texto": "In some places, they're only ten metres thick."},
+          "duracao": 4.58
+        }
+      ]
+    },
+    {
+      "nome": "anelFaixas",
+      "lenteDeCinema": "hollywood",
+      "camera": {
+        "duracao": 8.0,
+        "corte": true,
+        "movimento": {"tipo": "curva", "de": "luzFaixasK0", "controle1": "luzFaixasC0a", "controle2": "luzFaixasC0b", "para": "luzFaixasK1"},
+        "mira": {"tipo": "pan", "de": "luzFaixasMiraDe", "para": "luzFaixasMiraPara", "ritmo": "linear"},
+        "lente": [32, 31],
+        "ritmo": "linear",
+        "inclinacao": {
+          "tipo": "soma",
+          "curvas": [
+            {"tipo": "fixo", "valor": 0.5735925},
+            {"tipo": "decaimento", "amplitude": 0.0003797, "ate": 1.0, "ritmo": "smooth"}
+          ]
+        },
+        "retrato": {"lente": [46, 45], "inclinacao": 0.573915}
+      },
+      "fundoSilencioso": true,
+      "olhar": "assunto",
+      "legendas": [
+        {
+          "em": 0.2875,
+          "texto": "Nas faixas escuras, há menos gelo para refletir a luz.",
+          "en": {"texto": "The dark bands have less ice to reflect the light."},
           "duracao": 4.5
+        }
+      ]
+    },
+    {
+      "nome": "anelPorDentro",
+      "lenteDeCinema": "hollywood",
+      "camera": {
+        "duracao": 19.5,
+        "corte": true,
+        "acompanha": "saturn",
+        "movimento": {
+          "tipo": "sequencia",
+          "trechos": [
+            {"ate": "luzDentroAteA", "movimento": {
+              "tipo": "aproximacao", "centro": "luzDentroCentro", "de": "luzDentroDe", "para": "luzDentroA",
+              "progresso": {"tipo": "rampa", "de": 0, "para": 1, "ritmo": "quadratic"}
+            }},
+            {"ate": "luzDentroAteB", "movimento": {
+              "tipo": "aproximacao", "centro": "luzDentroCentro", "de": "luzDentroA", "para": "luzDentroB"
+            }},
+            {"ate": 1, "movimento": {
+              "tipo": "aproximacao", "centro": "luzDentroCentro", "de": "luzDentroB", "para": "luzDentroPara",
+              "progresso": {"tipo": "rampa", "de": 0, "para": 1, "ritmo": "settle"}
+            }}
+          ]
         },
+        "mira": {"tipo": "pan", "de": "luzDentroMiraDe", "para": "Saturno", "ritmo": "smooth"},
+        "lente": [50, 50],
+        "ritmo": "linear",
+        "inclinacao": {"tipo": "rampa", "de": "luzDentroInclinacaoDe", "para": "luzDentroInclinacaoPara", "ritmo": "smooth"},
+        "retrato": {"lente": "luzDentroLenteEmPe"}
+      },
+      "relogio": {"diasPorSegundo": "luzDentroDiasPorSegundo"},
+      "fundoSilencioso": true,
+      "olhar": "assunto",
+      "legendas": [
         {
-          "em": 0.76,
-          "texto": "Nas faixas escuras, há menos partículas de gelo para refletir a luz.",
-          "en": {"texto": "The dark bands have fewer ice particles to reflect the light."},
-          "duracao": 5.8
+          "em": 0.317949,
+          "texto": "Cada pedaço de gelo que você vê gira em torno de Saturno.",
+          "en": {"texto": "Every piece of ice you see is in orbit around Saturn."},
+          "duracao": 4.75
+        }
+      ]
+    },
+    {
+      "nome": "anelGelo",
+      "lenteDeCinema": "hollywood",
+      "camera": {
+        "duracao": 8.5,
+        "acompanha": "saturn",
+        "movimento": {
+          "tipo": "arco", "centro": "luzGeloCentro", "direcaoDe": "luzGeloDe", "direcaoPara": "luzGeloPara",
+          "raio": ["luzGeloRaio", "luzGeloRaio"],
+          "progresso": {"tipo": "rampa", "de": 0, "para": "luzGeloAvanco"}
+        },
+        "mira": {"tipo": "fixo", "ponto": "Saturno"},
+        "lente": [50, 50],
+        "ritmo": "linear",
+        "inclinacao": {"tipo": "rampa", "de": "luzDentroInclinacaoPara", "para": "luzGeloInclinacaoPara"},
+        "retrato": {"lente": "luzDentroLenteEmPe"}
+      },
+      "relogio": {"diasPorSegundo": "luzGeloDiasPorSegundo"},
+      "fundoSilencioso": true,
+      "olhar": "assunto",
+      "legendas": [
+        {
+          "em": 0,
+          "texto": "Agora mais rápido: cada segundo vale um minuto.",
+          "en": {"texto": "Now we speed up. Every second is a whole minute."},
+          "duracao": 5.62
         }
       ]
     }

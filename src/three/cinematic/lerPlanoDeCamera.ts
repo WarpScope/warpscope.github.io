@@ -74,13 +74,13 @@ export interface CameraDoPlano {
   /**
    * A CÂMERA DA TELA EM PÉ (19/12/2026): com o quadro mais alto que largo
    * (`camera.aspect < 1`, `JourneyRig`) a lente e a inclinação do plano
-   * podem ser outras — só elas; posição, mira e duração são as do plano
-   * deitado. Cada parte é opcional e a ausente fica com a do plano. A
+   * podem ser outras, e a mira, um ponto fixo — só elas; posição e duração
+   * são as do plano deitado. Cada parte é opcional e a ausente fica com a do plano. A
    * lente em par anda com o MESMO progresso da lente deitada (`ritmo` ou
    * `ritmoDaLente`), para as juntas sem corte não saltarem. No JSON:
-   * `"retrato": {"lente": 60 | [58, 75], "inclinacao": 0.3}`.
+   * `"retrato": {"lente": 60 | [58, 75], "inclinacao": 0.3, "mira": "ponto"}`.
    */
-  retrato?: { fov?: number | readonly [number, number]; roll?: number };
+  retrato?: { fov?: number | readonly [number, number]; roll?: number; look?: THREE.Vector3 };
 }
 
 const RITMOS = { linear, quadratic, smooth, easeOut, glide, launch, settle, settleFreeze };
@@ -500,6 +500,7 @@ export function lerPlanoDeCamera(
           ? par(r.lente, `${campo}.lente`, lerNumero).map(lente) as [number, number]
           : lente(lerNumero(r.lente, `${campo}.lente`)),
         roll: r.inclinacao === undefined ? undefined : lerNumero(r.inclinacao, `${campo}.inclinacao`),
+        look: r.mira === undefined ? undefined : ponto(r.mira, `${campo}.mira`),
       };
     }),
   };

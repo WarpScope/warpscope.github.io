@@ -67,7 +67,7 @@ describe('o ato IV de "O que a luz toca": Io e Europa', () => {
     expect(legendas(eu).some((l) => l.includes('Europa'))).toBe(true);
   });
 
-  it('Io inteira na frente do disco aceso de Júpiter, acesa (fase 55–70°), à direita do centro, nítida, com o canto da legenda no céu', () => {
+  it('Io inteira na frente do disco aceso de Júpiter, acesa (fase 55–70°), nítida, com a legenda no céu; deitado, à direita do centro', () => {
     const { inicio, fim } = plano('ioNaFrente');
     const solEmJupiter = SOL.clone().sub(JUPITER).normalize();
     expect(graus(solEmJupiter.angleTo(IO.clone().sub(JUPITER)))).toBeCloseTo(60.1, 1);
@@ -84,7 +84,7 @@ describe('o ato IV de "O que a luz toca": Io e Europa', () => {
         const q = noQuadro(IO, cam);
         const atras = toque(cam, q.x, q.y, JUPITER, R_JUPITER);
         expect(atras!.clone().sub(JUPITER).dot(solEmJupiter)).toBeGreaterThan(0);
-        expect(q.x, `aspect ${aspect.toFixed(2)}`).toBeGreaterThan(0.55);
+        if (aspect > 1) expect(q.x).toBeGreaterThan(0.55);
         // Io inteira no quadro: a borda direita do disco antes da borda da tela
         const meiaLargura = Math.atan(Math.tan(THREE.MathUtils.degToRad(cam.fov) / 2) * aspect);
         expect(q.x + raioDe(IO, R_IO) / meiaLargura / 2, `aspect ${aspect.toFixed(2)}`).toBeLessThan(0.97);
@@ -99,6 +99,38 @@ describe('o ato IV de "O que a luz toca": Io e Europa', () => {
           for (let y = 0.6; y <= 0.92; y += 0.04) expect(toque(cam, x, y, JUPITER, R_JUPITER), `(${x}, ${y})`).toBeNull();
         }
       }
+    }
+  });
+
+  it('em pé, Júpiter fica inteiro, parado e acima da legenda em qualquer proporção, e Io o atravessa; girar a tela devolve a câmera deitada', () => {
+    const { inicio, fim } = plano('ioNaFrente');
+    const tempos = [inicio, (inicio + fim) / 2, fim - 1e-6];
+    for (const aspect of [9 / 21, 390 / 844, 320 / 568, 3 / 4, 0.99]) {
+      const quadros = tempos.map((t) => {
+        const cam = camera(t, aspect);
+        const meia = Math.tan(THREE.MathUtils.degToRad(cam.fov) / 2);
+        const raio = Math.tan(Math.asin(R_JUPITER / cam.position.distanceTo(JUPITER))) / (2 * meia);
+        return { j: noQuadro(JUPITER, cam), io: noQuadro(IO, cam), raio };
+      });
+      for (const { j, raio } of quadros) {
+        expect(j.x - raio / aspect, `esquerda, aspecto ${aspect.toFixed(2)}`).toBeGreaterThan(0.1);
+        expect(j.x + raio / aspect, `direita, aspecto ${aspect.toFixed(2)}`).toBeLessThan(1);
+        // a legenda de três linhas começa em 0,64 (320 × 568) e 0,716 (390 × 844) da
+        // altura; o disco é achatado: o raio polar é 0,935 do equatorial
+        expect(j.y + 0.935 * raio).toBeLessThan(0.64);
+        expect(Math.abs(j.x - quadros[0].j.x)).toBeLessThan(0.02);
+      }
+      expect((quadros[2].io.x - quadros[0].io.x) * aspect).toBeGreaterThan(0.12);
+    }
+    // o giro no meio do plano: a mesma câmera de quem nunca girou
+    const cam = new THREE.PerspectiveCamera(50, 390 / 844, 1e-12, 1);
+    const rig = new JourneyRig(journey, filme.cima);
+    for (const [n, aspect] of [390 / 844, 844 / 390, 390 / 844].entries()) {
+      const t = tempos[1] + n / 60;
+      cam.aspect = aspect;
+      rig.apply(cam, t, 1 / 60);
+      expect(cam.quaternion.angleTo(camera(t, aspect).quaternion)).toBeLessThan(1e-6);
+      expect(cam.fov).toBe(aspect > 1 ? 13 : 48);
     }
   });
 

@@ -22,7 +22,9 @@ import { LabelCanvas } from './components/LabelCanvas';
 import { sondarGl } from './lib/glProbe';
 import { t } from './lib/idioma';
 import { useIdioma } from './hooks/useIdioma';
+import { useSomDoFilme } from './hooks/useSomDoFilme';
 import { TitleVeil, Caption, ProgressBar } from './components/Hud';
+import { AvisoDoSom } from './components/AvisoDoSom';
 import { TelaDeCarga } from './components/telaDeCarga/TelaDeCarga';
 import { BarraOuAlcas } from './components/BarraOuAlcas';
 import {
@@ -266,7 +268,7 @@ export default function App() {
     idx: -1,
     text: '',
   });
-  const [ticks, setTicks] = useState<{ t: number; text: string }[]>([]);
+  const [ticks, setTicks] = useState<{ t: number; text: string; plano: number }[]>([]);
   /** o filme em cartaz — o que o `play()` sem id toca; muda com a escolha da
    *  capa, do "Mais" e do Atlas, e é o que o HUD relê quando ele troca */
   const [filme, setFilme] = useState(FILME_PADRAO);
@@ -1129,6 +1131,15 @@ export default function App() {
   // o filme que traz o selo junto dos controles (o `luz`); por id, porque
   // `filmeDe` avisa no console a cada id desconhecido
   const seloNosControles = useMemo(() => filmeDe(filme).seloNosControles === true, [filme]);
+  // a voz-guia e a música foram feitas para o `luz`, o mesmo filme do selo nos controles
+  const som = useSomDoFilme(directorRef, inJourney && seloNosControles);
+  // o `luz` abre parado pelo link: até andar pela primeira vez, o botão diz
+  // Iniciar. Lido do Director: o `paused` só o acompanha um render depois
+  const [jaPartiu, setJaPartiu] = useState(false);
+  useEffect(() => {
+    if (inJourney && directorRef.current?.pausado === false) setJaPartiu(true);
+  }, [inJourney, paused]);
+  const porPartir = seloNosControles && paused && !jaPartiu;
   // o toque que revela só revela: só no `luz` nesta rodada (revisão de
   // 20/12); os outros filmes ficam com o toque de sempre
   const chromeVisivel = useChromeDoFilme(inJourney && !paused && !maisAberto && !montada, seloNosControles);
@@ -1354,6 +1365,7 @@ export default function App() {
     <div
       ref={rootRef}
       data-fase={phase}
+      data-filme={filme}
       className={`hud-root${shotMode ? ' shot-mode' : ''}${
         bareMode ? ' bare-mode' : ''
       }`}
@@ -1394,8 +1406,16 @@ export default function App() {
           legenda fica no pixel de sempre. */}
       {(hud.legenda || hud.dicaDeVoo) && (
         <div className="filme-rodape">
+          {inJourney && seloNosControles && (
+            <AvisoDoSom voz={som.voz} musica={som.musica} parado={paused} acelerado={rate !== 1} />
+          )}
           {hud.legenda && (
-            <Caption caption={caption.text} sub={caption.sub} showKey={caption.idx} />
+            <Caption
+              caption={caption.text}
+              sub={caption.sub}
+              showKey={caption.idx}
+              falada={som.voz}
+            />
           )}
 
         {/* Dica do modo livre. Os `data-spot` são os alvos que o convite
@@ -1454,9 +1474,9 @@ export default function App() {
         {inJourney && paused && (
           <div className="free-hint veu-legivel">
             <span className="veu-sombra" aria-hidden="true">
-              {t(telaDeToque() ? 'dica.toque.olhar' : 'dica.pausado')}
+              {t(telaDeToque() ? 'dica.toque.olhar' : porPartir ? 'dica.porPartir' : 'dica.pausado')}
             </span>
-            <span>{t(telaDeToque() ? 'dica.toque.olhar' : 'dica.pausado')}</span>
+            <span>{t(telaDeToque() ? 'dica.toque.olhar' : porPartir ? 'dica.porPartir' : 'dica.pausado')}</span>
           </div>
         )}
         </div>
@@ -1644,6 +1664,8 @@ export default function App() {
         entrarNoAtlas={entrarNoAtlas}
         partirDoAtlas={partirDoAtlas}
         togglePause={togglePause}
+        som={seloNosControles ? som : undefined}
+        porPartir={porPartir}
         ciclarVelocidade={() => setRate(directorRef.current?.cyclePlaybackRate() ?? 1)}
         // filme sem galáxia a revelar (a viagem solar): o botão não nasce
         revealGalaxy={directorRef.current?.revealTime === null ? undefined : revealGalaxy}

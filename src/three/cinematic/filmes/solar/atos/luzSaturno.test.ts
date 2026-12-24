@@ -65,7 +65,7 @@ describe('o ato V de "O que a luz toca": Encélado e a sombra no anel', () => {
     const sa = plano('saturnoSombraNoAnel');
     expect(filme.shots[en.i - 1].nome).toBe('europaGelo');
     expect(sa.i).toBe(en.i + 1);
-    expect(filme.planosPorAto[5]).toBe(3);
+    expect(filme.planosPorAto[5]).toBe(6);
     expect(journey.abreNumCorte(en.i) && journey.abreNumCorte(sa.i)).toBe(true);
     expect(filme.shots[en.i].dur).toBe(DURACAO_DE_ENCELADO);
     expect(filme.shots[sa.i].dur).toBe(DURACAO_DA_SOMBRA);
@@ -84,6 +84,36 @@ describe('o ato V de "O que a luz toca": Encélado e a sombra no anel', () => {
     expect(legendas(sa).some((l) => l.includes('quase 80 minutos'))).toBe(true);
   });
 
+  it('os seis planos do ato na ordem do roteiro, do perfil do anel ao gelo: só o gelo entra sem corte, na câmera e na data em que a descida chega', () => {
+    const { i } = plano('enceladoContraluz');
+    expect(filme.shots.slice(i, i + 7).map((s, k) => [s.nome, journey.abreNumCorte(i + k)])).toEqual([
+      ['enceladoContraluz', true],
+      ['saturnoSombraNoAnel', true],
+      ['anelDePerfil', true],
+      ['anelFaixas', true],
+      ['anelPorDentro', true],
+      ['anelGelo', false],
+      ['plutaoSolEstrela', true],
+    ]);
+    // o perfil e as faixas na data parada do ato; por dentro do anel a câmera acompanha Saturno
+    for (const nome of ['anelDePerfil', 'anelFaixas']) {
+      const p = plano(nome);
+      expect(filme.shots[p.i].acompanha).toBeUndefined();
+      expect(filme.jdDoFilme(p.inicio)).toBe(RELOGIOS_SOLAR.fora);
+      expect(filme.jdDoFilme(p.fim - 1e-6)).toBe(RELOGIOS_SOLAR.fora);
+    }
+    for (const nome of ['anelPorDentro', 'anelGelo']) expect(filme.shots[plano(nome).i].acompanha).toBe('saturn');
+    // a junta sem corte: menos de 1 mm, mesmo olhar, inclinação e lente, na data do ato
+    const t = plano('anelGelo').inicio;
+    const [antes, depois] = [journey.at(t - 1e-9), journey.at(t)];
+    expect((antes.pos.distanceTo(depois.pos) / R_SATURNO) * 60268e6).toBeLessThan(1);
+    expect(graus(antes.look.clone().sub(antes.pos).angleTo(depois.look.clone().sub(depois.pos)))).toBeLessThan(1e-3);
+    expect(Math.abs(antes.roll - depois.roll)).toBeLessThan(1e-6);
+    expect(antes.fov).toBe(depois.fov);
+    expect(Math.abs(filme.jdDoFilme(t - 1e-9) - RELOGIOS_SOLAR.fora) * 86400).toBeLessThan(1e-3);
+    expect(filme.jdDoFilme(t)).toBe(RELOGIOS_SOLAR.fora);
+  });
+
   it('Encélado em contraluz, fora da sombra de Saturno, a pluma do polo sul no quadro e longe da legenda, o Sol fora do quadro', () => {
     const p = plano('enceladoContraluz');
     // fora da sombra: Encélado do lado de lá do eixo Sol–Saturno a mais de um raio dele
@@ -96,8 +126,9 @@ describe('o ato V de "O que a luz toca": Encélado e a sombra no anel', () => {
       for (const [aspect, linhas] of TELAS) {
         const cam = camera(t, aspect);
         const fase = graus(cam.position.clone().sub(ENCELADO).angleTo(SOL.clone().sub(ENCELADO)));
-        expect(fase).toBeGreaterThan(160);
-        expect(fase).toBeLessThan(168);
+        // a revelação: de 125° a 152° de fase, o Sol indo para trás
+        expect(fase).toBeGreaterThan(124);
+        expect(fase).toBeLessThan(153);
         const q = noQuadro(pluma, cam);
         expect(dentro(q), `aspect ${aspect.toFixed(2)}`).toBe(true);
         expect(naLegenda(q, aspect), `aspect ${aspect.toFixed(2)}`).toBe(false);

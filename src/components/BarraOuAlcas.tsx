@@ -99,6 +99,10 @@ export interface BarraOuAlcasProps {
   partirDoAtlas: () => void;
   togglePause: () => void;
   ciclarVelocidade: () => void;
+  /** ausente no filme sem som: os botões não nascem */
+  som?: { voz: boolean; musica: boolean; alternar: (qual: 'voz' | 'musica') => void };
+  /** o filme parado que ainda não andou nesta visita: o botão diz Iniciar, não Retomar */
+  porPartir: boolean;
   /** ausente quando o filme em cartaz não tem galáxia a revelar (`revealTime` nulo): o botão não nasce */
   revealGalaxy?: () => void;
   freeRoam: () => void;
@@ -318,6 +322,8 @@ export function BarraOuAlcas({
   partirDoAtlas,
   togglePause,
   ciclarVelocidade,
+  som,
+  porPartir,
   revealGalaxy,
   freeRoam,
   changeQuality,
@@ -798,11 +804,11 @@ export function BarraOuAlcas({
       não atravessa quem deixou de ser filho —, o mesmo padrão de
       `.atlas-topo-esquerda`, acima. */}
   {hud.controles && hud.botoesDaViagem && (
-    <div className={`filme-transporte${chromeSumido}`}>
+    <div className={`filme-transporte${porPartir ? ' por-partir' : ''}${chromeSumido}`}>
       <button
         className="hud-btn small"
         onClick={togglePause}
-        aria-label={t(paused ? 'barra.retomarAria' : 'barra.pausarAria')}
+        aria-label={t(porPartir ? 'barra.iniciarAria' : paused ? 'barra.retomarAria' : 'barra.pausarAria')}
       >
         <Icone
           nome={paused ? 'play' : 'pausa'}
@@ -810,7 +816,7 @@ export function BarraOuAlcas({
           key={vezesPausa}
           className={vezesPausa > 0 ? 'filme-transporte-icone-assenta' : undefined}
         />
-        <span>{t(paused ? 'barra.retomar' : 'barra.pausar')}</span>
+        <span>{t(porPartir ? 'barra.iniciar' : paused ? 'barra.retomar' : 'barra.pausar')}</span>
       </button>
       <button
         className="hud-btn small"
@@ -823,6 +829,31 @@ export function BarraOuAlcas({
           {rate}×
         </span>
       </button>
+      {som && (
+        <>
+          <button
+            className="hud-btn small"
+            onClick={() => som.alternar('voz')}
+            aria-pressed={som.voz}
+            aria-label={t('barra.vozGuia')}
+            title={t('barra.vozGuiaDica')}
+          >
+            <Icone nome={som.voz ? 'voz' : 'vozMuda'} tamanho={16} />
+            {/* curto: o cartão tem de caber nos 24rem que a legenda deixa livres (02-filme.css) */}
+            <span>{t('barra.voz')}</span>
+          </button>
+          <button
+            className="hud-btn small"
+            onClick={() => som.alternar('musica')}
+            aria-pressed={som.musica}
+            aria-label={t('barra.musica')}
+            title={t('barra.musicaDica')}
+          >
+            <Icone nome={som.musica ? 'musica' : 'musicaMuda'} tamanho={16} />
+            <span>{t('barra.musica')}</span>
+          </button>
+        </>
+      )}
       {revealGalaxy && (
         <button
           className="hud-btn small reveal-btn"

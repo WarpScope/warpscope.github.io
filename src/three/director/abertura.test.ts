@@ -17,6 +17,7 @@ const {
   vazaoDosCatalogos,
 } = await import('./abertura');
 const { camadaWebgpuQuerida } = await import('../world/galaxy');
+const { FILMES_EM_CARTAZ } = await import('../cinematic/filme');
 
 const nasce = (search: string) =>
   camadaWebgpuQuerida(
@@ -57,11 +58,22 @@ describe('a cena em que a visita abre, lida na carga (19/11/2026)', () => {
 
 // auditoria rodada 3 (1b.3): o lugar do "Tentar novamente" sai do endereço na chegada
 describe('a partida que toca o filme (19/12): a regra do play do fim da carga, lida também pelo App', () => {
+  it('o filme fora do cartaz já abre em cena pelo link sozinho; os outros, na capa', () => {
+    expect(partidaTocaOFilme('?filme=luz', '')).toBe(true);
+    expect(partidaTocaOFilme('?filme=luz&lang=pt', '')).toBe(true);
+    expect(partidaTocaOFilme('?filme=luz&atlas=1', '')).toBe(false);
+    expect(partidaTocaOFilme('?filme=luz&foco=saturn', '')).toBe(false);
+    expect(partidaTocaOFilme('?filme=luz&entrada=terra', '')).toBe(false);
+    expect(partidaTocaOFilme('?filme=luz', '?filme=luz&pos=0,0,3000')).toBe(false);
+    for (const id of FILMES_EM_CARTAZ) expect(partidaTocaOFilme(`?filme=${id}`, '')).toBe(false);
+    expect(cenaDaAbertura('?filme=luz', () => null).fase).toBe('journey');
+    expect(cenaDaAbertura('?filme=solar', () => null).fase).toBe('intro');
+  });
+
   it('toca com ?t= ou ?play= sem lugar e sem Atlas; o lugar vem do endereço como chegou', () => {
     expect(partidaTocaOFilme('?filme=luz&play=1', '?filme=luz&play=1')).toBe(true);
     expect(partidaTocaOFilme('?filme=luz&t=30&play=1', '')).toBe(true);
     expect(partidaTocaOFilme('?t=20', '')).toBe(true);
-    expect(partidaTocaOFilme('?filme=luz', '')).toBe(false);
     expect(partidaTocaOFilme('?play=', '')).toBe(false);
     expect(partidaTocaOFilme('?atlas=1&t=150', '')).toBe(false);
     expect(partidaTocaOFilme('?foco=saturn&play=1', '')).toBe(false);

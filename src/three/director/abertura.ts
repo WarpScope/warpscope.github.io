@@ -8,7 +8,7 @@
 // MESMA precedência de lá (`?pos=` > `?atlas=1`/`?foco=` > `?t=`/`?play=` >
 // a intro do filme escolhido), vira a cena que a regra lê.
 // ============================================================
-import { filmeDe } from '../cinematic/filme';
+import { filmeDe, soPorLink } from '../cinematic/filme';
 import type { EntradaDaBusca } from '../../lib/buscaEstrelas';
 import { UA_POR_PC } from '../../lib/unidades';
 import type { CenaDaCamada } from '../world/galaxy';
@@ -170,7 +170,7 @@ export function entradaPedida(search: string): 'terra' | null {
 /**
  * A PARTIDA TOCA O FILME: o fim do boot (`useDirector`) dá `play()` — sem
  * lugar válido (`?pos=` do endereço como chegou, `lugar`), sem Atlas
- * (`?atlas`, `?foco=`) e com `?t=` ou `?play=`. O App lê a mesma regra: a
+ * (`?atlas`, `?foco=`) e com `?t=`, `?play=` ou o filme fora do cartaz. O App lê a mesma regra: a
  * tela de carga espera a primeira tomada e o motor anda sem desenhar sob ela.
  */
 export function partidaTocaOFilme(search: string, lugar: string): boolean {
@@ -178,7 +178,13 @@ export function partidaTocaOFilme(search: string, lugar: string): boolean {
   const pos = (new URLSearchParams(lugar).get('pos') ?? '').split(',').map(Number);
   if (pos.length === 3 && pos.every(Number.isFinite)) return false;
   if (query.has('atlas') || query.get('foco')) return false;
-  return query.has('t') || !!query.get('play');
+  return comFilmeEmCena(query);
+}
+
+/** `?t=`, `?play=` ou o filme fora do cartaz, que não tem capa de onde partir:
+ *  sozinho ele abre parado no começo. A entrada pela Terra ganha dele. */
+function comFilmeEmCena(query: URLSearchParams): boolean {
+  return query.has('t') || !!query.get('play') || (!query.has('entrada') && soPorLink(query.get('filme')));
 }
 
 /** as portas de lugar que o espelho da URL escreve (`urlComMomento`) e que calam a entrada */
@@ -252,9 +258,8 @@ export function cenaDaAbertura(
     const dCorpo = alvo?.tipo === 'corpo' && Number.isFinite(alvo.corpo.rUA) ? alvo.corpo.rUA / UA_POR_PC : 0;
     return { fase: 'atlas', revealT, dHomePc: p ? Math.hypot(p.x, p.y, p.z) : dCorpo };
   }
-  const tocando = query.has('t') || !!query.get('play');
   // com filme em cena a regra não lê a distância
-  return { fase: tocando ? 'journey' : 'intro', revealT, dHomePc: 0 };
+  return { fase: comFilmeEmCena(query) ? 'journey' : 'intro', revealT, dHomePc: 0 };
 }
 
 /** os catálogos que a carga baixa juntos (`startLoading`): a janela em que a vazão é medida */

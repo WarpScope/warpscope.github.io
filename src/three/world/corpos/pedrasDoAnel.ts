@@ -127,6 +127,10 @@ const CELULAS = PEDRAS_POR_TIER.cinema / CELULA;
 /** células por faixa radial (as de uma faixa dividem o arco) */
 const CELULAS_POR_FAIXA = 8;
 const FAIXAS = CELULAS / CELULAS_POR_FAIXA;
+/** o teto do ponto na tela, px (POINTS acima de 64 trava o Mac): quem passa dele sai em triângulo */
+export const TETO_DO_PONTO_PX = 48;
+/** somada ao código da célula dos pontos: a mesma célula está também na lista dos triângulos (`acenderPontos`) */
+export const MARCA_DO_TRIANGULO = IMAGENS.length * OITAVAS * CELULAS;
 /** a folga das contas da GPU em float32, em frações do ladrilho */
 const FOLGA_DO_FLOAT = 1e-5;
 
@@ -1681,6 +1685,10 @@ uniform vec3 uFila[${OITAVAS * FILEIRAS}];
 uniform float uGiro;
 // as sombras: (rumo para longe do Sol no plano, sen e, cos e)
 uniform vec4 uSombraSol;
+#if defined(PONTO)
+// 0 = o desenho em pontos; 1 = o dos triângulos, só de quem passa do teto do ponto
+uniform int uTriangulos;
+#endif
 
 ${GLSL_VARYINGS_DO_PEDACO}
 
@@ -1724,12 +1732,20 @@ bool noQuadro(float raio, float p, float xo) {
   gRaioMundo = length((modelViewMatrix * vec4(1.0, 0.0, 0.0, 0.0)).xyz);
   gR = mat3(modelViewMatrix) / gRaioMundo;
   gCV = gR * gOff;
+#if defined(PONTO)
+  float rB = ENVOLTORIA_MAXIMA * raio;
+#else
   float rB = 2.5 * raio;
+#endif
   float p00 = projectionMatrix[0][0];
   float p11 = projectionMatrix[1][1];
   float fz = -gCV.z;
   if (fz < -rB || abs(gCV.x) * p00 - fz > rB * sqrt(p00 * p00 + 1.0)
       || abs(gCV.y) * p11 - fz > rB * sqrt(p11 * p11 + 1.0)) return false;
+#if defined(PONTO)
+  // nos triângulos, antes da forma e da luz: nem o maior dos tipos passaria do teto do ponto daqui
+  if (uTriangulos != 0 && fz * ${glslF(TETO_DO_PONTO_PX - 1.6)} > 2.0 * ENVOLTORIA_MAXIMA * raio * uPxPorRad) return false;
+#endif
 
   gDist = length(gOff);
   gRaio = raio;
@@ -1815,6 +1831,10 @@ bool lugar(int o, int i, ivec2 img) {
     float c11 = projectionMatrix[1][1];
     if (-cv.z < -rF || abs(cv.x) * c00 + cv.z > rF * sqrt(c00 * c00 + 1.0)
         || abs(cv.y) * c11 + cv.z > rF * sqrt(c11 * c11 + 1.0)) return false;
+#if defined(PONTO)
+    // nos triângulos, quem nem com a esteira inteira chegaria ao teto do ponto
+    if (uTriangulos != 0 && (-cv.z - rF) * ${glslF(TETO_DO_PONTO_PX - 1.5)} > 2.0 * ENVOLTORIA_MAXIMA * raio * uPxPorRad) return false;
+#endif
   }
 #endif
   // o PONTO opaco, o que ESMAECE e a MALHA são complementares exatos
@@ -2390,18 +2410,22 @@ flat varying vec4 vProj;
 // do km da vista para a unidade do mundo
 flat varying float vMundo;
 ${GLSL_PEDRA_COMUM}
-// a célula: (imagem·OITAVAS + oitava)·CELULAS + célula; o id, pela permutação
+// a célula: (imagem·OITAVAS + oitava)·CELULAS + célula (mais \`MARCA_DO_TRIANGULO\`); o id, pela permutação
 in float aCelula;
 uniform highp sampler2D uPermutacao;
 const ivec2 IMAGENS[${IMAGENS.length}] = ivec2[${IMAGENS.length}](${IMAGENS.map(([r, a]) => `ivec2(${r}, ${a})`).join(', ')});
 void main() {
-  // o vértice é (célula, pedaço da célula); a CPU escolheu as células
+  // o vértice é (célula, pedaço da célula), ou (célula, pedaço, canto) nos
+  // triângulos; a CPU escolheu as células
   int codigo = int(aCelula + 0.5);
+  bool marcada = codigo >= ${MARCA_DO_TRIANGULO};
+  if (marcada) codigo -= ${MARCA_DO_TRIANGULO};
+  int k = uTriangulos == 0 ? gl_VertexID : gl_VertexID / 3;
   int celula = codigo % ${CELULAS};
   int io = codigo / ${CELULAS};
   int o = io % ${OITAVAS};
   int img = io / ${OITAVAS};
-  int p = o * ${PEDRAS_POR_TIER.cinema} + celula * ${CELULA} + gl_VertexID;
+  int p = o * ${PEDRAS_POR_TIER.cinema} + celula * ${CELULA} + k;
   int id = int(texelFetch(uPermutacao, ivec2(p & 511, p >> 9), 0).r + 0.5);
   if (!lugar(o, id, IMAGENS[img])) {
     foraComum(); gl_PointSize = 0.0;
@@ -2409,14 +2433,25 @@ void main() {
   }
   parametrosDaForma();
   float raioI = gRaio * escalaDoTipo(0.0);
+  // o quadrado cobre a forma de longe inteira (\`RAIO_DE_LONGE\`)
+  float raioQ = raioI * RAIO_DE_LONGE;
+  // O TETO DO PONTO: quem pede mais que ele, no lugar em que de fato está
+  // (depois da esteira), sai no triângulo — o mesmo programa e o mesmo
+  // fragmento, então nada muda na passagem. O ponto só cede na célula que a
+  // CPU pôs também na lista dos triângulos: se ela errasse, ficaria um
+  // quadrado, nunca um buraco
+  float ladoPx = 2.0 * raioQ * uPxPorRad / max(-gCV.z, raioQ) + 1.5;
+  bool passa = ladoPx > ${glslF(TETO_DO_PONTO_PX)};
+  if (uTriangulos == 0 ? passa && marcada : !passa) {
+    foraComum(); gl_PointSize = 0.0;
+    return;
+  }
   vCentro = gCV;
   // o giro inteiro, do quadro da pedra para a vista
   vGiro = gR * mat3(girar(vec3(1.0, 0.0, 0.0)), girar(vec3(0.0, 1.0, 0.0)), girar(vec3(0.0, 0.0, 1.0)));
   vEixos = eixosF;
   vProj = vec4(projectionMatrix[0][0], projectionMatrix[1][1], projectionMatrix[2][0], projectionMatrix[2][1]);
   vMundo = gRaioMundo / KM_POR_RAIO;
-  // o quadrado cobre a forma de longe inteira (\`RAIO_DE_LONGE\`)
-  float raioQ = raioI * RAIO_DE_LONGE;
   // a posição é a do centro; a profundidade, a da FRENTE da esfera que
   // envolve o corpo (a mesma conta do fragmento): nenhum pixel acertado fica
   // mais perto que ela, e é o que deixa a GPU descartar antes de sombrear
@@ -2431,9 +2466,29 @@ void main() {
   float pd = max((-gCV.z - ${glslF(1.02)} * frente) * vMundo, 0.5 * pMin);
   if (pd < 2.0 * pn && 2.0 * pn > pMin)
     pd = mix(${glslF(1 + FOLGA_DO_RECORTE)} * pn, 2.0 * pn, clamp((pd - pMin) / (2.0 * pn - pMin), 0.0, 1.0));
-  gl_Position.z = NDC_GRAMPEADO_NO_NEAR(p32 / pd - p22) * gl_Position.w;
-  // o teto de 48 px da casa (POINTS acima de 64 trava o Mac)
-  gl_PointSize = min(2.0 * raioQ * uPxPorRad / max(-gCV.z, raioQ) + 1.5, 48.0);
+  float zn = NDC_GRAMPEADO_NO_NEAR(p32 / pd - p22);
+  gl_Position.z = zn * gl_Position.w;
+  gl_PointSize = min(ladoPx, ${glslF(TETO_DO_PONTO_PX)});
+  if (uTriangulos != 0) {
+    // O TRIÂNGULO que cobre a projeção inteira da esfera envolvente (e um
+    // pixel e meio): o cone que a tangencia corta o plano do centro,
+    // perpendicular à visada, num círculo de raio R·D/√(D² − R²), e o
+    // triângulo o circunscreve — vale também longe do eixo da lente, onde a
+    // projeção estica. A câmera dentro da esfera: a tela inteira. Os três
+    // cantos levam a mesma profundidade, a da frente do corpo.
+    int canto = gl_VertexID - 3 * k;
+    float D = length(gCV);
+    float R = raioQ + 1.5 * D / uPxPorRad;
+    if (D <= 1.02 * R) gl_Position = vec4(canto == 1 ? 3.0 : -1.0, canto == 2 ? 3.0 : -1.0, zn, 1.0);
+    else {
+      vec3 w = gCV / D;
+      vec3 e1 = normalize(cross(w, abs(w.y) < 0.9 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0)));
+      float ang = ${glslF((2 * Math.PI) / 3)} * float(canto);
+      vec3 q = gCV + (2.0 * R * D / sqrt(D * D - R * R)) * (cos(ang) * e1 + sin(ang) * cross(w, e1));
+      vec4 c = projectionMatrix * vec4(q * vMundo, 1.0);
+      gl_Position = vec4(c.xy, zn * c.w, c.w);
+    }
+  }
   luzDaPedra(gCV);
   vFica.w = raioI;
 }
@@ -2697,7 +2752,8 @@ void main() {
       if (nd < 0.0) { if (tp > t0) { t0 = tp; nq = c.xyz; } }
       else t1 = min(t1, tp);
     }
-    acerta = disc >= 0.0 && t0 <= t1;
+    // (t0 ≤ 0: a face está atrás da câmera, que só o triângulo alcança)
+    acerta = disc >= 0.0 && t0 <= t1 && t0 > 0.0;
   } else {
     // o MONTE e o AGREGADO de longe: o corpo estrelado do mapa da forma de
     // longe. O raio de visada anda da entrada na esfera que o envolve até
@@ -2705,12 +2761,14 @@ void main() {
     // dentro do corpo é refinado por três bissecções
     int linha = int(-vSemente.w + 0.5) - 1;
     float dR = b * b - a * (dot(qo, qo) - RAIO_DE_LONGE * RAIO_DE_LONGE);
-    float tIn = (-b - sqrt(max(dR, 0.0))) / a;
+    // da câmera para a frente: com ela dentro da esfera envolvente (só nos
+    // triângulos) a entrada fica atrás dela
+    float tIn = max((-b - sqrt(max(dR, 0.0))) / a, 0.0);
     float tA = tIn;
     float tB = -b / a;
     vec4 m = vec4(0.0, 0.0, 1.0, 1.0);
     acerta = false;
-    for (int k = 1; k <= 6 && dR >= 0.0; k++) {
+    for (int k = 1; k <= 6 && dR >= 0.0 && b < 0.0; k++) {
       float tk = mix(tIn, -b / a, float(k) / 6.0);
       m = deLonge(linha, qo + tk * qd);
       if (length(qo + tk * qd) <= m.w) { acerta = true; tB = tk; break; }
@@ -3121,6 +3179,11 @@ export interface OpcoesDasPedras {
   uEscala: number;
   uBase: number;
   fatorTau: (km: number) => number;
+  /**
+   * quem compila os programas antes do primeiro desenho (o `aquecer` das
+   * texturas do corpo); sem ele cada programa liga no quadro em que estreia
+   */
+  aquecer?: (objeto: THREE.Object3D) => unknown;
 }
 
 /** a faixa de raio em que os pedaços podem existir (`ANEL_DE_SATURNO.pedacos`) */
@@ -3909,8 +3972,19 @@ const vec4 PLANOS[${VARIANTES * PLANOS_DO_BLOCO[1]}] = vec4[](${Array.from({ len
 // o maior raio da forma de longe e a oclusão média dela, monte e agregado (\`formasDeLonge\`)
 const float RAIO_DE_LONGE = ${glslF(l.raioMaximo)};
 const float AO_DE_LONGE[2] = float[](${l.aoMedio.map(glslF).join(', ')});
+// a esfera que envolve o maior dos tipos, em raios do pedaço (\`maiorEnvoltoria\`)
+const float ENVOLTORIA_MAXIMA = ${glslF(maiorEnvoltoria())};
 ${GLSL_SOL_ABERTO}`;
   return assados;
+}
+
+/** a esfera que envolve a forma de longe do maior tipo (`escalaDoTipo(0)` · `RAIO_DE_LONGE`), em raios do pedaço */
+function maiorEnvoltoria(): number {
+  return ESCALA_EQUIVALENTE * Math.max(ESCALA_DO_BLOCO[0], ESCALA_DO_MONTE[0] * Math.max(1, ...osAgregados().escala)) * formasDeLonge().raioMaximo;
+}
+/** até que profundidade, em tamanhos `s` da oitava, algum pedaço dela passa do teto do ponto (a conta de `gl_PointSize` ao contrário) */
+export function alcanceDoTeto(pxPorRad: number): number {
+  return (2 * maiorEnvoltoria() * pxPorRad) / (TETO_DO_PONTO_PX - 1.5);
 }
 
 /**
@@ -4201,6 +4275,9 @@ function* assarFormasEmPassos(detalhe: number): Passos<{ geo: THREE.BufferGeomet
     for (const [l, i, ao] of aoDoTipo)
       dado[(l! * n + i!) * 4] = ao! / (somaAo / somaP);
   }
+  return { geo, tex: texturaDaForma(dado, n, altura, normas) };
+}
+function texturaDaForma(dado: Float32Array, n: number, altura: number, normas: number[]): THREE.DataTexture {
   const tex = new THREE.DataTexture(
     dado,
     n,
@@ -4211,7 +4288,7 @@ function* assarFormasEmPassos(detalhe: number): Passos<{ geo: THREE.BufferGeomet
   tex.needsUpdate = true;
   tex.userData.normaDoSol = normas;
   tex.userData.texNorma = texturaDaNorma(tex.userData.normaDoSol as number[]);
-  return { geo, tex };
+  return tex;
 }
 
 /**
@@ -4267,7 +4344,7 @@ function formasDe(detalhe: number) {
 }
 
 /** a malha de perto lê o pedaço do pré-passo; a 'reserva' faz a conta ela mesma (sem alvo em float) */
-type Desenho = 'ponto' | 'esmaece' | 'malha' | 'reserva' | 'pre' | 'sombra';
+type Desenho = 'ponto' | 'esmaece' | 'triangulo' | 'trianguloEsmaece' | 'malha' | 'reserva' | 'pre' | 'sombra';
 
 /** a capacidade de cada malha de perto: o dobro da conta média da janela de perto, por oitava */
 function capacidadeDePerto(): number {
@@ -4354,13 +4431,24 @@ export interface VistaDasCelulas {
   fila: ArrayLike<number>;
   /** a folga a mais do cone, km: o rastro da sombra (`acenderSombra`) */
   folgaKm?: number;
+  /** `alcanceDoTeto` da lente: sem ele, nenhuma célula vai para os triângulos */
+  alcanceDoTeto?: number;
+}
+
+/** as células que também saem em triângulos (`celulasDoQuadro`): as opacas, as que esmaecem, e quantas */
+export interface CelulasDosTriangulos {
+  opacos: Float32Array;
+  esmaece: Float32Array;
+  n: [number, number];
 }
 
 /**
  * A CAIXA (radial r0..r1, arco s0..s1, km a partir da câmera, no lugar sem a
  * esteira) contra a janela e o cone: bit 1 = algum pedaço dela pode sair
  * opaco (x ≤ `X_PLENO`), bit 2 = algum pode estar esmaecendo (`X_PLENO` < x
- * < `X_ENTRA`). Superconjunto do que o vértice desenha: a presença é a mesma
+ * < `X_ENTRA`), bit 4 = algum pode passar do teto do ponto (`alcanceDoTeto`,
+ * no lugar DEPOIS da esteira: a folga a cobre). Superconjunto do que o
+ * vértice desenha: a presença é a mesma
  * conta (o lugar antes da esteira), e o cone leva a folga do cone do vértice
  * (o maior corpo, a esteira, a curvatura) mais a da câmera lida.
  */
@@ -4379,13 +4467,16 @@ function caixaDaJanela(v: VistaDasCelulas, s: number, r0: number, r1: number, s0
   if (min2 <= pleno * (1 + 1e-4)) bits |= 1;
   if (max2 >= pleno * (1 - 1e-4)) bits |= 2;
   const lente = v.lente;
-  if (!bits || !lente?.ok) return bits;
+  const teto = v.alcanceDoTeto;
+  if (!bits) return 0;
+  if (!lente?.ok) return teto === undefined ? bits : bits | 4;
   const m9 = lente.m;
   const d2 = r0 * r0 + r1 * r1 + s0 * s0 + s1 * s1;
   const folga = 2.5 * s + 1.5 * DESLOCAMENTO_MAXIMO_KM + 4e-6 * d2 + 1e-4 + FOLGA_DO_CONE * Math.sqrt(max2) + (v.folgaKm ?? 0);
   const s00 = folga * Math.sqrt(lente.p00 * lente.p00 + 1);
   const s11 = folga * Math.sqrt(lente.p11 * lente.p11 + 1);
   let fora = 0b11111;
+  let passa = false;
   const za = meia - v.zKm;
   const zb = -meia - v.zKm;
   for (let canto = 0; canto < 8; canto++) {
@@ -4400,9 +4491,10 @@ function caixaDaJanela(v: VistaDasCelulas, s: number, r0: number, r1: number, s0
     if (-vx * lente.p00 - fz <= s00) fora &= ~4;
     if (vy * lente.p11 - fz <= s11) fora &= ~8;
     if (-vy * lente.p11 - fz <= s11) fora &= ~16;
-    if (!fora) return bits;
+    if (teto !== undefined && fz - folga <= teto * s) passa = true;
+    if (!fora && (passa || teto === undefined)) break;
   }
-  return fora ? 0 : bits;
+  return fora ? 0 : passa ? bits | 4 : bits;
 }
 
 /**
@@ -4410,6 +4502,8 @@ function caixaDaJanela(v: VistaDasCelulas, s: number, r0: number, r1: number, s0
  * oitava (da mais fina para a mais grossa): o código (imagem·OITAVAS +
  * oitava)·CELULAS + célula vai para `opacos` ou `esmaece` (ou os dois; com
  * `unir`, toda célula com algum pedaço presente vai só para `opacos`).
+ * Aquela em que algum pedaço pode passar do teto do ponto vai também para
+ * `triangulos`, e leva a `MARCA_DO_TRIANGULO` na lista dos pontos.
  * Devolve quantas em cada. O lugar de cada id é a conta do vértice: o raio
  * (dk + a − f)·lado, com o dk da volta do ladrilho, e o arco h + γ·a + fase
  * (mod 1) da fileira dk, com o cisalhamento γ reduzido ao inteiro mais perto
@@ -4421,12 +4515,14 @@ export function celulasDoQuadro(
   celulas: readonly CelulasDaOitava[],
   opacos: Float32Array,
   esmaece: Float32Array,
-  unir = false
+  unir = false,
+  triangulos?: CelulasDosTriangulos
 ): [number, number] {
   const nOit = Math.min(Math.max(v.ativas, 0), OITAVAS);
   const faixas = Math.floor(v.porOitava / (CELULA * CELULAS_POR_FAIXA));
   let nOp = 0;
   let nEs = 0;
+  if (triangulos) triangulos.n = [0, 0];
   const arcos = [0, 0, 0, 0];
   const bitsDaCelula = new Int32Array(CELULAS_POR_FAIXA);
 
@@ -4493,8 +4589,13 @@ export function celulasDoQuadro(
           if (unir) {
             if (x) opacos[nOp++] = k;
           } else {
-            if (x & 1) opacos[nOp++] = k;
-            if (x & 2) esmaece[nEs++] = k;
+            const marca = triangulos && x & 4 ? MARCA_DO_TRIANGULO : 0;
+            if (x & 1) opacos[nOp++] = k + marca;
+            if (x & 2) esmaece[nEs++] = k + marca;
+            if (triangulos && marca) {
+              if (x & 1) triangulos.opacos[triangulos.n[0]++] = k;
+              if (x & 2) triangulos.esmaece[triangulos.n[1]++] = k;
+            }
           }
         }
       }
@@ -4507,6 +4608,10 @@ class Faixa {
   /** os pontos opacos e os que estão entrando: uma instância por célula (`celulasDoQuadro`) */
   readonly pontos: THREE.Points;
   readonly esmaece: THREE.Points;
+  /** os mesmos dois, só com quem passa do teto do ponto: um triângulo por pedaço das células marcadas */
+  readonly triangulos: THREE.Mesh;
+  readonly triangulosEsmaece: THREE.Mesh;
+  private readonly celulasDosTriangulos: CelulasDosTriangulos;
   /** as células de cada oitava e a permutação delas (o id de cada vértice da célula) */
   readonly celulas: CelulasDaOitava[];
   readonly permutacao: THREE.DataTexture;
@@ -4546,9 +4651,10 @@ class Faixa {
     // só a contagem importa: o vértice é (célula, pedaço da célula) (gl_InstanceID, gl_VertexID)
     const contagem = new THREE.BufferAttribute(new Uint8Array(CELULA), 1);
     this.codigos = [];
-    const pontos = (desenho: Desenho) => {
+    const cantos = new THREE.BufferAttribute(new Uint8Array(3 * CELULA), 1);
+    const geometria = (vertices: THREE.BufferAttribute) => {
       const g = new THREE.InstancedBufferGeometry();
-      g.setAttribute('position', contagem);
+      g.setAttribute('position', vertices);
       const codigos = new THREE.InstancedBufferAttribute(new Float32Array(IMAGENS.length * OITAVAS * CELULAS), 1, false, 1);
       codigos.setUsage(THREE.DynamicDrawUsage);
       g.setAttribute('aCelula', codigos);
@@ -4561,12 +4667,15 @@ class Faixa {
       // número (o planejador da galáxia dobrava de ~4 para ~9 ms por quadro).
       // Ninguém a usa: os pontos não são recortados e a ordem é a de `renderOrder`.
       g.boundingSphere = new THREE.Sphere();
-      return new THREE.Points(g, material(desenho));
+      return g;
     };
-    this.pontos = pontos('ponto');
-    this.esmaece = pontos('esmaece');
+    this.pontos = new THREE.Points(geometria(contagem), material('ponto'));
+    this.esmaece = new THREE.Points(geometria(contagem), material('esmaece'));
+    this.triangulos = new THREE.Mesh(geometria(cantos), material('triangulo'));
+    this.triangulosEsmaece = new THREE.Mesh(geometria(cantos), material('trianguloEsmaece'));
+    this.celulasDosTriangulos = { opacos: this.codigos[2]!.array as Float32Array, esmaece: this.codigos[3]!.array as Float32Array, n: [0, 0] };
     const gs = new THREE.InstancedBufferGeometry();
-    gs.setAttribute('position', new THREE.BufferAttribute(new Uint8Array(3 * CELULA), 1));
+    gs.setAttribute('position', cantos);
     this.codigosDaSombra = new THREE.InstancedBufferAttribute(new Float32Array(IMAGENS.length * OITAVAS * CELULAS), 1, false, 1);
     this.codigosDaSombra.setUsage(THREE.DynamicDrawUsage);
     gs.setAttribute('aCelula', this.codigosDaSombra);
@@ -4575,7 +4684,7 @@ class Faixa {
     this.sombra = new THREE.Mesh(gs, material('sombra'));
     this.sombra.frustumCulled = false;
     this.sombra.matrixAutoUpdate = false;
-    for (const p of [this.pontos, this.esmaece]) {
+    for (const p of [this.pontos, this.esmaece, this.triangulos, this.triangulosEsmaece]) {
       p.frustumCulled = false;
       p.visible = false;
     }
@@ -4623,11 +4732,23 @@ class Faixa {
     });
   }
 
+  /**
+   * as malhas com o desenho leve, soltas (fora de qualquer cena), para o
+   * aquecimento: o leve só é pendurado com o pré-passo pronto, e sem isto o
+   * programa dele compilaria nesse quadro
+   */
+  levesSoltas(): THREE.Group {
+    const g = new THREE.Group();
+    this.malhas.forEach((m, k) => g.add(new THREE.Mesh(m.geometry, this.leves[k]!)));
+    return g;
+  }
+
   /** os pontos: as células que `celulasDoQuadro` escolheu */
   acenderPontos(vista: VistaDasCelulas) {
     const [op, es] = this.codigos.map((c) => c.array as Float32Array);
-    const ns = celulasDoQuadro(vista, this.celulas, op!, es!);
-    [this.pontos, this.esmaece].forEach((p, k) => {
+    const tri = this.celulasDosTriangulos;
+    const ns = [...celulasDoQuadro(vista, this.celulas, op!, es!, false, tri), ...tri.n];
+    [this.pontos, this.esmaece, this.triangulos, this.triangulosEsmaece].forEach((p, k) => {
       const n = ns[k]!;
       (p.geometry as THREE.InstancedBufferGeometry).instanceCount = n;
       p.visible = n > 0;
@@ -4800,8 +4921,8 @@ class Faixa {
   }
 
   dispose() {
-    for (const m of [this.pontos, this.esmaece, ...this.malhas, this.pre, this.sombra]) m.geometry.dispose();
-    for (const m of [this.pontos, this.esmaece, this.pre, this.sombra]) (m.material as THREE.ShaderMaterial).dispose();
+    for (const m of [this.pontos, this.esmaece, this.triangulos, this.triangulosEsmaece, ...this.malhas, this.pre, this.sombra]) m.geometry.dispose();
+    for (const m of [this.pontos, this.esmaece, this.triangulos, this.triangulosEsmaece, this.pre, this.sombra]) (m.material as THREE.ShaderMaterial).dispose();
     this.permutacao.dispose();
     for (const m of [...this.leves, ...this.reservas]) m.dispose();
     for (const f of FORMAS.values()) {
@@ -4811,6 +4932,101 @@ class Faixa {
     }
     FORMAS.clear();
   }
+}
+
+interface OitavasAssadas {
+  ordens: OrdemDaOitava[];
+  celulas: CelulasDaOitava[];
+}
+
+/**
+ * O ASSADO EM FATIAS: as contas em cache do módulo (o ladrilho das
+ * esteiras, o grão, os agregados, a forma de longe, as formas das três
+ * malhas), as ordens e as células de cada oitava. Sem nada da placa: roda
+ * igual na página e no trabalhador (`assadoEmWorker.ts`).
+ */
+function* assadoEmPassos(): Passos<OitavasAssadas> {
+  yield* campoDaEsteiraEmPassos();
+  yield* dadoDoGraoEmPassos();
+  yield* formasDeLongeEmPassos();
+  texturaDeLonge();
+  yield;
+  for (const { detalhe } of MALHAS) {
+    if (FORMAS.has(detalhe)) continue;
+    const f = yield* assarFormasEmPassos(detalhe);
+    if (!FORMAS.has(detalhe)) FORMAS.set(detalhe, f);
+  }
+  const ordens: OrdemDaOitava[] = [];
+  const celulas: CelulasDaOitava[] = [];
+  for (let o = 0; o < OITAVAS; o++) {
+    ordens.push(yield* ordemDaOitava(o));
+    celulas.push(yield* celulasDaOitavaEmPassos(o));
+  }
+  return { ordens, celulas };
+}
+
+/** as oitavas que o trabalhador entregou, à espera do anel que as desenha (`montarOPronto`) */
+let oitavasProntas: OitavasAssadas | null = null;
+
+/** o assado inteiro em dados puros, para a viagem entre o trabalhador e a página */
+export interface AssadoDasPedras extends OitavasAssadas {
+  campo: CampoDaEsteira;
+  grao: ReturnType<typeof dadoDoGrao>;
+  agregados: ReturnType<typeof osAgregados>;
+  longe: Omit<ReturnType<typeof formasDeLonge>, 'tex' | 'texNorma'>;
+  formas: {
+    detalhe: number;
+    /** a malha do `molde`: soldar os vértices de novo na página custaria ~20 ms num quadro só */
+    posicao: Float32Array;
+    indice: Uint16Array | Uint32Array;
+    dado: Float32Array;
+    n: number;
+    altura: number;
+    normas: number[];
+  }[];
+}
+
+/** o lado do trabalhador: a MESMA conta da página, de uma vez */
+export function assarTudo(): AssadoDasPedras {
+  const oitavas = drenar(assadoEmPassos());
+  const { dado, raioMaximo, aoMedio, normaDoSol } = formasDeLonge();
+  return {
+    ...oitavas,
+    campo: campoDaEsteira(),
+    grao: dadoDoGrao(),
+    agregados: osAgregados(),
+    longe: { dado, raioMaximo, aoMedio, normaDoSol },
+    formas: [...FORMAS].map(([detalhe, { geo, tex }]) => ({
+      detalhe,
+      posicao: geo.getAttribute('position').array as Float32Array,
+      indice: geo.index!.array as Uint16Array | Uint32Array,
+      dado: tex.image.data as Float32Array,
+      n: tex.image.width,
+      altura: tex.image.height,
+      normas: tex.userData.normaDoSol as number[],
+    })),
+  };
+}
+
+/** o lado da página: preenche só o que ela ainda não assou */
+export function receberAssado(a: AssadoDasPedras) {
+  campo ??= a.campo;
+  grao ??= a.grao;
+  agregados ??= a.agregados;
+  longe ??= { ...a.longe, tex: null, texNorma: null };
+  for (const { detalhe, posicao, indice, dado, n, altura, normas } of a.formas) {
+    if (FORMAS.has(detalhe)) continue;
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(posicao, 3));
+    geo.setIndex(new THREE.BufferAttribute(indice, 1));
+    FORMAS.set(detalhe, { geo, tex: texturaDaForma(dado, n, altura, normas) });
+  }
+  oitavasProntas = { ordens: a.ordens, celulas: a.celulas };
+}
+
+/** já assado (ou com um anel montado): nada a pedir ao trabalhador */
+export function assadoFeito(): boolean {
+  return oitavasProntas !== null || FORMAS.size === MALHAS.length;
 }
 
 export class PedrasDoAnel {
@@ -4901,6 +5117,7 @@ export class PedrasDoAnel {
       uPre: { value: null },
       uPrePronto: { value: 0 },
       uPermutacao: { value: null },
+      uTriangulos: { value: 0 },
       uSombraSol: { value: new THREE.Vector4(1, 0, 0.5, Math.sqrt(0.75)) },
       uSombraG: { value: new Float32Array(OITAVAS_DA_SOMBRA) },
     };
@@ -4913,29 +5130,19 @@ export class PedrasDoAnel {
     return this.faixa !== null;
   }
 
-  /**
-   * O ASSADO EM FATIAS: as contas em cache do módulo (o ladrilho das
-   * esteiras, o grão, os agregados, a forma de longe, as formas das três
-   * malhas), as ordens e as células de cada oitava, e por fim `montar`.
-   */
   private *passosDoAssado(): Passos<void> {
-    yield* campoDaEsteiraEmPassos();
-    yield* dadoDoGraoEmPassos();
-    yield* formasDeLongeEmPassos();
-    texturaDeLonge();
-    yield;
-    for (const { detalhe } of MALHAS) {
-      if (FORMAS.has(detalhe)) continue;
-      const f = yield* assarFormasEmPassos(detalhe);
-      if (!FORMAS.has(detalhe)) FORMAS.set(detalhe, f);
-    }
-    const ordens: OrdemDaOitava[] = [];
-    const celulas: CelulasDaOitava[] = [];
-    for (let o = 0; o < OITAVAS; o++) {
-      ordens.push(yield* ordemDaOitava(o));
-      celulas.push(yield* celulasDaOitavaEmPassos(o));
-    }
+    const { ordens, celulas } = yield* assadoEmPassos();
     this.montar(ordens, celulas);
+  }
+
+  /** o assado que veio pronto do trabalhador vira desenho já, sem conta nenhuma aqui */
+  private montarOPronto(): boolean {
+    if (!oitavasProntas) return false;
+    const { ordens, celulas } = oitavasProntas;
+    oitavasProntas = null;
+    this.passos = null;
+    this.montar(ordens, celulas);
+    return true;
   }
 
   /**
@@ -4943,7 +5150,7 @@ export class PedrasDoAnel {
    * se o tempo que o anterior levou ainda cabe (os passos são de poucos ms)
    */
   assarUmPouco(orcamentoMs: number) {
-    if (this.faixa) return;
+    if (this.faixa || this.montarOPronto()) return;
     const g = (this.passos ??= this.passosDoAssado());
     const t0 = performance.now();
     let antes = t0;
@@ -4959,7 +5166,7 @@ export class PedrasDoAnel {
 
   /** assa o que falta de uma vez (a câmera chegou antes do assado: melhor um engasgo que um buraco) */
   assarJa() {
-    if (this.faixa) return;
+    if (this.faixa || this.montarOPronto()) return;
     drenar((this.passos ??= this.passosDoAssado()));
   }
 
@@ -4987,7 +5194,8 @@ const float R_EXT = ${opcoes.rExt};`;
     const pre = { PRE_W, PRE_H: linhasDoPrePasso(), PRE_BANDAS };
     const material = (desenho: Desenho, formas?: THREE.DataTexture) => {
       const malha = desenho === 'malha' || desenho === 'reserva';
-      const esmaece = desenho === 'esmaece';
+      const triangulo = desenho === 'triangulo' || desenho === 'trianguloEsmaece';
+      const esmaece = desenho === 'esmaece' || desenho === 'trianguloEsmaece';
       if (desenho === 'sombra') {
         // −ln T SOMA: a ordem dos triângulos não importa
         return new THREE.ShaderMaterial({
@@ -5023,19 +5231,22 @@ const float R_EXT = ${opcoes.rExt};`;
         fragmentShader: fragmento(malha ? FRAG_DA_MALHA : FRAG_DO_PONTO),
         defines: {
           X_CORTE: glslF(X_CORTE),
-          ...(malha ? { MALHA: 1, ...pre } : {}),
+          ...(malha ? { MALHA: 1, ...pre } : { PONTO: 1 }),
           ...(desenho === 'malha' ? { PRE_FRAG: 1 } : {}),
           ...(esmaece ? { ESMAECE: 1 } : {}),
         },
         // os uniformes divididos, mais a forma assada desta malha
         uniforms: formas
           ? { ...this.uniforms, uFormas: { value: formas }, uBase: { value: 0 }, uNormaDaMalha: { value: formas.userData.texNorma as THREE.Data3DTexture } }
-          : this.uniforms,
+          : triangulo
+            ? { ...this.uniforms, uTriangulos: { value: 1 } }
+            : this.uniforms,
         // os que estão entrando misturam por cima do disco, sem escrever
         // profundidade; o resto é opaco
         transparent: esmaece,
         depthWrite: !esmaece,
         depthTest: true,
+        ...(triangulo ? { side: THREE.DoubleSide } : {}),
       });
       // a profundidade do ponto acertado nunca fica mais perto que a do
       // vértice (a frente do corpo): com a extensão, a GPU descarta antes de
@@ -5061,7 +5272,7 @@ const float R_EXT = ${opcoes.rExt};`;
     this.uniforms.uPermutacao!.value = faixa.permutacao;
     // DA FRENTE PARA TRÁS: as malhas de perto; os pontos (que descartam) por
     // último, depois das que a GPU sabe esconder
-    const ordem: THREE.Object3D[] = [...faixa.malhas, faixa.pontos];
+    const ordem: THREE.Object3D[] = [...faixa.malhas, faixa.triangulos, faixa.pontos];
     const lerTela = (renderer: THREE.WebGLRenderer, camera: THREE.Camera) => {
       // o raio na tela (px por radiano) e a janela saem do alvo em que o
       // quadro é desenhado; a câmera fica para a escolha do próximo quadro
@@ -5075,7 +5286,7 @@ const float R_EXT = ${opcoes.rExt};`;
       m.onBeforeRender = (renderer, _cena, camera) => lerTela(renderer, camera);
       this.malha.add(m);
     });
-    faixa.esmaece.onBeforeRender = (renderer, _cena, camera) => lerTela(renderer, camera);
+    for (const m of [faixa.esmaece, faixa.triangulosEsmaece]) m.onBeforeRender = (renderer: THREE.WebGLRenderer, _cena: THREE.Scene, camera: THREE.Camera) => lerTela(renderer, camera);
     const folha = new THREE.Mesh(
       geometriaDaFolha(),
       new THREE.ShaderMaterial({
@@ -5113,16 +5324,26 @@ const float R_EXT = ${opcoes.rExt};`;
     folha.renderOrder = 10;
     nevoa.renderOrder = 11;
     faixa.esmaece.renderOrder = 12;
+    faixa.triangulosEsmaece.renderOrder = 13;
     for (const m of [folha, nevoa]) {
       m.frustumCulled = false;
       m.visible = false;
     }
-    this.malha.add(folha, nevoa, faixa.esmaece);
+    this.malha.add(folha, nevoa, faixa.esmaece, faixa.triangulosEsmaece);
     this.cenaPre.add(faixa.pre);
     this.cenaSombra.add(faixa.sombra);
     this.folha = folha;
     this.nevoa = nevoa;
     this.faixa = faixa;
+    // O AQUECIMENTO: os programas compilam nas threads do driver a partir
+    // daqui, e não no quadro em que cada desenho estreia (medido em 21/12, a
+    // frio: 1,7 s no primeiro quadro das pedras, 0,2 s na sombra e 0,47 s no
+    // pré-passo). As duas cenas à parte e o desenho leve vão por fora: o
+    // grupo não os tem pendurados.
+    const aquecer = this.opcoes.aquecer;
+    if (aquecer) {
+      for (const o of [this.malha, this.cenaPre, this.cenaSombra, faixa.levesSoltas()]) aquecer(o);
+    }
   }
 
   ligarPerfil(textura: THREE.DataTexture) {
@@ -5238,7 +5459,10 @@ const float R_EXT = ${opcoes.rExt};`;
     // a maior espessura que a janela (≤ 1,5 ladrilho da maior oitava) alcança
     const alcance = 1.5 * TABELA_DE_OITAVAS[0]!.ladoRadial;
     const espessuraKm = Math.max(espessura, regiaoDoAnelCpu(rhoKm - alcance).espessura, regiaoDoAnelCpu(rhoKm + alcance).espessura);
-    faixa.acenderPontos({ ativas, porOitava, rhoKm, zKm, espessuraKm, lente: this.lente, fr: this.fr, fila: this.fila });
+    faixa.acenderPontos({
+      ativas, porOitava, rhoKm, zKm, espessuraKm, lente: this.lente, fr: this.fr, fila: this.fila,
+      alcanceDoTeto: alcanceDoTeto(this.lente.pxPorRad),
+    });
     faixa.escolherDePerto(ativas, porOitava, rhoKm, R0_KM * theta, zKm, espessura, this.lente, this.fr, this.fila, tS, this.tauMaximo, q.tier === 'performance' ? 1 : 0);
     const u = this.uniforms;
     (u.uDirSolLocal!.value as THREE.Vector3).copy(q.dirSolLocal);

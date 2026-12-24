@@ -176,7 +176,7 @@ export function TitleVeil({
               câmera é o mesmo `entrarNoAtlas` do pausar-e-olhar, agora
               com o pouso (`Escada.pousarDoFilme`). */}
           <div
-            className="encerramento-rodape"
+            className="encerramento-rodape encerramento-botoes"
             style={{ display: 'flex', gap: '0.75rem', animationDelay: `${atrasoDoRodape}s` }}
           >
             <button className="veil-btn veil-btn--secundario" onClick={() => onPlay()}>
@@ -225,10 +225,13 @@ export function Caption({
   caption,
   sub,
   showKey,
+  falada = false,
 }: {
   caption: string;
   sub?: string;
   showKey: number;
+  /** com a voz ligada, o leitor de tela não fala por cima dela */
+  falada?: boolean;
 }) {
   // cinema: a legenda entra, respira (~7 s) e SAI — não fica pendurada
   // até a próxima (animações puras em CSS; a key remonta e reinicia)
@@ -247,7 +250,7 @@ export function Caption({
       <div className="caption-wrap show veu-sombra" aria-hidden="true">
         {corpo}
       </div>
-      <div className="caption-wrap show" role="status" aria-live="polite">
+      <div className="caption-wrap show" role="status" aria-live={falada ? 'off' : 'polite'}>
         {corpo}
       </div>
     </div>
@@ -263,7 +266,7 @@ export function ProgressBar({
   chromeVisivel = true,
 }: {
   progressRef: RefObject<HTMLDivElement | null>;
-  ticks: { t: number; text: string }[];
+  ticks: { t: number; text: string; plano: number }[];
   onScrub: (fraction: number) => void;
   onSkipChapter: (dir: 1 | -1) => void;
   /** índice da legenda no ar; -1 entre capítulos */
@@ -307,6 +310,8 @@ export function ProgressBar({
       aria-valuemin={0}
       aria-valuemax={ticks.length}
       aria-valuenow={capituloAtual + 1}
+      // o plano em que a fala entrou: o CSS abre espaço para a Terra nascendo (plano 0)
+      data-plano={ticks[capituloAtual]?.plano}
       aria-valuetext={
         ticks[capituloAtual]
           ? t('hud.capituloDeTotal', {

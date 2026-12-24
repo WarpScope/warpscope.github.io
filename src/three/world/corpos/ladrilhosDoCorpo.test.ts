@@ -54,6 +54,8 @@ function bancada(
   externo = false,
   /** o renderer, para os testes do aquecimento (sem `compile`, as malhas aparecem logo) */
   quemSobe: ConstructorParameters<typeof LadrilhosDoCorpo>[0]['quemSobe'] = { initTexture: () => {} },
+  /** a noite troca a imagem inteira de uma vez, como na Terra */
+  junto = false,
 ): Bancada {
   const cena = new THREE.Group();
   const texturaDoGlobo = new THREE.Texture();
@@ -95,7 +97,7 @@ function bancada(
         janela: 'uJanelaDaCor', peso: 'uPesoDaCor', passo: 'uPassoDoGloboNoLadrilho', externo,
       },
       {
-        nome: 'noite', url: (l) => `noite/${chaveDoLadrilho(l)}`, mapaDoGlobo: 'uMapaNoite', externo,
+        nome: 'noite', url: (l) => `noite/${chaveDoLadrilho(l)}`, mapaDoGlobo: 'uMapaNoite', externo, junto,
         sampler: 'uMapaNoiteDoLadrilho', janela: 'uJanelaDaNoite', peso: 'uPesoDaNoite',
         querPedir: (cosseno, raio) => cosseno < 0.105 + Math.sin(raio),
       },
@@ -306,6 +308,112 @@ describe('ladrilhos sob demanda do corpo', () => {
     const urls = b.uploads.map((t) => (t.image as BitmapFalso).url);
     expect(urls.some((url) => url.startsWith('noite/'))).toBe(true);
     expect(urls.some((url) => !url.startsWith('noite/'))).toBe(true);
+  });
+
+  describe('a leva das luzes da noite', () => {
+    /** a rede na mão: cada resposta só sai com `responder` */
+    function naMao() {
+      const esperando = new Map<string, (ok: boolean) => void>();
+      const pedidas: string[] = [];
+      const b = bancada(8192, 'cinema', (url) => {
+        pedidas.push(url);
+        return new Promise((ok, recusar) => esperando.set(url, (bem) => bem
+          ? ok({ ok: true, status: 200, blob: async () => ({ url }) } as unknown as Response)
+          : recusar(new TypeError('sem rede'))));
+      }, undefined, false, undefined, true);
+      let quadro = 0;
+      const andar = async (ms = 0, n = 6, vista = VISTA_PERTO) => {
+        b.agora.valor += ms;
+        for (let i = 0; i < n; i++) {
+          atualizar(b, vista, ++quadro, SOL_NOITE);
+          await assentar();
+        }
+      };
+      const responder = (url: string, bem = true) => {
+        esperando.get(url)!(bem);
+        esperando.delete(url);
+      };
+      const pesos = () => b.sut['malhas'].filter((m) => m.visible).map((m) => m.material.uniforms.uPesoDaNoite!.value as number);
+      return { b, andar, responder, pedidas, pesos, esperando };
+    }
+
+    it('pede só a base, fica na imagem inteira até a última chegar e funde tudo junto; a folha depois troca direto', async () => {
+      const { b, andar, responder, pedidas, pesos } = naMao();
+      await andar();
+      const base = [...pedidas];
+      expect(base.length).toBeGreaterThan(1);
+      expect(base.every((u) => u.startsWith('noite/5/'))).toBe(true);
+      for (const u of base.slice(1)) responder(u);
+      await andar(100);
+      expect(pedidas).toEqual(base);
+      expect(b.sut.levaPorVir).toBe(true);
+      expect(new Set(pesos())).toEqual(new Set([0]));
+      responder(base[0]!);
+      await andar();
+      await andar(300, 1);
+      expect(new Set(pesos())).toEqual(new Set([0.5]));
+      await andar(300, 1);
+      expect(new Set(pesos())).toEqual(new Set([1]));
+      expect(b.sut.levaPorVir).toBe(false);
+      const folha = pedidas.find((u) => u.startsWith('noite/7/'))!;
+      responder(folha);
+      await andar();
+      expect(b.uploads.length).toBe(base.length + 1);
+      expect(new Set(pesos())).toEqual(new Set([1]));
+    });
+
+    it('a que falha não segura as outras; a presa segura só enquanto a base anda', async () => {
+      const { b, andar, responder, pedidas, pesos } = naMao();
+      vi.spyOn(console, 'warn').mockImplementation(() => {});
+      await andar();
+      const [presa, ...outras] = [...pedidas];
+      for (const u of outras) responder(u, u !== outras[0]);
+      await andar();
+      await andar(3900, 1);
+      expect(b.sut.levaPorVir).toBe(true);
+      expect(Math.max(...pesos())).toBe(0);
+      await andar(100, 1);
+      await andar(600, 1);
+      expect(Math.max(...pesos())).toBe(1);
+      expect(b.sut.levaPorVir).toBe(false);
+      expect(presa).toBeDefined();
+    });
+
+    it('sem resposta nenhuma vence no teto, e um salto para outra vista recomeça a conta', async () => {
+      const { b, andar } = naMao();
+      await andar();
+      await andar(14_900, 1);
+      expect(b.sut.levaPorVir).toBe(true);
+      const outra: VistaDosLadrilhos = { ...VISTA_PERTO, posicao: [0, 0, 1.01], eixo: [0, 0, -1] };
+      await andar(200, 1, outra);
+      expect(b.sut.levaPorVir).toBe(true);
+      await andar(15_000, 1, outra);
+      expect(b.sut.levaPorVir).toBe(false);
+    });
+  });
+
+  it('troca de material sem pedir nada de novo: as malhas de antes desenham até vestir, com as mesmas texturas', async () => {
+    const b = bancada(4096);
+    for (let q = 1; q < 60; q++) {
+      atualizar(b, VISTA_ESTREITA, q);
+      await assentar();
+    }
+    const antes = b.sut['malhas'].filter((m) => m.visible);
+    const mapas = antes.map((m) => m.material.uniforms.uMapaLadrilho!.value);
+    const pedidos = b.chamadas.length;
+    const novo = b.superficie.material.clone();
+    novo.uniforms = { ...b.superficie.material.uniforms, uArNovo: { value: 1 } };
+    expect(b.sut.vestirRoupa()).toBe(false);
+    b.sut.prepararRoupa(novo, GLSL);
+    atualizar(b, VISTA_ESTREITA, 60);
+    expect(b.sut['malhas'].filter((m) => m.visible)).toEqual(antes);
+    expect(b.sut.vestirRoupa()).toBe(true);
+    atualizar(b, VISTA_ESTREITA, 61);
+    const depois = b.sut['malhas'].filter((m) => m.visible);
+    expect(depois.map((m) => m.material.uniforms.uMapaLadrilho!.value)).toEqual(mapas);
+    expect(depois.every((m) => m.material.uniforms.uArNovo!.value === 1)).toBe(true);
+    expect(antes.every((m) => m.parent === null)).toBe(true);
+    expect(b.chamadas.length).toBe(pedidos);
   });
 
   it('usa a janela e o passo da folha mais grossa durante a descida até a fina chegar', async () => {

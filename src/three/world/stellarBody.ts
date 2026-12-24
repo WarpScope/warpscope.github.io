@@ -1792,6 +1792,11 @@ const UNIFORME_DO_FILTRO = 'uniform float uFiltroSolar;\nuniform vec3 uTransmita
  * com a distância (item 3 da Lei); o fade continua sendo cessão de
  * representação, aplicada depois, por fora.
  *
+ * O AR DA TERRA VEM DEPOIS DA COMPRESSÃO, como o fade: ele é filtro no
+ * caminho, não brilho da estrela. Dentro da curva, um ar que passa 3 % do
+ * vermelho e 0,0006 % do azul saía (4.700, 4.000, 1.800): branco, e o bloom
+ * espalhava branco. Com T = (1, 1, 1) a ordem não muda um bit.
+ *
  * O β É O DOS PONTOS, o mesmo símbolo (`BETA_DA_EMISSAO`), não um β da
  * malha. Disco e ponto desenham o MESMO objeto nos dois lados da troca:
  * duas curvas diferentes fariam o Sol mudar de brilho no instante em que
@@ -1826,8 +1831,8 @@ export function cirurgiaDaFotosfera(
     GLSL_COMPRESSAO +
     fragmentShader.replace(
       ESCRITA_FINAL_DO_SOL,
-      `gl_FragColor = vec4(comprimir3(color * pow(${literalGlsl(fator)}, uFiltroSolar) * uTransmitancia, ` +
-        `${literalGlsl(beta)}) * uWorldFade, 1.0);`
+      `gl_FragColor = vec4(comprimir3(color * pow(${literalGlsl(fator)}, uFiltroSolar), ` +
+        `${literalGlsl(beta)}) * uTransmitancia * uWorldFade, 1.0);`
     )
   );
 }
@@ -2881,9 +2886,9 @@ export class StellarBody {
       if (this.outraCor) {
         mat.fragmentShader =
           'uniform float uBrilhoDaEstrela;\n' +
-          mat.fragmentShader.replace('* uTransmitancia, ', '* uTransmitancia * uBrilhoDaEstrela, ');
+          mat.fragmentShader.replace('uFiltroSolar), ', 'uFiltroSolar) * uBrilhoDaEstrela, ');
         if (!mat.fragmentShader.includes('uBrilhoDaEstrela, ')) {
-          throw new Error('StellarBody: a âncora do brilho (`* uTransmitancia, `) sumiu da fotosfera');
+          throw new Error('StellarBody: a âncora do brilho (`uFiltroSolar), `) sumiu da fotosfera');
         }
         ctx.sunUniforms.uBrilhoDaEstrela = { value: 1 };
       }

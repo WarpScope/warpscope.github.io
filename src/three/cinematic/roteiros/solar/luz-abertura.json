@@ -33,25 +33,25 @@
           "texto": "Em órbita da Lua",
           "subtexto": "A 520 km da superfície · Em tempo real",
           "en": {"texto": "In orbit around the Moon", "subtexto": "520 km above the surface · In real time"},
-          "duracao": 6
+          "duracao": 6.0
         },
         {
-          "em": 0.29,
+          "em": 0.31,
           "texto": "Vista da Lua, a Terra também tem fases.",
           "en": {"texto": "Seen from the Moon, Earth has phases too."},
-          "duracao": 4.5
+          "duracao": 3.89
         },
         {
-          "em": 0.49,
+          "em": 0.503333,
           "texto": "O que faz nosso planeta brilhar tanto?",
-          "en": {"texto": "What makes our planet shine so brightly?"},
-          "duracao": 4.5
+          "en": {"texto": "So what makes our planet shine?"},
+          "duracao": 3.52
         },
         {
-          "em": 0.7,
-          "texto": "A Terra reflete a luz de uma estrela a 150 milhões de quilômetros.",
-          "en": {"texto": "Earth reflects the light of a star 150 million kilometres away."},
-          "duracao": 6
+          "em": 0.703333,
+          "texto": "A Terra reflete a luz de uma estrela a uns 150 milhões de quilômetros.",
+          "en": {"texto": "It's reflecting the light of a star about 150 million kilometres away."},
+          "duracao": 6.5
         }
       ]
     }

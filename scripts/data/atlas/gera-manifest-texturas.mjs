@@ -56,9 +56,11 @@ import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 import { sha256 } from '../lib/binary.mjs';
 import {
-  analisarNomeDeTextura,
+  RELEVO_DA_ABERTURA,
+  analisarCaminhoDeTextura,
   conferirCorposDaForma,
   lerTabelasDaConfissao,
+  medirRelevoDaAbertura,
 } from './lib-texturas.mjs';
 import { bilingue } from './texturas-em-ingles.mjs';
 
@@ -997,6 +999,52 @@ const ORIGENS = {
     proveniencia: 'derivado',
   },
 
+  // ---- 2026-12-23: a Lua LOCAL da abertura do filme "Luz" (`luaLocal.ts`),
+  // um leque de terreno com as bordas levadas à Lua global. O que se sabe
+  // das fontes, e as duas lacunas, moram no ASSETS.md.
+  'moon/abertura/alturas': {
+    fonte:
+      'LDEM do LOLA/LRO a 64 pixels por grau (ldem_64_uint.tif, NASA) — ' +
+      'ALTURAS do leque de terreno da abertura do filme "Luz", com as bordas ' +
+      'levadas à esfera da Lua global',
+    url: null,
+    licenca: 'domínio público (NASA)',
+    atribuicao:
+      'Topografia: LOLA (Lunar Reconnaissance Orbiter), NASA/Goddard Space ' +
+      'Flight Center. Recorte e emenda com a Lua global pelo app.',
+    proveniencia: 'derivado',
+  },
+  'moon/abertura/normal': {
+    fonte:
+      'LDEM do LOLA/LRO a 64 pixels por grau (ldem_64_uint.tif, NASA) — mapa ' +
+      'de NORMAIS do leque de terreno da abertura do filme "Luz", em amplitude ' +
+      'física, com as bordas levadas à normal da Lua global',
+    url: null,
+    licenca: 'domínio público (NASA)',
+    atribuicao:
+      'Topografia: LOLA (Lunar Reconnaissance Orbiter), NASA/Goddard Space ' +
+      'Flight Center; nas bordas, a normal da Lua global (NASA/Goddard Space ' +
+      'Flight Center Scientific Visualization Studio). Mapa assado pelo app.',
+    proveniencia: 'derivado',
+  },
+  'moon/abertura/cor': {
+    fonte:
+      'LDAM do LOLA/LRO a 10 pixels por grau (ldam_10_float.img, NASA PDS ' +
+      'Geosciences) — refletância medida a laser, tingida pelo app, no leque ' +
+      'de terreno da abertura do filme "Luz", com as bordas levadas ao mapa ' +
+      'da Lua do Solar System Scope (8k_moon)',
+    url: 'https://pds-geosciences.wustl.edu/lro/lro-l-lola-3-rdr-v1/lrolol_1xxx/data/lola_gdr/cylindrical/float_img/ldam_10_float.img',
+    licenca:
+      'CC BY 4.0 nas bordas (Solar System Scope); no resto, dado NASA PDS, ' +
+      'sem linha de licença no rótulo do arquivo',
+    atribuicao:
+      'Refletância: LOLA (Lunar Reconnaissance Orbiter), NASA/Goddard Space ' +
+      'Flight Center, NASA PDS LRO-L-LOLA-4-GDR-V1.0. Bordas: Solar System ' +
+      'Scope (solarsystemscope.com/textures), CC BY 4.0, reamostrado e ' +
+      'misturado pelo app.',
+    proveniencia: 'derivado',
+  },
+
   // ---- ITEM 141 (2026-09-03): a mesma técnica em MERCÚRIO e MARTE. Os
   // dois recebiam o bump do albedo (0,02 do raio — em Marte, 68 km de
   // relevo falso) e agora recebem a topografia medida. Mesmo caminho da
@@ -1120,8 +1168,10 @@ async function listarArquivos(diretorio) {
 async function main() {
   const entradas = [];
   for (const arquivo of await listarArquivos(texturasRaiz)) {
-    const corpo = path.basename(path.dirname(arquivo));
-    const { canal, ehFonte } = analisarNomeDeTextura(path.basename(arquivo));
+    // barra normal em todo sistema: no Windows o `path.relative` traz a outra
+    const relativo = path.relative(texturasRaiz, arquivo).replaceAll(path.sep, '/');
+    const { corpo, canal, ehFonte } = analisarCaminhoDeTextura(relativo);
+    const ehRelevo = relativo === RELEVO_DA_ABERTURA.arquivo;
     const origem = ORIGENS[`${corpo}/${canal}`];
     if (!origem) {
       console.warn(
@@ -1131,15 +1181,19 @@ async function main() {
     }
     const declarada = origem ?? ORIGEM_NAO_RESOLVIDA;
     // Dimensões MEDIDAS — o nome do arquivo nunca é fonte de verdade.
-    const meta = await sharp(arquivo).metadata();
+    const meta = ehRelevo
+      ? medirRelevoDaAbertura(await readFile(arquivo))
+      : await sharp(arquivo).metadata();
     const { size } = await stat(arquivo);
     const confessada = confissao.imagem.get(`${corpo}/${canal}`);
     entradas.push({
       corpo,
       canal,
-      arquivo: path.relative(publicDirectory, arquivo),
+      arquivo: `textures/atlas/${relativo}`,
+      // no relevo da abertura, os pontos da grade: colunas e fileiras
       larguraPx: meta.width,
       alturaPx: meta.height,
+      ...(ehRelevo ? { relevo: RELEVO_DA_ABERTURA.escala } : {}),
       bytes: size,
       sha256: sha256(await readFile(arquivo)),
       // BILÍNGUE desde o item 130/F4: a ficha imprime estas frases, e a

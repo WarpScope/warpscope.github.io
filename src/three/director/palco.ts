@@ -33,7 +33,7 @@
 import type * as THREE from 'three';
 import { Vector3 } from 'three';
 import type { CorposResolvidos } from '../world/corpos/corpos';
-import type { QuadroDaTerra } from '../world/corpos/terra';
+import type { QuadroDaTerra, QuadroPorVir } from '../world/corpos/terra';
 import { PISO_DA_TELA_PX, noConeDaTela } from '../world/corpos/texturas';
 import type { Planetas } from '../world/planetas/planetas';
 import type { Rotulos } from './rotulos';
@@ -79,6 +79,8 @@ export interface EstadoNoPalco {
   emQuadro: boolean;
   carregando: boolean;
   gateArmado: boolean;
+  /** em quadro com a imagem inteira por virar chão de perto (só a Terra o tem) */
+  chaoPorVir?: boolean;
   raioPc: number;
   centroPc: THREE.Vector3;
   cede?: number;
@@ -186,6 +188,8 @@ export interface FiosDoPalco {
    * pelo aparelho: armado, o corpo pede o teto na última vez da fila.
    */
   noVizinho: (id: string) => boolean;
+  /** o quadro por vir do corpo (`QuadroDaTerra.porVir`): só na espera do filme por ele */
+  porVir?: (id: string) => QuadroPorVir | undefined;
   /** a cena mudou: a captura recomeça a contagem de estabilidade */
   perturbar: () => void;
 }
@@ -214,6 +218,7 @@ export function passoDoPalco(
     noDestino,
     noAnel,
     noVizinho,
+    porVir,
     perturbar,
   } = fios;
   for (const posto of postos) {
@@ -228,6 +233,7 @@ export function passoDoPalco(
     quadro.anelNoDestino = noAnel?.(posto.id) ?? false;
     quadro.vizinhoDoAtlas = noVizinho(posto.id);
     quadro.pedidoDoRoteiro = noRoteiro(posto.id);
+    quadro.porVir = porVir?.(posto.id);
     const e = posto.corpo.atualizar(quadro);
 
     if (e.emQuadro) palco.registrar(posto.id, e.raioPc, e.centroPc);
@@ -286,11 +292,12 @@ export function passoDoPalco(
       e.carregando &&
       noConeDaTela(e.raioPc, e.centroPc, quadro);
     // o corpo SUBINDO (19/12): o par do "a caminho" já em quadro — com o
-    // piso desenhado e o teto em voo, grande o bastante para a troca se ver
+    // piso desenhado e o teto em voo (ou o chão de perto por acender),
+    // grande o bastante para a troca se ver
     posto.subindo =
       palco.ligado &&
       e.emQuadro &&
-      e.carregando &&
+      (e.carregando || e.chaoPorVir === true) &&
       (e.diametroPx ?? 0) > SUBINDO_ACIMA_DE_PX &&
       noConeDaTela(e.raioPc, e.centroPc, quadro);
 

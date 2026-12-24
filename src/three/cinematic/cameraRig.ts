@@ -354,21 +354,37 @@ export class JourneyRig {
 
   /**
    * O instante do roteiro na tela do quadro: em pé (`camera.aspect < 1`)
-   * a lente e a inclinação do plano dão lugar às de `retrato`, onde ele as
+   * a lente, a inclinação e a mira do plano dão lugar às de `retrato`, onde ele as
    * declara — a lente em par andando com o progresso da lente deitada. É
    * por aqui que passam o quadro, a junta e a velocidade, para a mola da
    * junta ver a mesma lente que a tela mostra.
    */
-  private amostra(t: number) {
+  private amostra(t: number, emPe = this.emPe) {
     const s = this.journey.at(t);
-    const retrato = this.emPe ? this.journey.planos[s.plano].retrato : undefined;
+    const retrato = emPe ? this.journey.planos[s.plano].retrato : undefined;
     if (retrato) {
-      const { fov, roll } = retrato;
+      const { fov, roll, look } = retrato;
       if (typeof fov === 'number') s.fov = fov;
       else if (fov) s.fov = THREE.MathUtils.lerp(fov[0], fov[1], s.kLente);
       if (roll !== undefined) s.roll = roll;
+      if (look) s.look.copy(look);
     }
     return s;
+  }
+
+  /**
+   * A CÂMERA DO ROTEIRO num instante por vir, sem tocar o rig: a amostra da
+   * tela de aspecto dado (em pé, a lente de `retrato`) e a lente de
+   * `lenteDoRoteiro` sem a do visitante (a da pausa de agora não é a do filme
+   * tocando lá). É o quadro que `apply` mostra quando o plano abre num
+   * corte (junta e olhar do visitante zerados); o rolamento não entra.
+   * Escreve a posição e a direção unitária e devolve o fov em graus.
+   */
+  poseDoRoteiro(t: number, aspecto: number, pos: THREE.Vector3, direcao: THREE.Vector3): number {
+    const s = this.amostra(t, aspecto < 1);
+    pos.copy(s.pos);
+    direcao.copy(s.look).sub(s.pos).normalize();
+    return this.lenteDoRoteiro(s, 1);
   }
 
   /** a mola crítica leva os dois desvios (mira e lente) adiante por `dt` */
@@ -387,8 +403,8 @@ export class JourneyRig {
    * na pausa, a lente do visitante por cima (item 100, fase 2). O clamp
    * é a parede da sanidade óptica nos shots extremos.
    */
-  private lenteDoRoteiro(s: { fov: number; warp: number }): number {
-    return THREE.MathUtils.clamp((s.fov + s.warp * 3.5) * this.lenteFatorMostrado, 8, 75);
+  private lenteDoRoteiro(s: { fov: number; warp: number }, fator = this.lenteFatorMostrado): number {
+    return THREE.MathUtils.clamp((s.fov + s.warp * 3.5) * fator, 8, 75);
   }
 
   /**

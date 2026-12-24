@@ -270,6 +270,156 @@
   }
 }
 
+/* O FILME `luz` NO TELEFONE. A legenda (02-filme.css) tem um lugar só; aqui
+   muda a altura dela e a lente e o selo saem do caminho.
+   DEITADO não sobra altura para a legenda morar sempre acima do cartão de
+   transporte: ela descansa no pé e só sobe enquanto os controles estão à
+   mostra, como em qualquer tocador de vídeo. */
+@media (max-width: 760px) {
+  .hud-root[data-filme='luz'][data-fase='journey'] {
+    --legenda-base: calc(6.4vh + 5.25rem);
+  }
+}
+@media (max-width: 760px) and (max-height: 480px) and (orientation: landscape),
+  (min-width: 761px) and (max-height: 480px) and (pointer: coarse) {
+  .hud-root[data-filme='luz'][data-fase='journey'] {
+    --legenda-base: calc(7.4vh + 4.75rem);
+  }
+  .hud-root[data-filme='luz'][data-fase='journey']:has(.progress-wrap.hud-sumido) {
+    --legenda-base: 7.4vh;
+  }
+  .hud-root[data-filme='luz'][data-fase='journey'] .filme-rodape {
+    transition: bottom 0.3s ease;
+  }
+  /* a lente e o selo sob a barra de cima, na vaga da linha de rumo, que este
+     filme não desenha */
+  .hud-root[data-filme='luz'][data-fase='journey'] .lente-line {
+    top: calc(6.5vh + 3.1rem);
+    bottom: auto;
+  }
+  .hud-root[data-filme='luz'][data-fase='journey'] .atlas-selo {
+    top: calc(6.5vh + 4.3rem);
+    bottom: auto;
+    max-width: 90vw;
+  }
+}
+/* o telefone largo tem a barra de cima 2vh mais baixa; com o texto ampliado, a
+   lente passa para a esquerda e o selo sobe para a linha dela */
+@media (min-width: 761px) and (max-height: 480px) and (pointer: coarse) {
+  .hud-root[data-filme='luz'][data-fase='journey'] .lente-line {
+    top: calc(8.5vh + 3.1rem);
+  }
+  .hud-root[data-filme='luz'][data-fase='journey'] .atlas-selo {
+    top: calc(8.5vh + 4.3rem);
+  }
+  :root[data-texto-grande] .hud-root[data-filme='luz'][data-fase='journey'] .lente-line {
+    left: 6vw;
+    right: auto;
+    line-height: 1;
+  }
+  :root[data-texto-grande] .hud-root[data-filme='luz'][data-fase='journey'] .atlas-selo {
+    top: calc(8.5vh + 2.9rem);
+  }
+  :root[data-texto-grande] .hud-root[data-filme='luz'][data-fase='journey'] .filme-rodape .free-hint {
+    line-height: 1.2;
+  }
+}
+/* TEXTO AMPLIADO (120% e 140%), DEITADO: a lente vai para baixo da barra de
+   progresso, à esquerda, e o selo fica sozinho sob os botões. */
+@media (max-width: 760px) and (max-height: 480px) and (orientation: landscape) {
+  :root[data-texto-grande] .hud-root[data-filme='luz'][data-fase='journey'] .lente-line {
+    top: auto;
+    right: auto;
+    left: 5vw;
+    bottom: 0.1rem;
+    line-height: 1;
+  }
+  :root[data-texto-grande] .hud-root[data-filme='luz'][data-fase='journey'] .atlas-selo {
+    top: calc(6.5vh + 2.9rem);
+  }
+  :root[data-texto-grande] .hud-root[data-filme='luz'][data-fase='journey'] .filme-rodape .free-hint {
+    left: calc(50% - 45vw);
+    right: auto;
+    margin: 0;
+    text-align: left;
+  }
+  /* os 6 s do aviso do som são na linha da lente: em cima da legenda ele
+     batia no selo e nos botões */
+  :root[data-texto-grande] .hud-root[data-filme='luz'][data-fase='journey']:has(.filme-aviso-do-som) .lente-line {
+    display: none;
+  }
+  :root[data-texto-grande] .hud-root[data-filme='luz'][data-fase='journey'] .filme-rodape .filme-aviso-do-som {
+    position: fixed;
+    left: 5vw;
+    bottom: 0.1rem;
+    max-width: 90vw;
+    line-height: 1;
+  }
+}
+/* TELA MUITO BAIXA COM TEXTO AMPLIADO (568x320 a 140%): o espaço para três
+   linhas sai das margens, nunca dos botões nem da letra. */
+@media (max-width: 760px) and (max-height: 340px) and (orientation: landscape) {
+  :root[data-texto-grande] .hud-root[data-filme='luz'][data-fase='journey'] {
+    --legenda-base: calc(6.4vh + 3.8rem + 4px);
+  }
+  :root[data-texto-grande] .hud-root[data-filme='luz'][data-fase='journey']:has(.progress-wrap.hud-sumido) {
+    --legenda-base: 7.4vh;
+  }
+  :root[data-texto-grande] .hud-root[data-filme='luz'][data-fase='journey'] .controls-bar {
+    top: 0.25rem;
+  }
+  :root[data-texto-grande] .hud-root[data-filme='luz'][data-fase='journey'] .controls-bar > .atlas-barra-grupo {
+    gap: 0;
+  }
+  :root[data-texto-grande] .hud-root[data-filme='luz'][data-fase='journey'] .filme-transporte {
+    padding-block: 0.1rem;
+  }
+  :root[data-texto-grande] .hud-root[data-filme='luz'][data-fase='journey'] .atlas-selo {
+    top: 3.05rem;
+  }
+  :root[data-texto-grande] .hud-root[data-filme='luz'][data-fase='journey'] .caption-title {
+    line-height: 1.2;
+  }
+  /* em 480x320 a dica quebra a linha antes do selo */
+  :root[data-texto-grande] .hud-root[data-filme='luz'][data-fase='journey'] .filme-rodape > .free-hint {
+    bottom: 100%;
+    max-width: calc(90vw - 13.1rem);
+    line-height: 1.2;
+  }
+}
+/* três linhas em 568x300 a 140% */
+@media (max-width: 760px) and (max-height: 310px) and (orientation: landscape) {
+  :root[data-texto-grande] .hud-root[data-filme='luz'][data-fase='journey'] .caption-title {
+    line-height: 1.12;
+  }
+}
+/* o telefone largo e baixo (844x340 a 140%): a dica e o aviso descem do selo */
+@media (min-width: 761px) and (max-height: 350px) and (pointer: coarse) {
+  :root[data-texto-grande] .hud-root[data-filme='luz'][data-fase='journey'] .caption-title {
+    line-height: 1.2;
+  }
+  :root[data-texto-grande] .hud-root[data-filme='luz'][data-fase='journey'] .filme-rodape .free-hint {
+    bottom: 100%;
+  }
+}
+/* EM PÉ, com a letra grande, a lente e o selo sobem até a vaga da linha de
+   rumo, que este filme não desenha; a 100% ficam onde estavam */
+@media (max-width: 760px) and (orientation: portrait) {
+  .hud-root[data-filme='luz'][data-fase='journey'] .lente-line {
+    top: calc(6.5vh + clamp(3.1rem, 4.6rem - 3.75rem * (var(--ui) - 1), 4.6rem));
+  }
+  .hud-root[data-filme='luz'][data-fase='journey'] .atlas-selo {
+    top: calc(6.5vh + clamp(4.3rem, 5.8rem - 3.75rem * (var(--ui) - 1), 5.8rem));
+  }
+}
+/* O TABLET EM PÉ é estreito e alto: ali o selo, no canto, subia até a linha
+   da legenda */
+@media (min-width: 761px) and (orientation: portrait) {
+  .hud-root[data-filme='luz'][data-fase='journey'] {
+    --legenda-base: calc(11.6vh + 3.2rem);
+  }
+}
+
 /* TELEFONE OU TELA BAIXA: OS DIÁLOGOS PARAM DE COMER O QUADRO (item 74).
 
    O teto comum é "o que sobra debaixo da barra menos o selo", e as três
@@ -395,5 +545,35 @@
   }
   .hud-dialogo:is(.ajustes, .atlas-busca) .hud-cabecalho {
     position: static;
+  }
+}
+/* EM PÉ E ESTREITO COM TEXTO AMPLIADO (320 px a 120%, 360 a 140%), na pausa:
+   o Atlas entra na barra de cima e "Mais" saía da tela. O ícone vai para cima
+   da palavra; altura, letra e nome ficam. No cartão de baixo, a 320 px e
+   140%, "Música" vazava do botão. */
+@media (max-width: 760px) and (orientation: portrait) {
+  .hud-root[data-filme='luz'][data-fase='journey'] .controls-bar {
+    container: barra-do-filme / inline-size;
+  }
+  @container barra-do-filme (max-width: 15.25rem) {
+    .hud-root[data-filme='luz'][data-fase='journey'] .atlas-barra-grupo:has(> :nth-child(3)) {
+      flex: 1;
+      gap: 0.25rem;
+    }
+    .hud-root[data-filme='luz'][data-fase='journey'] .atlas-barra-grupo:has(> :nth-child(3)) > .hud-btn {
+      flex: 1 0 auto;
+      flex-direction: column;
+      justify-content: center;
+      gap: 0.2rem;
+    }
+  }
+  @container transporte-do-filme (max-width: 13rem) {
+    .hud-root[data-filme='luz'][data-fase='journey'] .filme-transporte > .hud-btn {
+      flex-direction: column;
+      gap: 0.2rem;
+      padding-inline: 0.2rem;
+      /* 4 px de cada vão viram botão */
+      margin-inline: -0.1rem;
+    }
   }
 }

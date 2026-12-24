@@ -54,8 +54,38 @@ export const EM_INGLES = new Map([
     'código do autor (Felipe Ferreira); posições do Gazetteer da IAU e mosaico Cassini em domínio público',
     "the author's own code (Felipe Ferreira); IAU Gazetteer positions and Cassini mosaic in the public domain",
   ],
+  [
+    'CC BY 4.0 nas bordas (Solar System Scope); no resto, dado NASA PDS, sem linha de licença no rótulo do arquivo',
+    'CC BY 4.0 at the edges (Solar System Scope); elsewhere, NASA PDS data, with no license line in the file label',
+  ],
   // a marca da política do dono (hoje zero entradas; o verify cobra zero)
   ['nao-resolvida', 'unresolved'],
+
+  // ---- a Lua local da abertura do filme "Luz" -----------------------
+  [
+    'LDEM do LOLA/LRO a 64 pixels por grau (ldem_64_uint.tif, NASA) — ALTURAS do leque de terreno da abertura do filme "Luz", com as bordas levadas à esfera da Lua global',
+    'LOLA/LRO LDEM at 64 pixels per degree (ldem_64_uint.tif, NASA) — HEIGHTS of the terrain fan in the opening of the film "Luz", with the edges brought to the sphere of the global Moon',
+  ],
+  [
+    'LDEM do LOLA/LRO a 64 pixels por grau (ldem_64_uint.tif, NASA) — mapa de NORMAIS do leque de terreno da abertura do filme "Luz", em amplitude física, com as bordas levadas à normal da Lua global',
+    'LOLA/LRO LDEM at 64 pixels per degree (ldem_64_uint.tif, NASA) — NORMAL map of the terrain fan in the opening of the film "Luz", at physical amplitude, with the edges brought to the normal map of the global Moon',
+  ],
+  [
+    'LDAM do LOLA/LRO a 10 pixels por grau (ldam_10_float.img, NASA PDS Geosciences) — refletância medida a laser, tingida pelo app, no leque de terreno da abertura do filme "Luz", com as bordas levadas ao mapa da Lua do Solar System Scope (8k_moon)',
+    'LOLA/LRO LDAM at 10 pixels per degree (ldam_10_float.img, NASA PDS Geosciences) — laser-measured reflectance, tinted by the app, on the terrain fan in the opening of the film "Luz", with the edges brought to the Solar System Scope Moon map (8k_moon)',
+  ],
+  [
+    'Topografia: LOLA (Lunar Reconnaissance Orbiter), NASA/Goddard Space Flight Center. Recorte e emenda com a Lua global pelo app.',
+    'Topography: LOLA (Lunar Reconnaissance Orbiter), NASA/Goddard Space Flight Center. Cropped and blended into the global Moon by the app.',
+  ],
+  [
+    'Topografia: LOLA (Lunar Reconnaissance Orbiter), NASA/Goddard Space Flight Center; nas bordas, a normal da Lua global (NASA/Goddard Space Flight Center Scientific Visualization Studio). Mapa assado pelo app.',
+    'Topography: LOLA (Lunar Reconnaissance Orbiter), NASA/Goddard Space Flight Center; at the edges, the normal map of the global Moon (NASA/Goddard Space Flight Center Scientific Visualization Studio). Map baked by the app.',
+  ],
+  [
+    'Refletância: LOLA (Lunar Reconnaissance Orbiter), NASA/Goddard Space Flight Center, NASA PDS LRO-L-LOLA-4-GDR-V1.0. Bordas: Solar System Scope (solarsystemscope.com/textures), CC BY 4.0, reamostrado e misturado pelo app.',
+    'Reflectance: LOLA (Lunar Reconnaissance Orbiter), NASA/Goddard Space Flight Center, NASA PDS LRO-L-LOLA-4-GDR-V1.0. Edges: Solar System Scope (solarsystemscope.com/textures), CC BY 4.0, resampled and blended by the app.',
+  ],
 
   // ---- fontes: Solar System Scope ----------------------------------
   ['Solar System Scope — 8k_earth_daymap', 'Solar System Scope — 8k_earth_daymap'],

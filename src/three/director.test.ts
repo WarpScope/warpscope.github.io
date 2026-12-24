@@ -1068,6 +1068,19 @@ describe('a capa segura a abertura do filme (19/12): as duas ordens dão no mesm
     return b;
   };
 
+  it('na abertura do `luz` a fila de imagens ocupada segura a cortina, até o teto dela; fora do plano, não', () => {
+    const quadros = (nivelDaLocal: number, temAVez: boolean, n: number) => {
+      const b = Object.assign(bancada(), { lua: { corpo: { nivelDaLocal } }, vezDaImagem: { temAVez } });
+      b.partir();
+      for (let i = 0; i < n; i++) b.avaliar(1 / 60);
+      return b.aberturaDoFilme === null;
+    };
+    expect(quadros(2, true, 60)).toBe(false);
+    expect(quadros(2, true, 121)).toBe(true); // 2 s de motor: o teto manda
+    expect(quadros(2, false, QUADROS_QUIETOS_DA_ABERTURA)).toBe(true);
+    expect(quadros(1, true, QUADROS_QUIETOS_DA_ABERTURA)).toBe(true);
+  });
+
   it('a partida é a que a bancada imita', () => {
     expect(FONTE).toMatch(/this\.aberturaDoFilme = \{ motorMs: 0, quietos: 0 \};\n {4}this\.setPhase\('journey'\);/);
     expect(FONTE).toContain("if (p === 'journey') this.baixarCortina();");

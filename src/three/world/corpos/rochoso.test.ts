@@ -1131,6 +1131,36 @@ describe('10. o horizonte assado — só quem declara `horizonte`', () => {
     encelado.corpo.dispose();
   });
 
+  it('os jatos de Encélado assam em fatias enquanto o roteiro o pede de longe, e a nuvem sai a mesma', async () => {
+    const nuvem = (corpo: RochosoResolvido) =>
+      (corpo.group.children.find((o) => o instanceof THREE.Points) as THREE.Points).geometry.attributes
+        .position.array as Float32Array;
+    const prontos = (a: Float32Array) => {
+      let n = 0;
+      while (n < a.length && (a[n] !== 0 || a[n + 1] !== 0 || a[n + 2] !== 0)) n += 3;
+      return n / 3;
+    };
+    const direto = rochosoDeTeste('enceladus', brdfDe('enceladus')).corpo;
+    direto.atualizar(quadro('enceladus', 4));
+    await flush();
+    direto.atualizar(quadro('enceladus', 4));
+
+    const pedido = rochosoDeTeste('enceladus', brdfDe('enceladus')).corpo;
+    const longe = quadro('enceladus', 1e6, { pedidoDoRoteiro: true });
+    pedido.atualizar(longe);
+    await flush();
+    const antes = prontos(nuvem(pedido));
+    pedido.atualizar(longe);
+    const depois = prontos(nuvem(pedido));
+    expect(depois).toBeGreaterThan(antes);
+    expect(depois, 'assou tudo num quadro só').toBeLessThan(131072);
+    pedido.atualizar(quadro('enceladus', 4));
+    expect(prontos(nuvem(pedido))).toBe(131072);
+    expect(Buffer.from(nuvem(pedido).buffer).equals(Buffer.from(nuvem(direto).buffer))).toBe(true);
+    direto.dispose();
+    pedido.dispose();
+  });
+
   it('o portão `uHorizonte` é 1 em Hipérion, 2 em Mimas, Tétis, Dione, nas sete pequenas de Saturno, Fobos, Deimos e Vesta (só do relevo) e 0 em Encélado — e só os quatorze o declaram', async () => {
     const PEQUENAS = ['pan', 'daphnis', 'atlas', 'prometheus', 'pandora', 'janus', 'epimetheus'] as const;
     expect(Object.keys(RELEVO_DA_LUA).filter((id) => RELEVO_DA_LUA[id]!.horizonte)).toEqual([

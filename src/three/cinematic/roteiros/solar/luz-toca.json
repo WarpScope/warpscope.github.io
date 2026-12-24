@@ -18,16 +18,16 @@
       "olhar": "assunto",
       "legendas": [
         {
-          "em": 0.08,
+          "em": 0.14,
           "texto": "A luz que ilumina Júpiter viajou por cerca de 43 minutos.",
-          "en": {"texto": "The sunlight on Jupiter travelled for about 43 minutes."},
-          "duracao": 5.5
+          "en": {"texto": "Sunlight needs about 43 minutes to reach Jupiter."},
+          "duracao": 4.75
         },
         {
-          "em": 0.5,
-          "texto": "Nesta cena acelerada, dez minutos passam em um segundo.",
-          "en": {"texto": "In this sped-up scene, ten minutes go by every second."},
-          "duracao": 6
+          "em": 0.54,
+          "texto": "Aqui aceleramos o tempo: cada segundo vale dez minutos.",
+          "en": {"texto": "We've sped things up here. Every second is ten minutes."},
+          "duracao": 5.82
         }
       ]
     }

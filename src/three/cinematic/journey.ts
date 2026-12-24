@@ -321,10 +321,11 @@ export class Journey {
 
   /** cada marca da barra É uma legenda — leva o título junto, para o HUD
    *  poder nomear o capítulo em vez de mostrar um traço anônimo */
-  get tickTimes(): { t: number; text: string }[] {
+  get tickTimes(): { t: number; text: string; plano: number }[] {
     return this.janelas.map((w) => ({
       t: w.t0 / this.duration,
       text: legendaNaLingua(w).text,
+      plano: w.shotIndex,
     }));
   }
 }

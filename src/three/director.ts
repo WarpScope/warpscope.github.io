@@ -91,9 +91,11 @@ import {
   vezDoCarregador,
 } from './world/corpos/texturas';
 import { LuaResolvida } from './world/corpos/lua';
-import type { TerraResolvida } from './world/corpos/terra';
+import { PLANO_DA_LUA_LOCAL } from './world/corpos/luaLocal';
+import type { QuadroPorVir, TerraResolvida } from './world/corpos/terra';
 import { RochosoResolvido } from './world/corpos/rochoso';
 import { GiganteResolvido, type AnelComPerfil } from './world/corpos/gigante';
+import { prepararPedrasDoFilme } from './world/corpos/prepararPedras';
 import { Planetas, UA_POR_PC } from './world/planetas/planetas';
 import { Orbitas, type QuadroEmPx } from './world/orbitas';
 import { TrajetoriasDasSondas } from './world/sondas';
@@ -108,7 +110,7 @@ import type { VerDaEscada } from './selo';
 import { sondarGl } from '../lib/glProbe';
 import { montarContadorDeFps } from '../lib/contadorDeFps';
 import { EPOCA_JD_TDB } from './world/planetas/retrato2026';
-import { lerPortaJd } from './tempoDoAtlas';
+import { grampearJd, lerPortaJd } from './tempoDoAtlas';
 import type { EstadoDoTempo, SentidoDoTempo } from './tempoDoAtlas';
 import { RAIO_DO_SOL_NA_CENA } from './escala';
 import { EXPO_M0, SIGMA_PX } from './luzDaCasa';
@@ -991,7 +993,7 @@ export class Director {
     this.maquinaDoTempo.garantirEfemerides();
     const passo = () => {
       if (this.disposed || this.desistiu) return;
-      this.vezDaImagem.aoQuadro();
+      this.vezDaImagem.aoQuadro(true);
       this.maquinaDoTempo.tentarDeNovo(performance.now() / 1000);
       terra.adiantarCarga();
       this.rafDaTerraAdiantada = requestAnimationFrame(passo);
@@ -1283,6 +1285,41 @@ export class Director {
   private journeyT = 0;
   /** o rascunho do desvio da câmera que acompanha um corpo (`acompanha`) */
   private readonly desvioDoAcompanhado = new THREE.Vector3();
+  /** O QUADRO POR VIR de cada corpo (`QuadroDaTerra.porVir`): um objeto por
+   *  instante, tela e efeméride, reusado entre os quadros da espera */
+  private readonly porVirDoCorpo = new Map<
+    string, { filme: unknown; tFuturo: number; hPx: number; aspecto: number; fonte: unknown; quadro: QuadroPorVir }
+  >();
+  /**
+   * A câmera do filme no PRIMEIRO instante em que ele volta a mostrar o corpo
+   * (`proximaVista`), como o tick a terá ali: a pose pura do roteiro na tela de
+   * agora, a data do filme naquele instante e o desvio de `acompanha` NESSA
+   * data. Sem tocar o rig, o relógio, a máquina do tempo nem a câmera.
+   */
+  private readonly quadroPorVir = (id: string): QuadroPorVir | undefined => {
+    if (this.phase !== 'journey') return undefined;
+    const tFuturo = this.filme.apoios.proximaVista(this.journeyT, id);
+    if (tFuturo === undefined) return undefined;
+    const hPx = this.quadroDoPalco.screenHPx;
+    const aspecto = this.engine.camera.aspect;
+    const fonte = this.maquinaDoTempo.efemeride;
+    const guardado = this.porVirDoCorpo.get(id);
+    if (guardado && guardado.filme === this.filme && guardado.tFuturo === tFuturo && guardado.hPx === hPx &&
+        guardado.aspecto === aspecto && guardado.fonte === fonte) return guardado.quadro;
+    const camPosPc = new THREE.Vector3();
+    const direcaoDaCamera = new THREE.Vector3();
+    const fovDeg = this.rig.poseDoRoteiro(tFuturo, aspecto, camPosPc, direcaoDaCamera);
+    const jdTdb = grampearJd(this.filme.jdDoFilme(tFuturo));
+    const plano = this.filme.journey.planos[this.filme.journey.shotAt(tFuturo).i];
+    if (plano.acompanha) {
+      camPosPc.add(desvioDeAcompanhar(
+        plano.acompanha, this.filme.pinos.get(plano.acompanha), jdTdb, fonte, new THREE.Vector3()
+      ));
+    }
+    const quadro = { jdTdb, camPosPc, direcaoDaCamera, fovDeg, meioConeDaTelaRad: meioConeDaTela(fovDeg, aspecto) };
+    this.porVirDoCorpo.set(id, { filme: this.filme, tFuturo, hPx, aspecto, fonte, quadro });
+    return quadro;
+  };
   private lastCaptionIdx = -1;
   /** a frase que está NO AR — o índice sozinho não vê a troca de idioma */
   private lastCaptionTexto = '';
@@ -2865,6 +2902,7 @@ export class Director {
       if (p === 'journey') this.baixarCortina();
       else this.subirCortina(false);
     }
+    if (p === 'journey') prepararPedrasDoFilme(this.filme);
     if (this.phase === 'atlas' && p !== 'atlas') {
       this.devolverAEntrada();
       this.chegada = 'tocada';
@@ -3055,7 +3093,11 @@ export class Director {
       this.noPalco.some((p) => p.subindo) ||
       (this.estrelasNoQuadro?.montando ?? false) ||
       (this.exoplanetas?.aquecendo ?? false) ||
-      (this.clarao?.mudancaPendente ?? false);
+      (this.clarao?.mudancaPendente ?? false) ||
+      // SÓ na abertura do `luz`: com o relevo pedido cedo, os mapas de 8192
+      // da Terra subiam logo depois da cortina, ~80 ms de tranco cada. Espera
+      // só quem já chegou da rede; os tetos de cima seguem mandando.
+      (this.lua?.corpo.nivelDaLocal === 2 && this.vezDaImagem.temAVez);
     const r = julgarAbertura(frio, abertura.quietos, abertura.motorMs, this.aberturaCoberta);
     abertura.quietos = r.quietos;
     if (r.abre) this.subirCortina(true);
@@ -4996,7 +5038,7 @@ export class Director {
     };
   }
 
-  get progressTicks(): { t: number; text: string }[] {
+  get progressTicks(): { t: number; text: string; plano: number }[] {
     return this.rig.ticks;
   }
 
@@ -5011,7 +5053,9 @@ export class Director {
 
     // UMA textura de corpo sobe à placa por quadro, antes de tudo: o lote
     // só é entregue quando a última dele subiu (`VezDaImagem`)
-    this.vezDaImagem.aoQuadro();
+    this.vezDaImagem.aoQuadro(
+      this.phase === 'loading' || this.aberturaDoFilme !== null || this.aberturaCoberta
+    );
 
     // VÉU DO ATLAS, antes de tudo (o passo e a razão moram em
     // director/veu.ts — se ele fechar neste quadro, a fase vira AQUI)
@@ -5319,6 +5363,31 @@ export class Director {
         this.telaDeToque,
         this.telaDeToque && this.focoInteiro()
       );
+      // A LUA LOCAL DA ABERTURA: quem decide é o plano do roteiro, nunca a
+      // posição da câmera — 2 com o plano na tela, 1 enquanto o filme que o
+      // tem corre (os recursos ficam prontos para a volta), 0 no resto do app
+      if (this.lua) {
+        const planos = this.filme.journey.planos;
+        // a SESSÃO do filme: tocando, no cartão final (o Reviver mora lá) ou
+        // em visita ao Atlas com volta guardada — fora dela a local é devolvida
+        const naSessao =
+          this.phase === 'journey' || this.phase === 'end' || (this.phase === 'atlas' && this.retomada !== null);
+        this.lua.corpo.nivelDaLocal =
+          !naSessao || !planos.some((p) => p.nome === PLANO_DA_LUA_LOCAL)
+            ? 0
+            : this.phase === 'journey' && planos[this.filme.journey.shotAt(this.journeyT).i].nome === PLANO_DA_LUA_LOCAL
+              ? 2
+              : 1;
+        this.lua.corpo.localSobCortina = this.aberturaDoFilme !== null || this.aberturaCoberta;
+        // quem abre o filme no meio (`?t=`) e volta ao começo acharia a Lua sem
+        // terreno: ele desce assim que o quadro aberto está servido
+        this.lua.corpo.prepararLocal =
+          this.phase === 'journey' &&
+          !this.economiaDeDados &&
+          this.aberturaPronta &&
+          !this.vezDaImagem.temAVez &&
+          !this.noPalco.some((p) => p.carregando);
+      }
       passoDoPalco(this.noPalco, q, {
         palco: this.palco,
         planetas: this.planetas,
@@ -5334,6 +5403,7 @@ export class Director {
         noDestino: this.corpoNoDestino,
         noAnel: this.anelNoDestino,
         noVizinho: this.corpoNaVizinhanca,
+        porVir: this.quadroPorVir,
         perturbar: this.perturbarDoPalco,
       });
     }
@@ -5534,7 +5604,7 @@ export class Director {
       this.planetas.update(hPx, cam.position, pr2Atual);
       // a cessão do Sol-ponto é a MESMA repartição do quadro (corte 8;
       // a doutrina inteira em director/solNoQuadro.ts, §8.5 incluído)
-      this.solNoQuadro.cederPonto(this.planetas);
+      this.solNoQuadro.cederPonto(this.planetas, cam.position);
     }
     // AS LINHAS DE ÓRBITA (item 77), logo depois dos pontos porque são a
     // leitura deles: o ponto diz ONDE o corpo está, a linha diz por onde
@@ -5875,6 +5945,7 @@ export class Director {
               multiplicadorDaForca(this.forcaDaLente)
           );
     this.luzDaLente.candidata = fonte ? fonte.candidata : null;
+    this.luzDaLente.aVista = this.sondaDaLente.fracaoMedida;
     // o véu só vale com a fonte à vista: a posição dela no quadro
     const n = this.ndcDaFonte;
     if (fonte) n.copy(fonte.pos);

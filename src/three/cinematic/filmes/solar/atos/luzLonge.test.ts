@@ -24,9 +24,9 @@ const plano = (nome: string) => {
 };
 
 describe('o ato VI de "O que a luz toca": Plutão e o Sol-estrela', () => {
-  it('Plutão entra em corte logo depois do anel de perfil, no relógio do escuro (degrau no corte), com a data parada', () => {
+  it('Plutão entra em corte logo depois do gelo do anel, no relógio do escuro (degrau no corte), com a data parada', () => {
     const p = plano('plutaoSolEstrela');
-    expect(filme.shots[p.i - 1].nome).toBe('anelDePerfil');
+    expect(filme.shots[p.i - 1].nome).toBe('anelGelo');
     expect(filme.planosPorAto[6]).toBe(1);
     expect(journey.abreNumCorte(p.i)).toBe(true);
     expect(filme.shots[p.i].dur).toBe(DURACAO_DE_PLUTAO);

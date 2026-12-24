@@ -166,6 +166,10 @@ export const OMBRO_DO_BLOOM = 40;
  *
  * O porquê de comprimir DENTRO do passa-alta (e não antes do bloom) está no
  * cabeçalho de `Post.domarOBloom`, que é quem a chama pela lei.
+ *
+ * A curva age no MAIOR CANAL e os outros dois acompanham: canal a canal, dois
+ * canais acima do ombro saíam iguais, e o Sol laranja no ar da Terra espalhava
+ * amarelo-limão.
  */
 function domarPassaAlta(bloom: UnrealBloomPass) {
   // LEI SEM PORTA desde o M2 (regra iv do §4): `?bbloom=`/`?bombro=`
@@ -193,7 +197,7 @@ function domarPassaAlta(bloom: UnrealBloomPass) {
     )
     .replace(
       ALVO,
-      `${ALVO}\n\ttexel.rgb = min( texel.rgb, uOmbroT ) + comprimir3( max( texel.rgb - uOmbroT, vec3( 0.0 ) ), uBetaBloom );`
+      `${ALVO}\n\tfloat maior = max( texel.r, max( texel.g, texel.b ) );\n\tif ( maior > uOmbroT ) texel.rgb *= ( uOmbroT + comprimir3( vec3( maior - uOmbroT ), uBetaBloom ).x ) / maior;`
     );
   mat.needsUpdate = true;
 }

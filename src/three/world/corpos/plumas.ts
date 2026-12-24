@@ -55,6 +55,10 @@ export const PLUMAS_POR_TIER: Readonly<Record<QualityLevel, number>> = {
 
 const PLUMAS_MAX = PLUMAS_POR_TIER.cinema;
 
+/** a CPU que o assado adiantado toma por quadro, ms, e os grãos por passo dele (~0,5 ms) */
+const FATIA_DO_ASSADO_MS = 2;
+const GRAOS_POR_PASSO = 512;
+
 /** O alfa por grão no tier de referência — o `0.055` dele. */
 const DOSE_BASE = 0.055;
 
@@ -204,6 +208,20 @@ export class PlumasDeEncelado {
     u.uAlturaPx.value = q.alturaPx;
     u.uGrao.value = grao;
     u.uDose.value = DOSE_BASE * grao * q.atividade * q.luzGanho;
+  }
+
+  /**
+   * O ASSADO ADIANTADO, em fatias: com o corpo já pedido e os jatos ainda
+   * fora de cena (`RochosoResolvido.atualizar`). Inteiro no quadro da chegada
+   * ele travava 115 ms o corte de Encélado; o que faltar até lá, `atualizar`
+   * termina de uma vez. O ruído é por índice: a nuvem sai a mesma.
+   */
+  assarUmPouco(tier: QualityLevel) {
+    const alvo = PLUMAS_POR_TIER[tier];
+    const t0 = performance.now();
+    while (this.assados < alvo && performance.now() - t0 < FATIA_DO_ASSADO_MS) {
+      this.assar(Math.min(alvo, this.assados + GRAOS_POR_PASSO));
+    }
   }
 
   /** A NUVEM EM REGIME, dos `assados` até `n` — ver o cabeçalho. */

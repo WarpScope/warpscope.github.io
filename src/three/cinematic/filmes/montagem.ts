@@ -29,6 +29,24 @@ export function temposDosPlanos(shots: readonly Shot[]) {
   return { starts, duracao };
 }
 
+/** uma fala no relógio do filme: entra, sai (em segundos), inglês, português */
+export type FalaNoRelogio = readonly [inicio: number, fim: number, en: string, pt: string];
+
+/** Os mesmos planos com OUTRAS legendas, dadas no relógio do filme: cada fala
+ *  mora no plano em que entra. Câmera, tempos e tudo mais do plano não mudam. */
+export function comLegendas(shots: readonly Shot[], falas: readonly FalaNoRelogio[]): Shot[] {
+  const { starts } = temposDosPlanos(shots);
+  return shots.map((s, i) => {
+    const fim = starts[i] + s.dur;
+    return {
+      ...s,
+      captions: falas.filter(([de]) => de >= starts[i] && de < fim).map(([de, ate, en, pt]) => ({
+        at: (de - starts[i]) / s.dur, dur: ate - de, text: pt, en: { text: en }, bridge: ate > fim,
+      })),
+    };
+  });
+}
+
 /** os roteiros dos atos, na ordem do filme, num corte só */
 export function montarAtos(
   roteiros: readonly unknown[],
@@ -71,9 +89,13 @@ export function relogioDosPlanos(
  * a taxa dele vezes o tempo desde o início, preso à duração; sem taxa, 0.
  * Ao contrário de `relogioDosPlanos`, nada se acumula: quem acha o plano que
  * contém `t` (`Journey.shotAt`, o plano novo no instante do corte) passa ao
- * seguinte, e a data volta à do ato.
+ * seguinte, e a data volta à do ato. Com `chegaNoFim` o plano conta para
+ * trás: começa `taxa·dur` antes da data do ato e CHEGA nela no fim (ensaio da
+ * cópia, 21/12: a descida ao anel A chega na data em que o gelo começa).
  */
-export function avancoNoPlano(shot: Pick<Shot, 'dur' | 'diasPorSegundo'>, inicio: number, t: number): number {
+export function avancoNoPlano(
+  shot: Pick<Shot, 'dur' | 'diasPorSegundo'>, inicio: number, t: number, chegaNoFim = false
+): number {
   const taxa = shot.diasPorSegundo;
-  return taxa ? taxa * Math.min(Math.max(t - inicio, 0), shot.dur) : 0;
+  return taxa ? taxa * (Math.min(Math.max(t - inicio, 0), shot.dur) - (chegaNoFim ? shot.dur : 0)) : 0;
 }

@@ -57,6 +57,7 @@ import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 import {
   CANAIS_DE_DADO,
+  RECURSOS_DA_ABERTURA,
   alturaProporcional,
   analisarNomeDeTextura,
   degrausDaEscada,
@@ -76,10 +77,12 @@ const OPCOES_JPEG = { quality: 88, mozjpeg: true, chromaSubsampling: '4:4:4' };
 const OPCOES_PNG = { compressionLevel: 9, adaptiveFiltering: false };
 const OPCOES_WEBP = { quality: 88, effort: 6 };
 const OPCOES_WEBP_DADO = { lossless: true, effort: 6 };
-/** Os corpos a varrer; vazio = a árvore inteira. */
+/** Os corpos a varrer; vazio = a árvore inteira, menos a Lua local da abertura (sem escada nem gêmeo). */
 const escopo = new Set(process.argv.slice(2));
+const daAbertura = new Set(RECURSOS_DA_ABERTURA.map((r) => path.join(texturasRaiz, r)));
 const noEscopo = (arquivo) =>
-  escopo.size === 0 || escopo.has(path.basename(path.dirname(arquivo)));
+  !daAbertura.has(arquivo) &&
+  (escopo.size === 0 || escopo.has(path.basename(path.dirname(arquivo))));
 
 const megabytes = (bytes) => `${(bytes / 1048576).toFixed(2)} MB`;
 

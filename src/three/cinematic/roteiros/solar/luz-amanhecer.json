@@ -21,28 +21,22 @@
       "olhar": "assunto",
       "legendas": [
         {
-          "em": 0.08,
-          "texto": "As luzes das cidades nos dizem que estamos de volta à Terra.",
-          "en": {"texto": "The city lights tell us we are back at Earth."},
-          "duracao": 5.3
+          "em": 0.0175,
+          "texto": "De volta à Terra, as cidades brilham sob uma fina linha azul.",
+          "en": {"texto": "Back on Earth, city lights shine beneath a thin blue line."},
+          "duracao": 5.6
         },
         {
-          "em": 0.225,
-          "texto": "No horizonte, a luz do Sol já alcança o alto da atmosfera.",
-          "en": {"texto": "At the horizon, sunlight already reaches the upper atmosphere."},
-          "duracao": 5.5
+          "em": 0.165,
+          "texto": "É Vênus, que nasce pouco antes do Sol.",
+          "en": {"texto": "That's Venus, rising just before the Sun."},
+          "duracao": 4.1
         },
         {
-          "em": 0.39,
-          "texto": "À esquerda do Sol, ainda podemos ver Vênus.",
-          "en": {"texto": "To the left of the Sun, we can still see Venus."},
-          "duracao": 5
-        },
-        {
-          "em": 0.55,
-          "texto": "A luz deste amanhecer saiu do Sol há oito minutos.",
-          "en": {"texto": "The light of this sunrise left the Sun eight minutes ago."},
-          "duracao": 5.5
+          "em": 0.6625,
+          "texto": "Esta luz saiu do Sol há cerca de oito minutos.",
+          "en": {"texto": "This light left the Sun about eight minutes ago."},
+          "duracao": 4.5
         }
       ]
     }

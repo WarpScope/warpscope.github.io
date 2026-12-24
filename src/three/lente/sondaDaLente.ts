@@ -251,6 +251,11 @@ export class SondaDaLente {
     return this.valor;
   }
 
+  /** a fração à vista deste quadro, ou `null` enquanto a GPU não respondeu (ou a sonda não corre) */
+  get fracaoMedida(): number | null {
+    return this.medido ? this.valor : null;
+  }
+
   /** passaram / toques com resposta na tela; `null` quando nenhum está na tela */
   private fracaoVisivel(): number | null {
     let naTela = 0;

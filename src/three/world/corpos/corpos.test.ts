@@ -619,7 +619,7 @@ describe('o bump por derivada do albedo: quem tem normal medida saiu (140/141)',
 
 describe('o passo do palco separa o corpo A CAMINHO do frio no gate', () => {
   function postoDoPasso(
-    estado: Pick<EstadoNoPalco, 'emQuadro' | 'carregando' | 'gateArmado' | 'diametroPx'>,
+    estado: Pick<EstadoNoPalco, 'emQuadro' | 'carregando' | 'gateArmado' | 'diametroPx' | 'chaoPorVir'>,
     efemeride: unknown = {},
     centroPc = new THREE.Vector3(0, 0, 0)
   ) {
@@ -690,6 +690,15 @@ describe('o passo do palco separa o corpo A CAMINHO do frio no gate', () => {
     expect(subindo(SUBINDO_ACIMA_DE_PX + 1)).toBe(true);
     expect(subindo(87)).toBe(false);
     expect(subindo(SUBINDO_ACIMA_DE_PX + 1, false)).toBe(false);
+    expect(subindo(SUBINDO_ACIMA_DE_PX + 1, true, new THREE.Vector3(100 * RAIO_SATURNO_PC, 0, 0))).toBe(false);
+  });
+
+  it('com a textura pronta e o chão de perto por acender, segura igual: só grande e no cone (22/12)', () => {
+    const subindo = (diametroPx: number, chaoPorVir: boolean, centro = new THREE.Vector3(0, 0, -100 * RAIO_SATURNO_PC)) =>
+      postoDoPasso({ emQuadro: true, carregando: false, gateArmado: true, diametroPx, chaoPorVir }, {}, centro).subindo;
+    expect(subindo(SUBINDO_ACIMA_DE_PX + 1, true)).toBe(true);
+    expect(subindo(SUBINDO_ACIMA_DE_PX + 1, false)).toBe(false);
+    expect(subindo(87, true)).toBe(false);
     expect(subindo(SUBINDO_ACIMA_DE_PX + 1, true, new THREE.Vector3(100 * RAIO_SATURNO_PC, 0, 0))).toBe(false);
   });
 });

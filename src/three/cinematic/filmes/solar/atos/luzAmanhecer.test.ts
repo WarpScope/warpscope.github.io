@@ -13,7 +13,8 @@ const { Journey } = await import('../../../journey');
 const { JourneyRig } = await import('../../../cameraRig');
 const { RELOGIOS_SOLAR } = await import('../pinos');
 const { R_TERRA, SOL, TERRA, VENUS } = await import('./geometria');
-const { BODY_AXES } = await import('../../../../../lib/atlas/iauOrientation');
+const { BODY_AXES, IAU_ORIENTATIONS } = await import('../../../../../lib/atlas/iauOrientation');
+const { baseCorpoEquatorial } = await import('../../../../../lib/atlas/orientacao');
 
 const filme = montarFilmeSolar(CORTE_LUZ.roteiros, CORTE_LUZ);
 const journey = new Journey(filme.shots, filme.starts);
@@ -48,7 +49,7 @@ describe('o ato final de "O que a luz toca": o amanhecer na Terra', () => {
 
   it('em pé, enquanto a legenda do nascer está na tela, o Sol fica no quadro, acima da faixa da legenda', () => {
     const { i, inicio } = plano('terraAmanhecer');
-    const nasce = filme.shots[i].captions!.find((c) => c.text.includes('amanhecer'))!;
+    const nasce = filme.shots[i].captions!.find((c) => c.text.includes('saiu do Sol'))!;
     const t0 = inicio + nasce.at * filme.shots[i].dur;
     for (let t = t0; t <= t0 + nasce.dur!; t += 0.5) {
       const cam = new THREE.PerspectiveCamera(50, 390 / 844, 1e-12, 1);
@@ -66,13 +67,17 @@ describe('o ato final de "O que a luz toca": o amanhecer na Terra', () => {
     const { i, inicio } = plano('terraAmanhecer');
     const legenda = filme.shots[i].captions!.find((c) => c.text.includes('Vênus'))!;
     const t0 = inicio + legenda.at * filme.shots[i].dur;
+    // a Terra é achatada: esticar o eixo do polo faz dela a esfera de raio R_TERRA
+    const polo = new THREE.Vector3(...baseCorpoEquatorial(IAU_ORIENTATIONS.earth, RELOGIOS_SOLAR.a).polo);
+    const [equador, , polar] = BODY_AXES.earth;
+    const naEsfera = (v: THREE.Vector3) => v.addScaledVector(polo, v.dot(polo) * (equador / polar - 1));
     for (const aspect of [16 / 9, 390 / 844]) {
       for (let t = t0; t <= t0 + legenda.dur!; t += 0.5) {
         const cam = new THREE.PerspectiveCamera(50, aspect, 1e-12, 1);
         new JourneyRig(journey, filme.cima).apply(cam, t, 0);
         cam.updateMatrixWorld();
-        const paraVenus = VENUS.clone().sub(cam.position);
-        const paraTerra = TERRA.clone().sub(cam.position);
+        const paraVenus = naEsfera(VENUS.clone().sub(cam.position));
+        const paraTerra = naEsfera(TERRA.clone().sub(cam.position));
         const horizonte = Math.asin(R_TERRA / paraTerra.length());
         expect(paraVenus.angleTo(paraTerra), `horizonte, t=${t.toFixed(2)}`).toBeGreaterThan(horizonte);
         const venus = VENUS.clone().project(cam);

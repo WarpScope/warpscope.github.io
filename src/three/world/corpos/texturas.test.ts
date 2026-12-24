@@ -29,6 +29,7 @@ import {
   MARGEM_DO_QUADRO_RAD,
   PISO_DA_TELA_PX,
   TexturasDoCorpo,
+  VezDaImagem,
   alvoDePixels,
   novaTentativa,
   vezDoCarregador,
@@ -1025,6 +1026,76 @@ describe('a carga sai da thread principal: fetch + createImageBitmap (peça 2)',
     }
   });
 
+  it('a imagem grande sobe em faixas: um pedaço por quadro, mipmaps e `onUpdate` só no fim', async () => {
+    const vez = new VezDaImagem();
+    const faixas: { de: number; ate: number; para: number; mipmaps: boolean }[] = [];
+    let reservas = 0;
+    let fechados = 0;
+    vez.ligar({
+      initTexture: (t) => {
+        reservas++;
+        expect(t.source.dataReady, 'a reserva não envia pixel').toBe(false);
+        t.onUpdate?.(t);
+      },
+      copyTextureToTexture: (de, para, regiao, posicao) => {
+        expect(de.image).toBe(para.image);
+        const r = regiao as THREE.Box2;
+        expect([r.min.x, r.max.x]).toEqual([0, 8192]);
+        faixas.push({ de: r.min.y, ate: r.max.y, para: posicao!.y, mipmaps: para.generateMipmaps });
+      },
+    });
+    const grande = () => {
+      const t = new THREE.Texture({ width: 8192, height: 4096 } as HTMLImageElement);
+      t.onUpdate = () => fechados++;
+      return t;
+    };
+    let subiu = false;
+    const tex = grande();
+    void vez.subir(tex).then(() => (subiu = true));
+    for (let quadro = 0; quadro <= 8; quadro++) {
+      expect(subiu, `entregue no quadro ${quadro}`).toBe(false);
+      expect(fechados).toBe(0);
+      vez.aoQuadro();
+      expect(vez.subiuNesteQuadro).toBe(true);
+      await flush();
+    }
+    expect(subiu).toBe(true);
+    expect([reservas, fechados]).toEqual([1, 1]);
+    expect(faixas.map((f) => [f.de, f.ate, f.para, f.mipmaps])).toEqual(
+      Array.from({ length: 8 }, (_, i) => [i * 512, (i + 1) * 512, i * 512, i === 7])
+    );
+    expect([tex.generateMipmaps, tex.source.dataReady]).toEqual([true, true]);
+
+    // cancelada no meio, a subida para na hora e a seguinte começa da primeira linha
+    const corte = new AbortController();
+    const caiu = vez.subir(grande(), corte.signal).catch(() => 'caiu');
+    vez.aoQuadro();
+    vez.aoQuadro();
+    corte.abort();
+    expect(await caiu).toBe('caiu');
+    vez.aoQuadro();
+    expect(faixas).toHaveLength(9);
+    void vez.subir(grande());
+    vez.aoQuadro();
+    vez.aoQuadro();
+    expect(faixas[9]!.de).toBe(0);
+    expect(fechados).toBe(1);
+  });
+
+  it('atrás da cortina a imagem grande sobe inteira, num quadro', () => {
+    const vez = new VezDaImagem();
+    const prontas: boolean[] = [];
+    let faixas = 0;
+    vez.ligar({
+      initTexture: (t) => prontas.push(t.source.dataReady),
+      copyTextureToTexture: () => faixas++,
+    });
+    void vez.subir(new THREE.Texture({ width: 8192, height: 4096 } as HTMLImageElement));
+    vez.aoQuadro(true);
+    vez.aoQuadro(true);
+    expect([prontas, faixas]).toEqual([[true], 0]);
+  });
+
   it('o trabalhador: o bitmap que chega depois do aborto fecha; o que cai devolve à linha principal', async () => {
     const b = bancadaDoBitmap();
     const falso = globalThis as unknown as Record<string, unknown>;
@@ -1574,6 +1645,29 @@ describe('a fila das cargas: o destino primeiro, a tela pelo tamanho, a vizinhan
     await f.entregar('moon');
     expect(f.pedidos.at(-1)).toBe(mapa('mercury', '_1024'));
     expect(lua.degrauNaTela).toBe(8192);
+  });
+
+  it('o PRIMEIRO entre os destinos desce sozinho; os outros esperam ele pousar, ou parar', async () => {
+    for (const mudo of [false, true]) {
+      const f = bancadaDaFila(mudo ? ['moon'] : []);
+      const [terra, lua] = ['earth', 'moon'].map(f.casa);
+      lua.primeiroNaFila = true;
+      const ticks = (tS: number) => {
+        terra.aoTick({ ...armado, foco: true }, tS, Infinity);
+        lua.aoTick({ ...armado, foco: true }, tS, Infinity);
+      };
+      ticks(0);
+      await f.respirar();
+      expect(f.pedidos).toEqual([mapa('moon', '_1024')]);
+      if (mudo) {
+        ticks(1);
+        ticks(1 + ESPERA_PELO_DESTINO_S);
+      } else await f.entregar('moon');
+      await f.respirar();
+      expect(f.pedidos.at(1)).toBe(mapa('earth', '_1024'));
+      lua.dispose();
+      terra.dispose();
+    }
   });
 
   it('a vizinhança sobe ao teto com a fila quieta; o destino a interrompe, e o clique nela a herda', async () => {

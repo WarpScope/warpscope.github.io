@@ -19,6 +19,20 @@ const MIB = 1024 ** 2;
 const BYTES_POR_LADRILHO = 1_398_101;
 /** fusão de quando um trecho sai da imagem inteira para o primeiro ladrilho */
 const FUSAO_MS = 200;
+/**
+ * A LEVA (canal `junto`, as luzes da noite): o ladrilho da NASA e a imagem
+ * inteira têm nitidez e cor de chão diferentes, e um a um eles acendiam como
+ * retângulos soltos — 25 s deles a 4 Mbps (medido em 22/12). Por isso a tela
+ * pede primeiro a BASE, os ancestrais deste nível (13 cobrem a noite do filme,
+ * contra 66 folhas) e nada mais, e fica na imagem inteira até a base estar
+ * completa: aí tudo acende junto, e cada folha que chega depois só aguça. Uma
+ * resposta presa não segura as outras: sem nada novo na base neste tempo, ou
+ * no teto, acende o que já chegou e a fila segue.
+ */
+const NIVEL_DA_BASE = 5;
+const FUSAO_DA_LEVA_MS = 600;
+const LEVA_PARADA_MS = 4000;
+const TETO_DA_LEVA_MS = 15_000;
 /** pré-busca: o cone da tela alargado em ~11,5°, as folhas mais perto da borda, e vagas que ficam livres */
 const MARGEM_DO_ANEL_RAD = 0.2;
 const LADRILHOS_DO_ANEL = 32;
@@ -55,6 +69,8 @@ interface CanalDosLadrilhos {
   dado?: boolean;
   /** de outro servidor: falhas e pausa à parte, prazo curto e no máximo PEDIDOS_EXTERNOS em voo */
   externo?: boolean;
+  /** troca a imagem inteira de uma vez, com a tela coberta, e não ladrilho a ladrilho (`NIVEL_DA_BASE`) */
+  junto?: boolean;
   sampler: string;
   janela: string;
   /** uniform 0..1 da fusão entre a imagem inteira e o ladrilho */
@@ -160,11 +176,22 @@ function geometriaComSaia(): THREE.BufferGeometry {
     .setIndex(indices);
 }
 
+type MalhaDeLadrilho = THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>;
+
+function soltarMalhas(malhas: MalhaDeLadrilho[]): void {
+  for (const malha of malhas) {
+    malha.removeFromParent();
+    malha.material.dispose();
+  }
+  malhas.length = 0;
+}
+
 export class LadrilhosDoCorpo {
   private readonly opcoes: OpcoesDosLadrilhos;
   private readonly agora: () => number;
   private readonly geometria = geometriaComSaia();
-  private readonly malhas: THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>[] = [];
+  private readonly malhas: MalhaDeLadrilho[] = [];
+  private roupa: { material: THREE.ShaderMaterial; fragmentShader: string; malhas: MalhaDeLadrilho[] } | null = null;
   private readonly pedidos = new Map<string, Pedido>();
   private readonly prontas = new Map<string, THREE.Texture>();
   /** pedidos em voo que são só do anel fora da tela */
@@ -180,6 +207,11 @@ export class LadrilhosDoCorpo {
   private aquecendo: Promise<void> | null = null;
   /** a tela da última vista tem todo ladrilho no nível pedido e já fundido (ver `assentados`) */
   private assentadosNaVista = false;
+  /** alguma malha da vista ainda espera o primeiro ladrilho do canal `junto`, dentro do teto */
+  private faltaNaLeva = false;
+  /** a base que falta na vista, desde quando e o último avanço dela; `venceu` = não se espera mais por ela */
+  private leva: { chaves: string[]; desde: number; andouEm: number; venceu: boolean } | null = null;
+  private fundindoALeva = false;
 
   /**
    * O SINAL PARA QUEM ESPERA A IMAGEM INTEIRA (a capa da entrada na Terra):
@@ -193,6 +225,11 @@ export class LadrilhosDoCorpo {
     return this.assentadosNaVista;
   }
 
+  /** a tela ainda vai trocar a imagem inteira pela leva: a cortina de abertura espera por isto, não pelas folhas */
+  get levaPorVir(): boolean {
+    return this.faltaNaLeva || this.fundindoALeva;
+  }
+
   constructor(opcoes: OpcoesDosLadrilhos) {
     this.opcoes = opcoes;
     this.agora = opcoes.agora ?? (() => performance.now());
@@ -203,10 +240,14 @@ export class LadrilhosDoCorpo {
     if (this.descartado || faixa === this.faixa) return;
     this.limparMalhasETexturas();
     this.faixa = faixa;
-    const { bytes, malhas } = TETOS[faixa];
-    this.orcamento = new OrcamentoLRU(bytes);
-    const { superficie, material: base, vertexShader, fragmentShader, canais } = this.opcoes;
-    for (let i = 0; i < malhas; i++) {
+    this.orcamento = new OrcamentoLRU(TETOS[faixa].bytes);
+    this.malhas.push(...this.criarMalhas(this.opcoes.material, this.opcoes.fragmentShader));
+    this.aquecer();
+  }
+
+  private criarMalhas(base: THREE.ShaderMaterial, fragmentShader: string): MalhaDeLadrilho[] {
+    const { superficie, vertexShader, canais } = this.opcoes;
+    return Array.from({ length: TETOS[this.faixa!].malhas }, () => {
       const uniforms: Record<string, THREE.IUniform> = {
         ...base.uniforms, uJanelaGeografica: { value: new THREE.Vector4() },
       };
@@ -239,10 +280,39 @@ export class LadrilhosDoCorpo {
       malha.onBeforeRender = (_renderer, cena) => {
         material.colorWrite = cena.overrideMaterial === null;
       };
-      this.malhas.push(malha);
       superficie.parent!.add(malha);
-    }
-    this.aquecer();
+      return malha;
+    });
+  }
+
+  /**
+   * A TROCA DE MATERIAL SEM PERDER O CHÃO (o ar tabelado que chega com a
+   * Terra já na tela): as malhas novas nascem escondidas e compilam; até
+   * `vestirRoupa` desenham as de antes, e as texturas são as mesmas.
+   */
+  prepararRoupa(material: THREE.ShaderMaterial, fragmentShader: string): Promise<void> | null {
+    this.largarRoupa();
+    if (this.descartado) return null;
+    this.roupa = { material, fragmentShader, malhas: this.criarMalhas(material, fragmentShader) };
+    return aquecerProgramas(this.opcoes.quemSobe, this.roupa.malhas[0] ?? null);
+  }
+
+  /** veste o que `prepararRoupa` compilou; `false` se não há (a faixa mudou no meio) */
+  vestirRoupa(): boolean {
+    const nova = this.roupa;
+    if (!nova) return false;
+    this.roupa = null;
+    soltarMalhas(this.malhas);
+    this.malhas.push(...nova.malhas);
+    this.opcoes.material = nova.material;
+    this.opcoes.fragmentShader = nova.fragmentShader;
+    if (this.aquecendo) this.aquecer();
+    return true;
+  }
+
+  private largarRoupa(): void {
+    if (this.roupa) soltarMalhas(this.roupa.malhas);
+    this.roupa = null;
   }
 
   /**
@@ -290,7 +360,9 @@ export class LadrilhosDoCorpo {
     // fim o resto. Com a memória curta o que fica de fora é o fim da fila, e
     // juntos, na ordem das malhas, a altura do lado claro perdia a vaga para a
     // cor do lado escuro e para as luzes da noite onde a máscara é quase zero.
+    let semLadrilho = new Map<string, Desejo>();
     const desejosDe = (ladrilhos: readonly Ladrilho[], protegerReservas: boolean) => {
+      const base = new Map<string, Desejo>();
       const principais = new Map<string, Desejo>();
       const iluminados = new Map<string, Desejo>();
       const secundarios = new Map<string, Desejo>();
@@ -308,12 +380,17 @@ export class LadrilhosDoCorpo {
           const reserva = protegerReservas ? this.reserva(canal, l, quadro) : undefined;
           if (l.nivel < nivelMinimo || reserva?.nivel === alvo.nivel ||
             canal.querPedir?.(cossenoDoSol, raioAngular) === false) continue;
+          if (canal.junto && protegerReservas && canal.nome === principal && !reserva) {
+            const daBase = alvo.nivel > NIVEL_DA_BASE ? ancestral(alvo, NIVEL_DA_BASE) : alvo;
+            base.set(chaveDoCanal(canal, daBase), { canal, ladrilho: daBase });
+          }
           const passagem = canal.nome === principal ? principais
             : aoSol && canal.nome !== 'noite' ? iluminados : secundarios;
           passagem.set(chaveDoCanal(canal, alvo), { canal, ladrilho: alvo });
         }
       }
-      return new Map([...principais, ...iluminados, ...secundarios]);
+      if (protegerReservas) semLadrilho = base;
+      return new Map([...base, ...principais, ...iluminados, ...secundarios]);
     };
     // O anel logo fora do cone, no mesmo limiar da tela: só textura, nenhuma malha.
     const naTela = new Set(ativas.map(chaveDoLadrilho));
@@ -348,8 +425,13 @@ export class LadrilhosDoCorpo {
     // o que é de uma fonte em pausa (falhas seguidas) não será pedido tão cedo
     const nadaPorVir = ![...desejados].some(([chave, { canal }]) =>
       !this.tentarDepoisDe.has(chave) && agora >= this.redeDo(canal).pausaAte);
+    this.andarALeva([...semLadrilho].filter(([chave, { canal }]) =>
+      !this.prontas.has(chave) && !this.tentarDepoisDe.has(chave) && agora >= this.redeDo(canal).pausaAte
+    ).map(([chave]) => chave), agora);
+    if (!this.faltaNaLeva) this.acenderALeva(agora);
     // com o programa ainda ligando, a tela é o globo: nada assentado nela
     const mostraveis = this.aquecendo === null;
+    this.fundindoALeva = !mostraveis && ativas.length > 0;
     let fundidos = vista !== null && (mostraveis || ativas.length === 0);
     const emUso = new Set<string>();
     let bytesEmUso = 0;
@@ -375,9 +457,12 @@ export class LadrilhosDoCorpo {
         u[canal.janela].value.set(desvioU, desvioV, escalaU, escalaV);
         u[canal.sampler].value = reserva?.textura ?? globo;
         u[canal.peso].value = reserva
-          ? THREE.MathUtils.clamp((agora - reserva.textura.userData.prontaEm) / FUSAO_MS, 0, 1)
+          ? THREE.MathUtils.clamp((agora - reserva.textura.userData.prontaEm) / (canal.junto ? FUSAO_DA_LEVA_MS : FUSAO_MS), 0, 1)
           : 0;
-        if (reserva && u[canal.peso].value < 1) fundidos = false;
+        if (reserva && u[canal.peso].value < 1) {
+          fundidos = false;
+          if (canal.junto) this.fundindoALeva = true;
+        }
         if (canal.passo) u[canal.passo].value = reserva ? (360 / largura) / ladoEmGraus(grade, reserva.nivel) : 0;
       }
     }
@@ -407,7 +492,7 @@ export class LadrilhosDoCorpo {
         externosPorPedir - (PEDIDOS_EXTERNOS - this.externosEmVoo()),
       );
     }
-    this.pedir(desejados, quadro, limiteDePedidos);
+    this.pedir(this.faltaNaLeva ? semLadrilho : desejados, quadro, limiteDePedidos);
     // O anel pede quando a tela não tem mais nada por pedir, mesmo com pedidos dela
     // em voo (esperar a tela inteira baixada travava a pré-busca em movimento
     // contínuo, que sempre tem algo da tela em voo), e só até a folga: tela + anel
@@ -419,6 +504,27 @@ export class LadrilhosDoCorpo {
     if (vagas <= 0) return;
     this.pedir(anel, quadro, Math.min(limiteDePedidos, this.pedidos.size + vagas));
     for (const chave of anel.keys()) if (this.pedidos.has(chave)) this.preBusca.add(chave);
+  }
+
+  private andarALeva(chaves: string[], agora: number): void {
+    const antes = this.leva;
+    if (chaves.length === 0) this.leva = null;
+    // outra vista (um salto), outra leva: a conta recomeça
+    else if (!antes || !chaves.some((c) => antes.chaves.includes(c))) {
+      this.leva = { chaves, desde: agora, andouEm: Infinity, venceu: false };
+    } else {
+      if (antes.chaves.some((c) => this.prontas.has(c))) antes.andouEm = agora;
+      antes.chaves = chaves;
+      antes.venceu ||= agora - antes.desde >= TETO_DA_LEVA_MS || agora - antes.andouEm >= LEVA_PARADA_MS;
+    }
+    this.faltaNaLeva = this.leva !== null && !this.leva.venceu;
+  }
+
+  /** com a tela coberta (ou no teto da espera), tudo o que esperava começa a fundir no mesmo quadro */
+  private acenderALeva(agora: number): void {
+    for (const textura of this.prontas.values()) {
+      if (textura.userData.prontaEm === Infinity) textura.userData.prontaEm = agora;
+    }
   }
 
   /**
@@ -564,7 +670,8 @@ export class LadrilhosDoCorpo {
       textura.needsUpdate = true;
       // Vindo de um ladrilho mais grosso, a troca segue a fusão dele (já
       // assentada, ela é direta); vindo da imagem inteira, a fusão começa agora.
-      textura.userData.prontaEm = this.ancestralPronto(canal, ladrilho)?.userData.prontaEm ?? this.agora();
+      textura.userData.prontaEm = this.ancestralPronto(canal, ladrilho)?.userData.prontaEm ??
+        (canal.junto ? Infinity : this.agora());
       try {
         this.opcoes.quemSobe.initTexture(textura);
         this.prontas.set(chave, textura);
@@ -593,11 +700,8 @@ export class LadrilhosDoCorpo {
   }
 
   private limparMalhasETexturas(): void {
-    for (const malha of this.malhas) {
-      malha.removeFromParent();
-      malha.material.dispose();
-    }
-    this.malhas.length = 0;
+    this.largarRoupa();
+    soltarMalhas(this.malhas);
     for (const [chave, textura] of this.prontas) {
       this.orcamento.soltar(chave);
       textura.dispose();

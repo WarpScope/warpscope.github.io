@@ -746,7 +746,7 @@ const buscarPelaRede: BuscadorDeManifest = async (url, sinal) => {
  *
  * A prova de que o pixel não mudou é o `ab-identidade` nas 54 vistas.
  */
-const carregarPelaRede: CarregadorDeTextura = async (url, sinal, aoChegar, aVez) => {
+export const carregarPelaRede: CarregadorDeTextura = async (url, sinal, aoChegar, aVez) => {
   const r = await fetch(url, { signal: sinal });
   if (!r.ok) throw new Error(`${url}: HTTP ${r.status}`);
   const bytes = await contandoOsBytes(r, aoChegar).blob();
@@ -921,7 +921,17 @@ export function buscarManifestUmaVez(
 /** Quem sobe uma textura à placa fora do desenho — o renderer do three. */
 export interface QuemSobe {
   initTexture(tex: THREE.Texture): void;
+  /** com ele a imagem grande sobe em faixas (`VezDaImagem.aoQuadro`); sem ele, inteira */
+  copyTextureToTexture?: THREE.WebGLRenderer['copyTextureToTexture'];
 }
+
+/**
+ * OS TEXELS QUE SOBEM POR QUADRO. Um mapa de 8192×4096 inteiro custa 55 a
+ * 88 ms de CPU no `texSubImage2D`, e a Terra tem quatro: eram as travadas do
+ * filme aos 66 s e aos 240 s. Em faixas de 4 Mi texels (512 linhas dele) são
+ * ~7 ms por quadro; até este tamanho a imagem sobe inteira, como sempre.
+ */
+const TEXELS_POR_QUADRO = 4 * 1024 * 1024;
 
 /** o mesmo renderer, pelo que ele tiver para compilar (a suíte liga só o `initTexture`) */
 type QuemCompila = QuemSobe &
@@ -1007,7 +1017,8 @@ interface EsperaDaVez {
  * a ordem da vez da imagem é a de chegada dos bytes.
  *
  * A SUBIDA é do Director: `aoQuadro`, uma vez por tick, sobe no máximo
- * UMA textura (`initTexture`) e só então o canal anda. Sem ninguém ligado
+ * UMA textura (`initTexture`) — a grande, uma faixa dela — e só com ela
+ * inteira na placa o canal anda. Sem ninguém ligado
  * (`ligar`) a casa faz o de antes, bit a bit — é o caso da suíte, que roda
  * em Node sem renderer.
  *
@@ -1023,6 +1034,8 @@ export class VezDaImagem {
   private aSubir: THREE.Texture | null = null;
   private subiu: (() => void) | null = null;
   private caiu: ((erro: unknown) => void) | null = null;
+  /** a subida em faixas de `aSubir`: o que já foi, e o que o three chamaria no fim */
+  private emFaixas: { linha: number; portador: THREE.Texture; aoSubir: THREE.Texture['onUpdate'] } | null = null;
 
   /** há quem suba? Lido no início de cada lote. */
   get ligada(): boolean {
@@ -1106,6 +1119,7 @@ export class VezDaImagem {
       const desistir = () => {
         if (this.aSubir === tex) {
           this.aSubir = null;
+          this.emFaixas = null;
           this.subiu = null;
           this.caiu = null;
         }
@@ -1129,24 +1143,72 @@ export class VezDaImagem {
    * `onUpdate` da textura no fim do upload, e é ali que o bitmap fecha
    * (`carregarPelaRede`). Um upload que estoura derruba o lote como
    * qualquer falha, em vez de prender a vez para sempre.
+   *
+   * `inteira`: atrás da cortina não há movimento a proteger, e as faixas só
+   * atrasariam a entrada (medido: 0,2 a 0,6 s).
    */
-  aoQuadro(): void {
+  aoQuadro(inteira = false): void {
     const tex = this.aSubir;
     const quemSobe = this.quemSobe;
     this.subiuAgora = tex !== null && quemSobe !== null;
     if (!tex || !quemSobe) return;
     const subiu = this.subiu;
     const caiu = this.caiu;
+    let acabou = true;
+    let falha: { erro: unknown } | null = null;
+    try {
+      acabou = this.subirFaixa(tex, quemSobe, inteira);
+    } catch (erro) {
+      falha = { erro };
+    }
+    if (!acabou) return;
     this.aSubir = null;
+    this.emFaixas = null;
     this.subiu = null;
     this.caiu = null;
-    try {
+    if (falha) caiu?.(falha.erro);
+    else subiu?.();
+  }
+
+  /**
+   * Sobe a textura, ou a próxima faixa dela; `true` com ela inteira na placa.
+   * A primeira passada só reserva a memória (`dataReady = false`); as seguintes
+   * copiam `TEXELS_POR_QUADRO` do bitmap, e a última refaz os mipmaps e chama
+   * o `onUpdate` guardado (o que fecha o bitmap).
+   */
+  private subirFaixa(tex: THREE.Texture, quemSobe: QuemSobe, semFaixas: boolean): boolean {
+    const img = tex.image as { width: number; height: number } | null;
+    const copiar = quemSobe.copyTextureToTexture;
+    const cabe = !img || !(img.width * img.height > TEXELS_POR_QUADRO);
+    if (cabe || !copiar || (semFaixas && !this.emFaixas)) {
       quemSobe.initTexture(tex);
-    } catch (erro) {
-      caiu?.(erro);
-      return;
+      return true;
     }
-    subiu?.();
+    if (!this.emFaixas) {
+      this.emFaixas = { linha: 0, portador: new THREE.Texture(img), aoSubir: tex.onUpdate };
+      tex.onUpdate = null;
+      tex.source.dataReady = false;
+      quemSobe.initTexture(tex);
+      tex.source.dataReady = true;
+      return false;
+    }
+    const f = this.emFaixas;
+    const ate = Math.min(img.height, f.linha + Math.max(1, Math.floor(TEXELS_POR_QUADRO / img.width)));
+    const mipmaps = tex.generateMipmaps;
+    tex.generateMipmaps = mipmaps && ate === img.height;
+    copiar.call(
+      quemSobe,
+      f.portador,
+      tex,
+      new THREE.Box2(new THREE.Vector2(0, f.linha), new THREE.Vector2(img.width, ate)),
+      new THREE.Vector2(0, f.linha)
+    );
+    tex.generateMipmaps = mipmaps;
+    f.linha = ate;
+    if (ate < img.height) return false;
+    tex.onUpdate = f.aoSubir;
+    tex.onUpdate?.(tex);
+    return true;
   }
 }
 
@@ -1381,6 +1443,8 @@ export interface LugarNaFila {
   vez: VezDaCarga;
   /** o diâmetro na tela (px): na vez da tela, o maior desce primeiro */
   tamanhoPx: number;
+  /** entre os DESTINOS, desce sozinho: os outros esperam ele sair (ou parar) */
+  primeiro: boolean;
   /** a ordem de chegada (a fila escreve) — o desempate */
   chegada: number;
   /** a fila já mandou descer */
@@ -1468,10 +1532,12 @@ export class FilaDeCargas {
 
   private escoar(): void {
     let destino = false;
+    let primeiro = false;
     let tela = false;
     let telaDescendo = 0;
     let vizinhancaDescendo = false;
     for (const l of this.lugares) {
+      primeiro ||= l.primeiro && !l.parado;
       // o destino parado não segura ninguém, e também não ocupa vez nenhuma
       if (l.vez === VEZ_DO_DESTINO) destino ||= !l.parado;
       else if (l.vez === VEZ_DA_TELA) {
@@ -1481,7 +1547,9 @@ export class FilaDeCargas {
     }
     if (destino) {
       for (const l of this.lugares) {
-        if (l.vez === VEZ_DO_DESTINO && !l.descendo) this.comecar(l);
+        if (l.vez === VEZ_DO_DESTINO && !l.descendo) {
+          if (l.primeiro || !primeiro) this.comecar(l);
+        }
         else if (l.vez === VEZ_DA_VIZINHANCA && l.descendo) {
           l.descendo = false;
           l.interromper();
@@ -1524,6 +1592,8 @@ export function filaDoCarregador(carregar: CarregadorDeTextura): FilaDeCargas {
  * chegou; quem lê o relógio é o tick (`vigiar`), no tempo do app.
  */
 interface VigiaDoLote {
+  /** imagens cujos bytes ainda não chegaram inteiros */
+  naRede: number;
   /** as imagens já foram pedidas (o manifest chegou): o relógio corre */
   noAr: boolean;
   /** chegaram bytes desde o tick anterior */
@@ -1746,6 +1816,14 @@ export class TexturasDoCorpo {
    */
   get carregando(): boolean {
     return this.estado === 'buscando' || this.tierEmVoo !== null || this.subindoDoPiso;
+  }
+
+  /** o próximo lote desce antes dos outros destinos (`LugarNaFila.primeiro`) */
+  primeiroNaFila = false;
+
+  /** o lote no ar já deixou a rede livre: falta só decodificar e subir */
+  get loteForaDaRede(): boolean {
+    return this.vigia !== null && this.vigia.naRede <= 0;
   }
 
   /** o tier dos pixels na tela — a sonda da troca lê isto. */
@@ -2094,6 +2172,7 @@ export class TexturasDoCorpo {
     const lugar: LugarNaFila = {
       vez,
       tamanhoPx,
+      primeiro: this.primeiroNaFila,
       chegada: 0,
       descendo: false,
       parado: false,
@@ -2136,6 +2215,7 @@ export class TexturasDoCorpo {
       cair = rejeitar;
     });
     const vigia: VigiaDoLote = {
+      naRede: canais.length,
       noAr: false,
       chegou: false,
       pousou: false,
@@ -2151,14 +2231,25 @@ export class TexturasDoCorpo {
     const carregar = rede.carregarTextura ?? carregarPelaRede;
     const vigiado: CarregadorDeTextura = (url, sinal, _aoChegar, aVez) => {
       vigia.noAr = true;
+      // a vez é pedida com os bytes desta imagem já inteiros
+      let desceu = false;
+      const descida = () => {
+        if (!desceu) vigia.naRede -= 1;
+        desceu = true;
+      };
       return carregar(
         url,
         sinal,
         () => {
           vigia.chegou = true;
         },
-        aVez
+        aVez &&
+          ((aoAndar) => {
+            descida();
+            return aVez(aoAndar);
+          })
       ).then((tex) => {
+        descida();
         vigia.pousou = true;
         return tex;
       });

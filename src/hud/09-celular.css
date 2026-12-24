@@ -948,6 +948,29 @@
       display: none;
     }
   }
+  /* o `luz` traz quatro botões (Voz e Música): cedem antes o rótulo do
+     primeiro e, no telefone mais estreito, o respiro de cada um */
+  @container transporte-do-filme (max-width: 23rem) {
+    .filme-transporte:has(> :nth-child(4)) .hud-btn.small:first-child > span {
+      display: none;
+    }
+  }
+  @container transporte-do-filme (max-width: 20rem) {
+    .filme-transporte:has(> :nth-child(4)) .hud-btn.small {
+      padding-inline: 0.5rem;
+      min-width: 2.75rem;
+    }
+  }
+  /* antes da partida o convite é a palavra: "Iniciar" fica e quem cede é a
+     velocidade, que ali ainda não muda nada */
+  @container transporte-do-filme (max-width: 23rem) {
+    .filme-transporte.por-partir .hud-btn.small:first-child > span {
+      display: inline;
+    }
+    .filme-transporte.por-partir .hud-btn.small:nth-child(2) {
+      display: none;
+    }
+  }
   @container transporte-do-filme (max-width: 16.5rem) {
     .filme-transporte .filme-transporte-longo {
       display: none;

@@ -150,6 +150,19 @@ export function montarApoiosDoRoteiro(
       }
       return false;
     },
+    /** o instante em que o filme volta a MOSTRAR o corpo, quando t está na espera
+     *  dessa vista (segurado e ela ainda não começou); fora disso, `undefined` */
+    proximaVista(t: number, id: string): number | undefined {
+      const doCorpo = janelas.get(id);
+      const doPalco = vistas.get(id);
+      if (!doCorpo || !doPalco) return undefined;
+      for (let i = 0; i < doPalco.length; i++) {
+        if (t >= doCorpo[i][0] && t < doPalco[i][0]) return doPalco[i][0];
+      }
+      return undefined;
+    },
+    /** o filme pede o corpo em algum momento */
+    pedeCorpo(id: string): boolean { return (janelas.get(id)?.length ?? 0) > 0; },
     precisaEfemerides(t: number): boolean { return t >= efemerides; },
     instanteDeQA(nome: string): number {
       const t = qa.get(nome);

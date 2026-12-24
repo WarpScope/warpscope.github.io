@@ -40,6 +40,8 @@ import {
   alturaNaCamada,
   celulasDaOitava,
   celulasDoQuadro,
+  alcanceDoTeto,
+  MARCA_DO_TRIANGULO,
   FILEIRAS,
   VIDA_DA_ESTEIRA_S,
   LADO_DA_ESTEIRA_KM,
@@ -80,8 +82,9 @@ import { RAIO_DO_PONTO_KM, escolherPontoDoAnel, poseDoPontoDoAnel } from '../pon
 const KM_POR_RAIO = ANEL_DE_SATURNO.raioEquatorialKm;
 const A_MAX_KM = ANEL_DE_SATURNO.pedacos.raioMaxKm;
 
-function pedrasDeTeste(Classe: typeof PedrasDoAnel = PedrasDoAnel) {
+function pedrasDeTeste(Classe: typeof PedrasDoAnel = PedrasDoAnel, aquecer?: (o: THREE.Object3D) => unknown) {
   return new Classe({
+    aquecer,
     glslSombraDoPlaneta: GLSL_SOMBRA_DO_PLANETA_NO_ANEL,
     glslConstantesDoAnel: GLSL_CONSTANTES_DO_ANEL,
     glslRegiaoDoAnel: GLSL_REGIAO_DO_ANEL,
@@ -105,6 +108,23 @@ function quadro(rKm: number, alturaKm: number, jd = 2446471) {
     tier: 'cinema' as const,
     jd,
   };
+}
+
+/** (radial, arco) em km a partir da câmera, no lugar ANTES da esteira — a conta do vértice (`lugar`) */
+function lugarSemEsteira(o: number, i: number, fr: ArrayLike<number>, fila: ArrayLike<number>, img: readonly [number, number]): [number, number] {
+  const mis = (x: number) => {
+    x = Math.imul((x ^ (x >>> 16)) >>> 0, 0x7feb352d) >>> 0;
+    x = Math.imul((x ^ (x >>> 15)) >>> 0, 0x846ca68b) >>> 0;
+    return (x ^ (x >>> 16)) >>> 0;
+  };
+  const t = TABELA_DE_OITAVAS[o]!;
+  const base = mis((i ^ (o << 24)) >>> 0);
+  const q = mis((base ^ 0x51ed27) >>> 0) & 0xffff;
+  const a = q / 65536;
+  const dk = Math.floor(fr[o]! - a + 0.5) + img[0];
+  const kf = (o * FILEIRAS + Math.min(Math.max(dk + 1, 0), FILEIRAS - 1)) * 3;
+  const sg = (mis((base ^ 0x2c1b3c6d) >>> 0) >>> 8) / 16777216 + ((fila[kf + 1]! * q) % 65536) / 65536 + fila[kf + 2]! * a + fila[kf]!;
+  return [(dk + a - fr[o]!) * t.ladoRadial, (sg - Math.floor(sg + 0.5) + img[1]) * t.ladoNoArco];
 }
 
 describe('pedras 3D do anel', () => {
@@ -342,6 +362,73 @@ describe('pedras 3D do anel', () => {
       expect(perdidos).toBe(0);
     }
     expect(conferidos).toBeGreaterThan(50_000);
+  }, 120_000);
+
+  it('todo pedaço que passa do teto do ponto, no lugar depois da esteira, está numa célula dos triângulos', () => {
+    const N = PEDRAS_POR_TIER.cinema / CELULA;
+    const celulas = Array.from({ length: OITAVAS }, (_, o) => celulasDaOitava(o));
+    const novo = () => new Float32Array(IMAGENS.length * OITAVAS * N);
+    const [op, es] = [novo(), novo()];
+    const tri = { opacos: novo(), esmaece: novo(), n: [0, 0] as [number, number] };
+    const rho = 128_370.818;
+    const theta = 0.041;
+    let grandes = 0;
+    // o filme (2 m acima do plano, 50° deitado e 70° em pé) e o Atlas a 100 m
+    for (const [zKm, dep, p11, aspecto, px, tS] of [
+      [0.002, 5.5, 2.1445, 16 / 9, 1158, 1844],
+      [0.003, 7, 1.4281, 780 / 1688, 1205, 0],
+      [0.1, 40, 2.1445, 16 / 9, 1158, 900],
+    ] as const) {
+      const fr = new Float64Array(OITAVAS);
+      const fila = new Float64Array(OITAVAS * FILEIRAS * 3);
+      fasesDoLadrilho(rho, theta, tS, fr, fila);
+      const [c, s] = [Math.cos((dep * Math.PI) / 180), Math.sin((dep * Math.PI) / 180)];
+      const fw = new THREE.Vector3(0.3 * c, Math.sqrt(1 - 0.09) * c, -s);
+      const dir = new THREE.Vector3().crossVectors(fw, new THREE.Vector3(0, 0, 1)).normalize();
+      const cima = new THREE.Vector3().crossVectors(dir, fw);
+      const lente = { m: new Float64Array([...dir.toArray(), ...cima.toArray(), ...fw.clone().negate().toArray()]), p00: p11 / aspecto, p11, pxPorRad: px, ok: true };
+      const ativas = PedrasDoAnel.oitavasAtivas(zKm);
+      const [nOp, nEs] = celulasDoQuadro(
+        { ativas, porOitava: PEDRAS_POR_TIER.cinema, rhoKm: rho, zKm, espessuraKm: 0.02, lente, fr, fila, alcanceDoTeto: alcanceDoTeto(px) },
+        celulas, op, es, false, tri
+      );
+      const listas = [[op, nOp, tri.opacos, tri.n[0]], [es, nEs, tri.esmaece, tri.n[1]]] as const;
+      const emTriangulo = listas.map(([, , t, n]) => new Set(t.subarray(0, n)));
+      // a marca dos pontos e a lista dos triângulos dizem o mesmo: ninguém some nem sai duas vezes
+      listas.forEach(([p, n], k) => {
+        const marcadas = Array.from(p.subarray(0, n)).filter((x) => x >= MARCA_DO_TRIANGULO).map((x) => x - MARCA_DO_TRIANGULO);
+        expect(new Set(marcadas)).toEqual(emTriangulo[k]);
+        expect(marcadas.length).toBe(emTriangulo[k]!.size);
+      });
+      let perdidos = 0;
+      for (let o = 0; o < ativas; o++) {
+        const t = TABELA_DE_OITAVAS[o]!;
+        for (let m = 0; m < IMAGENS.length; m++) {
+          for (let j = 0; j < PEDRAS_POR_TIER.cinema; j++) {
+            const i = celulas[o]!.ids[j]!;
+            const p = lugarDaPedra(o, i, { rhoKm: rho, theta, zKm }, tS, IMAGENS[m]!);
+            const dR = p.rhoKm - rho;
+            const y = ((p.sKm - R0_KM * theta) * p.rhoKm) / R0_KM;
+            const dz = p.zKm - zKm;
+            const M = lente.m;
+            const fz = -(M[6]! * dR + M[7]! * y + M[8]! * dz);
+            const r = 3 * p.raioKm;
+            if (fz < -r || fz > alcanceDoTeto(px) * p.raioKm) continue;
+            if (Math.abs(M[0]! * dR + M[1]! * y + M[2]! * dz) * lente.p00 - fz > r * Math.hypot(lente.p00, 1)) continue;
+            if (Math.abs(M[3]! * dR + M[4]! * y + M[5]! * dz) * lente.p11 - fz > r * Math.hypot(lente.p11, 1)) continue;
+            // a presença é a do lugar antes da esteira
+            const antes = lugarSemEsteira(o, i, fr, fila, IMAGENS[m]!);
+            const x = Math.log2(Math.hypot(antes[0], antes[1], dz) / t.s);
+            if (x >= X_ENTRA) continue;
+            grandes++;
+            if (!emTriangulo[x <= X_PLENO ? 0 : 1]!.has((m * OITAVAS + o) * N + Math.floor(j / CELULA))) perdidos++;
+          }
+        }
+      }
+      expect(perdidos).toBe(0);
+      if (process.env.CONTA) console.log(zKm, 'pontos', nOp, nEs, 'triângulos', tri.n, 'por oitava', Array.from({ length: OITAVAS }, (_, o) => listas.map(([, , t, n]) => t.subarray(0, n).filter((k) => Math.floor(k / N) % OITAVAS === o).length).join(' ')).join(' | '));
+    }
+    expect(grandes).toBeGreaterThan(1000);
   }, 120_000);
 
   it('nenhum pedaço passa de 10 m de raio, e nenhum centro sai da camada', () => {
@@ -773,6 +860,33 @@ describe('pedras 3D do anel', () => {
     } finally {
       vi.resetModules();
     }
+  }, 60_000);
+
+  it('com o assado pronto todo programa das pedras vai ao aquecimento, até os que não estão pendurados no grupo; sem a opção nada quebra', () => {
+    const recebidos: THREE.Object3D[] = [];
+    const p = pedrasDeTeste(PedrasDoAnel, (o) => recebidos.push(o));
+    expect(recebidos).toHaveLength(0);
+    p.assarJa();
+    const tipos = new Set<string>();
+    const doGrupo = new Set<THREE.Material>();
+    p.malha.traverse((m) => {
+      if (m instanceof THREE.Mesh || m instanceof THREE.Points) doGrupo.add(m.material as THREE.Material);
+    });
+    const aquecidos = new Set<THREE.Material>();
+    for (const o of recebidos)
+      o.traverse((m) => {
+        if (!(m instanceof THREE.Mesh || m instanceof THREE.Points)) return;
+        const d = (m.material as THREE.ShaderMaterial).defines;
+        tipos.add(d.SOMBRA ? 'sombra' : d.PRE_PASSO ? 'pre' : d.PRE_FRAG ? 'leve' : d.MALHA ? 'reserva' : d.ESMAECE ? 'esmaece' : 'outro');
+        aquecidos.add(m.material as THREE.Material);
+      });
+    for (const m of doGrupo) expect(aquecidos.has(m)).toBe(true);
+    expect([...tipos].sort()).toEqual(['esmaece', 'leve', 'outro', 'pre', 'reserva', 'sombra']);
+    p.dispose();
+    const sem = pedrasDeTeste();
+    expect(() => sem.assarJa()).not.toThrow();
+    expect(sem.pronto).toBe(true);
+    sem.dispose();
   }, 60_000);
 
   it('o lado da noite nunca é zero, nem na sombra do globo', () => {

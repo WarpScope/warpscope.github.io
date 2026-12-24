@@ -31,7 +31,10 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as THREE from 'three';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { ESPERA_DA_LUA_LOCAL_S } from './luaLocal';
+import { vezDoCarregador } from './texturas';
+import type { CarregadorDeTextura } from './texturas';
 import type { MetaEfemerides } from '../../../lib/atlas/efemerides';
 import { decodeEfemerides, MotorEfemerides } from '../../../lib/atlas/efemerides';
 import { subSolarPoint } from '../../../lib/atlas/orientacao';
@@ -883,5 +886,139 @@ describe('7. o relevo medido entra na LUZ, não na forma (item 140)', () => {
     // e o vértice não lê mapa nenhum: nada de deslocamento
     expect(FONTE).not.toContain('uMapaAltura');
     lua.dispose();
+  });
+});
+
+// ------------------------------------------------------------
+// A local da abertura desce JUNTO com o teto da global (OPUS-05)
+// ------------------------------------------------------------
+
+describe('8. o pedido da Lua local da abertura', () => {
+  /** cada imagem fica na mão do teste; as alturas (fetch) nunca chegam: a local fica pendurada */
+  function bancada() {
+    const naMao = new Map<string, () => void>();
+    const bytes = new Map<string, () => void>();
+    vi.stubGlobal('fetch', () => new Promise(() => {}));
+    const carregarTextura: CarregadorDeTextura = (url, _sinal, _aoChegar, aVez) => {
+      bytes.set(url, () => void aVez?.().catch(() => {})); // o dispose cancela a espera
+      return new Promise((r) => naMao.set(url, () => r(new THREE.Texture())));
+    };
+    const lua = new LuaResolvida({
+      tier: () => 'cinema',
+      maxTextureSize: 16384,
+      base: '',
+      buscarManifest: async () => MANIFEST,
+      carregarTextura,
+    });
+    const perto = centroPc(JD);
+    perto.z += RAIO_LUA_PC * 1.1;
+    const tick = async (tS: number) => {
+      const e = lua.atualizar(quadro(perto, { tS }));
+      const lido = { carregando: e.carregando, emQuadro: e.emQuadro };
+      await flush();
+      return lido;
+    };
+    const locais = () => [...naMao.keys()].filter((u) => u.includes('abertura/'));
+    const globais = () => [...naMao.keys()].filter((u) => !u.includes('abertura/'));
+    const entregarGlobais = async () => {
+      for (const u of globais()) naMao.get(u)!();
+      await flush();
+    };
+    const bytesDasGlobais = async () => {
+      for (const u of globais()) bytes.get(u)!();
+      await flush();
+    };
+    return { lua, tick, locais, globais, entregarGlobais, bytesDasGlobais, vez: vezDoCarregador(carregarTextura) };
+  }
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('só sai com os bytes do teto da global já fora da rede, antes de ele pousar', async () => {
+    const b = bancada();
+    b.lua.nivelDaLocal = 2;
+    b.lua.localSobCortina = true;
+    await b.tick(0);
+    await b.tick(0.1);
+    expect(b.globais().length).toBeGreaterThan(0);
+    expect(b.locais()).toHaveLength(0);
+    const doPiso = b.globais().length;
+    await b.entregarGlobais();
+    b.vez.ligar({ initTexture: () => {} }); // com placa, a decodificação tem vez
+    const e = await b.tick(0.2);
+    await b.tick(0.3);
+    expect(e.emQuadro).toBe(true);
+    expect(b.globais().length).toBeGreaterThan(doPiso); // o teto está na rede
+    expect(b.locais()).toHaveLength(0);
+    await b.bytesDasGlobais(); // chegaram inteiros, falta a vez da decodificação
+    expect((await b.tick(0.4)).carregando).toBe(true);
+    expect(b.locais()).toHaveLength(2);
+    b.lua.dispose();
+  });
+
+  it('pendurada, segura no máximo ESPERA_DA_LUA_LOCAL_S depois do TETO da global, não do piso', async () => {
+    const b = bancada();
+    b.lua.nivelDaLocal = 2;
+    b.lua.localSobCortina = true;
+    await b.tick(0);
+    await b.entregarGlobais();
+    await b.tick(0.1);
+    // 5 s com o teto em voo: o prazo da local ainda não corre
+    expect((await b.tick(5)).carregando).toBe(true);
+    await b.entregarGlobais();
+    expect((await b.tick(5.1)).carregando).toBe(true);
+    expect((await b.tick(5.1 + ESPERA_DA_LUA_LOCAL_S - 0.1)).carregando).toBe(true);
+    expect((await b.tick(5.1 + ESPERA_DA_LUA_LOCAL_S + 0.1)).carregando).toBe(false);
+    b.lua.dispose();
+  });
+
+  it('fora do plano da abertura (0 no app, 1 no resto do filme) não pede', async () => {
+    for (const nivel of [0, 1] as const) {
+      const b = bancada();
+      b.lua.nivelDaLocal = nivel;
+      await b.tick(0);
+      await b.entregarGlobais();
+      await b.tick(0.1);
+      await b.entregarGlobais();
+      await b.tick(0.2);
+      expect(b.locais()).toHaveLength(0);
+      b.lua.dispose();
+    }
+  });
+
+  it('fora do plano, com licença de preparar, desce uma vez e a volta à vista já entra com ela', async () => {
+    const b = bancada();
+    b.lua.nivelDaLocal = 1;
+    await b.tick(0);
+    expect(b.locais()).toHaveLength(0);
+    b.lua.prepararLocal = true;
+    await b.tick(0.1);
+    expect(b.locais()).toHaveLength(2);
+    // a preparação nunca segura a cortina de quem está em outro plano
+    await b.entregarGlobais();
+    await b.tick(0.2);
+    await b.entregarGlobais();
+    expect((await b.tick(0.3)).carregando).toBe(false);
+    expect(b.locais()).toHaveLength(2);
+    b.lua.dispose();
+  });
+
+  it('à vista, a passagem se decide no quadro em que a Lua aparece, e não muda depois', async () => {
+    for (const antes of [true, false]) {
+      const b = bancada();
+      const local = (b.lua as unknown as { local: { estado: string; pedir: () => void } }).local;
+      const passagem = () => (b.lua as unknown as { passagemDaLocal: string | null }).passagemDaLocal;
+      local.pedir = () => {};
+      b.lua.nivelDaLocal = 2;
+      await b.tick(0); // a global ainda desce: nada na tela
+      expect(passagem()).toBeNull();
+      if (antes) local.estado = 'pronta';
+      await b.entregarGlobais();
+      expect((await b.tick(0.1)).emQuadro).toBe(true);
+      expect(passagem()).toBe(antes ? 'local' : 'global');
+      local.estado = antes ? 'falhou' : 'pronta';
+      await b.tick(0.2);
+      expect(passagem()).toBe(antes ? 'local' : 'global');
+      local.estado = 'nada';
+      b.lua.dispose();
+    }
   });
 });

@@ -649,6 +649,13 @@ export interface LuzDaLenteNoQuadro {
    * fonte forte está à vista; ausente = 0 (sem véu sobre as outras).
    */
   naTela?: number;
+  /**
+   * quanto do DISCO da fonte está à vista (0..1, `SondaDaLente`, já na rampa
+   * dela): o clarão da fonte cresce com ele, como o reflexo da lente. A sonda
+   * daqui só pergunta pelo centro, e o nascer atrás de um limbo acendia o
+   * clarão inteiro de uma vez. null ou ausente = sem medida, vale o centro.
+   */
+  aVista?: number | null;
 }
 
 /**
@@ -1337,6 +1344,7 @@ export class ClaraoDeAsas {
         pendente = true;
       }
       sonda.position.set(this.pos[i * 3], this.pos[i * 3 + 1], this.pos[i * 3 + 2]);
+      this.consultas[k].ler();
       const alvoDaVis = this.oculta[k] ? 0 : 1;
       // a 1ª resposta depois do salto e a tela apagada assentam sem rampa
       let duracao = RAMP_DURATION_MS;
@@ -1345,14 +1353,24 @@ export class ClaraoDeAsas {
         duracao = 0;
       }
       if (q.telaApagada) duracao = 0;
-      const vis = (this.visibilidade[k] = stepRampToward(this.visibilidade[k], alvoDaVis, q.dtS, duracao));
+      const lente = q.lente;
+      const ehAFonte = !!lente && this.indiceDaFonte(lente.candidata) === i;
+      const medida = ehAFonte ? (lente.aVista ?? null) : null;
+      const vis = (this.visibilidade[k] =
+        medida ?? stepRampToward(this.visibilidade[k], alvoDaVis, q.dtS, duracao));
       // só conta onde a rampa anda: a vaga que não desenha congela a dela
-      if (vis !== alvoDaVis) pendente = true;
+      if (medida === null && vis !== alvoDaVis) pendente = true;
       if (!(vis > 0)) {
         mesh.visible = false;
         continue;
       }
       mesh.visible = true;
+      // TAPADA e ainda na rampa: o resto do clarão se apaga no céu em volta,
+      // nunca POR CIMA de quem tapa (Canopus acesa sobre as pedras do anel,
+      // filme da luz, 215–218 s). À vista, segue sem depth: o brilho da lente
+      // passa por cima de tudo (§5.15). A fonte da lente não entra: a dela é
+      // a fração do disco, e com um pedaço à vista o brilho sobre o corpo vale
+      this.mats[k].depthTest = medida === null && this.oculta[k] === 1;
       mesh.position.copy(sonda.position);
       const u = this.mats[k].uniforms;
       (u.uCor.value as THREE.Color).setRGB(
@@ -1383,8 +1401,7 @@ export class ClaraoDeAsas {
       // (a fonte cede à luz inteira da lente; as outras, ao véu dela — a
       // mesma luz pesada por quanto a fonte está no quadro) e cresce devagar
       // com a luz da estrela (`haloDaLuz`)
-      const lente = q.lente;
-      const daLente = lente && this.indiceDaFonte(lente.candidata) === i ? lente.fracao : veu;
+      const daLente = ehAFonte ? lente.fracao : veu;
       this.cedidaALente[k] = gemeo ? fatiaDoCampo(daLente) : 0;
       const fatia = this.cedidaALente[k] * haloDaLuz(m);
       if (gemeo && fatia > 0) {

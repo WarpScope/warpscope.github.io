@@ -5,7 +5,13 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { sha256 } from './lib/binary.mjs';
 import { heliocentricGalacticToProject } from './lib/galactic.mjs';
-import { conferirCorposDaForma, lerTabelasDaConfissao } from './atlas/lib-texturas.mjs';
+import {
+  RECURSOS_DA_ABERTURA,
+  RELEVO_DA_ABERTURA,
+  conferirCorposDaForma,
+  lerTabelasDaConfissao,
+  medirRelevoDaAbertura,
+} from './atlas/lib-texturas.mjs';
 import {
   decodeSpiralAnchors,
   evaluateSpiralModel,
@@ -1145,7 +1151,22 @@ if (!Array.isArray(corpos) || corpos.length !== 54) {
     if (sha256(buffer) !== entrada.sha256) {
       throw new Error(`${rotulo}: SHA-256 diverge do manifesto.`);
     }
-    const meta = await sharp(buffer).metadata();
+    // UM arquivo da árvore não é imagem, e só ele, pelo caminho exato: as
+    // alturas da Lua local da abertura, conferidas ponto a ponto contra o
+    // contrato. Todo o resto continua tendo de abrir no sharp.
+    const ehRelevo = entrada.arquivo === `textures/atlas/${RELEVO_DA_ABERTURA.arquivo}`;
+    const escala = JSON.stringify(ehRelevo ? RELEVO_DA_ABERTURA.escala : undefined);
+    if (JSON.stringify(entrada.relevo) !== escala) {
+      throw new Error(
+        `${rotulo}: escala do relevo ${JSON.stringify(entrada.relevo)}; esperada ${escala}.`
+      );
+    }
+    let meta;
+    try {
+      meta = ehRelevo ? medirRelevoDaAbertura(buffer) : await sharp(buffer).metadata();
+    } catch (error) {
+      throw new Error(`${rotulo}: ${error.message}`);
+    }
     if (meta.width !== entrada.larguraPx || meta.height !== entrada.alturaPx) {
       throw new Error(
         `${rotulo}: mede ${meta.width}x${meta.height}; manifest declara ` +
@@ -1197,6 +1218,13 @@ if (!Array.isArray(corpos) || corpos.length !== 54) {
     }
     conferidas.add(path.normalize(caminho));
     totalBytes += entrada.bytes;
+  }
+  // Os três da abertura não podem sumir em silêncio, arquivo E entrada: o app
+  // cairia na Lua global sem erro nenhum.
+  for (const recurso of RECURSOS_DA_ABERTURA) {
+    if (!conferidas.has(path.join(texturasRaiz, recurso))) {
+      throw new Error(`atlas/texturas: "${recurso}" sem entrada no manifest (Lua da abertura).`);
+    }
   }
   // Sentido 2: nenhum arquivo órfão na árvore.
   const orfaosDeTextura = [];

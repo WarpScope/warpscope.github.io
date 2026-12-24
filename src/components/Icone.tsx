@@ -50,6 +50,10 @@ export type NomeDoIcone =
   | 'voltarCapitulo'
   | 'avancarCapitulo'
   | 'velocidade'
+  | 'voz'
+  | 'vozMuda'
+  | 'musica'
+  | 'musicaMuda'
   | 'aoVivo'
   | 'avancar'
   | 'recuar'
@@ -140,6 +144,33 @@ const CAMINHOS: Record<NomeDoIcone, () => ReactElement> = {
     <>
       <path d="m12 19-7-7 7-7" />
       <path d="M19 12H5" />
+    </>
+  ),
+  voz: () => (
+    <>
+      <path d="M11 5 6 9H2v6h4l5 4z" />
+      <path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14" />
+    </>
+  ),
+  vozMuda: () => (
+    <>
+      <path d="M11 5 6 9H2v6h4l5 4z" />
+      <path d="m16 9 6 6M22 9l-6 6" />
+    </>
+  ),
+  musica: () => (
+    <>
+      <path d="M9 18V5l12-2v13" />
+      <circle cx="6" cy="18" r="3" />
+      <circle cx="18" cy="16" r="3" />
+    </>
+  ),
+  musicaMuda: () => (
+    <>
+      <path d="M9 18V9M9 5l12-2v13" />
+      <circle cx="6" cy="18" r="3" />
+      <circle cx="18" cy="16" r="3" />
+      <path d="m3 3 18 18" />
     </>
   ),
   relogio: () => (

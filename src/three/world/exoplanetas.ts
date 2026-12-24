@@ -556,6 +556,7 @@ export class SistemasPlanetarios {
     geo.setAttribute('aCede', atributo(1, 1));
     geo.setAttribute('aFase', atributo(1, 1));
     geo.setAttribute('aRaio', atributo(1));
+    geo.setAttribute('aAr', atributo(3, 1));
     this.pontos = new THREE.Points(geo, material);
     this.pontos.frustumCulled = false;
     this.pontos.renderOrder = 7;

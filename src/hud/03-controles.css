@@ -360,6 +360,20 @@
 .filme-transporte .hud-btn.small {
   min-height: 2.75rem;
 }
+/* O SOM LIGADO (filme `luz`): o âmbar da casa e o ícone cheio, cada botão
+   por si. No toque o hover GRUDA no último tocado, e o som recém-desligado
+   ficava aceso: ali, desligado é sempre a pele de repouso. */
+.filme-transporte .hud-btn.small[aria-pressed='true'] {
+  background: var(--acento-fundo);
+  border-color: var(--acento);
+  color: var(--acento);
+}
+@media (hover: none) {
+  .filme-transporte .hud-btn.small[aria-pressed='false']:hover {
+    background: transparent;
+    border-color: var(--borda);
+  }
+}
 /* a forma curta de "Ir à galáxia" só entra no cartão estreito do celular
    (09-celular.css) */
 .filme-transporte-curto {

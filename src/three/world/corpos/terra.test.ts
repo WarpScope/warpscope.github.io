@@ -89,6 +89,7 @@ import { LADRILHO_VERT } from '../../shaders/terra/ladrilhoShaders';
 import { fragsDoArTabelado, montarArTabeladoDaTerra } from './arTabeladoDaTerra';
 import { pedidoDoArDaTerra } from '../../../lib/atlas/arTabelado';
 import { TexturasDoCorpo } from './texturas';
+import { LadrilhosDoCorpo } from './ladrilhosDoCorpo';
 
 // o ar tabelado de verdade (a não ser no teste que troca a resposta de uma chamada)
 vi.mock('./arTabeladoDaTerra', async (importOriginal) => {
@@ -1395,6 +1396,46 @@ it('os ladrilhos só estão em uso com a porta ligada E a Terra funda', async ()
   terra.dispose();
 });
 
+it('fora de quadro, o quadro por vir pede a vista e o Sol que o tick terá nele, sem mexer no quadro de agora', async () => {
+  const pedidos = vi.spyOn(LadrilhosDoCorpo.prototype, 'atualizar');
+  try {
+    const { terra, sup, q } = await terraNaTela('profundidade');
+    terra.definirVariante('profundidade', false, { telefone: false, quemSobe: { initTexture: vi.fn() }, alturas: null });
+    const lente = {
+      direcaoDaCamera: centroPc(JD).sub(q.camPosPc).normalize(),
+      fovDeg: 40,
+      meioConeDaTelaRad: 0.4,
+    };
+    // a chegada: em quadro, na data e na pose por vir
+    terra.atualizar({ ...q, ...lente });
+    const [vistaNoTick, , solNoTick] = pedidos.mock.lastCall!;
+    const solEsperado = solNoTick.clone();
+    // a espera: longe e noutra data, o filme segurando a Terra
+    const agora = JDS[1];
+    const longe = quadro(centroPc(agora).add(new THREE.Vector3(0, 0, 1)), {
+      jdTdb: agora,
+      pedidoDoRoteiro: true,
+      porVir: { jdTdb: JD, camPosPc: q.camPosPc.clone(), ...lente },
+    });
+    const u = (sup.material as THREE.ShaderMaterial).uniforms;
+    const antes = [sup.matrix.clone(), u.uDirSolLocal.value.clone(), u.uCamLocal.value.clone()];
+    const e = terra.atualizar(longe);
+    expect(e.emQuadro).toBe(false);
+    const [vistaPorVir, , solPorVir] = pedidos.mock.lastCall!;
+    expect(vistaPorVir).toEqual(vistaNoTick);
+    expect(solPorVir).toEqual(solEsperado);
+    expect(solPorVir).not.toBe(u.uDirSolLocal.value);
+    expect([sup.matrix, u.uDirSolLocal.value, u.uCamLocal.value]).toEqual(antes);
+    expect(e.centroPc).toEqual(centroPc(agora));
+    // sem o filme segurando, nada é pedido fora de quadro, como sempre
+    terra.atualizar({ ...longe, pedidoDoRoteiro: false });
+    expect(pedidos.mock.lastCall![0]).toBeNull();
+    terra.dispose();
+  } finally {
+    pedidos.mockRestore();
+  }
+});
+
 it('com alturas=, os ladrilhos ganham o canal da altura e pedem o índice da pasta', async () => {
   const buscar = vi.fn(async () => ({ json: async () => ({ niveis: {} }) }) as Response);
   vi.stubGlobal('fetch', buscar);
@@ -1448,6 +1489,44 @@ it('trocar o ar ao vivo refaz os ladrilhos, que copiam o ar ao nascer, e só dec
   expect(ladrilho()).toBeUndefined();
   // descartada antes de a carga voltar: nada é buscado nem aplicado
   terra.dispose();
+});
+
+it('com a noite enchendo a tela, o chão de perto não espera o ar tabelado, e o ar o veste sem refazê-lo (22/12)', async () => {
+  const buscar = vi.fn(() => new Promise<Response>(() => {}));
+  vi.stubGlobal('fetch', buscar);
+  let entregar: (ar: unknown) => void = () => {};
+  vi.mocked(montarArTabeladoDaTerra).mockImplementationOnce(() => new Promise((ok) => { entregar = ok as typeof entregar; }));
+  const info = vi.spyOn(console, 'info').mockImplementation(() => {});
+  const { terra } = await terraNaTela('profundidade');
+  try {
+    // atrás da Terra vista do Sol: o lado da noite
+    const fora = centroPc(JD).normalize();
+    const olhando = (raios: number) => quadro(centroPc(JD).addScaledVector(fora, RAIO_EQ_TERRA_PC * raios), {
+      direcaoDaCamera: fora.clone().negate(), fovDeg: 40, meioConeDaTelaRad: 0.4,
+    });
+    terra.definirArTabelado(true);
+    terra.definirVariante('profundidade', false, { telefone: false, quemSobe: { initTexture: vi.fn() }, alturas: null });
+    terra.atualizar(olhando(30));
+    expect(terra['ladrilhos']).toBeNull();
+    const chegada = terra.atualizar(olhando(1.2));
+    const chao = terra['ladrilhos'];
+    expect(chao).not.toBeNull();
+    expect([terra.estadoDoArTabelado, chegada.chaoPorVir]).toEqual(['gerando', true]);
+    expect(buscar).toHaveBeenCalled();
+    await flush();
+    entregar({
+      uniformes: {}, frags: { superficie: 'S', nuvens: 'N', volume: 'V', atmosfera: 'A', ladrilho: 'L' },
+      ms: 1, origem: 'arquivo', minimoDoEspalhamento: [1, 1, 1], dispose: vi.fn(),
+    });
+    await flush();
+    expect(terra.estadoDoArTabelado).toBe('pronto');
+    expect(terra['ladrilhos']).toBe(chao);
+    expect(chao!['malhas'][0]!.material.fragmentShader).toBe('L');
+  } finally {
+    info.mockRestore();
+    terra.dispose();
+    vi.unstubAllGlobals();
+  }
 });
 
 it('o ar tabelado só veste depois de os programas dele compilarem', async () => {

@@ -428,6 +428,49 @@ describe('3. a camada de verdade, com o sidecar real', () => {
     c.dispose();
   });
 
+  it('tapada, o resto da rampa respeita a profundidade: a estrela não acende por cima de quem a tapa', () => {
+    const c = new ClaraoDeAsas(META.named, { camadaDoCampo: 1 });
+    const interna = c as unknown as {
+      registrarOclusao(vaga: number, oculto: boolean): void;
+      slots: { indice: number }[];
+      mats: THREE.ShaderMaterial[];
+      meshes: THREE.Mesh[];
+    };
+    for (let i = 0; i < 30; i++) c.atualizar(quadroEmCasa(true));
+    const k = interna.slots.findIndex((s) => s.indice === 1 + META.named.findIndex((n) => n.n === 'Sirius'));
+    expect(interna.mats[k].depthTest).toBe(false);
+    interna.registrarOclusao(k, true);
+    c.atualizar(quadroEmCasa(true));
+    expect(interna.meshes[k].visible, 'a rampa ainda desenha').toBe(true);
+    expect(interna.mats[k].depthTest).toBe(true);
+    interna.registrarOclusao(k, false);
+    c.atualizar(quadroEmCasa(true));
+    expect(interna.mats[k].depthTest).toBe(false);
+    // a fonte da lente mede a fração do disco: com um pedaço à vista, §5.15
+    const sol = interna.slots.findIndex((s) => s.indice === 0);
+    interna.registrarOclusao(sol, true);
+    c.atualizar({ ...quadroEmCasa(true), lente: { fracao: 0, candidata: null, aVista: 0.25 } });
+    expect(interna.mats[sol].depthTest).toBe(false);
+    c.dispose();
+  });
+
+  it('a fonte da lente cresce com a fração do disco à vista, não liga pelo centro; as outras não mudam', () => {
+    const c = new ClaraoDeAsas(META.named, { camadaDoCampo: 1 });
+    const interna = c as unknown as { slots: { indice: number }[]; ganhoDaVaga: Float64Array };
+    const ganhoCom = (aVista: number | null, indice: number) => {
+      const lente = { fracao: 0, candidata: null, aVista };
+      for (let i = 0; i < 30; i++) c.atualizar({ ...quadroEmCasa(true), lente });
+      return interna.ganhoDaVaga[interna.slots.findIndex((s) => s.indice === indice)];
+    };
+    const iSirius = 1 + META.named.findIndex((s) => s.n === 'Sirius');
+    const sirius = ganhoCom(null, iSirius);
+    const pleno = ganhoCom(null, 0);
+    expect(pleno).toBeGreaterThan(0);
+    expect(ganhoCom(0.25, 0)).toBeCloseTo(0.25 * pleno, 9);
+    expect(ganhoCom(0.25, iSirius)).toBeCloseTo(sirius, 9);
+    c.dispose();
+  });
+
   it('a vaga que desenha espera a PRIMEIRA resposta da sonda; a que não desenha não prende ninguém', () => {
     // a resposta chega no desenho, DEPOIS do `atualizar`: numa placa lenta
     // (dt cortado em 0,1 s) a rampa de 300 ms assenta em 3 quadros, antes

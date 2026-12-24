@@ -92,7 +92,7 @@ export interface FiosDoDirector {
   setCaption: (v: { idx: number; text: string; sub?: string }) => void;
   /** a luz do roteiro entrou (k > 0) ou saiu do ar — só na virada */
   setLuzDoRoteiro: (v: boolean) => void;
-  setTicks: (v: { t: number; text: string }[]) => void;
+  setTicks: (v: { t: number; text: string; plano: number }[]) => void;
   /** o filme em cartaz depois do boot (`?filme=`) — o HUD o relê quando ele troca */
   setFilme: (v: string) => void;
   setDest: (v: string) => void;
@@ -317,7 +317,6 @@ export function useDirector(fios: FiosDoDirector) {
         // meio do filme não teria onde pousar. Ela vem depois da entrada
         // porque enquadra a partir da vista de abertura, pelo mesmo
         // caminho do clique num nome.
-        const hasTime = query.has('t');
         const time = Number.parseFloat(query.get('t') ?? '0');
         const momento = Number.isFinite(time) && time > 0 ? time : undefined;
         const foco = query.get('foco');
@@ -377,11 +376,12 @@ export function useDirector(fios: FiosDoDirector) {
         } else if (partidaTocaOFilme(query.toString(), chegada.search)) {
           d.play();
           if (momento !== undefined) d.seek(momento);
-          // ?t= sozinho continua CONGELANDO (contrato das capturas: o
+          // ?t= sozinho continua CONGELANDO, e o filme fora do cartaz sem
+          // `play` também abre parado (contrato das capturas: o
           // harness usa ?t=…&shot=2, sem play). Com &play=1 o mesmo ?t= vira
           // retomada viva — é assim que a troca de qualidade e o link
           // compartilhado devolvem o espectador ao momento em que estava.
-          d.freezeJourney = (hasTime && !query.has('play')) || query.has('freeze');
+          d.freezeJourney = !query.has('play') || query.has('freeze');
         }
       })
       .catch((error: unknown) => {

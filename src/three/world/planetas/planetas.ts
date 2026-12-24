@@ -321,6 +321,24 @@ export function magDoVertice(aMagBasePc: number, dPc: number, fase: number): num
 // verdadeiros (`uExpoM0`, `uSigmaPx`, `uScreenH`) continua sendo a
 // camada; o que mudou é que a conta tem UM endereço.
 
+/**
+ * O AR DA TERRA NO PONTO VEM DEPOIS DA COMPRESSÃO, a regra do disco do Sol
+ * (`cirurgiaDaFotosfera`, stellarBody.ts): ele é filtro no caminho, não
+ * brilho da fonte. Dentro da curva os canais saíam quase iguais e o Sol
+ * pequeno nascia creme. Longe do ar `vAr` é 1 exato e a cor não muda um bit.
+ */
+const ESCRITA_FINAL_DO_PONTO = 'gl_FragColor = vec4(comprimir3(col, uBeta), 1.0);';
+function comOArNoCaminho(frag: string): string {
+  if (!frag.includes(ESCRITA_FINAL_DO_PONTO)) {
+    throw new Error('planetas: a escrita final do STAR_FRAG mudou de forma');
+  }
+  return frag
+    .replace('varying vec3 vColor;', 'varying vec3 vColor;\nvarying vec3 vAr;')
+    .replace(ESCRITA_FINAL_DO_PONTO, 'gl_FragColor = vec4(comprimir3(col, uBeta) * vAr, 1.0);');
+}
+const PONTO_FRAG = comOArNoCaminho(STAR_FRAG);
+const PONTO_FRAG_DA_LENTE = comOArNoCaminho(STAR_FRAG_DA_LENTE);
+
 const PLANETAS_VERT = /* glsl */ `
 attribute float aMagBase; // magnitude a 1 pc, fase zero (convenção única)
 attribute vec3 aCor;      // RGB linear da F1 (iluminante × razão de banda)
@@ -328,6 +346,7 @@ attribute float aEhSol;   // 1 no vértice 0, 0 nos outros dez — ver o alpha
 attribute float aCede;    // cessão sob corpo resolvido (Onda 6, F2a) — ver o alpha
 attribute float aFase;    // Φ MH18 (D10) — CPU; o Sol escreve 1
 attribute float aRaio;    // raio do globo (pc), publicado pelo corpo resolvido; 0 sem globo
+attribute vec3 aAr;       // o ar da Terra no raio câmera→corpo, por canal (1 longe dele)
 
 ${GLSL_ANEIS_NO_CAMINHO}
 uniform vec3 uCamPos;
@@ -337,6 +356,7 @@ uniform float uSigmaPx; // o MESMO instrumento do campo
 uniform float uPr2;     // invariância de aparência — a mesma do campo
 
 varying vec3 vColor;
+varying vec3 vAr;
 varying float vSigma;
 varying float vPeak;
 ${GLSL_PONTO_NA_BORDA_VARYINGS}
@@ -385,6 +405,7 @@ void main() {
   if (uAnelLigado > 0.5) alpha *= transmitanciaDosAneis(-paraObs);
 
   vColor = aCor;
+  vAr = aAr;
   vSigma = sigmaFrac;
   vPeak = peak * alpha * uPr2;
 
@@ -514,13 +535,14 @@ export class Planetas {
     geo.setAttribute('aFase', new THREE.BufferAttribute(fase0, 1));
     // o raio do globo: 0 até o corpo resolvido publicá-lo (`escreverRaio`)
     geo.setAttribute('aRaio', new THREE.BufferAttribute(new Float32Array(n), 1));
+    geo.setAttribute('aAr', new THREE.BufferAttribute(new Float32Array(n * 3).fill(1), 3));
     // Plutão, o mais distante da tabela, está a 35,4 UA = 1,72e-4 pc.
     geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e-3);
 
     this.material = new THREE.ShaderMaterial({
       vertexShader: PLANETAS_VERT,
       // O MESMO fragment do ponto do catálogo — importado, não copiado.
-      fragmentShader: STAR_FRAG,
+      fragmentShader: PONTO_FRAG,
       uniforms: {
         ...UNIFORMES_DOS_ANEIS,
         uCamPos: { value: new THREE.Vector3() },
@@ -554,7 +576,7 @@ export class Planetas {
       depthTest: true,
       transparent: true,
     });
-    seguirALente(this.material, STAR_FRAG, STAR_FRAG_DA_LENTE);
+    seguirALente(this.material, PONTO_FRAG, PONTO_FRAG_DA_LENTE);
 
     this.points = new THREE.Points(geo, this.material);
     this.points.frustumCulled = false;
@@ -595,14 +617,14 @@ export class Planetas {
   materialIrmao(): THREE.ShaderMaterial {
     const m = new THREE.ShaderMaterial({
       vertexShader: PLANETAS_VERT,
-      fragmentShader: STAR_FRAG,
+      fragmentShader: PONTO_FRAG,
       uniforms: { ...this.material.uniforms, uCamPos: { value: new THREE.Vector3() } },
       blending: THREE.AdditiveBlending,
       depthWrite: false,
       depthTest: true,
       transparent: true,
     });
-    seguirALente(m, STAR_FRAG, STAR_FRAG_DA_LENTE);
+    seguirALente(m, PONTO_FRAG, PONTO_FRAG_DA_LENTE);
     return m;
   }
 
@@ -824,18 +846,22 @@ export class Planetas {
   }
 
   /**
-   * O SOL-PONTO ATRAVÉS DO AR DA TERRA: a cor do vértice do Sol vezes a
-   * transmitância do raio câmera→Sol (`SolNoQuadro`). Com T = (1, 1, 1) o
-   * valor gravado é o do construtor, bit a bit — longe da Terra nada muda.
+   * OS PONTOS ATRAVÉS DO AR DA TERRA: a transmitância por canal do raio
+   * câmera→corpo, na ordem de `IDS_DOS_PONTOS` (`SolNoQuadro.arDosPontos`),
+   * aplicada pelo fragment depois da compressão. Com ar em algum raio a
+   * camada desenha DEPOIS da casca (7,5, terra.ts): a casca só apaga o fundo
+   * por igual nos três canais, e atrás dela o ar contaria duas vezes.
    */
-  escreverTransmitanciaDoSol(t: readonly number[]) {
-    const i = (IDS_DOS_PONTOS as readonly string[]).indexOf('sun');
-    const attr = this.points.geometry.getAttribute('aCor') as THREE.BufferAttribute;
-    const arr = attr.array as Float32Array;
-    const c = FOTOMETRIA.sun.corLinear;
+  escreverArDaTerra(ar: Readonly<Float64Array>) {
+    const attr = this.points.geometry.getAttribute('aAr') as THREE.BufferAttribute;
     let mudou = false;
-    for (let k = 0; k < 3; k++) if (this.gravar(arr, i * 3 + k, c[k] * t[k])) mudou = true;
+    let comAr = false;
+    for (let k = 0; k < ar.length; k++) {
+      if (this.gravar(attr.array as Float32Array, k, ar[k])) mudou = true;
+      if (ar[k] !== 1) comAr = true;
+    }
     if (mudou) attr.needsUpdate = true;
+    this.points.renderOrder = comAr ? 7.75 : 7;
   }
 
   /** o raio do globo que o corpo resolvido desenha — é à frente dele que

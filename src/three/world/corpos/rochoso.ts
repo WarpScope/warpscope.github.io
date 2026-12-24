@@ -1265,6 +1265,10 @@ export class RochosoResolvido {
     }
 
     if (emQuadro) this.posicionar(q);
+    // os jatos assam enquanto o corpo está pedido e eles ainda não aparecem
+    if (this.plumas && !(emQuadro && this.portao === 2) && (armado || q.focoDoAtlas || q.pedidoDoRoteiro)) {
+      this.plumas.assarUmPouco(this.tier());
+    }
     return e;
   }
 

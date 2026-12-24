@@ -91,6 +91,91 @@ export function analisarNomeDeTextura(nomeArquivo) {
   };
 }
 
+/**
+ * A LUA LOCAL DA ABERTURA (`luaLocal.ts`): três recursos que não são mapa
+ * equiretangular nem têm escada, e por isso ficam fora do vocabulário acima.
+ * A lista é FECHADA, por caminho: outro `.bin`, ou outro nome nesta pasta,
+ * segue sendo erro. O `corpo` é a pasta (`moon/abertura`), nunca `moon` — o
+ * app escolhe mapa por corpo e canal, e a normal do leque tomaria o lugar da
+ * normal da Lua inteira.
+ */
+export const RECURSOS_DA_ABERTURA = ['alturas.bin', 'cor.webp', 'normal.webp'].map(
+  (nome) => `moon/abertura/${nome}`
+);
+
+/**
+ * O contrato de `alturas.bin`: inteiros de 16 bits sem sinal, little-endian,
+ * sem cabeçalho, fileira a fileira; km = código / 65535 × faixaKm + minKm.
+ * Grade e escala são as da `CARTA_DA_LUA_LOCAL` (`luaLocal.test.ts` cobra).
+ */
+export const RELEVO_DA_ABERTURA = {
+  arquivo: 'moon/abertura/alturas.bin',
+  colunas: 503,
+  fileiras: 487,
+  escala: { formato: 'uint16-le', minKm: -12, faixaKm: 24 },
+  // três bordas afundadas sob a esfera da Lua global, para esconder a emenda
+  bordaKm: -1.5,
+  // medidos no LDEM de 64 px/grau DENTRO do leque, não neste arquivo: vai de
+  // −9,114 a +7,003 km e o maior degrau entre vizinhos da grade é 1,573 km
+  fundoKm: -9.12,
+  topoKm: 7.01,
+  degrauKm: 2,
+};
+
+/**
+ * Decompõe o caminho de um arquivo, relativo a public/textures/atlas/ (com
+ * barra normal), em { corpo, canal, ehFonte }. Fora da lista fechada da
+ * abertura vale o vocabulário de `analisarNomeDeTextura`.
+ */
+export function analisarCaminhoDeTextura(relativo) {
+  const pastas = relativo.split('/');
+  const nome = pastas.pop();
+  if (RECURSOS_DA_ABERTURA.includes(relativo)) {
+    return { corpo: pastas.join('/'), canal: nome.split('.')[0], ehFonte: false };
+  }
+  const { canal, ehFonte } = analisarNomeDeTextura(nome);
+  return { corpo: pastas.at(-1), canal, ehFonte };
+}
+
+/**
+ * Confere o conteúdo de `alturas.bin` contra o contrato e devolve a grade
+ * ({ width, height }, como o sharp faz com uma imagem). LANÇA no primeiro
+ * desvio: tamanho, bordas, faixa e degrau entre vizinhos. O gerador do
+ * manifest e o verify usam esta mesma função.
+ */
+export function medirRelevoDaAbertura(buffer) {
+  const { colunas, fileiras, escala, bordaKm, fundoKm, topoKm, degrauKm } = RELEVO_DA_ABERTURA;
+  const esperado = colunas * fileiras * 2;
+  if (buffer.byteLength !== esperado) {
+    throw new Error(
+      `${buffer.byteLength} bytes; a grade ${colunas}x${fileiras} de 16 bits pede ${esperado}.`
+    );
+  }
+  const codigo = (c, f) => buffer.readUInt16LE((f * colunas + c) * 2);
+  const km = (c, f) => (codigo(c, f) / 65535) * escala.faixaKm + escala.minKm;
+  const borda = Math.round(((bordaKm - escala.minKm) / escala.faixaKm) * 65535);
+  for (let f = 0; f < fileiras; f += 1) {
+    for (let c = 0; c < colunas; c += 1) {
+      const altura = km(c, f);
+      const onde = `(coluna ${c}, fileira ${f}: ${altura.toFixed(3)} km)`;
+      if ((c === 0 || c === colunas - 1 || f === 0) && codigo(c, f) !== borda) {
+        throw new Error(`borda do relevo fora de ${bordaKm} km ${onde}.`);
+      }
+      if (altura < fundoKm || altura > topoKm) {
+        throw new Error(`altura fora do relevo da fonte, ${fundoKm} a ${topoKm} km ${onde}.`);
+      }
+      const degrau = Math.max(
+        c > 0 ? Math.abs(altura - km(c - 1, f)) : 0,
+        f > 0 ? Math.abs(altura - km(c, f - 1)) : 0
+      );
+      if (degrau > degrauKm) {
+        throw new Error(`degrau maior que ${degrauKm} km entre vizinhos ${onde}.`);
+      }
+    }
+  }
+  return { width: colunas, height: fileiras };
+}
+
 // Hosts de onde o procedimento de download aceita servir bytes —
 // inclusive depois de um redirect. O doador seguia redirects para
 // QUALQUER host (checklist item 13, falha apontada em auditoria e

@@ -153,7 +153,9 @@
   text-shadow: none !important;
 }
 .veu-legivel > .veu-sombra .caption-title {
-  --teto: rgb(96 96 96);
+  --teto: rgb(62 62 62);
+  -webkit-text-stroke: 2.5px var(--teto);
+  paint-order: stroke fill;
 }
 /* O TOPO DO FILME (12/11): a cópia muda da barra é uma barra irmã
    (`BarraOuAlcas.tsx`) — a de verdade é camada própria e some por
@@ -205,6 +207,84 @@
 .veu-sombra .caption-rule {
   visibility: hidden;
 }
+/* A LEGENDA DE CINEMA DO FILME `luz` (24/12): sem serifa, branca, no centro
+   embaixo, com contorno fino e sombra curta nas próprias letras — sem filete
+   e sem a cópia escura dos outros filmes, que ali fazia mancha.
+   O LUGAR É UM SÓ em todas as cenas: `--legenda-base`, a folga até o pé da
+   tela, logo acima do cartão de transporte (a tela baixa troca o número em
+   06-responsivo.css). A coluna tem a largura do texto, para não reservar a
+   faixa inteira contra os nomes da cena; a dica e o aviso do som ficam em
+   cima, fora do fluxo, e não empurram a legenda. */
+.hud-root[data-filme='luz'][data-fase='journey'] {
+  --legenda-base: calc(7.4vh + 5.25rem);
+}
+.hud-root[data-filme='luz'][data-fase='journey'] .filme-rodape {
+  left: 0;
+  right: 0;
+  bottom: var(--legenda-base);
+  width: fit-content;
+  max-width: 90vw;
+  margin-inline: auto;
+  gap: 0;
+}
+.hud-root[data-filme='luz'][data-fase='journey'] .filme-rodape .free-hint {
+  position: absolute;
+  left: -50vw;
+  right: -50vw;
+  bottom: calc(100% + 0.25rem);
+  width: fit-content;
+  max-width: 90vw;
+  margin-inline: auto;
+  text-align: center;
+}
+/* enquanto o aviso está no ar (6 s), a dica espera */
+.hud-root[data-filme='luz'][data-fase='journey'] .filme-rodape:has(.filme-aviso-do-som) > .free-hint {
+  display: none;
+}
+.hud-root[data-filme='luz'][data-fase='journey'] .filme-rodape .filme-aviso-do-som {
+  line-height: 1.3;
+  text-wrap: balance;
+}
+.hud-root[data-filme='luz'][data-fase='journey'] .caption-wrap {
+  max-width: none;
+}
+.hud-root[data-filme='luz'][data-fase='journey'] .caption-wrap.veu-sombra,
+.hud-root[data-filme='luz'][data-fase='journey'] .caption-rule {
+  display: none;
+}
+:root[data-texto-grande] .hud-root[data-filme='luz'][data-fase='journey'] .caption-title {
+  font-size: clamp(1.25rem, calc(3.5vmin * var(--ui)), 2.25rem);
+}
+/* Com os controles ocultos, deixe o centro da cena livre. */
+@media (min-width: 761px) and (min-height: 481px) and (min-aspect-ratio: 8/5) {
+  :root:not([data-texto-grande]) .hud-root[data-filme='luz'][data-fase='journey']:has(.progress-wrap.hud-sumido) {
+    --legenda-base: 10vh;
+  }
+  .hud-root[data-filme='luz'][data-fase='journey'] .filme-rodape {
+    transition: bottom 0.3s ease;
+  }
+}
+.hud-root[data-filme='luz'][data-fase='journey'] .caption-title {
+  /* ~48 letras por linha: a fala mais longa cabe em duas */
+  max-width: 26em;
+  color: #fafafa;
+  font-family: var(--fonte-ui);
+  font-size: clamp(1rem, calc(2.8vmin * var(--ui)), 1.8rem);
+  font-weight: 500;
+  line-height: 1.28;
+  text-align: center;
+  /* o contorno em `em` cresce com a letra; a última é a sombra curta */
+  text-shadow:
+    0.05em 0 0 rgba(0, 0, 0, 0.9),
+    -0.05em 0 0 rgba(0, 0, 0, 0.9),
+    0 0.05em 0 rgba(0, 0, 0, 0.9),
+    0 -0.05em 0 rgba(0, 0, 0, 0.9),
+    0.035em 0.035em 0 rgba(0, 0, 0, 0.9),
+    -0.035em 0.035em 0 rgba(0, 0, 0, 0.9),
+    0.035em -0.035em 0 rgba(0, 0, 0, 0.9),
+    -0.035em -0.035em 0 rgba(0, 0, 0, 0.9),
+    0 0.06em 0.2em rgba(0, 0, 0, 0.75);
+}
 /* lente e rumo (03-controles.css) são `fixed` no 40: aqui viram
    `absolute` sem camada, como a coluna da legenda */
 .lente-line.veu-legivel,
@@ -215,6 +295,10 @@
 /* a dica de pausa no tom do subtítulo: cinza, lia mal sobre o Sol e o chão da Lua (só no filme; voo livre e Atlas seguem cinza) */
 .hud-root[data-fase='journey'] .filme-rodape .free-hint {
   color: var(--texto-2);
+}
+/* o aviso de quem acabou de ligar o som: mesma letra da dica, mais claro */
+.hud-root[data-fase='journey'] .filme-rodape .filme-aviso-do-som {
+  color: var(--texto);
 }
 /* O SELO NO FILME (F4, 06/10) — a mesma peça do Atlas (`.atlas-selo`,
    04-atlas.css), montada só no beat de luz honesta. No filme ela sobe
@@ -251,7 +335,7 @@
   font-family: var(--fonte-display);
   color: var(--texto);
   font-size: clamp(1.5rem, calc(3.2vw * var(--ui)), 2.6rem);
-  font-weight: 300;
+  font-weight: 400;
   letter-spacing: 0;
   text-wrap: balance;
 }
@@ -617,6 +701,22 @@
 .title-sub.encerramento-rodape {
   font-size: 0.8125rem;
   color: var(--texto-2);
+}
+/* a 320 px os três botões do fim iam de borda a borda: a margem é fixa e
+   quem cede é o respiro de dentro (só no `luz` nesta rodada, e só em pé:
+   deitado sobra largura) */
+@media (max-width: 760px) and (orientation: portrait) {
+  .hud-root[data-filme='luz'] .encerramento-botoes {
+    margin-inline: 1rem;
+  }
+  .hud-root[data-filme='luz'] .encerramento-botoes .veil-btn {
+    padding-inline: min(1rem, 2vw);
+  }
+  /* com o texto a 140% o cartão passava da altura da tela: o texto cresce
+     inteiro, e quem cede é o vão dos fios (no tamanho normal nada muda) */
+  .hud-root[data-filme='luz'] .veil-end .title-rule {
+    margin-block: clamp(0.4rem, calc(1.8rem * (2.6 - 1.6 * var(--ui))), 1.8rem);
+  }
 }
 /* as três coisas que esperam a citação terminar: selo, régua e botões */
 .veil-end .encerramento-linha,

@@ -10108,6 +10108,86 @@
       "seloDaNota": "medido"
     },
     {
+      "corpo": "moon/abertura",
+      "canal": "alturas",
+      "arquivo": "textures/atlas/moon/abertura/alturas.bin",
+      "larguraPx": 503,
+      "alturaPx": 487,
+      "relevo": {
+        "formato": "uint16-le",
+        "minKm": -12,
+        "faixaKm": 24
+      },
+      "bytes": 489922,
+      "sha256": "5ced8bcedf8671346899c313b2a29fd72ce100200d8eec1487d2c42ad855eb06",
+      "origem": {
+        "fonte": {
+          "pt": "LDEM do LOLA/LRO a 64 pixels por grau (ldem_64_uint.tif, NASA) — ALTURAS do leque de terreno da abertura do filme \"Luz\", com as bordas levadas à esfera da Lua global",
+          "en": "LOLA/LRO LDEM at 64 pixels per degree (ldem_64_uint.tif, NASA) — HEIGHTS of the terrain fan in the opening of the film \"Luz\", with the edges brought to the sphere of the global Moon"
+        },
+        "url": null,
+        "licenca": {
+          "pt": "domínio público (NASA)",
+          "en": "public domain (NASA)"
+        },
+        "atribuicao": {
+          "pt": "Topografia: LOLA (Lunar Reconnaissance Orbiter), NASA/Goddard Space Flight Center. Recorte e emenda com a Lua global pelo app.",
+          "en": "Topography: LOLA (Lunar Reconnaissance Orbiter), NASA/Goddard Space Flight Center. Cropped and blended into the global Moon by the app."
+        }
+      },
+      "proveniencia": "derivado"
+    },
+    {
+      "corpo": "moon/abertura",
+      "canal": "cor",
+      "arquivo": "textures/atlas/moon/abertura/cor.webp",
+      "larguraPx": 2048,
+      "alturaPx": 1024,
+      "bytes": 906812,
+      "sha256": "476e18f4642e74906f094389b5a02cea2c0c2c1d3c2ae5ca80897fe4ecf6eb81",
+      "origem": {
+        "fonte": {
+          "pt": "LDAM do LOLA/LRO a 10 pixels por grau (ldam_10_float.img, NASA PDS Geosciences) — refletância medida a laser, tingida pelo app, no leque de terreno da abertura do filme \"Luz\", com as bordas levadas ao mapa da Lua do Solar System Scope (8k_moon)",
+          "en": "LOLA/LRO LDAM at 10 pixels per degree (ldam_10_float.img, NASA PDS Geosciences) — laser-measured reflectance, tinted by the app, on the terrain fan in the opening of the film \"Luz\", with the edges brought to the Solar System Scope Moon map (8k_moon)"
+        },
+        "url": "https://pds-geosciences.wustl.edu/lro/lro-l-lola-3-rdr-v1/lrolol_1xxx/data/lola_gdr/cylindrical/float_img/ldam_10_float.img",
+        "licenca": {
+          "pt": "CC BY 4.0 nas bordas (Solar System Scope); no resto, dado NASA PDS, sem linha de licença no rótulo do arquivo",
+          "en": "CC BY 4.0 at the edges (Solar System Scope); elsewhere, NASA PDS data, with no license line in the file label"
+        },
+        "atribuicao": {
+          "pt": "Refletância: LOLA (Lunar Reconnaissance Orbiter), NASA/Goddard Space Flight Center, NASA PDS LRO-L-LOLA-4-GDR-V1.0. Bordas: Solar System Scope (solarsystemscope.com/textures), CC BY 4.0, reamostrado e misturado pelo app.",
+          "en": "Reflectance: LOLA (Lunar Reconnaissance Orbiter), NASA/Goddard Space Flight Center, NASA PDS LRO-L-LOLA-4-GDR-V1.0. Edges: Solar System Scope (solarsystemscope.com/textures), CC BY 4.0, resampled and blended by the app."
+        }
+      },
+      "proveniencia": "derivado"
+    },
+    {
+      "corpo": "moon/abertura",
+      "canal": "normal",
+      "arquivo": "textures/atlas/moon/abertura/normal.webp",
+      "larguraPx": 4096,
+      "alturaPx": 2048,
+      "bytes": 6441880,
+      "sha256": "1f909fb55ae6b710a8c55337b1aef0a019444a9d1f2fc417aebcd8befccc233f",
+      "origem": {
+        "fonte": {
+          "pt": "LDEM do LOLA/LRO a 64 pixels por grau (ldem_64_uint.tif, NASA) — mapa de NORMAIS do leque de terreno da abertura do filme \"Luz\", em amplitude física, com as bordas levadas à normal da Lua global",
+          "en": "LOLA/LRO LDEM at 64 pixels per degree (ldem_64_uint.tif, NASA) — NORMAL map of the terrain fan in the opening of the film \"Luz\", at physical amplitude, with the edges brought to the normal map of the global Moon"
+        },
+        "url": null,
+        "licenca": {
+          "pt": "domínio público (NASA)",
+          "en": "public domain (NASA)"
+        },
+        "atribuicao": {
+          "pt": "Topografia: LOLA (Lunar Reconnaissance Orbiter), NASA/Goddard Space Flight Center; nas bordas, a normal da Lua global (NASA/Goddard Space Flight Center Scientific Visualization Studio). Mapa assado pelo app.",
+          "en": "Topography: LOLA (Lunar Reconnaissance Orbiter), NASA/Goddard Space Flight Center; at the edges, the normal map of the global Moon (NASA/Goddard Space Flight Center Scientific Visualization Studio). Map baked by the app."
+        }
+      },
+      "proveniencia": "derivado"
+    },
+    {
       "corpo": "neptune",
       "canal": "map",
       "arquivo": "textures/atlas/neptune/map_1024.jpg",

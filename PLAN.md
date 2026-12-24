@@ -1,3 +1,33 @@
+WarpScope — filme `luz` ("O que a luz toca"), versão F consolidada para o acabamento G, 24/12/2026
+
+## Estado da F (24/12) — leia isto primeiro; o que vem depois é o histórico da rodada
+- **Onde:** pasta independente `C:/Github Projects/WarpScope-F`, ramo `codex/cinema-luz-f`, saído de `8c7f553a` (`codex/cinema-warpscope`), com `node_modules` e `public` próprios (sem junções). A F é um commit só. O Codex coordena para o dono e é quem envia o ramo ao GitHub, só este. Não publicar nem juntar na `main` sem a palavra do dono.
+- **Conferido:** `npm run build` nesta pasta dá os mesmos 1163 arquivos da prévia aprovada para consolidar (`voz05`, porta 4281), byte a byte — narração, trilha, legendas e Lua incluídas. Nenhum conserto de portabilidade foi preciso.
+- **O filme:** 299 s, 17 planos, só por `?filme=luz` (segue fora do cartaz); aberto pelo link sozinho, espera parado no começo com o botão Iniciar.
+
+## O que a F tem a mais que `8c7f553a`
+- **Som do filme** (`hooks/useSomDoFilme.ts`, `components/AvisoDoSom.tsx`): voz e música em faixas separadas que seguem o relógio do filme, só a 1× e só depois de pedidas. `assets/voz/guia-luz-en.m4a` tem uma narradora só, em inglês, do começo ao fim (gravações 04, Io a Encélado, e 05, Saturno); `luz-com-voz.m4a` abre espaço para as falas e `luz-inteira.m4a` toca sem voz.
+- **Legendas:** `assets/voz/legendas-luz.json` (início, fim, EN, PT) é a fonte das legendas do `luz` e troca as dos `roteiros/solar/luz-*.json` na montagem (`filme.ts`, `comLegendas`). O inglês é o que ela diz; o português é tradução natural. Mudar um texto do `luz` é mudar esse arquivo. CSS compacto da legenda em `hud/02-filme.css` e `06-responsivo.css`.
+- **Lua da abertura** (`world/corpos/luaLocal.ts`, `public/textures/atlas/moon/abertura/`): terreno medido do LRO em volta do ponto sob a câmera, só no plano `luaTerraNasce`; se um recurso falha, fica a Lua global. Fontes, sha256 e as duas lacunas de origem em `docs/reference/ASSETS.md`.
+- **Saturno:** a revelação de Encélado (125° → 152°, aprovada pelo dono em 24/12), o anel de perfil (181–200 s), as faixas (200–208 s), a descida e o gelo com câmera e pedras na mesma data, para o campo não tremer.
+- **Motor:** a mesma data dá sempre o mesmo lugar nas efemérides; o clarão cresce com o disco à vista; o ar da Terra tinge os planetas que nascem no limbo; o brilho espalhado guarda a cor; o jato de Encélado é preparado em fatias.
+
+## Próximos passos (G)
+1. Mixagem: esperar a tarefa que o Codex vai passar; não mexer no som antes dela.
+2. Ouvir de verdade: até aqui o som foi medido e transcrito; não há registro de alguém tê-lo ouvido inteiro. Prestar atenção à passagem da gravação 04 para a 05 (165 → 169 s).
+3. Ver as legendas novas de Saturno (168–207 s) na tela, em PT e EN, deitado e em pé.
+4. O resto do acabamento G vem do Codex; a lista ainda não está escrita aqui.
+
+## Limites
+- Os originais sem compressão da voz e da música e os roteiros de montagem ficam fora do repositório (pasta `WarpScope-Cinema` das visualizações do Codex): daqui não se refaz a mixagem.
+- Os três arquivos da Lua local também não se refazem por script daqui. Não regenerar `public/data` sem autorização.
+- A origem e a licença da voz e da música ainda não estão em `ASSETS.md`: resolver antes de publicar.
+- Aparelho de verdade (iPhone, Safari): não testado na F.
+
+---
+
+# Histórico da rodada
+
 WarpScope — rodada dos filmes (reformulação cinematográfica), 18/12/2026
 
 Coordenação única: Claude (Fable), desde 18/12 à tarde. O Codex começou a rodada em 17–18/12 e parou por cota às 14h21 de 18/12, sem nada fora dos commits. A reconstituição das conversas dele (palavras do dono, medições, caminhos das provas) está em `capturas/cinema-1812/codex-reconstituicao.md`.

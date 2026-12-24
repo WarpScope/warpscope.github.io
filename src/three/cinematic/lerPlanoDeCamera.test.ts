@@ -395,6 +395,9 @@ describe('lerPlanoDeCamera — item 75', () => {
       .toEqual({ fov: 66, roll: 0.4 });
     expect(lerPlanoDeCamera({ ...base, retrato: { inclinacao: -0.2 } }).retrato)
       .toEqual({ fov: undefined, roll: -0.2 });
+    const alto = new THREE.Vector3(0, 1, 0);
+    expect(lerPlanoDeCamera({ ...base, retrato: { mira: 'alto' } }, { alto }).retrato?.look).toEqual(alto);
+    expect(() => lerPlanoDeCamera({ ...base, retrato: { mira: 'ausente' } })).toThrow(/retrato\.mira/);
     for (const lente of [0, 180, [24, 180], [24], 'ausente']) {
       expect(() => lerPlanoDeCamera({ ...base, retrato: { lente } })).toThrow(/retrato\.lente/);
     }

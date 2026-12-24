@@ -4,14 +4,19 @@
 // F2a). Cada bloco pina uma lição do checklist pré-fusão ou do
 // desenho D4 — os pontos exatos onde o doador se machucou.
 // ============================================================
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
+  RECURSOS_DA_ABERTURA,
+  RELEVO_DA_ABERTURA,
   alturaProporcional,
+  analisarCaminhoDeTextura,
   analisarNomeDeTextura,
   conferirCorposDaForma,
   degrausDaEscada,
   hostPermitido,
   lerTabelasDaConfissao,
+  medirRelevoDaAbertura,
   paraLatitudePlanetocentrica,
   preencherVazioSemDado,
   webpCompensa,
@@ -77,6 +82,58 @@ describe('analisarNomeDeTextura (vocabulário fechado corpo/canal)', () => {
       /fora do vocabulário/
     );
     expect(() => analisarNomeDeTextura('map.tif')).toThrow(/fora do vocabulário/);
+  });
+});
+
+describe('a Lua local da abertura: lista fechada e relevo conferido ponto a ponto', () => {
+  const { colunas, fileiras } = RELEVO_DA_ABERTURA;
+  const real = readFileSync(
+    new URL(`../../../public/textures/atlas/${RELEVO_DA_ABERTURA.arquivo}`, import.meta.url)
+  );
+  const mudado = (mudar) => {
+    const copia = Buffer.from(real);
+    return mudar(copia) ?? copia;
+  };
+  const ponto = (c, f) => (f * colunas + c) * 2;
+
+  it('os três recursos têm corpo próprio; qualquer outro caminho segue o vocabulário', () => {
+    expect(RECURSOS_DA_ABERTURA.map(analisarCaminhoDeTextura)).toEqual([
+      { corpo: 'moon/abertura', canal: 'alturas', ehFonte: false },
+      { corpo: 'moon/abertura', canal: 'cor', ehFonte: false },
+      { corpo: 'moon/abertura', canal: 'normal', ehFonte: false },
+    ]);
+    expect(analisarCaminhoDeTextura('moon/map.jpg')).toEqual({ corpo: 'moon', canal: 'map', ehFonte: true });
+    for (const fora of ['moon/alturas.bin', 'moon/abertura/outra.bin', 'mars/abertura/alturas.bin']) {
+      expect(() => analisarCaminhoDeTextura(fora), fora).toThrow(/fora do vocabulário/);
+    }
+    expect(() => analisarCaminhoDeTextura('moon/cor.webp')).toThrow(/desconhecido/);
+  });
+
+  it('aceita o relevo de verdade e devolve a grade', () => {
+    expect(medirRelevoDaAbertura(real)).toEqual({ width: 503, height: 487 });
+  });
+
+  it.each([
+    ['um byte a menos', (b) => b.subarray(0, -1), /bytes; a grade/],
+    ['um byte a mais', (b) => Buffer.concat([b, Buffer.alloc(1)]), /bytes; a grade/],
+    ['os bytes de cada número trocados', (b) => b.swap16(), /borda do relevo/],
+    ['tudo zero', (b) => b.fill(0), /borda do relevo/],
+    ['um ponto da borda fora do lugar', (b) => void b.writeUInt16LE(28673, ponto(0, 200)), /borda do relevo/],
+    ['um pico acima da fonte', (b) => void b.writeUInt16LE(65535, ponto(250, 240)), /fora do relevo da fonte/],
+    ['um degrau que a fonte não tem', (b) => void b.writeUInt16LE(14000, ponto(251, 241)), /degrau maior/],
+    [
+      'fileiras e colunas trocadas',
+      (b) => {
+        const t = Buffer.alloc(b.length);
+        for (let f = 0; f < fileiras; f += 1) {
+          for (let c = 0; c < colunas; c += 1) t.writeUInt16LE(b.readUInt16LE(ponto(c, f)), (c * fileiras + f) * 2);
+        }
+        return t;
+      },
+      /borda do relevo/,
+    ],
+  ])('reprova %s', (_nome, mudar, motivo) => {
+    expect(() => medirRelevoDaAbertura(mudado(mudar))).toThrow(motivo);
   });
 });
 

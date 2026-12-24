@@ -31,6 +31,7 @@ import {
 import type { AnelComPerfil } from '../world/corpos/gigante';
 import type { StellarBody } from '../world/stellarBody';
 import type { Planetas } from '../world/planetas/planetas';
+import { IDS_DOS_PONTOS } from '../world/planetas/fotometria';
 import type { StarField } from '../world/stars';
 import { EXPO_M0, SIGMA_PX } from '../luzDaCasa';
 import { BETA_DA_EMISSAO } from '../shaders/starShaders';
@@ -42,6 +43,8 @@ import { IAU_ORIENTATIONS } from '../../lib/atlas/iauOrientation';
 import { baseCorpoEquatorial } from '../../lib/atlas/orientacao';
 
 const KM_POR_PC = AU_KM / AU_PARA_PC;
+/** acima disto o caminho de ar já vira 0 em float64 (`transmitanciaDoSolVisto`) */
+const TOPO_DO_AR_NOS_PONTOS_KM = 300;
 
 /**
  * A CESSÃO DO SOL-PONTO na camada de planetas (`aCede`; a luz do ponto é
@@ -83,6 +86,8 @@ export class SolNoQuadro {
   readonly transmitanciaDoSolVisto: [number, number, number] = [1, 1, 1];
   private readonly vKm: [number, number, number] = [0, 0, 0];
   private readonly sSol: [number, number, number] = [0, 0, 0];
+  /** a mesma lei para os outros pontos da camada (`Planetas.escreverArDaTerra`) */
+  private readonly arDosPontos = new Float64Array(IDS_DOS_PONTOS.length * 3).fill(1);
 
   private readonly fios: {
     /** o raio com que o Sol foi construído, em pc — a fonte única é o
@@ -316,16 +321,57 @@ export class SolNoQuadro {
     const raioDaTerraKm = terra.raioPc * KM_POR_PC;
     const raioAngularDoSol = this.fios.solRaioPc / dHome;
     if (!(raioDaTerraKm / dTerraKm > raioAngularDoSol)) return;
-    // sem instante válido, o polo de J2000 — a diferença é de 0,2°
-    const jdTdb = this.fios.jdTdb();
-    const jd = Number.isFinite(jdTdb) ? jdTdb : 2451545;
-    const { polo } = baseCorpoEquatorial(IAU_ORIENTATIONS.earth, jd);
-    const novo = transmitanciaDoSolVisto(v, s, polo, raioAngularDoSol);
+    const novo = transmitanciaDoSolVisto(v, s, this.poloDaTerra(), raioAngularDoSol);
     // um NaN aqui pintaria o Sol de NaN, e com o bloom a tela inteira de branco
     if (!(novo[0] >= 0 && novo[1] >= 0 && novo[2] >= 0)) return;
     t[0] = novo[0];
     t[1] = novo[1];
     t[2] = novo[2];
+  }
+
+  private poloDaTerra() {
+    // sem instante válido, o polo de J2000 — a diferença é de 0,2°
+    const jdTdb = this.fios.jdTdb();
+    return baseCorpoEquatorial(IAU_ORIENTATIONS.earth, Number.isFinite(jdTdb) ? jdTdb : 2451545).polo;
+  }
+
+  /**
+   * O AR DA TERRA NO RAIO ATÉ CADA PONTO da camada (Lua e planetas), pela lei
+   * do Sol: um planeta que nasce atrás do limbo sai do vermelho fundo e só
+   * fica branco acima do ar. Fonte pontual (raio angular 0), e só quem está
+   * ALÉM da Terra — a Lua ou Vênus na frente dela não têm ar no caminho.
+   */
+  private medirOArDosPontos(planetas: Planetas, camPos: THREE.Vector3) {
+    const ar = this.arDosPontos;
+    ar.fill(1);
+    ar.set(this.transmitanciaDoSolVisto, IDS_DOS_PONTOS.indexOf('sun') * 3);
+    const terra = this.fios.terra();
+    if (!terra) return;
+    const v = this.vKm;
+    v[0] = (camPos.x - terra.centroPc.x) * KM_POR_PC;
+    v[1] = (camPos.y - terra.centroPc.y) * KM_POR_PC;
+    v[2] = (camPos.z - terra.centroPc.z) * KM_POR_PC;
+    const topoKm = terra.raioPc * KM_POR_PC + TOPO_DO_AR_NOS_PONTOS_KM;
+    const s = this.sSol;
+    const pos = planetas.posicoes;
+    for (let i = 0; i < IDS_DOS_PONTOS.length; i++) {
+      const id = IDS_DOS_PONTOS[i];
+      if (id === 'sun' || id === 'earth') continue;
+      s[0] = pos[i * 3] - camPos.x;
+      s[1] = pos[i * 3 + 1] - camPos.y;
+      s[2] = pos[i * 3 + 2] - camPos.z;
+      const d = Math.hypot(s[0], s[1], s[2]);
+      if (!(d > 0)) continue;
+      s[0] /= d;
+      s[1] /= d;
+      s[2] /= d;
+      const ateOLimbo = -(v[0] * s[0] + v[1] * s[1] + v[2] * s[2]);
+      if (!(ateOLimbo > 0 && ateOLimbo < d * KM_POR_PC)) continue;
+      const rasante = Math.hypot(v[0] + ateOLimbo * s[0], v[1] + ateOLimbo * s[1], v[2] + ateOLimbo * s[2]);
+      if (!(rasante < topoKm)) continue; // o caso de quase todo quadro
+      const t = transmitanciaDoSolVisto(v, s, this.poloDaTerra(), 0);
+      if (t[0] >= 0 && t[1] >= 0 && t[2] >= 0) ar.set(t, i * 3);
+    }
   }
 
   /**
@@ -339,12 +385,14 @@ export class SolNoQuadro {
    * ponto fica inteiro: ceder a uma malha invisível cegaria o quadro, e
    * a direção segura da lei é o ponto (§8.5).
    */
-  cederPonto(planetas: Planetas) {
-    planetas.escreverTransmitanciaDoSol(this.transmitanciaDoSolVisto);
+  cederPonto(planetas: Planetas, camPos: THREE.Vector3) {
+    this.medirOArDosPontos(planetas, camPos);
+    planetas.escreverArDaTerra(this.arDosPontos);
     if (!this.leiDoSol) return;
-    planetas.escreverCessao(
-      'sun',
-      this.fios.sun().group.visible ? cessaoDoSol(this.leiDoSol) : 0
-    );
+    const corpo = this.fios.sun().group.visible;
+    planetas.escreverCessao('sun', corpo ? cessaoDoSol(this.leiDoSol) : 0);
+    // o ponto não se esconde atrás do PRÓPRIO disco (a regra dos nove): sem o
+    // raio, o disco armado com peso ainda ~0 era uma esfera preta sobre ele
+    planetas.escreverRaio('sun', corpo ? this.fios.solRaioPc : 0);
   }
 }

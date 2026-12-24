@@ -67,7 +67,7 @@ import {
   resolveSombraNaCena,
 } from '../../../lib/atlas/eclipse';
 import { CALIBRACAO_ATLAS } from '../../config';
-import { GRADE_GIBS_4326, chaveDoLadrilho, type Ladrilho } from '../../../lib/atlas/gradeDeLadrilhos';
+import { GRADE_GIBS_4326, chaveDoLadrilho, type Ladrilho, type VistaDosLadrilhos } from '../../../lib/atlas/gradeDeLadrilhos';
 import { RAMP_DURATION_MS, stepRampToward } from '../lodStellar';
 import { RETRATO_2026 } from '../planetas/retrato2026';
 import type { FonteDeEfemerides } from '../planetas/planetas';
@@ -228,6 +228,45 @@ export function orientacaoDaTerraNaCena(jdTdb: number): OrientacaoNaCena {
   return orientacaoDoCorpoNaCena(IAU_ORIENTATIONS.earth, jdTdb);
 }
 
+/** o centro pela efeméride, em pc: a MESMA ponte de frame da camada de
+ *  planetas — uma rotação e uma multiplicação */
+function centroDaEfemeridePc(p: { x: number; y: number; z: number }, out: THREE.Vector3): THREE.Vector3 {
+  const eq = eclipticaParaEquatorial([p.x, p.y, p.z]);
+  return out.set(eq[0] * AU_PARA_PC, eq[1] * AU_PARA_PC, eq[2] * AU_PARA_PC);
+}
+
+/**
+ * O FRAME LOCAL (CPU em float64) numa base e num centro dados: a direção
+ * Terra→Sol unitária (o Sol é a ORIGEM: −centro normalizado) em `sol` e a
+ * câmera em raios em `cam`. A mesma conta para o quadro e para o por vir.
+ */
+function frameLocal(
+  centro: THREE.Vector3, vX: THREE.Vector3, vY: THREE.Vector3, vZ: THREE.Vector3,
+  camPosPc: THREE.Vector3, sol: THREE.Vector3, cam: THREE.Vector3, tmp: THREE.Vector3
+): void {
+  const dirSol = tmp.copy(centro).multiplyScalar(-1);
+  const norma = Math.max(dirSol.length(), 1e-30);
+  dirSol.multiplyScalar(1 / norma);
+  sol.set(dirSol.dot(vX), dirSol.dot(vY), dirSol.dot(vZ));
+  const delta = tmp.copy(camPosPc).sub(centro);
+  cam.set(delta.dot(vX) / RAIO_EQ_TERRA_PC, delta.dot(vY) / RAIO_EQ_TERRA_PC, delta.dot(vZ) / RAIO_EQ_TERRA_PC);
+}
+
+/** A VISTA DOS LADRILHOS: o frame de uCamLocal esticado em y, como ESTICA no shader do ar */
+function vistaDosLadrilhos(
+  camLocal: THREE.Vector3, eixo: THREE.Vector3, vX: THREE.Vector3, vY: THREE.Vector3, vZ: THREE.Vector3,
+  meioAngulo: number, fovDeg: number, screenHPx: number, tmp: THREE.Vector3
+): VistaDosLadrilhos {
+  const estica = RAIO_EQ_TERRA_PC / RAIO_POLAR_TERRA_PC;
+  const eixoLocal = tmp.set(eixo.dot(vX), eixo.dot(vY) * estica, eixo.dot(vZ)).normalize();
+  return {
+    posicao: [camLocal.x, camLocal.y * estica, camLocal.z],
+    eixo: [eixoLocal.x, eixoLocal.y, eixoLocal.z],
+    meioAngulo,
+    pxPorRadiano: screenHPx / (2 * Math.tan(THREE.MathUtils.degToRad(fovDeg) / 2)),
+  };
+}
+
 
 // `cessaoAlvo` é a régua dos planetas e da Lua. A cessão do Sol usa
 // `wResolvido` da repartição única, sobre a mesma régua de 4 px.
@@ -272,7 +311,26 @@ export interface QuadroDaTerra extends MiraDaTela {
   /** a câmera SALTOU neste quadro (portal, enquadramento, ?pos=): a
    *  presença do globo faz snap em vez de animar através do salto. */
   salto: boolean;
+  /** no filme: a câmera do primeiro quadro em que ele volta a mostrar o corpo,
+   *  enquanto o segura sem mostrar (`QuadroPorVir`); ausente fora dessa espera */
+  porVir?: QuadroPorVir;
 }
+
+/**
+ * O QUADRO POR VIR: a data, a câmera e a lente do primeiro quadro em que o
+ * filme volta a mostrar o corpo, na tela de agora. Com ele a Terra fora de
+ * quadro pede os ladrilhos daquela vista antes do corte.
+ */
+export interface QuadroPorVir {
+  jdTdb: number;
+  camPosPc: THREE.Vector3;
+  direcaoDaCamera: THREE.Vector3;
+  fovDeg: number;
+  meioConeDaTelaRad: number;
+}
+
+/** com este diâmetro o texel de nível 3 passa de um pixel: a tela já usa ladrilhos de verdade (nível 4 em diante) */
+const CHAO_DE_PERTO_ACIMA_DE_PX = 1630;
 
 /** O que o tick devolve — o Director registra no palco e escreve a cessão. */
 export interface EstadoDaTerra {
@@ -281,6 +339,12 @@ export interface EstadoDaTerra {
   /** fetch de manifest/textura em voo, ou troca opcional (volume, ar
    *  tabelado) compilando — segura o sinal de captura. */
   carregando: boolean;
+  /**
+   * em quadro, a imagem inteira ainda vai virar o chão de perto
+   * (`LadrilhosDoCorpo.levaPorVir`): a cortina de abertura do filme espera
+   * por isto (`subindo`, em `director/palco.ts`), não pelas folhas finas
+   */
+  chaoPorVir?: boolean;
   /**
    * O GATE está ARMADO — o corpo DEVIA estar na tela, com ou sem
    * textura. Armado sem `emQuadro` e sem `carregando` é o FALLBACK FRIO
@@ -408,6 +472,8 @@ export class TerraResolvida {
     volume: THREE.ShaderMaterial;
     atmosfera: THREE.ShaderMaterial;
   } | null = null;
+  /** a Terra enche a tela, ou vai encher no próximo corte: os ladrilhos não esperam o ar tabelado */
+  private chaoJa = false;
   /** o sinal para quem fotografa: só sai de `desligado` com a porta e a variante `profundidade` */
   estadoDoArTabelado: 'desligado' | 'gerando' | 'pronto' | 'falhou' = 'desligado';
   private nuvensComVolume = false;
@@ -440,7 +506,17 @@ export class TerraResolvida {
   private readonly vZ = new THREE.Vector3();
   private readonly vTmp = new THREE.Vector3();
   private readonly vEscala = new THREE.Vector3();
+  private readonly vCamLocal = new THREE.Vector3();
   private readonly mRot = new THREE.Matrix4();
+  /** O QUADRO POR VIR já convertido (`vistaPorVir`), com rascunhos PRÓPRIOS:
+   *  nada do quadro de agora (centro, base, uniforms) é escrito por ele */
+  private porVirEscrito: { porVir: QuadroPorVir; fonte: FonteDeEfemerides | null; pino?: THREE.Vector3; hPx: number } | null = null;
+  private vistaGuardada: VistaDosLadrilhos | null = null;
+  private readonly solPorVir = new THREE.Vector3();
+  private readonly centroPorVir = new THREE.Vector3();
+  private readonly basePorVir = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()] as const;
+  private readonly camPorVir = new THREE.Vector3();
+  private readonly tmpPorVir = new THREE.Vector3();
   private readonly estado: EstadoDaTerra;
 
   /** o estado do último tick, para quem enquadra (a escada) —
@@ -607,9 +683,13 @@ export class TerraResolvida {
           }
           this.arTabelado = ar;
           this.matsDoArTabelado = mats;
-          // os ladrilhos copiam os uniformes da superfície ao nascer: renascem com o ar tabelado
-          this.ladrilhos?.descartar();
-          this.ladrilhos = null;
+          // os ladrilhos copiam os uniformes da superfície ao nascer: vestem a
+          // roupa que compilou, com as texturas que já têm, ou renascem
+          const emUso = this.querArTabelado && this.variante === 'profundidade';
+          if (!emUso || !this.ladrilhos?.vestirRoupa()) {
+            this.ladrilhos?.descartar();
+            this.ladrilhos = null;
+          }
           this.estadoDoArTabelado = 'pronto';
           console.info(
             `[ar tabelado] pronto em ${ar.ms.toFixed(0)} ms (${ar.origem}); mínimo do espalhamento por canal ${ar.minimoDoEspalhamento.map((x) => x.toExponential(2)).join(' ')}`
@@ -617,8 +697,11 @@ export class TerraResolvida {
           this.vestirVariante();
         };
         const aquecendo = this.texturas.aquecer(this.paraAquecer(Object.values(mats)));
-        if (aquecendo) return aquecendo.then(vestir);
-        vestir();
+        const comOChao = () => {
+          const chao = this.disposto ? null : this.ladrilhos?.prepararRoupa(mats.superficie, ar.frags.ladrilho);
+          return chao ? chao.then(vestir) : vestir();
+        };
+        return aquecendo ? aquecendo.then(comOChao) : comOChao();
       })
       .catch((e: unknown) => {
         if (this.disposto) return;
@@ -714,10 +797,11 @@ export class TerraResolvida {
         : null;
     }
     // os ladrilhos compilam ao nascer: só com a Terra pronta, fora da espera,
-    // e depois do ar tabelado em geração — nascidos antes, renasciam com ele
-    // e pediam de novo cada ladrilho já baixado
+    // e depois do ar tabelado em geração, para compilar uma vez só — menos com
+    // a Terra já enchendo a tela: a 12 Mbps a tabela (6 MB) leva 30 s, e a
+    // tomada inteira ficava no mapa de 1024 (medido em 22/12)
     const arPorVir = this.querArTabelado && this.estadoDoArTabelado === 'gerando';
-    if (funda && this.portaDosLadrilhos && this.texturas.pronta && !arPorVir) {
+    if (funda && this.portaDosLadrilhos && this.texturas.pronta && (!arPorVir || this.chaoJa)) {
       this.ladrilhos ??= new LadrilhosDoCorpo({
         grade: GRADE_GIBS_4326,
         faixa: this.faixaDosLadrilhos(),
@@ -740,6 +824,7 @@ export class TerraResolvida {
             sampler: 'uMapaNoiteDoLadrilho',
             janela: 'uJanelaDaNoite',
             peso: 'uPesoDaNoite',
+            junto: true,
             querPedir: (cosseno, raio) => cosseno < 0.105 + Math.sin(raio),
           },
           ...(this.portaDosLadrilhos.alturas
@@ -895,10 +980,7 @@ export class TerraResolvida {
       } else {
         const p = posicaoDaTerraUA(q.jdTdb, q.fonte);
         this.rUA = Math.hypot(p.x, p.y, p.z);
-        // a MESMA ponte de frame da camada de planetas: uma rotação e
-        // uma multiplicação.
-        const eq = eclipticaParaEquatorial([p.x, p.y, p.z]);
-        this.centro.set(eq[0] * AU_PARA_PC, eq[1] * AU_PARA_PC, eq[2] * AU_PARA_PC);
+        centroDaEfemeridePc(p, this.centro);
         // O ECLIPSE: o par da TABELA (earth ← moon), resolvido no
         // MESMO relógio do quadro e na MESMA base da efeméride. Sem fonte
         // viva não há Lua — e não há eclipse: o fator fica neutro.
@@ -974,11 +1056,51 @@ export class TerraResolvida {
     e.cede = this.presenca * alvo;
     e.emRampa = this.presenca !== alvoPresenca;
 
+    // O FILME VAI MOSTRÁ-LA: os ladrilhos da vista por vir são pedidos
+    // agora, com o grupo escondido (nada se desenha) — no corte já estão prontos
+    const vista = !emQuadro && q.pedidoDoRoteiro && this.ladrilhosEmUso ? this.vistaPorVir(q) : null;
+    const diametroDoChao = vista ? (2 * vista.pxPorRadiano) / Math.hypot(...vista.posicao) : emQuadro ? diametroPx : 0;
+    this.chaoJa = diametroDoChao > CHAO_DE_PERTO_ACIMA_DE_PX;
+    if (this.chaoJa && this.ladrilhosEmUso && !this.ladrilhos) this.vestirVariante();
     if (emQuadro) this.posicionar(q);
-    else if (this.ladrilhos) {
-      this.ladrilhos.atualizar(null, ++this.quadroDosLadrilhos, this.matSuperficieFunda!.uniforms.uDirSolLocal.value);
+    // só depois de `posicionar`: é ele que julga a leva na vista de agora
+    e.chaoPorVir = emQuadro && this.ladrilhosEmUso && (this.ladrilhos?.levaPorVir ?? true);
+    if (!emQuadro && this.ladrilhos) {
+      if (vista) {
+        this.ladrilhos.definirFaixa(this.faixaDosLadrilhos());
+        this.ladrilhos.atualizar(vista, ++this.quadroDosLadrilhos, this.solPorVir);
+      } else {
+        this.ladrilhos.atualizar(null, ++this.quadroDosLadrilhos, this.matSuperficieFunda!.uniforms.uDirSolLocal.value);
+      }
     }
     return e;
+  }
+
+  /**
+   * A VISTA E O SOL LOCAIS DO QUADRO POR VIR (`q.porVir`), como o tick os
+   * calculará quando estiver nele: o centro pelo pino ou pela efeméride da
+   * data por vir, a base dela, a tela de agora. Só em rascunhos próprios;
+   * refeita só quando o quadro por vir, a fonte, o pino ou a tela mudam.
+   */
+  private vistaPorVir(q: QuadroDaTerra): VistaDosLadrilhos | null {
+    const f = q.porVir;
+    if (!f || !Number.isFinite(f.jdTdb)) return null;
+    const escrito = this.porVirEscrito;
+    if (escrito && escrito.porVir === f && escrito.fonte === q.fonte &&
+        escrito.pino === q.centroPinadoPc && escrito.hPx === q.screenHPx) return this.vistaGuardada;
+    if (q.centroPinadoPc) this.centroPorVir.copy(q.centroPinadoPc);
+    else centroDaEfemeridePc(posicaoDaTerraUA(f.jdTdb, q.fonte), this.centroPorVir);
+    const { colunaX, colunaY, colunaZ } = orientacaoDaTerraNaCena(f.jdTdb);
+    const [vX, vY, vZ] = this.basePorVir;
+    vX.set(colunaX[0], colunaX[1], colunaX[2]);
+    vY.set(colunaY[0], colunaY[1], colunaY[2]);
+    vZ.set(colunaZ[0], colunaZ[1], colunaZ[2]);
+    frameLocal(this.centroPorVir, vX, vY, vZ, f.camPosPc, this.solPorVir, this.camPorVir, this.tmpPorVir);
+    this.vistaGuardada = vistaDosLadrilhos(
+      this.camPorVir, f.direcaoDaCamera, vX, vY, vZ, f.meioConeDaTelaRad, f.fovDeg, q.screenHPx, this.tmpPorVir
+    );
+    this.porVirEscrito = { porVir: f, fonte: q.fonte, pino: q.centroPinadoPc, hPx: q.screenHPx };
+    return this.vistaGuardada;
   }
 
   /** matrizes + uniforms do quadro — só roda com o mesh em quadro. */
@@ -1024,38 +1146,24 @@ export class TerraResolvida {
     // literal, como no Eyes. Em `real` é E(d) bit a bit. Ver `luzDaVisita.ts`.
     const ganho = ganhoDoGlobo(this.rUA, q.politica, q.luzDoRoteiro);
 
-    // direção Terra→Sol na cena: o Sol é a ORIGEM (−centro normalizado)
-    const dirSol = this.vTmp.copy(this.centro).multiplyScalar(-1);
-    const norma = Math.max(dirSol.length(), 1e-30);
-    dirSol.multiplyScalar(1 / norma);
-    const sLx = dirSol.dot(this.vX);
-    const sLy = dirSol.dot(this.vY);
-    const sLz = dirSol.dot(this.vZ);
-
-    const delta = this.vTmp.copy(q.camPosPc).sub(this.centro);
-    const cLx = delta.dot(this.vX) / RAIO_EQ_TERRA_PC;
-    const cLy = delta.dot(this.vY) / RAIO_EQ_TERRA_PC;
-    const cLz = delta.dot(this.vZ) / RAIO_EQ_TERRA_PC;
-
+    // direção Terra→Sol e câmera em raios, no frame local
     const uS = this.matSuperficie!.uniforms;
-    const solLocal = (uS.uDirSolLocal.value as THREE.Vector3).set(sLx, sLy, sLz);
+    const solLocal = uS.uDirSolLocal.value as THREE.Vector3;
+    const camLocal = this.vCamLocal;
+    frameLocal(this.centro, this.vX, this.vY, this.vZ, q.camPosPc, solLocal, camLocal, this.vTmp);
+    const { x: sLx, y: sLy, z: sLz } = solLocal;
+    const { x: cLx, y: cLy, z: cLz } = camLocal;
+
     if (this.ladrilhos) {
       const eixo = q.direcaoDaCamera;
       const meioAngulo = q.meioConeDaTelaRad;
       const quadro = ++this.quadroDosLadrilhos;
       if (this.variante === 'profundidade' && eixo && meioAngulo !== undefined) {
-        // O frame de uCamLocal esticado em y, como ESTICA no shader do ar.
-        const estica = RAIO_EQ_TERRA_PC / RAIO_POLAR_TERRA_PC;
-        const eixoLocal = this.vTmp.set(
-          eixo.dot(this.vX), eixo.dot(this.vY) * estica, eixo.dot(this.vZ)
-        ).normalize();
         this.ladrilhos.definirFaixa(this.faixaDosLadrilhos());
-        this.ladrilhos.atualizar({
-          posicao: [cLx, cLy * estica, cLz],
-          eixo: [eixoLocal.x, eixoLocal.y, eixoLocal.z],
-          meioAngulo,
-          pxPorRadiano: q.screenHPx / (2 * Math.tan(THREE.MathUtils.degToRad(q.fovDeg) / 2)),
-        }, quadro, solLocal);
+        this.ladrilhos.atualizar(
+          vistaDosLadrilhos(camLocal, eixo, this.vX, this.vY, this.vZ, meioAngulo, q.fovDeg, q.screenHPx, this.vTmp),
+          quadro, solLocal
+        );
       } else {
         this.ladrilhos.atualizar(null, quadro, solLocal);
       }

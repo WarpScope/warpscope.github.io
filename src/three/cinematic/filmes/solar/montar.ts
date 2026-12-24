@@ -30,7 +30,7 @@ import { NUMEROS_LUZ_FONTE, PONTOS_LUZ_FONTE } from './atos/luzFonte';
 import { NUMEROS_LUZ_PERTO, PONTOS_LUZ_PERTO } from './atos/luzPerto';
 import { NUMEROS_LUZ_TOCA, PONTOS_LUZ_TOCA } from './atos/luzToca';
 import { NUMEROS_LUZ_VIRADA, PONTOS_LUZ_VIRADA } from './atos/luzVirada';
-import { NUMEROS_LUZ_SATURNO, PONTOS_LUZ_SATURNO } from './atos/luzSaturno';
+import { NUMEROS_LUZ_SATURNO, PONTOS_LUZ_SATURNO, cameraNaDataDasPedras, chegaNaDataDoAto, semLegendaDeOutraTaxa } from './atos/luzSaturno';
 import { NUMEROS_LUZ_LONGE, PONTOS_LUZ_LONGE } from './atos/luzLonge';
 import { NUMEROS_LUZ_AMANHECER, PONTOS_LUZ_AMANHECER } from './atos/luzAmanhecer';
 import prologo from '../../roteiros/solar/prologo.json';
@@ -120,7 +120,7 @@ export const CORTE_DE_HOJE: CorteSolar = {
 /** "O que a luz toca" (19/12/2026, em montagem; só por `?filme=luz`): todo
  *  ato abre num corte, então toda troca de relógio é um degrau no corte */
 export const CORTE_LUZ: CorteSolar = {
-  roteiros: [luzAbertura, luzFonte, luzPerto, luzToca, luzVirada, luzSaturno, luzLonge, luzAmanhecer],
+  roteiros: [luzAbertura, luzFonte, luzPerto, luzToca, luzVirada, semLegendaDeOutraTaxa(luzSaturno), luzLonge, luzAmanhecer],
   relogioDoAto: ['a', 'a', 'a', 'luzJupiter', 'jupiter', 'fora', 'escuro', 'a'],
   trocaPara: {
     a: { inicio: 0, duracao: 0 },
@@ -194,6 +194,10 @@ export function montarFilmeSolar(
       throw new Error(`filme solar: o plano “${s.nome}” acompanha “${s.acompanha}”, e só se acompanha gigante com pino`);
     }
   }
+  // ensaio da cópia (21/12): a câmera da descida e a do gelo andam pela data arredondada das pedras (o ato V é o
+  // relógio `fora`); a descida conta para trás e chega na data do ato, onde o gelo começa
+  for (const s of shots) cameraNaDataDasPedras(s, RELOGIOS_SOLAR.fora);
+  const chegaNoFim = shots.map(chegaNaDataDoAto);
   const camera = new Journey(shots, starts);
   const trocas: FilmeSolarMontado['trocas'] = [];
   for (let n = 1; n < inicioDoAto.length; n++) {
@@ -236,7 +240,7 @@ export function montarFilmeSolar(
     // dentro dele: no corte seguinte o céu volta à data do ato
     jdDoFilme: (t) => {
       const { i } = camera.shotAt(t);
-      return dataDoAto(t) + avancoNoPlano(shots[i], starts[i], t);
+      return dataDoAto(t) + avancoNoPlano(shots[i], starts[i], t, chegaNoFim[i]);
     },
     // a mesma rotação da cadeia dos pinos, aplicada ao polo da eclíptica
     cima: CIMA_DA_ECLIPTICA.clone(),

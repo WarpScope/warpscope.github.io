@@ -61,6 +61,13 @@ export class SondaDeOclusao {
     this.idDoUltimoResultado = this.proximoId - 1;
   }
 
+  /** Lê já o que a GPU respondeu, sem esperar o próximo draw: quem decide a
+   *  presença ANTES de desenhar usa a resposta do quadro anterior, não a de
+   *  dois atrás. */
+  ler(): void {
+    if (this.ultimoContextoGL) this.consumirResultados(this.ultimoContextoGL);
+  }
+
   private iniciar(
     renderer: THREE.WebGLRenderer,
     naTela: (camera: THREE.Camera) => boolean,

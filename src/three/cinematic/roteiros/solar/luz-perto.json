@@ -21,16 +21,16 @@
       "olhar": "assunto",
       "legendas": [
         {
-          "em": 0.06,
-          "texto": "Do Sol a Mercúrio, a viagem leva cerca de quatro minutos.",
-          "en": {"texto": "From the Sun to Mercury, the trip takes about four minutes."},
-          "duracao": 5.3
+          "em": 0.130769,
+          "texto": "A luz do Sol chega a Mercúrio em cerca de quatro minutos.",
+          "en": {"texto": "Sunlight reaches Mercury in about four minutes."},
+          "duracao": 4.75
         },
         {
-          "em": 0.52,
-          "texto": "Quase não há ar para espalhar a luz e suavizar as sombras.",
-          "en": {"texto": "There is almost no air to scatter light and soften shadows."},
-          "duracao": 5.5
+          "em": 0.561538,
+          "texto": "Aqui quase não há ar para suavizar as sombras.",
+          "en": {"texto": "There's almost no air here to soften the shadows."},
+          "duracao": 3.9
         }
       ]
     },
@@ -55,16 +55,16 @@
       "olhar": "assunto",
       "legendas": [
         {
-          "em": 0.06,
+          "em": 0.086667,
           "texto": "Aquele brilho no oceano é o reflexo do Sol.",
-          "en": {"texto": "That glare on the ocean is the Sun's reflection."},
-          "duracao": 5.5
+          "en": {"texto": "That bright patch on the ocean? That's the Sun, reflected."},
+          "duracao": 6.4
         },
         {
-          "em": 0.5,
-          "texto": "Para chegar à Terra, a luz do Sol leva cerca de oito minutos.",
-          "en": {"texto": "To reach Earth, sunlight takes about eight minutes."},
-          "duracao": 5.5
+          "em": 0.566667,
+          "texto": "A luz do Sol leva cerca de oito minutos para chegar à Terra.",
+          "en": {"texto": "Sunlight takes about eight minutes to get to Earth."},
+          "duracao": 5.08
         }
       ]
     }

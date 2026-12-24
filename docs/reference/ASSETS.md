@@ -493,6 +493,36 @@ e claras) e recusa a assar abaixo de +0,3. Sem deslocamento nenhum ela dá
 **+0,61** — o LDEM e o mapa da Solar System Scope estão na mesma convenção
 de longitude, e não há a meia volta que o item 138 achou nas luas de Saturno.
 
+## A Lua local da abertura do filme "Luz" (23/12/2026)
+
+O plano da abertura desenha um leque de terreno em volta do ponto sob a câmera,
+encaixado num recorte da Lua global (`src/three/world/corpos/luaLocal.ts`). São
+três arquivos em `public/textures/atlas/moon/abertura/`, registrados no
+manifesto como corpo `moon/abertura` — nunca `moon`, ou o app os tomaria pelos
+mapas da Lua inteira:
+
+| arquivo | o que é | miolo | bordas |
+|---|---|---|---|
+| `alturas.bin` | 503×487 alturas, inteiros de 16 bits sem sinal, little-endian, sem cabeçalho; km = código / 65535 × 24 − 12 | LDEM do LOLA/LRO a 64 pixels por grau (`ldem_64_uint.tif`) | levadas à esfera da Lua global e, em três lados, 1,5 km abaixo dela, para esconder a emenda |
+| `normal.webp` | 4096×2048, sem perda, em amplitude física | o mesmo LDEM | a normal da Lua global (seção acima) |
+| `cor.webp` | 2048×1024, sem perda | LDAM do LOLA/LRO a 10 pixels por grau (`ldam_10_float.img`): refletância medida a laser, tingida pelo app | `moon/map.webp`, do Solar System Scope (CC BY 4.0, crédito obrigatório) |
+
+As alturas são as da fonte em 71,9 % dos pontos; no resto há mistura com a Lua
+global, de propósito. **Nenhum script do repositório refaz os três arquivos**: a
+receita e as fontes ficaram fora da árvore. O gerador do manifesto só os mede e
+registra, e o `verify-assets.mjs` confere `alturas.bin` ponto a ponto.
+
+As fontes, pelo sha256:
+
+- `ldem_64_uint.tif`: `0f40bce8b42864deddb6943a38474879e691d5b20647aa5e54c2612b23106499`
+- `ldam_10_float.img`: `6a14cac07b26e3d2c8576823e20c7f4aa47afb0b65ba55df11cf67e64c7b3761`
+
+**Duas lacunas, ditas e não preenchidas.** O endereço de onde o LDEM de 64
+pixels por grau foi baixado não ficou registrado, e por isso a `url` dele é
+nula; o domínio público vem do CGI Moon Kit da seção acima, com o mesmo nome de
+família e a mesma codificação de altura. E o rótulo do LDAM (NASA PDS,
+LRO-L-LOLA-4-GDR-V1.0) não traz linha de licença.
+
 ## O relevo de Mercúrio e de Marte (item 141)
 
 A mesma técnica da Lua, nos dois corpos seguintes que têm DEM global,

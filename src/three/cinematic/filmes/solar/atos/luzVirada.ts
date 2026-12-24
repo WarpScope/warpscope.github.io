@@ -10,7 +10,7 @@
 // 176,7° — Júpiter é quase o anti-Sol dela, cheio e aceso.
 import * as THREE from 'three';
 import {
-  CIMA_DA_ECLIPTICA, EUROPA, IO, JUPITER, R_EUROPA, R_IO, SOL, ate, girar, inclinacaoPara, perpendicular,
+  CIMA_DA_ECLIPTICA, EUROPA, IO, JUPITER, R_EUROPA, R_IO, R_JUPITER, SOL, ate, girar, inclinacaoPara, perpendicular,
 } from './geometria';
 
 /** quanto dura cada plano, em segundos */
@@ -34,7 +34,12 @@ export const DURACAO_DE_EUROPA = 17;
 // a direita e para cima, e deitado o canto da legenda (embaixo à esquerda)
 // fica no céu nas duas legendas. O arco não cresce mais que 7°: antes de
 // `de` Io sai do disco de Júpiter, e depois de `para` o limbo volta à legenda.
-export const IO_NA_FRENTE = { de: -5, para: 2, sul: 3, raios: 21.5, direita: 3.0, alto: 0.6 };
+// EM PÉ a legenda ocupa a largura toda embaixo, e esse desvio só cortava
+// Júpiter na borda direita: a mira é outra, `emPe` raios de Júpiter à
+// esquerda e abaixo do centro dele. O disco fica inteiro e parado em qualquer
+// proporção, acima da legenda e com a parte acesa (a da esquerda) no meio da
+// tela, e é Io que o atravessa.
+export const IO_NA_FRENTE = { de: -5, para: 2, sul: 3, raios: 21.5, direita: 3.0, alto: 0.6, emPe: 0.2 };
 const FORA_DE_IO = ate(JUPITER, IO);
 const PARA_O_SOL_EM_IO = perpendicular(ate(JUPITER, SOL), FORA_DE_IO);
 const NORTE_EM_IO = perpendicular(CIMA_DA_ECLIPTICA, FORA_DE_IO);
@@ -43,12 +48,17 @@ const ladoDeIo = (graus: number) =>
 const MEIO_DE_IO = ladoDeIo((IO_NA_FRENTE.de + IO_NA_FRENTE.para) / 2);
 /** a mira: um ponto colado em Io, à esquerda e abaixo dela no quadro do meio
  *  do plano — Io fica à direita e acima do centro, longe da legenda */
-const MIRA_DE_IO = (() => {
-  const frente = MEIO_DE_IO.clone().negate();
-  const direita = new THREE.Vector3().crossVectors(frente, CIMA_DA_ECLIPTICA).normalize();
-  const alto = new THREE.Vector3().crossVectors(direita, frente);
-  return IO.clone().addScaledVector(direita, -IO_NA_FRENTE.direita * R_IO).addScaledVector(alto, -IO_NA_FRENTE.alto * R_IO);
-})();
+const FRENTE_EM_IO = MEIO_DE_IO.clone().negate();
+const DIREITA_EM_IO = new THREE.Vector3().crossVectors(FRENTE_EM_IO, CIMA_DA_ECLIPTICA).normalize();
+const ALTO_EM_IO = new THREE.Vector3().crossVectors(DIREITA_EM_IO, FRENTE_EM_IO);
+const MIRA_DE_IO = IO.clone()
+  .addScaledVector(DIREITA_EM_IO, -IO_NA_FRENTE.direita * R_IO)
+  .addScaledVector(ALTO_EM_IO, -IO_NA_FRENTE.alto * R_IO);
+
+/** a mira em pé: à esquerda e abaixo do centro de Júpiter */
+const MIRA_DE_IO_EM_PE = JUPITER.clone()
+  .addScaledVector(DIREITA_EM_IO, -IO_NA_FRENTE.emPe * R_JUPITER)
+  .addScaledVector(ALTO_EM_IO, -IO_NA_FRENTE.emPe * R_JUPITER);
 
 // ================= EUROPA: O GELO =================
 // Júpiter está a 176,7° do Sol, visto de Europa: só aparece olhando para
@@ -98,6 +108,7 @@ export const PONTOS_LUZ_VIRADA: Readonly<Record<string, THREE.Vector3>> = {
   luzIoDe: ladoDeIo(IO_NA_FRENTE.de),
   luzIoPara: ladoDeIo(IO_NA_FRENTE.para),
   luzIoMira: MIRA_DE_IO,
+  luzIoMiraEmPe: MIRA_DE_IO_EM_PE,
   luzEuropaDe: ladoDeEuropa(EUROPA_GELO.de),
   luzEuropaPara: ladoDeEuropa(EUROPA_GELO.para),
   luzEuropaMira: MIRA_DE_EUROPA,
