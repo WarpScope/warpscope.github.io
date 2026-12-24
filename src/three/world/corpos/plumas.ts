@@ -24,6 +24,7 @@
 import * as THREE from 'three';
 import { elementosDe } from '../../../lib/atlas/kepler';
 import type { QualityLevel } from '../../core/engine';
+import type { Phase } from '../../fases';
 
 /**
  * A gravidade local em raios/s², COPIADA dele (`GRAVITY = 0.16`). Não é
@@ -63,7 +64,41 @@ const GRAOS_POR_PASSO = 512;
 const DOSE_BASE = 0.055;
 
 /**
- * O RUÍDO POR ÍNDICE (nunca sequencial): o grão `i` tem os mesmos sete
+ * DOIS DESENHOS DOS MESMOS JATOS (24/12/2026): o geral, de sempre, em todo o
+ * app; e o do filme "O que a luz toca", que olha os jatos contra o Sol e lá o
+ * geral virava um cone branco. Quem escolhe é o filme no ar, pelo plano que ele
+ * tem — nunca o relógio, o endereço ou a posição da câmera. A visita ao Atlas a
+ * partir do filme já é Atlas: volta ao geral. Os dois recebem a mesma luz
+ * (`ganhoDoGlobo`), a mesma maré e o mesmo espalhamento; muda onde o grão nasce,
+ * o tamanho do borrão e a luz que ele carrega.
+ */
+export const PLANO_DOS_JATOS = 'enceladoContraluz';
+
+export function pedeJatosDoFilme(fase: Phase, planos: readonly { nome?: string }[]): boolean {
+  return (fase === 'journey' || fase === 'end') && planos.some((p) => p.nome === PLANO_DOS_JATOS);
+}
+
+/**
+ * No desenho do filme, o alfa do grão ao sair da boca: com a luz conservada (ver
+ * o vertex) o jato inteiro soma bem menos, e este é o NÍVEL ESCOLHIDO por foto
+ * (o dobro): contra o Sol só a raiz chega ao branco.
+ */
+const DOSE_DO_FILME = 0.11;
+
+/**
+ * FEIXES E NÉVOA, no desenho do filme: das oito bocas saem jatos finos dentro de um véu largo, como
+ * nas fotos da Cassini em contraluz. No geral cada grão sorteia a direção num
+ * leque só, e as oito bocas se fundem num cone. A parte dos grãos que vai no
+ * feixe varia de boca para boca (0,4 a 1,6 vez `FEIXE.parte`), e cada boca tem
+ * a inclinação dela. `abre` é a largura do leque, `boca` o espalhamento da
+ * saída em longitude e latitude (rad). São escolhas de desenho, não medidas.
+ */
+const FEIXE = { parte: 0.27, abre: 0.045, boca: [0.12, 0.03] } as const;
+const NEVOA = { abre: 0.75, boca: [0.6, 0.14] } as const;
+const INCLINACAO_DA_BOCA = 0.25;
+
+/**
+ * O RUÍDO POR ÍNDICE (nunca sequencial): o grão `i` tem os mesmos
  * números em qualquer tier, então assar um prefixo maior depois é
  * incremental e a nuvem não muda de forma quando a qualidade sobe.
  */
@@ -72,6 +107,42 @@ function ruido(i: number, k: number): number {
   t = Math.imul(t ^ (t >>> 15), 0x2545f491);
   t ^= t >>> 13;
   return (t >>> 0) / 4294967296;
+}
+
+/** desvio de −0,87 a 0,87 em sino (três sorteios), para o jato não ter borda dura */
+const leque = (i: number, k: number) =>
+  Math.sqrt(3) * ((ruido(i, k) + ruido(i, k + 11) + ruido(i, k + 13)) / 3 - 0.5);
+
+/** as oito bocas em volta do polo sul, cada uma com lugar, inclinação e força próprios */
+const BOCAS = Array.from({ length: JATOS }, (_, j) => ({
+  lon: (j / JATOS) * Math.PI * 2 + (ruido(j, 9) - 0.5) * 0.35,
+  lat: -Math.PI / 2 + 0.08 + ruido(j, 10) * 0.13,
+  parteNoFeixe: FEIXE.parte * (0.4 + 1.2 * ruido(j, 12)),
+  inclinaX: (ruido(j, 17) - 0.5) * INCLINACAO_DA_BOCA,
+  inclinaZ: (ruido(j, 18) - 0.5) * INCLINACAO_DA_BOCA,
+}));
+
+/** onde e como o grão nasce: o lugar da boca, o desvio da direção e a semente do borrão */
+const nascimento = { lon: 0, lat: 0, desvioX: 0, desvioZ: 0, semente: 0 };
+
+function nascerNoGeral(i: number) {
+  nascimento.lon = ((i % JATOS) / JATOS) * Math.PI * 2 + ruido(i, 0) * 0.6;
+  nascimento.lat = -Math.PI / 2 + 0.1 + ruido(i, 1) * 0.14;
+  nascimento.desvioX = (ruido(i, 2) - 0.5) * 0.45;
+  nascimento.desvioZ = (ruido(i, 3) - 0.5) * 0.45;
+  nascimento.semente = ruido(i, 7);
+}
+
+function nascerNoFilme(i: number) {
+  const boca = BOCAS[i % JATOS];
+  const noFeixe = ruido(i, 8) < boca.parteNoFeixe;
+  const saida = noFeixe ? FEIXE : NEVOA;
+  nascimento.lon = boca.lon + (ruido(i, 0) - 0.5) * saida.boca[0];
+  nascimento.lat = boca.lat + (ruido(i, 1) - 0.5) * saida.boca[1];
+  nascimento.desvioX = leque(i, 2) * saida.abre + boca.inclinaX;
+  nascimento.desvioZ = leque(i, 3) * saida.abre + boca.inclinaZ;
+  // o tamanho do borrão: miúdo no feixe, para ele sair fino; largo na névoa
+  nascimento.semente = noFeixe ? ruido(i, 7) * 0.3 : 0.3 + ruido(i, 7) * 0.7;
 }
 
 /**
@@ -97,6 +168,7 @@ uniform vec3 uCamLocal;
 uniform float uAlturaPx;
 uniform float uDose;
 uniform float uGrao;
+uniform float uDoFilme;
 
 varying float vAlfa;
 varying vec3 vCor;
@@ -108,7 +180,6 @@ void main() {
   // contra a luz — 2,58 em contraluz total contra 0,18 de frente, os
   // 14× que fazem a foto PIA11688 existir e a de fase baixa não.
   float frente = pow(clamp(dot(paraCam, -uDirSolLocal), 0.0, 1.0), 3.0) * 2.4 + 0.18;
-  vAlfa = exp(-alt / 1.4) * frente * uDose;
   vCor = mix(vec3(0.80, 0.90, 1.0), vec3(0.95, 0.97, 1.0), clamp(alt / 3.0, 0.0, 1.0));
 
   vec4 mv = modelViewMatrix * vec4(position, 1.0);
@@ -116,10 +187,20 @@ void main() {
   // a escala do modelo (o raio a em pc) sai da própria coluna X — sem
   // uniform novo e sem chance de divergir da matriz que o corpo escreve
   float raioMundo = length((modelViewMatrix * vec4(1.0, 0.0, 0.0, 0.0)).xyz);
-  float tam = clamp(alt * 0.05 + 0.015, 0.012, 0.16) * (aSemente * 0.7 + 0.65) * uGrao;
+  vAlfa = exp(-alt / 1.4) * frente * uDose;
+  float variacao = uDoFilme > 0.5 ? aSemente * 1.4 + 0.45 : aSemente * 0.7 + 0.65;
+  float tam = clamp(alt * 0.05 + 0.015, 0.012, 0.16) * variacao * uGrao;
   float px = tam * raioMundo * uAlturaPx * projectionMatrix[1][1] * 0.5 / max(-mv.z, 1e-30);
   // teto de 48 px: POINTS grande trava o Mac a partir de 64 (lei da casa)
   gl_PointSize = clamp(px, 1.0, 48.0);
+  // NO FILME O GRÃO GUARDA A LUZ DELE: o borrão que cresce na subida espalha a mesma luz
+  // por mais área, a que tinha com 0,015 raio, ao sair da boca. Com o alfa fixo o
+  // borrão de 0,16 somava 114× a luz da saída, e o jato virava um cone branco. A
+  // conta usa o tamanho já preso ao piso e ao teto, então eles não mudam a luz.
+  if (uDoFilme > 0.5) {
+    float naBoca = 0.015 * uGrao * (px / tam) / gl_PointSize;
+    vAlfa = frente * uDose * naBoca * naBoca;
+  }
 }
 `;
 
@@ -151,18 +232,20 @@ export interface QuadroDasPlumas {
   atividade: number;
   alturaPx: number;
   tier: QualityLevel;
+  /** o desenho do filme no lugar do geral (`pedeJatosDoFilme`) */
+  doFilme: boolean;
 }
 
-export class PlumasDeEncelado {
-  readonly pontos: THREE.Points;
+/** uma nuvem assada: cada desenho tem a dele, e a do filme só nasce se ele pedir */
+class Nuvem {
+  readonly geometria = new THREE.BufferGeometry();
+  readonly posicoes = new Float32Array(PLUMAS_MAX * 3);
+  readonly sementes = new Float32Array(PLUMAS_MAX);
+  assados = 0;
+  readonly nascer: (i: number) => void;
 
-  private readonly geometria = new THREE.BufferGeometry();
-  private readonly material: THREE.ShaderMaterial;
-  private readonly posicoes = new Float32Array(PLUMAS_MAX * 3);
-  private readonly sementes = new Float32Array(PLUMAS_MAX);
-  private assados = 0;
-
-  constructor() {
+  constructor(nascer: (i: number) => void) {
+    this.nascer = nascer;
     const pos = new THREE.BufferAttribute(this.posicoes, 3);
     const sem = new THREE.BufferAttribute(this.sementes, 1);
     pos.setUsage(THREE.DynamicDrawUsage);
@@ -172,7 +255,17 @@ export class PlumasDeEncelado {
     // o raio 6 é o do descarte dele (grão além disso renasce)
     this.geometria.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 6);
     this.geometria.setDrawRange(0, 0);
+  }
+}
 
+export class PlumasDeEncelado {
+  readonly pontos: THREE.Points;
+
+  private readonly geral = new Nuvem(nascerNoGeral);
+  private doFilme: Nuvem | null = null;
+  private readonly material: THREE.ShaderMaterial;
+
+  constructor() {
     this.material = new THREE.ShaderMaterial({
       vertexShader: PLUMA_VERT,
       fragmentShader: PLUMA_FRAG,
@@ -182,6 +275,7 @@ export class PlumasDeEncelado {
         uAlturaPx: { value: 1080 },
         uDose: { value: 0 },
         uGrao: { value: 1 },
+        uDoFilme: { value: 0 },
       },
       blending: THREE.AdditiveBlending,
       depthWrite: false,
@@ -189,14 +283,16 @@ export class PlumasDeEncelado {
       transparent: true,
     });
 
-    this.pontos = new THREE.Points(this.geometria, this.material);
+    this.pontos = new THREE.Points(this.geral.geometria, this.material);
     this.pontos.matrixAutoUpdate = false;
   }
 
   atualizar(q: QuadroDasPlumas) {
     const alvo = PLUMAS_POR_TIER[q.tier];
-    if (alvo > this.assados) this.assar(alvo);
-    this.geometria.setDrawRange(0, alvo);
+    const nuvem = this.nuvem(q.doFilme);
+    if (alvo > nuvem.assados) this.assar(nuvem, alvo);
+    nuvem.geometria.setDrawRange(0, alvo);
+    this.pontos.geometry = nuvem.geometria;
 
     // GRÃO MAIOR, MENOS GRÃOS: a luz total é conservada exatamente
     // (n · dose · tam² = constante) com um número só — sem ele o tier
@@ -207,37 +303,44 @@ export class PlumasDeEncelado {
     (u.uCamLocal.value as THREE.Vector3).copy(q.camLocal);
     u.uAlturaPx.value = q.alturaPx;
     u.uGrao.value = grao;
-    u.uDose.value = DOSE_BASE * grao * q.atividade * q.luzGanho;
+    u.uDoFilme.value = q.doFilme ? 1 : 0;
+    u.uDose.value = (q.doFilme ? DOSE_DO_FILME : DOSE_BASE) * grao * q.atividade * q.luzGanho;
+  }
+
+  private nuvem(doFilme: boolean): Nuvem {
+    return doFilme ? (this.doFilme ??= new Nuvem(nascerNoFilme)) : this.geral;
   }
 
   /**
    * O ASSADO ADIANTADO, em fatias: com o corpo já pedido e os jatos ainda
    * fora de cena (`RochosoResolvido.atualizar`). Inteiro no quadro da chegada
    * ele travava 115 ms o corte de Encélado; o que faltar até lá, `atualizar`
-   * termina de uma vez. O ruído é por índice: a nuvem sai a mesma.
+   * termina de uma vez. O ruído é por índice: a nuvem sai a mesma. No filme,
+   * pronta a dele, segue a geral: a visita ao Atlas troca de nuvem em cena.
    */
-  assarUmPouco(tier: QualityLevel) {
+  assarUmPouco(tier: QualityLevel, doFilme: boolean) {
     const alvo = PLUMAS_POR_TIER[tier];
     const t0 = performance.now();
-    while (this.assados < alvo && performance.now() - t0 < FATIA_DO_ASSADO_MS) {
-      this.assar(Math.min(alvo, this.assados + GRAOS_POR_PASSO));
+    for (const nuvem of doFilme ? [this.nuvem(true), this.geral] : [this.geral]) {
+      while (nuvem.assados < alvo && performance.now() - t0 < FATIA_DO_ASSADO_MS) {
+        this.assar(nuvem, Math.min(alvo, nuvem.assados + GRAOS_POR_PASSO));
+      }
     }
   }
 
   /** A NUVEM EM REGIME, dos `assados` até `n` — ver o cabeçalho. */
-  private assar(n: number) {
-    for (let i = this.assados; i < n; i++) {
-      const jato = i % JATOS;
-      const lon = (jato / JATOS) * Math.PI * 2 + ruido(i, 0) * 0.6;
-      const lat = -Math.PI / 2 + 0.1 + ruido(i, 1) * 0.14;
+  private assar(nuvem: Nuvem, n: number) {
+    for (let i = nuvem.assados; i < n; i++) {
+      nuvem.nascer(i);
+      const { lon, lat } = nascimento;
       const cl = Math.cos(lat);
       const ox = cl * Math.cos(lon);
       const oy = Math.sin(lat);
       const oz = cl * Math.sin(lon);
       // o −0,30 em Y é dele: inclina o jato para o eixo do polo
-      let dx = ox + (ruido(i, 2) - 0.5) * 0.45;
+      let dx = ox + nascimento.desvioX;
       let dy = oy - 0.3;
-      let dz = oz + (ruido(i, 3) - 0.5) * 0.45;
+      let dz = oz + nascimento.desvioZ;
       const inv = 1 / Math.sqrt(dx * dx + dy * dy + dz * dz);
       dx *= inv;
       dy *= inv;
@@ -278,18 +381,19 @@ export class PlumasDeEncelado {
         vy -= py * g;
         vz -= pz * g;
       }
-      this.posicoes[i * 3] = px;
-      this.posicoes[i * 3 + 1] = py;
-      this.posicoes[i * 3 + 2] = pz;
-      this.sementes[i] = ruido(i, 7);
+      nuvem.posicoes[i * 3] = px;
+      nuvem.posicoes[i * 3 + 1] = py;
+      nuvem.posicoes[i * 3 + 2] = pz;
+      nuvem.sementes[i] = nascimento.semente;
     }
-    this.assados = n;
-    this.geometria.attributes.position.needsUpdate = true;
-    this.geometria.attributes.aSemente.needsUpdate = true;
+    nuvem.assados = n;
+    nuvem.geometria.attributes.position.needsUpdate = true;
+    nuvem.geometria.attributes.aSemente.needsUpdate = true;
   }
 
   dispose() {
-    this.geometria.dispose();
+    this.geral.geometria.dispose();
+    this.doFilme?.geometria.dispose();
     this.material.dispose();
   }
 }

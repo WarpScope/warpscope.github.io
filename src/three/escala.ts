@@ -417,7 +417,7 @@ export const CADASTRO_DE_ESCALA: readonly EscalaDeclarada[] = [
     classe: 'instrumento',
     fator: null,
     fatorDeBrilho: null,
-    endereco: 'src/three/world/corpos/plumas.ts:113',
+    endereco: 'src/three/world/corpos/plumas.ts:192',
     razao:
       'o grão de gelo tem mícrons e o sprite tem de 0,012 a 0,16 raio da lua: ' +
       'cada um representa uma multidão de grãos, e a nuvem só soma luz por cima ' +

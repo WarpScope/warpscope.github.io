@@ -991,6 +991,8 @@ export interface QuadroDoRochoso extends MiraDaTela {
   politica: PoliticaDeLuz;
   /** a curva `camera.luz` do filme neste quadro (F2b, `kDaLuz`); ausente = 0 */
   luzDoRoteiro?: number;
+  /** o filme no ar desenha os jatos de Encélado do jeito dele (`pedeJatosDoFilme`); ausente = não */
+  jatosDoFilme?: boolean;
   /** o relógio de PAREDE do app em segundos — só a carência da descarga
    *  o consome (`CARENCIA_DA_DESCARGA_S`). */
   tS: number;
@@ -1267,7 +1269,7 @@ export class RochosoResolvido {
     if (emQuadro) this.posicionar(q);
     // os jatos assam enquanto o corpo está pedido e eles ainda não aparecem
     if (this.plumas && !(emQuadro && this.portao === 2) && (armado || q.focoDoAtlas || q.pedidoDoRoteiro)) {
-      this.plumas.assarUmPouco(this.tier());
+      this.plumas.assarUmPouco(this.tier(), q.jatosDoFilme ?? false);
     }
     return e;
   }
@@ -1340,6 +1342,7 @@ export class RochosoResolvido {
       p.atividade = atividadeDasMares(this.jdEscrito);
       p.alturaPx = q.screenHPx;
       p.tier = this.tier();
+      p.doFilme = q.jatosDoFilme ?? false;
       this.plumas.atualizar(p);
     }
 
@@ -1496,6 +1499,7 @@ export class RochosoResolvido {
         atividade: 1,
         alturaPx: 1080,
         tier: 'cinema',
+        doFilme: false,
       };
       this.group.add(this.plumas.pontos);
     }

@@ -1,28 +1,42 @@
-WarpScope — filme `luz` ("O que a luz toca"), versão F consolidada para o acabamento G, 24/12/2026
+WarpScope — filme `luz` ("O que a luz toca"), versão G integrada sobre a F, 24/12/2026
 
-## Estado da F (24/12) — leia isto primeiro; o que vem depois é o histórico da rodada
-- **Onde:** pasta independente `C:/Github Projects/WarpScope-F`, ramo `codex/cinema-luz-f`, saído de `8c7f553a` (`codex/cinema-warpscope`), com `node_modules` e `public` próprios (sem junções). A F é um commit só. O Codex coordena para o dono e é quem envia o ramo ao GitHub, só este. Não publicar nem juntar na `main` sem a palavra do dono.
-- **Conferido:** `npm run build` nesta pasta dá os mesmos 1163 arquivos da prévia aprovada para consolidar (`voz05`, porta 4281), byte a byte — narração, trilha, legendas e Lua incluídas. Nenhum conserto de portabilidade foi preciso.
-- **O filme:** 299 s, 17 planos, só por `?filme=luz` (segue fora do cartaz); aberto pelo link sozinho, espera parado no começo com o botão Iniciar.
+## Estado da G (24/12) — leia isto primeiro; o que vem depois é a F e o histórico da rodada
+- **Onde:** `C:/Github Projects/WarpScope-G`, ramo `codex/cinema-luz-g`, um commit local sobre a F (`aa52e84d`, ramo `codex/cinema-luz-f`, protegida). O Codex coordena para o dono e decide o envio ao GitHub. Não publicar nem juntar na `main` sem a palavra do dono.
+- **Prévia:** pasta `C-Legendas/Previa/vozG/` da `WarpScope-Cinema` (visualizações do Codex), servida na rede local pela porta 4281 ao lado de `voz04` e `voz05`, que continuam. Link: `/vozG/?filme=luz&voz=guia&lang=pt`; a música começa desligada e entra pelo botão Música.
+- **Conferido:** `npm run build` e `npm run done` passam (220 arquivos, 4408 testes, 2 pulados). O pacote servido foi tocado inteiro uma vez no Chrome sem tela: 41 legendas em português certas, voz e música sem parar nos 17 planos, voz a até 53 ms do relógio do filme, pior quadro 105 ms aos 268,7 s.
+- **O filme:** 299 s, 17 planos, só por `?filme=luz` (fora do cartaz); espera parado no começo com o botão Iniciar.
 
-## O que a F tem a mais que `8c7f553a`
+## O que a G muda na F (quatro entregas, cada uma aprovada na revisão)
+- **Câmera sobre o mar, 85–100 s** (`atos/luzPerto.ts`, `roteiros/solar/luz-perto.json`): sai o Atlântico Sul com o Sol a 31–36° (o mar devolvia 3–5% da luz, uma mancha rosada) e entra o golfo da Califórnia a 700 km com o Sol a 17–20° (14–20%). O brilho atravessa o quadro da esquerda para a direita, recortado pela península; horizonte nivelado; lente 34° deitado e 50° em pé. O arco de 6° em 15 s é escolha do diretor: a órbita real anda ~0,9°. O teste do plano mede o brilho por conta própria.
+- **Jatos de Encélado, só no `luz`** (`world/corpos/plumas.ts`): feixes finos dentro de uma névoa, no lugar do cone branco. Quem pede é o filme no ar que tem o plano `enceladoContraluz`, tocando ou no cartão final (`pedeJatosDoFilme`). O Atlas e os outros filmes seguem com a nuvem de sempre, byte a byte; a regra de luz (`ganhoDoGlobo`, exposição, maré, espalhamento) é a mesma nos dois.
+- **Legendas em português:** nove falas entre 128 e 225 s ficaram mais faladas em `assets/voz/legendas-luz.json`; inglês e tempos iguais aos da F.
+- **Mixagem** (`assets/musica/luz-com-voz.m4a`): a música baixa 2 a 3,5 dB sob as falas de 32, 152, 169, 182, 222 e 270 s, em rampas de 1,8–2,5 s, e volta ao nível da F. Narradora, trilha sem voz, sincronia e o crescendo de 273–281 s não mudaram.
+
+## Provas da G (`capturas/g/`, fora do git; não sobrescrever)
+- `final/`: a prancha F/G do pacote servido, a amostra curta com imagem e som e o resultado da conferência no Chrome.
+- `oceano/`, `encelado/` (`RELATORIO-v2.md` vale sobre o `RELATORIO.md`), `editorial/`, `audio/` (`medidas.txt` e a receita `mixagem_g.py`).
+
+## Ressalvas da G
+- **Mar:** o brilho é um campo de cor liso, sem textura de ondas; de perto parece uma mancha chapada (`oceano/ressalva-mar-liso-de-perto-95s.jpg`).
+- **Encélado:** o desenho dos feixes é escolha inspirada nas fotos da Cassini, não medida jato a jato; na luz real a névoa quase some; em 165 s a raiz ainda chega ao branco. Ir ao Atlas a partir de um link que abre dentro do plano calcula a nuvem geral na hora (pior quadro 197 ms numa medida, contra 66 e 112 na F).
+- **Som:** medido, não há registro de alguém tê-lo ouvido inteiro. As falas de 22, 48 e 93 s também têm a música perto da voz e ficaram como estavam.
+- Aparelho de verdade (iPhone, Safari): não testado.
+- A origem e a licença da voz e da música ainda não estão em `ASSETS.md`: resolver antes de publicar.
+
+## Próximos passos
+1. O dono ver e ouvir a prévia `vozG` inteira, em especial 85–100, 151–167, 165–169 (passagem da gravação 04 para a 05) e 270–281 s.
+2. Aparelho de verdade; depois, licenças do som. Só então publicar, com a palavra do dono.
+
+## A base: o que a F tem a mais que `8c7f553a`
 - **Som do filme** (`hooks/useSomDoFilme.ts`, `components/AvisoDoSom.tsx`): voz e música em faixas separadas que seguem o relógio do filme, só a 1× e só depois de pedidas. `assets/voz/guia-luz-en.m4a` tem uma narradora só, em inglês, do começo ao fim (gravações 04, Io a Encélado, e 05, Saturno); `luz-com-voz.m4a` abre espaço para as falas e `luz-inteira.m4a` toca sem voz.
 - **Legendas:** `assets/voz/legendas-luz.json` (início, fim, EN, PT) é a fonte das legendas do `luz` e troca as dos `roteiros/solar/luz-*.json` na montagem (`filme.ts`, `comLegendas`). O inglês é o que ela diz; o português é tradução natural. Mudar um texto do `luz` é mudar esse arquivo. CSS compacto da legenda em `hud/02-filme.css` e `06-responsivo.css`.
 - **Lua da abertura** (`world/corpos/luaLocal.ts`, `public/textures/atlas/moon/abertura/`): terreno medido do LRO em volta do ponto sob a câmera, só no plano `luaTerraNasce`; se um recurso falha, fica a Lua global. Fontes, sha256 e as duas lacunas de origem em `docs/reference/ASSETS.md`.
 - **Saturno:** a revelação de Encélado (125° → 152°, aprovada pelo dono em 24/12), o anel de perfil (181–200 s), as faixas (200–208 s), a descida e o gelo com câmera e pedras na mesma data, para o campo não tremer.
 - **Motor:** a mesma data dá sempre o mesmo lugar nas efemérides; o clarão cresce com o disco à vista; o ar da Terra tinge os planetas que nascem no limbo; o brilho espalhado guarda a cor; o jato de Encélado é preparado em fatias.
 
-## Próximos passos (G)
-1. Mixagem: esperar a tarefa que o Codex vai passar; não mexer no som antes dela.
-2. Ouvir de verdade: até aqui o som foi medido e transcrito; não há registro de alguém tê-lo ouvido inteiro. Prestar atenção à passagem da gravação 04 para a 05 (165 → 169 s).
-3. Ver as legendas novas de Saturno (168–207 s) na tela, em PT e EN, deitado e em pé.
-4. O resto do acabamento G vem do Codex; a lista ainda não está escrita aqui.
-
-## Limites
+## Limites que vêm da F
 - Os originais sem compressão da voz e da música e os roteiros de montagem ficam fora do repositório (pasta `WarpScope-Cinema` das visualizações do Codex): daqui não se refaz a mixagem.
 - Os três arquivos da Lua local também não se refazem por script daqui. Não regenerar `public/data` sem autorização.
-- A origem e a licença da voz e da música ainda não estão em `ASSETS.md`: resolver antes de publicar.
-- Aparelho de verdade (iPhone, Safari): não testado na F.
 
 ---
 

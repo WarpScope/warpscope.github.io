@@ -92,6 +92,7 @@ import {
 } from './world/corpos/texturas';
 import { LuaResolvida } from './world/corpos/lua';
 import { PLANO_DA_LUA_LOCAL } from './world/corpos/luaLocal';
+import { pedeJatosDoFilme } from './world/corpos/plumas';
 import type { QuadroPorVir, TerraResolvida } from './world/corpos/terra';
 import { RochosoResolvido } from './world/corpos/rochoso';
 import { GiganteResolvido, type AnelComPerfil } from './world/corpos/gigante';
@@ -5337,6 +5338,7 @@ export class Director {
       q.ligado = this.palco.ligado;
       q.politica = this.politicaDeLuz;
       q.luzDoRoteiro = this.luzDoRoteiro;
+      q.jatosDoFilme = pedeJatosDoFilme(this.phase, this.filme.journey.planos);
       // o relógio de PAREDE, que só a carência da descarga lê; o `dtS` é
       // grampeado e serviria mal a uma espera de 15 s
       q.tS = rawTime;

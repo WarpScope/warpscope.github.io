@@ -18,6 +18,7 @@
 //     × sem-retrato, cessão de planeta × lua-sem-ponto.
 //  5. TEXTO-FONTE: relógio único, raios só de BODY_AXES, sem ambiente.
 // ============================================================
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -50,6 +51,8 @@ import {
   LIMIAR_DO_GATE_PX,
   escalaDoBumpDoAlbedo,
 } from './corpos';
+import { FILMES } from '../../cinematic/filme';
+import { pedeJatosDoFilme, PlumasDeEncelado } from './plumas';
 import { direcaoLocalDeLonLat, orientacaoDoCorpoNaCena } from './orientacaoNaCena';
 import {
   type ConfigDoRochoso,
@@ -1487,4 +1490,37 @@ describe('13. As seis pequenas de Saturno — a forma medida virada para Saturno
       }
     });
   }
+});
+
+describe('os dois desenhos dos jatos de Encélado', () => {
+  it('só o filme `luz` tocando ou no cartão final pede o dele; os outros filmes e o Atlas, não', () => {
+    for (const [id, montar] of FILMES) {
+      const { planos } = montar().journey;
+      expect(pedeJatosDoFilme('journey', planos), id).toBe(id === 'luz');
+      expect(pedeJatosDoFilme('end', planos), id).toBe(id === 'luz');
+      expect(pedeJatosDoFilme('atlas', planos), id).toBe(false);
+    }
+  });
+
+  it('depois do filme o geral volta à nuvem, à dose e ao borrão de antes dele', () => {
+    const plumas = new PlumasDeEncelado();
+    const estado = (doFilme: boolean) => {
+      plumas.atualizar({
+        dirSolLocal: new THREE.Vector3(1, 0, 0), camLocal: new THREE.Vector3(0, 0, 4),
+        luzGanho: 1, atividade: 1, alturaPx: 720, tier: 'performance', doFilme,
+      });
+      const nuvem = createHash('sha256');
+      for (const k of ['position', 'aSemente']) {
+        const { array, itemSize } = plumas.pontos.geometry.attributes[k] as THREE.BufferAttribute;
+        nuvem.update(new Uint8Array((array as Float32Array).slice(0, 8192 * itemSize).buffer));
+      }
+      const { uDoFilme, uDose, uGrao } = (plumas.pontos.material as THREE.ShaderMaterial).uniforms;
+      return { nuvem: nuvem.digest('hex').slice(0, 16), doFilme: uDoFilme.value, alfa: uDose.value / uGrao.value };
+    };
+    // a nuvem de antes dos dois desenhos (aa52e84d), medida
+    const geral = { nuvem: '7483aa326781b8c3', doFilme: 0, alfa: expect.closeTo(0.055, 12) };
+    expect(estado(false)).toEqual(geral);
+    expect(estado(true)).toEqual({ nuvem: expect.not.stringMatching(geral.nuvem), doFilme: 1, alfa: expect.closeTo(0.11, 12) });
+    expect(estado(false)).toEqual(geral);
+  });
 });

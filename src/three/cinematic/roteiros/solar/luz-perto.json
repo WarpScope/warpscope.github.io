@@ -45,11 +45,11 @@
           "tipo": "arco", "centro": "Terra", "direcaoDe": "luzMarDe", "direcaoPara": "luzMarPara",
           "raio": ["luzMarAltura", "luzMarAltura"]
         },
-        "mira": {"tipo": "pan", "de": "luzBrilhoDe", "para": "luzBrilhoPara", "ritmo": "linear"},
-        "lente": [40, 40],
+        "mira": {"tipo": "pan", "de": "luzMarMiraDe", "para": "luzMarMiraPara", "ritmo": "linear"},
+        "lente": [34, 34],
         "ritmo": "linear",
-        "inclinacao": {"tipo": "fixo", "valor": "luzMarInclinacao"},
-        "retrato": {"lente": 60}
+        "inclinacao": {"tipo": "rampa", "de": "luzMarInclinacaoDe", "para": "luzMarInclinacaoPara"},
+        "retrato": {"lente": 50}
       },
       "fundoSilencioso": true,
       "olhar": "assunto",

@@ -34,6 +34,7 @@ import type * as THREE from 'three';
 import { Vector3 } from 'three';
 import type { CorposResolvidos } from '../world/corpos/corpos';
 import type { QuadroDaTerra, QuadroPorVir } from '../world/corpos/terra';
+import type { QuadroDoRochoso } from '../world/corpos/rochoso';
 import { PISO_DA_TELA_PX, noConeDaTela } from '../world/corpos/texturas';
 import type { Planetas } from '../world/planetas/planetas';
 import type { Rotulos } from './rotulos';
@@ -44,7 +45,7 @@ import type { Rotulos } from './rotulos';
  * montado UMA vez por tick e reusado pelos doze: doze objetos por
  * quadro era alocação que o M4 da casa não deixa passar.
  */
-export type QuadroDoPalco = QuadroDaTerra;
+export type QuadroDoPalco = QuadroDaTerra & Pick<QuadroDoRochoso, 'jatosDoFilme'>;
 
 /** o quadro em branco que o Director guarda e reescreve a cada tick */
 export function quadroDoPalcoVazio(): QuadroDoPalco {

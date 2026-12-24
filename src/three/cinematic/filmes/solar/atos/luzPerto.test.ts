@@ -1,4 +1,4 @@
-// Serve: dono — em "O que a luz toca", depois do Sol, a luz toca a rocha nua de Mercúrio no terminador e o mar da Terra, com o brilho do Sol no meio do quadro
+// Serve: dono — em "O que a luz toca", depois do Sol, a luz toca a rocha nua de Mercúrio no terminador e o mar da Terra, com o brilho do Sol baixo atravessando o quadro
 // O COMEÇO DO ATO III do corte novo (`?filme=luz`): Mercúrio e a Terra, na
 // câmera do JourneyRig, deitada e em pé, e no relógio do filme.
 import * as THREE from 'three';
@@ -14,7 +14,7 @@ const { JourneyRig } = await import('../../../cameraRig');
 const { AU_KM } = await import('../../../../../lib/atlas/elementosOrbitais');
 const { RELOGIOS_SOLAR } = await import('../pinos');
 const { MERCURIO, R_MERCURIO, R_TERRA, SOL, TERRA, UA, ate } = await import('./geometria');
-const { ALTURA_DA_ORBITA_KM, ALTURA_SOBRE_MERCURIO_KM, ARCO_DO_MAR, DURACAO_DE_MERCURIO, DURACAO_DO_MAR } = await import('./luzPerto');
+const { ALTURA_DA_ORBITA_KM, ALTURA_SOBRE_MERCURIO_KM, ARCO_DO_MAR, DESVIO_DA_MIRA, DURACAO_DE_MERCURIO, DURACAO_DO_MAR } = await import('./luzPerto');
 
 const filme = montarFilmeSolar(CORTE_LUZ.roteiros, CORTE_LUZ);
 const journey = new Journey(filme.shots, filme.starts);
@@ -94,41 +94,50 @@ describe('o começo do ato III de "O que a luz toca": Mercúrio e a Terra', () =
     expect(altura).toBeCloseTo(ALTURA_SOBRE_MERCURIO_KM, 3);
   });
 
-  it('a Terra: a 1200 km, a câmera anda o arco escolhido, o brilho no meio do quadro com o Sol a 30–40°, o limbo em cima e o Sol fora', () => {
+  it('a Terra: a 700 km, o Sol baixo (15–22°) acende o mar, o brilho atravessa o quadro da esquerda para a direita, o horizonte nivelado e o Sol fora', () => {
     const { inicio, fim } = plano('terraBrilhoNoMar');
     const sol = ate(TERRA, SOL);
     const kmPorPc = 6378.1366 / R_TERRA;
     const de = journey.at(inicio).pos.clone().sub(TERRA);
     expect(graus(de.angleTo(journey.at(fim - 1e-6).pos.clone().sub(TERRA)))).toBeCloseTo(ARCO_DO_MAR, 3);
-    for (const t of [inicio, inicio + 7.5, fim - 1e-6]) {
-      const { pos, look } = journey.at(t);
-      expect((pos.distanceTo(TERRA) * kmPorPc) - 6378.1366).toBeCloseTo(ALTURA_DA_ORBITA_KM, 3);
-      const normal = look.clone().sub(TERRA).normalize();
-      const altura = 90 - graus(normal.angleTo(sol));
-      expect(altura).toBeGreaterThan(30);
-      expect(altura).toBeLessThan(40);
-      // o brilho: a normal divide ao meio o Sol e a câmera (no meio do plano a
-      // mira, em reta entre os brilhos das pontas, fica a ~1e-3 rad dele)
-      expect(Math.abs(normal.angleTo(sol) - normal.angleTo(pos.clone().sub(look)))).toBeLessThan(2e-3);
-      for (const aspect of [16 / 9, 390 / 844]) {
-        const cam = camera(t, aspect);
-        const brilho = look.clone().project(cam);
-        expect(Math.hypot(brilho.x, brilho.y)).toBeLessThan(1e-6);
-        // o limbo na vertical do meio, no alto do quadro (o cima do quadro é a vertical do lugar)
+    for (const aspect of [16 / 9, 390 / 844]) {
+      const xs: number[] = [];
+      for (const t of [inicio, inicio + 3.75, inicio + 7.5, inicio + 11.25, fim - 1e-6]) {
+        const { pos, look } = journey.at(t);
+        expect((pos.distanceTo(TERRA) * kmPorPc) - 6378.1366).toBeCloseTo(ALTURA_DA_ORBITA_KM, 3);
+        // o brilho, medido aqui por conta própria: o ponto do chão, no plano da câmera e do Sol, com a normal ao meio
         const vertical = pos.clone().sub(TERRA).normalize();
+        const giro = new THREE.Vector3().crossVectors(vertical, sol).normalize();
+        const chao = (a: number) => TERRA.clone().addScaledVector(vertical.clone().applyAxisAngle(giro, a), R_TERRA);
+        const falta = (a: number) => {
+          const n = chao(a).sub(TERRA).normalize();
+          return n.angleTo(sol) - n.angleTo(pos.clone().sub(chao(a)));
+        };
+        let [lo, hi] = [0, vertical.angleTo(sol)];
+        for (let k = 0; k < 60; k++) {
+          const meio = (lo + hi) / 2;
+          if (falta(meio) > 0) lo = meio; else hi = meio;
+        }
+        const brilho = chao(lo);
+        const altura = 90 - graus(brilho.clone().sub(TERRA).angleTo(sol));
+        expect(altura).toBeGreaterThan(15);
+        expect(altura).toBeLessThan(22);
+        const cam = camera(t, aspect);
+        const naTela = brilho.project(cam);
+        xs.push(naTela.x);
+        expect(Math.abs(naTela.y)).toBeLessThan(0.05);
+        // o horizonte nivelado: a vertical do lugar não tem parte no eixo x da câmera
+        expect(Math.abs(graus(Math.asin(vertical.dot(new THREE.Vector3().setFromMatrixColumn(cam.matrixWorld, 0)))))).toBeLessThan(0.3);
+        // o Sol passa da borda do quadro (em pé é onde ele chega mais perto)
         const frente = look.clone().sub(pos).normalize();
-        const horizonte = frente.clone().addScaledVector(vertical, -frente.dot(vertical)).normalize();
-        const mergulho = Math.acos(R_TERRA / pos.distanceTo(TERRA));
-        const limbo = pos.clone().add(horizonte.multiplyScalar(Math.cos(mergulho)).addScaledVector(vertical, -Math.sin(mergulho))).project(cam);
-        // nas pontas do arco o cima do quadro sai ~1° da vertical: 2% da meia largura deitado, 5% em pé
-        expect(Math.abs(limbo.x)).toBeLessThan(aspect > 1 ? 0.02 : 0.05);
-        // em pé a lente é mais aberta (o brilho menor no quadro) e o limbo desce um pouco
-        const [baixo, alto] = aspect > 1 ? [0.4, 0.7] : [0.3, 0.5];
-        expect(limbo.y).toBeGreaterThan(baixo);
-        expect(limbo.y).toBeLessThan(alto);
-        const fora = graus(frente.angleTo(SOL.clone().sub(pos)));
-        expect(fora).toBeGreaterThan(55);
+        expect(graus(frente.angleTo(SOL.clone().sub(pos)))).toBeGreaterThan(cam.fov / 2 + 8);
       }
+      // o passeio do brilho: sempre para a direita, simétrico, sem encostar na borda
+      const passeio = Math.tan(THREE.MathUtils.degToRad(DESVIO_DA_MIRA));
+      expect(xs.every((x, k) => k === 0 || x > xs[k - 1])).toBe(true);
+      expect(xs[0]).toBeLessThan(-passeio);
+      expect(xs[4]).toBeGreaterThan(passeio);
+      expect(Math.max(...xs.map(Math.abs))).toBeLessThan(0.6);
     }
   });
 });

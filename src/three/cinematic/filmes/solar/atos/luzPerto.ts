@@ -14,7 +14,7 @@ export const DURACAO_DE_MERCURIO = 13;
 export const DURACAO_DO_MAR = 15;
 /** a altura da câmera sobre Mercúrio e sobre a Terra, em km */
 export const ALTURA_SOBRE_MERCURIO_KM = 1300;
-export const ALTURA_DA_ORBITA_KM = 1200;
+export const ALTURA_DA_ORBITA_KM = 700;
 
 // ================= MERCÚRIO: O TERMINADOR =================
 // `s` é o Sol visto do centro; o caminho do chão corre pelo equador de
@@ -50,17 +50,23 @@ const inclinacaoDeMercurio = (graus: number) => inclinacaoPara(
 
 // ================= A TERRA: O BRILHO DO SOL NO MAR =================
 // O brilho é o ponto do mar onde a normal divide ao meio o Sol e a câmera.
-// Ele começa no Atlântico Sul aberto (`BRILHO`, latitude e longitude no mapa
-// do motor), com o Sol a 31° de altura; a câmera está no raio refletido,
-// a `altura` km do chão, e anda um arco de grande círculo pelo centro da
-// Terra na direção do brilho. O arco é do diretor, não de uma órbita: a
-// órbita real a essa altura anda 0,8° em 15 s e o quadro fica parado. Com o
-// arco escolhido a costa da Namíbia sai por baixo do quadro e o brilho anda
-// para oeste sobre o mar aberto (de 9° L a ~4° L, a 24–25° S, o Sol de 31° a ~36°).
+// Com o Sol alto (31–36°) o mar devolve só 3–5% da luz e o brilho era uma
+// mancha rosada; aqui o Sol está a 17–20° e o mar devolve 14–20%. No meio
+// do plano o brilho está na costa do golfo, ao norte de La Paz (`BRILHO`,
+// latitude e longitude no mapa do motor): a terra não reflete, e a península
+// recorta o brilho, que vai do Pacífico, ao sul do cabo San Lucas (22,5° N),
+// ao golfo da Califórnia (27,5° N). A câmera anda um arco de grande círculo a
+// `RUMO_DO_MAR` graus da direção do Sol (na prática, de sul a norte). O arco é
+// do diretor, não de uma órbita: a órbita real a essa altura anda ~0,9° em 15 s.
 const SOL_NA_TERRA = ate(TERRA, SOL);
-const BRILHO = { lat: -24, lonLeste: 9, altura: ALTURA_DA_ORBITA_KM };
+const BRILHO = { lat: 25, lonLeste: -111, altura: ALTURA_DA_ORBITA_KM };
 /** quantos graus a câmera anda durante o plano (escolha do diretor) */
 export const ARCO_DO_MAR = 6;
+/** o rumo da câmera, em graus, da direção do Sol para a esquerda do quadro */
+const RUMO_DO_MAR = 135;
+/** quanto a mira passa do brilho para a direita no começo e para a esquerda no
+ *  fim, em graus: o brilho atravessa o meio do quadro da esquerda para a direita */
+export const DESVIO_DA_MIRA = 6;
 const R_TERRA_KM = 6378.1366;
 const R_ORBITA = R_TERRA * ((R_TERRA_KM + BRILHO.altura) / R_TERRA_KM);
 
@@ -88,11 +94,22 @@ function brilhoDaCamera(c: THREE.Vector3) {
   }
   return girar(sob, paraOSol, (lo + hi) / 2);
 }
-const BRILHO_DE = naSuperficie(IAU_ORIENTATIONS.earth, JD_A_SOLAR_TDB)(BRILHO.lat, BRILHO.lonLeste);
-const CAMERA_DE = cameraDoBrilho(BRILHO_DE);
-const EIXO_DA_ORBITA = versor(new THREE.Vector3().crossVectors(CAMERA_DE, BRILHO_DE));
-const CAMERA_PARA = CAMERA_DE.clone().applyAxisAngle(EIXO_DA_ORBITA, rad(ARCO_DO_MAR));
-const BRILHO_PARA = brilhoDaCamera(CAMERA_PARA);
+const CAMERA_NO_MEIO = cameraDoBrilho(naSuperficie(IAU_ORIENTATIONS.earth, JD_A_SOLAR_TDB)(BRILHO.lat, BRILHO.lonLeste));
+const NADIR = versor(CAMERA_NO_MEIO);
+const PARA_O_SOL = perpendicular(SOL_NA_TERRA, NADIR);
+const RUMO = girar(PARA_O_SOL, new THREE.Vector3().crossVectors(NADIR, PARA_O_SOL), RUMO_DO_MAR);
+const EIXO_DO_ARCO = versor(new THREE.Vector3().crossVectors(NADIR, RUMO));
+const cameraEm = (graus: number) => CAMERA_NO_MEIO.clone().applyAxisAngle(EIXO_DO_ARCO, rad(graus));
+const CAMERA_DE = cameraEm(-ARCO_DO_MAR / 2);
+const CAMERA_PARA = cameraEm(ARCO_DO_MAR / 2);
+/** a mira a `graus` à direita do brilho (em torno da vertical da câmera), à distância dele */
+const miraAoLado = (c: THREE.Vector3, graus: number) => brilhoDaCamera(c).multiplyScalar(R_TERRA).sub(c)
+  .applyAxisAngle(versor(c), -rad(graus)).add(c);
+const MIRA_DE = miraAoLado(CAMERA_DE, DESVIO_DA_MIRA);
+const MIRA_PARA = miraAoLado(CAMERA_PARA, -DESVIO_DA_MIRA);
+/** o horizonte nivelado: o cima do quadro é a vertical do lugar da câmera */
+const horizonteNivelado = (c: THREE.Vector3, mira: THREE.Vector3) =>
+  inclinacaoPara(TERRA.clone().add(c), TERRA.clone().add(mira), versor(c));
 
 /** os pontos nomeados do começo do ato III, em pc */
 export const PONTOS_LUZ_PERTO: Readonly<Record<string, THREE.Vector3>> = {
@@ -102,8 +119,8 @@ export const PONTOS_LUZ_PERTO: Readonly<Record<string, THREE.Vector3>> = {
   luzMercurioMiraPara: chaoDeMercurio(DERIVA_DE_MERCURIO.para),
   luzMarDe: versor(CAMERA_DE),
   luzMarPara: versor(CAMERA_PARA),
-  luzBrilhoDe: TERRA.clone().addScaledVector(BRILHO_DE, R_TERRA),
-  luzBrilhoPara: TERRA.clone().addScaledVector(BRILHO_PARA, R_TERRA),
+  luzMarMiraDe: TERRA.clone().add(MIRA_DE),
+  luzMarMiraPara: TERRA.clone().add(MIRA_PARA),
 };
 
 /** os números nomeados: raios em pc, a inclinação em radianos */
@@ -112,10 +129,6 @@ export const NUMEROS_LUZ_PERTO: Readonly<Record<string, number>> = {
   luzMercurioInclinacao: inclinacaoDeMercurio(DIAGONAL_DE_MERCURIO.deitado),
   luzMercurioInclinacaoEmPe: inclinacaoDeMercurio(DIAGONAL_DE_MERCURIO.emPe),
   luzMarAltura: R_ORBITA,
-  // o cima do quadro é a vertical do lugar da câmera no meio do plano
-  luzMarInclinacao: inclinacaoPara(
-    TERRA.clone().add(CAMERA_DE.clone().lerp(CAMERA_PARA, 0.5)),
-    TERRA.clone().addScaledVector(versor(BRILHO_DE.clone().add(BRILHO_PARA)), R_TERRA),
-    versor(CAMERA_DE.clone().lerp(CAMERA_PARA, 0.5))
-  ),
+  luzMarInclinacaoDe: horizonteNivelado(CAMERA_DE, MIRA_DE),
+  luzMarInclinacaoPara: horizonteNivelado(CAMERA_PARA, MIRA_PARA),
 };
