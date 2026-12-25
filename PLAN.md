@@ -1,3 +1,17 @@
+WarpScope — O som do filme `luz` no telefone, 25/12/2026
+
+## Estado do som — leia isto primeiro; o que vem depois é a Lua, a G, a F e o histórico
+- **Onde:** `C:/Github Projects/WarpScope-Audio`, ramo `codex/mobile-audio`, um commit local sobre o publicado (`efb50074`). Nada foi enviado. **Espera o sinal do Codex para juntar com a frente visual.**
+- **O defeito:** na primeira visita com rede de telefone a música ficava muda com o botão aceso. O navegador põe o download do `<audio>` atrás de todo `fetch`, e as imagens do filme ocupavam a linha (0 byte de som em 16 s); os três arquivos eram pedidos de uma vez; e a faixa atrasada saltava para "agora" sem ter o trecho, jogando fora o que vinha a caminho.
+- **O conserto** (`hooks/useSomDoFilme.ts`, `lib/pedacosDeSom.ts`): só a faixa pedida gasta rede; ela vem por `fetch`, 5 s por vez em quatro linhas, até 40 s à frente do filme, e entra no mesmo `<audio>` por `MediaSource`; o salto só acontece com o trecho na mão. Os arquivos de som não mudaram: os pedaços guardam os mesmos bytes.
+- **Safari fica com o `<audio>` comum:** lá ele tem a mesma prioridade do `fetch` (lido no código do WebKit), e a `MediaSource` do iPhone é outra. Se o trecho não chega em 2,5 s, a faixa vai adiante do filme e espera por ele.
+- **A voz de `?voz=guia`** era recusada pela regra de gesto do Safari, porque o primeiro `play()` vinha de um quadro e não do toque. Agora o primeiro toque na página (Iniciar, Retomar, espaço) libera a faixa pedida, muda; quem a faz soar continua sendo o relógio do filme. Nada soa antes de Iniciar, nem sem ter sido pedido.
+- **Provas** (`capturas/mobile-v1/som/`, fora do git): prancha, dois clipes com som, `medidas.md` e as ferramentas.
+- **Limites:** nenhum iPhone de verdade foi testado. O WebKit de Windows não toca áudio: nele se provou a página, o toque e a hora do `play()`, com um dublê no lugar do som. O som em si foi medido no Chrome com tela de telefone e a regra do iPhone simulada.
+- **Para juntar:** `App.tsx`, layout e carregador de terreno não foram tocados.
+
+---
+
 WarpScope — Lua universal sobre a versão G, 25/12/2026
 
 ## Estado da Lua universal — leia isto primeiro; o que vem depois é a G, a F e o histórico

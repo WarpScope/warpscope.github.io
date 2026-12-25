@@ -1,0 +1,225 @@
+/**
+ * O m4a servido em PEDAÇOS. O navegador deixa o download de um `<audio>` atrás
+ * de todo `fetch`: com a rede cheia das imagens do filme, a faixa passava 16 s
+ * sem receber um byte. Aqui o som também vem por `fetch`, poucos segundos por
+ * vez, e entra na mesma faixa por `MediaSource`. O arquivo é o de sempre: só o
+ * embrulho muda (cada pedaço vira um fragmento MP4), nenhum som é refeito.
+ */
+
+/** O começo do arquivo, onde cabe todo o índice (o teste confere nas três faixas). */
+const CABECA = 65536;
+/** quanto se pede de cada vez, e até onde se vai na frente do filme */
+const PEDACO_S = 5;
+const ADIANTE_S = 40;
+/** cada pedaço vem por várias linhas: uma só, entre dezenas de imagens, mal cobre o que a música gasta */
+const LINHAS = 4;
+const TENTAR_DE_NOVO_MS = 1000;
+const AMOSTRAS = 1024;
+const TIPO = 'audio/mp4; codecs="mp4a.40.2"';
+
+const juntar = (partes: Uint8Array[]) => {
+  const tudo = new Uint8Array(partes.reduce((n, p) => n + p.length, 0));
+  let em = 0;
+  for (const p of partes) {
+    tudo.set(p, em);
+    em += p.length;
+  }
+  return tudo;
+};
+const u32 = (...valores: number[]) => {
+  const v = new DataView(new ArrayBuffer(valores.length * 4));
+  valores.forEach((n, i) => v.setUint32(i * 4, n));
+  return new Uint8Array(v.buffer);
+};
+const caixa = (tipo: string, ...partes: Uint8Array[]) => {
+  const dentro = juntar(partes);
+  return juntar([u32(dentro.length + 8), Uint8Array.from(tipo, (c) => c.charCodeAt(0)), dentro]);
+};
+
+export interface Indice {
+  /** o cabeçalho que o `MediaSource` recebe antes de qualquer pedaço */
+  abertura: Uint8Array;
+  /** onde cada quadro começa no arquivo; o último valor é o fim do derradeiro */
+  inicio: number[];
+  amostrasPorSegundo: number;
+  /** amostras de aquecimento do codificador, que ficam antes do zero */
+  aquecimento: number;
+  duracao: number;
+}
+
+/** Lê o índice (`moov`) do começo do arquivo; os quadros são contíguos nas faixas da casa. */
+export function lerIndice(cabeca: Uint8Array): Indice {
+  const v = new DataView(cabeca.buffer, cabeca.byteOffset, cabeca.byteLength);
+  const achar = (...caminho: string[]) => {
+    let de = 0;
+    let ate = cabeca.length;
+    for (const tipo of caminho) {
+      for (;;) {
+        if (de + 8 > ate) throw new Error(`m4a sem ${tipo}`);
+        const fim = de + v.getUint32(de);
+        if (String.fromCharCode(...cabeca.subarray(de + 4, de + 8)) === tipo) {
+          if (fim > cabeca.length) throw new Error(`m4a com ${tipo} além do começo`);
+          de += 8;
+          ate = fim;
+          break;
+        }
+        de = Math.max(fim, de + 8);
+      }
+    }
+    return { de, inteira: cabeca.subarray(de - 8, ate) };
+  };
+  const stbl = ['moov', 'trak', 'mdia', 'minf', 'stbl'];
+  const elst = achar('moov', 'trak', 'edts', 'elst').de;
+  const mdhd = achar('moov', 'trak', 'mdia', 'mdhd');
+  const stsz = achar(...stbl, 'stsz').de;
+  const inicio = [v.getUint32(achar(...stbl, 'stco').de + 8)];
+  for (let i = 0; i < v.getUint32(stsz + 8); i++) inicio.push(inicio[i] + v.getUint32(stsz + 12 + i * 4));
+
+  const copia = (...caminho: string[]) => achar(...caminho).inteira;
+  const mvhd = achar('moov', 'mvhd');
+  const vazia = (tipo: string, zeros: number) => caixa(tipo, u32(...Array<number>(zeros).fill(0)));
+  const abertura = juntar([
+    copia('ftyp'),
+    caixa(
+      'moov',
+      mvhd.inteira,
+      caixa(
+        'trak',
+        copia('moov', 'trak', 'tkhd'),
+        caixa(
+          'mdia',
+          mdhd.inteira,
+          copia('moov', 'trak', 'mdia', 'hdlr'),
+          caixa(
+            'minf',
+            copia('moov', 'trak', 'mdia', 'minf', 'smhd'),
+            copia('moov', 'trak', 'mdia', 'minf', 'dinf'),
+            caixa('stbl', copia(...stbl, 'stsd'), vazia('stts', 2), vazia('stsc', 2), vazia('stsz', 3), vazia('stco', 2))
+          )
+        )
+      ),
+      caixa('mvex', caixa('trex', u32(0, 1, 1, AMOSTRAS, 0, 0)))
+    ),
+  ]);
+  return {
+    abertura,
+    inicio,
+    amostrasPorSegundo: v.getUint32(mdhd.de + 12),
+    aquecimento: v.getUint32(elst + 12),
+    duracao: v.getUint32(elst + 8) / v.getUint32(mvhd.de + 12),
+  };
+}
+
+/** O fragmento MP4 dos quadros `de`…`ate` (este de fora). */
+export function fragmento({ inicio }: Indice, de: number, ate: number, bytes: Uint8Array) {
+  const tamanhos: number[] = [];
+  for (let i = de; i < ate; i++) tamanhos.push(inicio[i + 1] - inicio[i]);
+  const moof = (ateOsBytes: number) =>
+    caixa(
+      'moof',
+      caixa('mfhd', u32(0, 1)),
+      caixa(
+        'traf',
+        caixa('tfhd', u32(0x020008, 1, AMOSTRAS)),
+        caixa('tfdt', u32(0, de * AMOSTRAS)),
+        caixa('trun', u32(0x000201, ate - de, ateOsBytes, ...tamanhos))
+      )
+    );
+  return juntar([moof(moof(0).length + 8), caixa('mdat', bytes)]);
+}
+
+/** até onde a faixa já tem som sem buraco a partir de `t`; o próprio `t` se não tem */
+export function temAte(faixas: TimeRanges, t: number) {
+  for (let i = 0; i < faixas.length; i++) {
+    if (faixas.start(i) <= t + 0.05 && faixas.end(i) > t) return faixas.end(i);
+  }
+  return t;
+}
+
+/**
+ * Safari fica de fora: lá o `<audio>` já disputa a rede de igual para igual com
+ * o `fetch`, e a `MediaSource` do iPhone é outra (`ManagedMediaSource`).
+ */
+export const serveEmPedacos = () =>
+  'MediaSource' in window && !('ManagedMediaSource' in window) && MediaSource.isTypeSupported(TIPO);
+
+/** Abastece um `<audio>` com os segundos em volta do relógio do filme. */
+export class PedacosDeSom {
+  private readonly url: string;
+  private readonly aoDesistir: () => void;
+  private readonly fonte = new MediaSource();
+  private indice: Indice | null = null;
+  private lugar: SourceBuffer | null = null;
+  /** o relógio de quando se pediu, até onde o pedaço vai, e como desistir dele */
+  private pedido: { em: number; ate: number; corte: AbortController } | null = null;
+  private esperarAte = 0;
+
+  constructor(audio: HTMLAudioElement, url: string, aoDesistir: () => void) {
+    this.url = url;
+    this.aoDesistir = aoDesistir;
+    audio.src = URL.createObjectURL(this.fonte);
+  }
+
+  /** chamado a cada quadro com o relógio do filme; pede o próximo pedaço que falta */
+  abastecer(t: number) {
+    if (this.pedido) {
+      // o filme saltou: o que vinha a caminho não serve mais
+      if (this.indice && (t < this.pedido.em - 1 || t > this.pedido.ate + PEDACO_S)) this.pedido.corte.abort();
+      return;
+    }
+    if (this.fonte.readyState === 'closed' || this.lugar?.updating || performance.now() < this.esperarAte) return;
+    const { indice, lugar } = this;
+    if (!indice || !lugar) {
+      void this.pedir(t, t, 0, CABECA, (cabeca) => this.abrir(cabeca));
+      return;
+    }
+    const fim = temAte(lugar.buffered, t);
+    if (fim > t + ADIANTE_S || fim >= indice.duracao - 0.05) return;
+    const quadros = indice.inicio.length - 1;
+    const quadroEm = (s: number) => Math.floor((s * indice.amostrasPorSegundo + indice.aquecimento) / AMOSTRAS);
+    // emendando, o próximo quadro; chegando de novo, um antes, para o decodificador aquecer
+    const de = Math.max(0, fim > t ? Math.round((fim * indice.amostrasPorSegundo + indice.aquecimento) / AMOSTRAS) : quadroEm(t) - 1);
+    const ate = Math.min(quadros, quadroEm(fim + PEDACO_S));
+    if (de >= ate) return;
+    void this.pedir(t, fim + PEDACO_S, indice.inicio[de], indice.inicio[ate], (bytes) => {
+      lugar.appendBuffer(fragmento(indice, de, ate, bytes));
+      if (ate === quadros) lugar.addEventListener('updateend', () => this.fonte.endOfStream(), { once: true });
+    });
+  }
+
+  private abrir(cabeca: Uint8Array) {
+    const indice = lerIndice(cabeca);
+    this.fonte.duration = indice.duracao;
+    this.lugar = this.fonte.addSourceBuffer(TIPO);
+    this.lugar.timestampOffset = -indice.aquecimento / indice.amostrasPorSegundo;
+    this.lugar.appendBuffer(indice.abertura as BufferSource);
+    this.indice = indice;
+  }
+
+  private async pedir(em: number, ate: number, doByte: number, aoByte: number, usar: (bytes: Uint8Array) => void) {
+    const { signal } = (this.pedido = { em, ate, corte: new AbortController() }).corte;
+    const linha = async (_: unknown, i: number) => {
+      const marca = (n: number) => doByte + Math.round(((aoByte - doByte) * n) / LINHAS);
+      const r = await fetch(this.url, { headers: { Range: `bytes=${marca(i)}-${marca(i + 1) - 1}` }, signal });
+      if (r.status >= 500) throw new Error(`som: ${r.status}`);
+      // arquivo sumido, ou servidor que não serve trechos: isto não tem conserto aqui
+      return r.status === 206 ? new Uint8Array(await r.arrayBuffer()) : null;
+    };
+    let partes: (Uint8Array | null)[] | null = null;
+    try {
+      partes = await Promise.all(Array.from({ length: LINHAS }, linha));
+    } catch {
+      // rede caiu ou o filme saltou: a faixa segue pedida, e tenta de novo
+      if (!signal.aborted) this.esperarAte = performance.now() + TENTAR_DE_NOVO_MS;
+    }
+    this.pedido = null;
+    if (!partes) return;
+    try {
+      const bytes = juntar(partes.filter((p) => p !== null));
+      if (bytes.length !== aoByte - doByte) throw new Error('som: trecho incompleto');
+      usar(bytes);
+    } catch {
+      this.aoDesistir();
+    }
+  }
+}
