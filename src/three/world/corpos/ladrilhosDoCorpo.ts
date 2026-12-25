@@ -3,11 +3,13 @@ import {
   ancestral,
   chaveDoLadrilho,
   direcaoDe,
+  filhos,
   janelaNoAncestral,
   janelaNoGlobo,
   ladoEmGraus,
   limitesDoLadrilho,
   OrcamentoLRU,
+  raizes,
   selecionarLadrilhos,
   type GradeDeLadrilhos,
   type Ladrilho,
@@ -16,20 +18,20 @@ import {
 import { ANISOTROPIA_DOS_MAPAS, aquecerProgramas, type QuemSobe, type VezDaImagem } from './texturas';
 
 const MIB = 1024 ** 2;
-const BYTES_POR_LADRILHO = 1_398_101;
 /** fusão de quando um trecho sai da imagem inteira para o primeiro ladrilho */
 const FUSAO_MS = 200;
+/** fusão de um ladrilho para outro mais fino, no canal que tem `anterior` */
+const FUSAO_ENTRE_NIVEIS_MS = 350;
 /**
  * A LEVA (canal `junto`, as luzes da noite): o ladrilho da NASA e a imagem
  * inteira têm nitidez e cor de chão diferentes, e um a um eles acendiam como
  * retângulos soltos — 25 s deles a 4 Mbps (medido em 22/12). Por isso a tela
- * pede primeiro a BASE, os ancestrais deste nível (13 cobrem a noite do filme,
+ * pede primeiro a BASE, os ancestrais do `nivelDaBase` (13 cobrem a noite do filme,
  * contra 66 folhas) e nada mais, e fica na imagem inteira até a base estar
  * completa: aí tudo acende junto, e cada folha que chega depois só aguça. Uma
  * resposta presa não segura as outras: sem nada novo na base neste tempo, ou
  * no teto, acende o que já chegou e a fila segue.
  */
-const NIVEL_DA_BASE = 5;
 const FUSAO_DA_LEVA_MS = 600;
 const LEVA_PARADA_MS = 4000;
 const TETO_DA_LEVA_MS = 15_000;
@@ -49,12 +51,34 @@ const PRAZO_EXTERNO_MS = 15_000;
 const PRAZO_DO_SITE_MS = 45_000;
 const FALHAS_ATE_A_PAUSA = 8;
 const PAUSA_MS = 60_000;
-const TETOS = {
-  cinema: { bytes: 384 * MIB, malhas: 160, nivel: 7 },
-  padrao: { bytes: 192 * MIB, malhas: 96, nivel: 7 },
-  telefone: { bytes: 96 * MIB, malhas: 40, nivel: 6 },
+export type FaixaDosLadrilhos = 'cinema' | 'padrao' | 'telefone';
+
+/** O que muda de um corpo para outro. */
+export interface PerfilDosLadrilhos {
+  tetos: Record<FaixaDosLadrilhos, { bytes: number; malhas: number; nivel: number }>;
+  /** o pico mais alto acima do raio 1, em raios */
+  relevoMaximo: number;
+  /** quadrados da malha por lado do ladrilho */
+  quadrosPorLado: number;
+  /** o nível da BASE da leva (canal `junto`) */
+  nivelDaBase: number;
+  /** o nível em que o ladrilho passa a valer mais que a imagem inteira; sem ele, sai da largura dela */
+  nivelMinimo?: number;
+  /** os ladrilhos da raiz ficam todos na placa: girar em volta do corpo nunca volta à imagem inteira */
+  raizesResidentes?: boolean;
+}
+
+const PERFIL_DA_TERRA: PerfilDosLadrilhos = {
+  tetos: {
+    cinema: { bytes: 384 * MIB, malhas: 160, nivel: 7 },
+    padrao: { bytes: 192 * MIB, malhas: 96, nivel: 7 },
+    telefone: { bytes: 96 * MIB, malhas: 40, nivel: 6 },
+  },
+  relevoMaximo: 0.0014,
+  // um vértice a ~2 km na folha de nível 7: 33.792 triângulos com a saia, contra 2.304 na de 32
+  quadrosPorLado: 128,
+  nivelDaBase: 5,
 };
-export type FaixaDosLadrilhos = keyof typeof TETOS;
 
 interface CanalDosLadrilhos {
   nome: 'cor' | 'noite' | 'altura';
@@ -69,8 +93,14 @@ interface CanalDosLadrilhos {
   dado?: boolean;
   /** de outro servidor: falhas e pausa à parte, prazo curto e no máximo PEDIDOS_EXTERNOS em voo */
   externo?: boolean;
-  /** troca a imagem inteira de uma vez, com a tela coberta, e não ladrilho a ladrilho (`NIVEL_DA_BASE`) */
+  /** troca a imagem inteira de uma vez, com a tela coberta, e não ladrilho a ladrilho (`nivelDaBase`) */
   junto?: boolean;
+  /** vem na frente em toda malha, sem olhar o Sol (na Terra: a cor de dia, a noite no escuro) */
+  principal?: boolean;
+  /** texels do vizinho em cada borda da imagem (o canal de dado tem sempre 1) */
+  bordaPx?: number;
+  /** funde com o ladrilho mais grosso que estava na tela, em vez de trocar direto (`mistura` 0..1) */
+  anterior?: { sampler: string; janela: string; mistura: string };
   sampler: string;
   janela: string;
   /** uniform 0..1 da fusão entre a imagem inteira e o ladrilho */
@@ -81,6 +111,8 @@ interface CanalDosLadrilhos {
 
 interface OpcoesDosLadrilhos {
   grade: GradeDeLadrilhos;
+  /** sem perfil, o da Terra */
+  perfil?: PerfilDosLadrilhos;
   faixa: FaixaDosLadrilhos;
   canais: readonly CanalDosLadrilhos[];
   superficie: THREE.Mesh;
@@ -128,12 +160,8 @@ function alvoDoCanal(canal: CanalDosLadrilhos, l: Ladrilho, nivelRaiz: number): 
   return topo;
 }
 
-/**
- * 128×128 quadrados por ladrilho, para a altura levantar o chão (um vértice a
- * ~2 km na folha de nível 7): 33.792 triângulos com a saia, contra 2.304 na de 32.
- */
-function geometriaComSaia(): THREE.BufferGeometry {
-  const lado = 128;
+/** `lado`×`lado` quadrados por ladrilho, para a altura levantar o chão, e a saia que tapa a fresta. */
+function geometriaComSaia(lado: number): THREE.BufferGeometry {
   const passo = lado + 1;
   const uv: number[] = [];
   const posicoes: number[] = [];
@@ -188,8 +216,11 @@ function soltarMalhas(malhas: MalhaDeLadrilho[]): void {
 
 export class LadrilhosDoCorpo {
   private readonly opcoes: OpcoesDosLadrilhos;
+  private readonly perfil: PerfilDosLadrilhos;
   private readonly agora: () => number;
-  private readonly geometria = geometriaComSaia();
+  private readonly geometria: THREE.BufferGeometry;
+  /** bytes de uma imagem da grade na placa, com mipmaps: a unidade das vagas */
+  private readonly bytesPorLadrilho: number;
   private readonly malhas: MalhaDeLadrilho[] = [];
   private roupa: { material: THREE.ShaderMaterial; fragmentShader: string; malhas: MalhaDeLadrilho[] } | null = null;
   private readonly pedidos = new Map<string, Pedido>();
@@ -212,6 +243,9 @@ export class LadrilhosDoCorpo {
   /** a base que falta na vista, desde quando e o último avanço dela; `venceu` = não se espera mais por ela */
   private leva: { chaves: string[]; desde: number; andouEm: number; venceu: boolean } | null = null;
   private fundindoALeva = false;
+  private cobertaPorLadrilhos = false;
+  /** as chaves desenhadas no último quadro: o que a troca de nível tem para fundir */
+  private desenhadas = new Set<string>();
 
   /**
    * O SINAL PARA QUEM ESPERA A IMAGEM INTEIRA (a capa da entrada na Terra):
@@ -230,8 +264,16 @@ export class LadrilhosDoCorpo {
     return this.faltaNaLeva || this.fundindoALeva;
   }
 
+  /** todo trecho da tela tem ladrilho em todos os canais: a imagem inteira não aparece em lugar nenhum */
+  get cobreATela(): boolean {
+    return this.cobertaPorLadrilhos;
+  }
+
   constructor(opcoes: OpcoesDosLadrilhos) {
     this.opcoes = opcoes;
+    this.perfil = opcoes.perfil ?? PERFIL_DA_TERRA;
+    this.geometria = geometriaComSaia(this.perfil.quadrosPorLado);
+    this.bytesPorLadrilho = Math.floor((opcoes.grade.pxDoLadrilho ** 2 * 16) / 3);
     this.agora = opcoes.agora ?? (() => performance.now());
     this.definirFaixa(opcoes.faixa);
   }
@@ -240,14 +282,14 @@ export class LadrilhosDoCorpo {
     if (this.descartado || faixa === this.faixa) return;
     this.limparMalhasETexturas();
     this.faixa = faixa;
-    this.orcamento = new OrcamentoLRU(TETOS[faixa].bytes);
+    this.orcamento = new OrcamentoLRU(this.perfil.tetos[faixa].bytes);
     this.malhas.push(...this.criarMalhas(this.opcoes.material, this.opcoes.fragmentShader));
     this.aquecer();
   }
 
   private criarMalhas(base: THREE.ShaderMaterial, fragmentShader: string): MalhaDeLadrilho[] {
     const { superficie, vertexShader, canais } = this.opcoes;
-    return Array.from({ length: TETOS[this.faixa!].malhas }, () => {
+    return Array.from({ length: this.perfil.tetos[this.faixa!].malhas }, () => {
       const uniforms: Record<string, THREE.IUniform> = {
         ...base.uniforms, uJanelaGeografica: { value: new THREE.Vector4() },
       };
@@ -256,6 +298,11 @@ export class LadrilhosDoCorpo {
         uniforms[canal.sampler] = { value: null };
         uniforms[canal.peso] = { value: 0 };
         if (canal.passo) uniforms[canal.passo] = { value: 0 };
+        if (canal.anterior) {
+          uniforms[canal.anterior.janela] = { value: new THREE.Vector4() };
+          uniforms[canal.anterior.sampler] = { value: null };
+          uniforms[canal.anterior.mistura] = { value: 1 };
+        }
       }
       const material = new THREE.ShaderMaterial({
         vertexShader,
@@ -270,6 +317,8 @@ export class LadrilhosDoCorpo {
         // vértice projeta a grade no chão, inclusive no passe só de depth.
         allowOverride: false,
       });
+      // os uniforms são os mesmos objetos: o que a base escreve antes de cada desenho vale aqui
+      material.onBeforeRender = base.onBeforeRender;
       const malha = new THREE.Mesh(this.geometria, material);
       malha.matrixAutoUpdate = false;
       malha.matrix = superficie.matrix;
@@ -340,18 +389,19 @@ export class LadrilhosDoCorpo {
 
   atualizar(vista: VistaDosLadrilhos | null, quadro: number, sol: THREE.Vector3): void {
     if (this.descartado) return;
-    const grade = this.opcoes.grade;
-    const teto = TETOS[this.faixa!];
+    const { perfil } = this;
+    const { grade } = this.opcoes;
+    const teto = perfil.tetos[this.faixa!];
     const canais = this.opcoes.canais.map((canal) => {
       if (!canal.mapaDoGlobo) return { canal, globo: null, largura: 0, nivelMinimo: grade.nivelRaiz };
       const globo = this.opcoes.material.uniforms[canal.mapaDoGlobo].value as THREE.Texture | null;
       const largura = globo?.userData.largura ?? 0;
-      return { canal, globo, largura, nivelMinimo: largura >= 8192 ? 5 : 4 };
+      return { canal, globo, largura, nivelMinimo: perfil.nivelMinimo ?? (largura >= 8192 ? 5 : 4) };
     });
     const cor = canais.find(({ canal }) => canal.nome === 'cor')!;
     const gradeDoTeto = { ...grade, nivelMaximo: Math.min(grade.nivelMaximo, teto.nivel) };
     const selecao = vista && cor.globo
-      ? selecionarLadrilhos(gradeDoTeto, vista, { maxLadrilhos: teto.malhas, relevoMaximo: 0.0014 })
+      ? selecionarLadrilhos(gradeDoTeto, vista, { maxLadrilhos: teto.malhas, relevoMaximo: perfil.relevoMaximo })
       : null;
     const folhas = selecao?.ladrilhos ?? [];
     const ativas = folhas.some((l) => l.nivel >= cor.nivelMinimo) ? folhas : [];
@@ -380,11 +430,12 @@ export class LadrilhosDoCorpo {
           const reserva = protegerReservas ? this.reserva(canal, l, quadro) : undefined;
           if (l.nivel < nivelMinimo || reserva?.nivel === alvo.nivel ||
             canal.querPedir?.(cossenoDoSol, raioAngular) === false) continue;
-          if (canal.junto && protegerReservas && canal.nome === principal && !reserva) {
-            const daBase = alvo.nivel > NIVEL_DA_BASE ? ancestral(alvo, NIVEL_DA_BASE) : alvo;
+          const naFrente = canal.principal ?? canal.nome === principal;
+          if (canal.junto && protegerReservas && naFrente && !reserva) {
+            const daBase = alvo.nivel > perfil.nivelDaBase ? ancestral(alvo, perfil.nivelDaBase) : alvo;
             base.set(chaveDoCanal(canal, daBase), { canal, ladrilho: daBase });
           }
-          const passagem = canal.nome === principal ? principais
+          const passagem = naFrente ? principais
             : aoSol && canal.nome !== 'noite' ? iluminados : secundarios;
           passagem.set(chaveDoCanal(canal, alvo), { canal, ladrilho: alvo });
         }
@@ -397,14 +448,20 @@ export class LadrilhosDoCorpo {
     const anel = desejosDe(ativas.length === 0 ? [] : selecionarLadrilhos(
       gradeDoTeto,
       { ...vista!, meioAngulo: vista!.meioAngulo + MARGEM_DO_ANEL_RAD },
-      { maxLadrilhos: 4 * teto.malhas, relevoMaximo: 0.0014, limiarPx: selecao!.limiarUsado },
+      { maxLadrilhos: 4 * teto.malhas, relevoMaximo: perfil.relevoMaximo, limiarPx: selecao!.limiarUsado },
     ).ladrilhos.filter((l) => !naTela.has(chaveDoLadrilho(l))).slice(0, LADRILHOS_DO_ANEL), false);
     // O anel pronto fica à frente das sobras no LRU (um quadro atrás da tela, que é
     // intocável); antes de a tela marcar as reservas dela, que valem mais.
     let bytesDoAnelPronto = 0;
     for (const [chave, { canal }] of anel) if (this.orcamento.usar(chave, quadro - 1)) bytesDoAnelPronto += this.custoDoCanal(canal);
     const desejados = desejosDe(ativas, true);
-    const todos = new Map([...desejados, ...anel]);
+    const residentes = new Map<string, Desejo>();
+    if (perfil.raizesResidentes && ativas.length > 0) {
+      for (const { canal } of canais) {
+        for (const ladrilho of raizes(grade)) residentes.set(chaveDoCanal(canal, ladrilho), { canal, ladrilho });
+      }
+    }
+    const todos = new Map([...desejados, ...residentes, ...anel]);
     const agora = this.agora();
     for (const [chave, pedido] of this.pedidos) {
       if (!pedido.respondeu && agora - pedido.desde >= (pedido.externo ? PRAZO_EXTERNO_MS : PRAZO_DO_SITE_MS)) {
@@ -435,12 +492,23 @@ export class LadrilhosDoCorpo {
     let fundidos = vista !== null && (mostraveis || ativas.length === 0);
     const emUso = new Set<string>();
     let bytesEmUso = 0;
+    for (const [chave, { canal }] of residentes) {
+      if (!this.orcamento.usar(chave, quadro)) continue;
+      emUso.add(chave);
+      bytesEmUso += this.custoDoCanal(canal);
+    }
+    const antes = this.desenhadas;
+    this.desenhadas = new Set();
+    this.cobertaPorLadrilhos = mostraveis && selecao !== null;
     for (const [i, malha] of this.malhas.entries()) {
       const l = ativas[i];
       const u = malha.material.uniforms;
       malha.visible = l !== undefined && mostraveis;
       if (!l) {
-        for (const { canal } of canais) u[canal.sampler].value = null;
+        for (const { canal } of canais) {
+          u[canal.sampler].value = null;
+          if (canal.anterior) u[canal.anterior.sampler].value = null;
+        }
         continue;
       }
       const { oeste, leste, norte, sul } = limitesDoLadrilho(grade, l);
@@ -463,6 +531,17 @@ export class LadrilhosDoCorpo {
           fundidos = false;
           if (canal.junto) this.fundindoALeva = true;
         }
+        if (existe && !(u[canal.peso].value >= 1)) this.cobertaPorLadrilhos = false;
+        if (canal.anterior) {
+          const troca = reserva && mostraveis ? this.trocaDeNivel(canal, l, reserva, antes, quadro, agora) : null;
+          u[canal.anterior.sampler].value = troca?.textura ?? null;
+          u[canal.anterior.mistura].value = troca?.mistura ?? 1;
+          if (troca) {
+            const j = troca.janela;
+            u[canal.anterior.janela].value.set(j.desvioU, j.desvioV, j.escalaU, j.escalaV);
+            fundidos = false;
+          }
+        }
         if (canal.passo) u[canal.passo].value = reserva ? (360 / largura) / ladoEmGraus(grade, reserva.nivel) : 0;
       }
     }
@@ -470,8 +549,8 @@ export class LadrilhosDoCorpo {
     // Vagas em BYTES, o mesmo livro-caixa do orçamento: uma altura em RG8 custa
     // menos que uma cor, e contá-la como vaga inteira fechava a trava com o teto
     // ainda livre (malhas no globo para sempre, de câmera parada). Sem canal de
-    // dado, todo ladrilho custa BYTES_POR_LADRILHO e a conta é a de vagas inteiras.
-    const vagasLivres = (bytes: number) => Math.floor((teto.bytes - bytes) / BYTES_POR_LADRILHO);
+    // dado, todo ladrilho custa `bytesPorLadrilho` e a conta é a de vagas inteiras.
+    const vagasLivres = (bytes: number) => Math.floor((teto.bytes - bytes) / this.bytesPorLadrilho);
     const limiteDePedidos = Math.min(PEDIDOS_SIMULTANEOS, vagasLivres(bytesEmUso));
     // SEM VAGA PARA A TELA: as reservas da própria tela enchem o teto e nada
     // dela está em voo — o que ela ainda quer nunca será pedido nesta vista e
@@ -493,6 +572,7 @@ export class LadrilhosDoCorpo {
       );
     }
     this.pedir(this.faltaNaLeva ? semLadrilho : desejados, quadro, limiteDePedidos);
+    if (!this.faltaNaLeva) this.pedir(residentes, quadro, limiteDePedidos);
     // O anel pede quando a tela não tem mais nada por pedir, mesmo com pedidos dela
     // em voo (esperar a tela inteira baixada travava a pré-busca em movimento
     // contínuo, que sempre tem algo da tela em voo), e só até a folga: tela + anel
@@ -572,11 +652,49 @@ export class LadrilhosDoCorpo {
     }
   }
 
+  /**
+   * A TROCA DE NÍVEL SEM ESTALO: a textura que entra na tela funde a partir do
+   * ancestral que estava desenhado. Sem ancestral na tela (um salto, a borda do
+   * quadro) ou vindo de ladrilhos mais finos (a câmera se afastando: a troca é
+   * abaixo de um pixel) ela entra direto. O estado é da textura, porque várias
+   * malhas a partilham.
+   */
+  private trocaDeNivel(
+    canal: CanalDosLadrilhos, l: Ladrilho, reserva: { chave: string; nivel: number; textura: THREE.Texture },
+    antes: ReadonlySet<string>, quadro: number, agora: number,
+  ) {
+    const { grade } = this.opcoes;
+    const dados = reserva.textura.userData;
+    const daReserva = ancestral(l, reserva.nivel);
+    if (!antes.has(reserva.chave) && !this.desenhadas.has(reserva.chave)) {
+      dados.trocaDe = null;
+      dados.trocaDesde = agora;
+      if (!filhos(grade, daReserva).some((f) => antes.has(chaveDoCanal(canal, f)))) {
+        for (let nivel = reserva.nivel - 1; nivel >= grade.nivelRaiz && dados.trocaDe === null; nivel--) {
+          if (antes.has(chaveDoCanal(canal, ancestral(l, nivel)))) dados.trocaDe = nivel;
+        }
+      }
+    }
+    this.desenhadas.add(reserva.chave);
+    if (dados.trocaDe === null) return null;
+    const mistura = (agora - dados.trocaDesde) / FUSAO_ENTRE_NIVEIS_MS;
+    const de = ancestral(l, dados.trocaDe as number);
+    const chave = chaveDoCanal(canal, de);
+    const textura = this.prontas.get(chave);
+    if (mistura >= 1 || !textura) {
+      dados.trocaDe = null;
+      return null;
+    }
+    this.orcamento.usar(chave, quadro);
+    return { textura, janela: janelaNoAncestral(l, de), mistura };
+  }
+
   /** bytes de uma textura do canal na placa: o que o orçamento guarda e as vagas descontam */
   private custoDoCanal(canal: CanalDosLadrilhos): number {
     // o dado sobe sem mipmaps e em RG8 (o shader só lê R e G, a altura em
     // 16 bits): 514² × 2 bytes, com a borda do vizinho, metade do RGBA8
-    return canal.dado ? (this.opcoes.grade.pxDoLadrilho + 2) ** 2 * 2 : BYTES_POR_LADRILHO;
+    const px = this.opcoes.grade.pxDoLadrilho;
+    return canal.dado ? (px + 2) ** 2 * 2 : Math.floor(((px + 2 * (canal.bordaPx ?? 0)) ** 2 * 16) / 3);
   }
 
   private podePedir(chave: string, canal: CanalDosLadrilhos, agora: number): boolean {

@@ -493,10 +493,27 @@ e claras) e recusa a assar abaixo de +0,3. Sem deslocamento nenhum ela dá
 **+0,61** — o LDEM e o mapa da Solar System Scope estão na mesma convenção
 de longitude, e não há a meia volta que o item 138 achou nas luas de Saturno.
 
-## A Lua local da abertura do filme "Luz" (23/12/2026)
+## A Lua medida do globo inteiro, em ladrilhos (25/12/2026)
 
-O plano da abertura desenha um leque de terreno em volta do ponto sob a câmera,
-encaixado num recorte da Lua global (`src/three/world/corpos/luaLocal.ts`). São
+`data/lua/ladrilhos` (fora do git), níveis 0 a 3 de 45° por ladrilho, 360 px mais
+1 de borda, 2.720 ladrilhos de altura e 672 de cor, 329 MB. Quem lê é
+`src/three/world/corpos/ladrilhosDaLua.ts`; quem gera é
+`scripts/data/atlas/lua-ladrilhos.mjs`.
+
+| fonte | uso | sha256 |
+|---|---|---|
+| [`ldem_64_uint.tif`](https://assets.science.nasa.gov/content/dam/science/cds/svs/a000000/a004700/a004720/ldem_64_uint.tif), NASA SVS 4720, LOLA/LRO | altura, 64 pixels por grau (474 m no equador) | `0f40bce8b42864deddb6943a38474879e691d5b20647aa5e54c2612b23106499` |
+| [`lroc_color_poles_8k.tif`](https://assets.science.nasa.gov/content/dam/science/cds/svs/a000000/a004700/a004720/lroc_color_poles_8k.tif), NASA SVS 4720, LROC WAC/LRO, ASU | cor, de 50° S a 50° N | `4af8b0cd4d50c30851359d98e7e72040240dd8d03256b58b345b5b76e9edb4ef` |
+| `ldam_10_float.img`, NASA PDS, LRO-L-LOLA-4-GDR-V1.0, sem linha de licença no rótulo | brilho além de 58°, com passagem de 50° a 58° | `6a14cac07b26e3d2c8576823e20c7f4aa47afb0b65ba55df11cf67e64c7b3761` |
+
+O LDEM traz o ruído das trilhas do laser: listras de norte a sul, de uma coluna
+para a outra, e perto dos polos mais colunas do que medidas. O gerador tira só
+essa parte (4 a 14 m de média quadrática); nenhum relevo é acrescentado.
+
+### O recorte da abertura que ela substituiu (23/12/2026)
+
+**Fora de uso desde 25/12/2026**: o código que o lia saiu, e os arquivos esperam a
+autorização do dono para sair também. São
 três arquivos em `public/textures/atlas/moon/abertura/`, registrados no
 manifesto como corpo `moon/abertura` — nunca `moon`, ou o app os tomaria pelos
 mapas da Lua inteira:
@@ -517,11 +534,7 @@ As fontes, pelo sha256:
 - `ldem_64_uint.tif`: `0f40bce8b42864deddb6943a38474879e691d5b20647aa5e54c2612b23106499`
 - `ldam_10_float.img`: `6a14cac07b26e3d2c8576823e20c7f4aa47afb0b65ba55df11cf67e64c7b3761`
 
-**Duas lacunas, ditas e não preenchidas.** O endereço de onde o LDEM de 64
-pixels por grau foi baixado não ficou registrado, e por isso a `url` dele é
-nula; o domínio público vem do CGI Moon Kit da seção acima, com o mesmo nome de
-família e a mesma codificação de altura. E o rótulo do LDAM (NASA PDS,
-LRO-L-LOLA-4-GDR-V1.0) não traz linha de licença.
+O endereço do LDEM, que faltava aqui, é o da tabela acima: mesmo sha256.
 
 ## O relevo de Mercúrio e de Marte (item 141)
 

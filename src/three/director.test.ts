@@ -59,7 +59,7 @@ describe('a fiação de um posto do palco no Director (a da Lua)', () => {
     // custaria um `window` falso global no arquivo; o fato é de texto até
     // a peça ser alcançável sem o mundo junto.
     expect(CARREGAMENTO).toContain(
-      "new LuaResolvida({ tier, maxTextureSize, base, sinal }), 'moon'"
+      "new LuaResolvida({ tier, maxTextureSize, base, sinal, ladrilhos: ladrilhosDaLua }), 'moon'"
     );
     // COM ponto fotométrico desde 30/08 (item 108 — a cessão dela é
     // escrita como a das irmãs), SEM retrato congelado (sem efeméride
@@ -1044,6 +1044,7 @@ describe('a capa segura a abertura do filme (19/12): as duas ordens dão no mesm
       aberturaDoFilme: null as { motorMs: number; quietos: number } | null,
       aberturaCoberta: false,
       sun: { assentado: true },
+      quadroDoPalco: { screenHPx: 1080 },
       noPalco: [] as { friaNoGate: boolean; aCaminho: boolean; subindo: boolean }[],
       journeyT: 0,
       saltoDeCamera: false,
@@ -1068,17 +1069,19 @@ describe('a capa segura a abertura do filme (19/12): as duas ordens dão no mesm
     return b;
   };
 
-  it('na abertura do `luz` a fila de imagens ocupada segura a cortina, até o teto dela; fora do plano, não', () => {
-    const quadros = (nivelDaLocal: number, temAVez: boolean, n: number) => {
-      const b = Object.assign(bancada(), { lua: { corpo: { nivelDaLocal } }, vezDaImagem: { temAVez } });
+  it('com a Lua enchendo a tela a fila de imagens ocupada segura a cortina, até o teto dela; com ela pequena, não', () => {
+    const quadros = (diametroPx: number, temAVez: boolean, n: number) => {
+      const b = Object.assign(bancada(), {
+        lua: { corpo: { estadoVivo: { diametroPx } } }, vezDaImagem: { temAVez },
+      });
       b.partir();
       for (let i = 0; i < n; i++) b.avaliar(1 / 60);
       return b.aberturaDoFilme === null;
     };
-    expect(quadros(2, true, 60)).toBe(false);
-    expect(quadros(2, true, 121)).toBe(true); // 2 s de motor: o teto manda
-    expect(quadros(2, false, QUADROS_QUIETOS_DA_ABERTURA)).toBe(true);
-    expect(quadros(1, true, QUADROS_QUIETOS_DA_ABERTURA)).toBe(true);
+    expect(quadros(3000, true, 60)).toBe(false);
+    expect(quadros(3000, true, 121)).toBe(true); // 2 s de motor: o teto manda
+    expect(quadros(3000, false, QUADROS_QUIETOS_DA_ABERTURA)).toBe(true);
+    expect(quadros(300, true, QUADROS_QUIETOS_DA_ABERTURA)).toBe(true);
   });
 
   it('a partida é a que a bancada imita', () => {

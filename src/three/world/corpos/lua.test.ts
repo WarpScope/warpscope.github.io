@@ -31,13 +31,11 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as THREE from 'three';
-import { afterEach, describe, expect, it, vi } from 'vitest';
-import { ESPERA_DA_LUA_LOCAL_S } from './luaLocal';
-import { vezDoCarregador } from './texturas';
-import type { CarregadorDeTextura } from './texturas';
+import { describe, expect, it, vi } from 'vitest';
 import type { MetaEfemerides } from '../../../lib/atlas/efemerides';
 import { decodeEfemerides, MotorEfemerides } from '../../../lib/atlas/efemerides';
 import { subSolarPoint } from '../../../lib/atlas/orientacao';
+import { GRADE_DA_LUA } from '../../../lib/atlas/gradeDeLadrilhos';
 import { IAU_ORIENTATIONS } from '../../../lib/atlas/iauOrientation';
 import { ganhoFundido, irradianciaRelativa } from '../../../lib/atlas/luz';
 import {
@@ -61,6 +59,7 @@ import { passoDoPalco, quadroDoPalcoVazio } from '../../director/palco';
 import type { PostoNoPalco } from '../../director/palco';
 import {
   ESCALA_DA_NORMAL_DA_LUA,
+  ESPERA_DO_TERRENO_S,
   LS_NORMALIZACAO,
   LS_NORMALIZACAO_GLSL,
   LUA_FRAG,
@@ -69,6 +68,7 @@ import {
 } from './lua';
 import { eixosDoMesh } from './terra';
 import type { ManifestDeTexturas } from './terra';
+import { CARENCIA_DA_DESCARGA_S, type TexturasDoCorpo } from './texturas';
 
 const DATA_DIR = fileURLToPath(new URL('../../../../public/data/atlas/', import.meta.url));
 const meta = JSON.parse(
@@ -890,135 +890,152 @@ describe('7. o relevo medido entra na LUZ, não na forma (item 140)', () => {
 });
 
 // ------------------------------------------------------------
-// A local da abertura desce JUNTO com o teto da global (OPUS-05)
+// O terreno medido é do UNIVERSO: a Lua decide pela câmera e pela tela
 // ------------------------------------------------------------
 
-describe('8. o pedido da Lua local da abertura', () => {
-  /** cada imagem fica na mão do teste; as alturas (fetch) nunca chegam: a local fica pendurada */
-  function bancada() {
-    const naMao = new Map<string, () => void>();
-    const bytes = new Map<string, () => void>();
-    vi.stubGlobal('fetch', () => new Promise(() => {}));
-    const carregarTextura: CarregadorDeTextura = (url, _sinal, _aoChegar, aVez) => {
-      bytes.set(url, () => void aVez?.().catch(() => {})); // o dispose cancela a espera
-      return new Promise((r) => naMao.set(url, () => r(new THREE.Texture())));
-    };
+describe('8. o terreno medido, em qualquer fase do app', () => {
+  /** `indice`: o que a pasta dos ladrilhos responde; os ladrilhos só chegam com `entregar` */
+  function bancada(indice: 'ha' | 'nao-ha' | 'pendurado', entregar = true) {
+    const pedidos: string[] = [];
+    const mapas: string[] = [];
     const lua = new LuaResolvida({
       tier: () => 'cinema',
       maxTextureSize: 16384,
       base: '',
       buscarManifest: async () => MANIFEST,
-      carregarTextura,
+      carregarTextura: async (url) => {
+        mapas.push(url);
+        return new THREE.Texture();
+      },
+      ladrilhos: {
+        telefone: false,
+        quemSobe: { initTexture: () => {} },
+        buscar: async (url) => {
+          pedidos.push(url);
+          if (url.endsWith('indice.json')) {
+            if (indice === 'pendurado') return new Promise(() => {});
+            return { ok: indice === 'ha', status: indice === 'ha' ? 200 : 404, json: async () => ({ grade: GRADE_DA_LUA }) } as Response;
+          }
+          if (!entregar) return new Promise(() => {});
+          return { ok: true, status: 200, blob: async () => ({}) as Blob } as Response;
+        },
+        decodificar: async () => ({ close() {} }) as unknown as ImageBitmap,
+        agora: () => relogio * 1000,
+      },
     });
-    const perto = centroPc(JD);
-    perto.z += RAIO_LUA_PC * 1.1;
-    const tick = async (tS: number) => {
-      const e = lua.atualizar(quadro(perto, { tS }));
-      const lido = { carregando: e.carregando, emQuadro: e.emQuadro };
+    let relogio = 0;
+    const centro = centroPc(JD);
+    const tick = async (tS: number, raios = 1.5, extra: Parameters<typeof quadro>[1] = {}) => {
+      relogio = tS;
+      const perto = centro.clone();
+      perto.z += RAIO_LUA_PC * raios;
+      const e = { ...lua.atualizar(quadro(perto, {
+        tS, direcaoDaCamera: new THREE.Vector3(0, 0, -1), meioConeDaTelaRad: 0.8, ...extra,
+      })) };
       await flush();
-      return lido;
-    };
-    const locais = () => [...naMao.keys()].filter((u) => u.includes('abertura/'));
-    const globais = () => [...naMao.keys()].filter((u) => !u.includes('abertura/'));
-    const entregarGlobais = async () => {
-      for (const u of globais()) naMao.get(u)!();
       await flush();
+      return e;
     };
-    const bytesDasGlobais = async () => {
-      for (const u of globais()) bytes.get(u)!();
-      await flush();
+    const correr = async (de: number, ate: number, raios = 1.5) => {
+      let e = await tick(de, raios);
+      for (let t = de + 1 / 60; t < ate; t += 1 / 60) e = await tick(t, raios);
+      return e;
     };
-    return { lua, tick, locais, globais, entregarGlobais, bytesDasGlobais, vez: vezDoCarregador(carregarTextura) };
+    const ladrilhos = () => pedidos.filter((u) => u.endsWith('.webp'));
+    return { lua, tick, correr, pedidos, ladrilhos, mapas };
   }
-  afterEach(() => vi.unstubAllGlobals());
 
-  it('só sai com os bytes do teto da global já fora da rede, antes de ele pousar', async () => {
-    const b = bancada();
-    b.lua.nivelDaLocal = 2;
-    b.lua.localSobCortina = true;
-    await b.tick(0);
-    await b.tick(0.1);
-    expect(b.globais().length).toBeGreaterThan(0);
-    expect(b.locais()).toHaveLength(0);
-    const doPiso = b.globais().length;
-    await b.entregarGlobais();
-    b.vez.ligar({ initTexture: () => {} }); // com placa, a decodificação tem vez
-    const e = await b.tick(0.2);
-    await b.tick(0.3);
-    expect(e.emQuadro).toBe(true);
-    expect(b.globais().length).toBeGreaterThan(doPiso); // o teto está na rede
-    expect(b.locais()).toHaveLength(0);
-    await b.bytesDasGlobais(); // chegaram inteiros, falta a vez da decodificação
-    expect((await b.tick(0.4)).carregando).toBe(true);
-    expect(b.locais()).toHaveLength(2);
+  it('perto dela os ladrilhos entram sem filme nem Atlas dizerem nada, e o globo fica na reserva pequena', async () => {
+    const b = bancada('ha');
+    const e = await b.correr(0, 4);
+    expect(b.ladrilhos().some((u) => u.includes('/altura/'))).toBe(true);
+    expect(b.ladrilhos().some((u) => u.includes('/cor/'))).toBe(true);
+    expect(e.chaoPorVir).toBe(false);
+    expect(malhaDaSuperficie(b.lua.group).visible).toBe(false);
+    const doPiso = b.mapas.length;
+    await b.correr(4, 5, 1.05);
+    expect(b.mapas).toHaveLength(doPiso);
     b.lua.dispose();
   });
 
-  it('pendurada, segura no máximo ESPERA_DA_LUA_LOCAL_S depois do TETO da global, não do piso', async () => {
-    const b = bancada();
-    b.lua.nivelDaLocal = 2;
-    b.lua.localSobCortina = true;
-    await b.tick(0);
-    await b.entregarGlobais();
-    await b.tick(0.1);
-    // 5 s com o teto em voo: o prazo da local ainda não corre
-    expect((await b.tick(5)).carregando).toBe(true);
-    await b.entregarGlobais();
-    expect((await b.tick(5.1)).carregando).toBe(true);
-    expect((await b.tick(5.1 + ESPERA_DA_LUA_LOCAL_S - 0.1)).carregando).toBe(true);
-    expect((await b.tick(5.1 + ESPERA_DA_LUA_LOCAL_S + 0.1)).carregando).toBe(false);
+  it('de longe ela é o globo, sem pedir ladrilho', async () => {
+    const b = bancada('ha');
+    await b.correr(0, 0.5, 200);
+    expect(b.pedidos).toHaveLength(0);
+    expect(malhaDaSuperficie(b.lua.group).visible).toBe(true);
     b.lua.dispose();
   });
 
-  it('fora do plano da abertura (0 no app, 1 no resto do filme) não pede', async () => {
-    for (const nivel of [0, 1] as const) {
-      const b = bancada();
-      b.lua.nivelDaLocal = nivel;
-      await b.tick(0);
-      await b.entregarGlobais();
-      await b.tick(0.1);
-      await b.entregarGlobais();
-      await b.tick(0.2);
-      expect(b.locais()).toHaveLength(0);
-      b.lua.dispose();
-    }
+  it('sem a pasta dos dados a Lua é a de sempre, com o mapa que a tela pede', async () => {
+    const com = bancada('ha');
+    await com.correr(0, 3);
+    const sem = bancada('nao-ha');
+    await sem.correr(0, 3);
+    expect(sem.pedidos).toHaveLength(1);
+    expect(sem.mapas.length).toBeGreaterThan(com.mapas.length);
+    expect(malhaDaSuperficie(sem.lua.group).visible).toBe(true);
+    com.lua.dispose();
+    sem.lua.dispose();
   });
 
-  it('fora do plano, com licença de preparar, desce uma vez e a volta à vista já entra com ela', async () => {
-    const b = bancada();
-    b.lua.nivelDaLocal = 1;
-    await b.tick(0);
-    expect(b.locais()).toHaveLength(0);
-    b.lua.prepararLocal = true;
-    await b.tick(0.1);
-    expect(b.locais()).toHaveLength(2);
-    // a preparação nunca segura a cortina de quem está em outro plano
-    await b.entregarGlobais();
-    await b.tick(0.2);
-    await b.entregarGlobais();
-    expect((await b.tick(0.3)).carregando).toBe(false);
-    expect(b.locais()).toHaveLength(2);
+  it('com o índice pendurado o teto do globo desce assim mesmo, e a cortina não espera para sempre', async () => {
+    const b = bancada('pendurado');
+    await b.correr(0, 1);
+    const antes = b.mapas.length;
+    expect((await b.correr(1, 3)).chaoPorVir).toBe(false);
+    expect(b.mapas.length).toBeGreaterThan(antes);
     b.lua.dispose();
   });
 
-  it('à vista, a passagem se decide no quadro em que a Lua aparece, e não muda depois', async () => {
-    for (const antes of [true, false]) {
-      const b = bancada();
-      const local = (b.lua as unknown as { local: { estado: string; pedir: () => void } }).local;
-      const passagem = () => (b.lua as unknown as { passagemDaLocal: string | null }).passagemDaLocal;
-      local.pedir = () => {};
-      b.lua.nivelDaLocal = 2;
-      await b.tick(0); // a global ainda desce: nada na tela
-      expect(passagem()).toBeNull();
-      if (antes) local.estado = 'pronta';
-      await b.entregarGlobais();
-      expect((await b.tick(0.1)).emQuadro).toBe(true);
-      expect(passagem()).toBe(antes ? 'local' : 'global');
-      local.estado = antes ? 'falhou' : 'pronta';
-      await b.tick(0.2);
-      expect(passagem()).toBe(antes ? 'local' : 'global');
-      local.estado = 'nada';
-      b.lua.dispose();
-    }
+  it('o terreno que não chega segura a cortina no máximo ESPERA_DO_TERRENO_S', async () => {
+    const b = bancada('ha', false);
+    await b.tick(0);
+    await b.tick(0.1);
+    expect((await b.tick(0.2)).chaoPorVir).toBe(true);
+    expect((await b.tick(0.2 + ESPERA_DO_TERRENO_S - 0.2)).chaoPorVir).toBe(true);
+    expect((await b.tick(0.2 + ESPERA_DO_TERRENO_S + 0.1)).chaoPorVir).toBe(false);
+    b.lua.dispose();
+  });
+
+  it('o filme que ainda vai mostrá-la pede os ladrilhos daquele quadro antes do corte', async () => {
+    const b = bancada('ha');
+    const c = centroPc(JD);
+    const camPosPc = c.clone();
+    camPosPc.z += RAIO_LUA_PC * 1.2;
+    const porVir = {
+      jdTdb: JD, camPosPc, direcaoDaCamera: new THREE.Vector3(0, 0, -1), fovDeg: 58, meioConeDaTelaRad: 0.8,
+    };
+    for (let t = 0; t < 1; t += 1 / 60) await b.tick(t, 5000, { pedidoDoRoteiro: true, porVir });
+    expect(b.ladrilhos().length).toBeGreaterThan(0);
+    b.lua.dispose();
+  });
+
+  it('quem vai embora da Lua devolve o terreno à memória, e na volta ele desce de novo', async () => {
+    const b = bancada('ha');
+    const malhas = () => {
+      let n = 0;
+      b.lua.group.traverse((o) => (n += o instanceof THREE.Mesh ? 1 : 0));
+      return n;
+    };
+    await b.correr(0, 4);
+    expect(malhas()).toBeGreaterThan(1);
+    for (let t = 4; t < 4 + CARENCIA_DA_DESCARGA_S + 1; t += 0.25) await b.tick(t, 5000);
+    expect(malhas()).toBe(1);
+    const antes = b.ladrilhos().length;
+    await b.correr(30, 32);
+    expect(b.ladrilhos().length).toBeGreaterThan(antes);
+    b.lua.dispose();
+  });
+
+  it('a primeira carga do globo entra na fila com o tamanho da tela, não como reserva', async () => {
+    const b = bancada('ha');
+    const { texturas } = b.lua as unknown as { texturas: TexturasDoCorpo };
+    const aoTick = vi.spyOn(texturas, 'aoTick');
+    await b.tick(0);
+    await b.tick(0.1);
+    expect(aoTick.mock.calls[0][2]).toBeGreaterThan(1000);
+    await b.correr(0.2, 3);
+    expect(aoTick.mock.calls.at(-1)![2]).toBe(0);
+    b.lua.dispose();
   });
 });

@@ -1,3 +1,31 @@
+WarpScope — Lua universal sobre a versão G, 25/12/2026
+
+## Estado da Lua universal — leia isto primeiro; o que vem depois é a G, a F e o histórico
+- **Onde:** `C:/Github Projects/WarpScope-Lua`, ramo `codex/lua-universal`, commit local sobre a G (`ce150287`). O Codex revisa. Nada publicado nem enviado ao GitHub.
+- **A regra do dono:** "tudo existe no universo do app. A Lua não pode ser staged só para o filme". O recorte da abertura (`luaLocal.ts`) saiu do código; há uma Lua só, com terreno medido no globo inteiro, no Atlas, no voo livre e em qualquer filme.
+- **Provas** (`capturas/lua-universal/`, fora do git): três pranchas G × nova, `fotos/`, os vídeos do sobrevoo, `medidas.md`, `ferramentas/` e o pacote dos ladrilhos com sha256.
+
+## Decisões
+- **Quem escolhe o desenho é a própria Lua** (`world/corpos/lua.ts`): disco acima de 40 px usa ladrilhos, abaixo de 32 px volta ao globo; o nível sai do tamanho na tela. O director só adianta a carga: a cortina espera o terreno no máximo 3 s, e o filme pede os ladrilhos do próximo plano.
+- **O sistema é o da Terra** (`ladrilhosDoCorpo.ts`), com o perfil da Lua em `ladrilhosDaLua.ts`: a malha tem o relevo, a normal sai da altura, a cor é o segundo canal, e um nível funde no outro em 350 ms. Tetos de memória: 192, 128 e 96 MiB (cinema, padrão, telefone).
+- **Os dados:** LDEM de 64 pixels por grau (474 m por ponto no equador) e cor LROC WAC + laser LDAM nos polos; 2.720 ladrilhos de altura e 672 de cor, 329 MB, baixados só onde a câmera olha. As listras das trilhas do laser e o excesso de amostras perto dos polos são limpos no gerador (`scripts/data/atlas/lua-ladrilhos.mjs`); nenhum relevo é inventado. Fontes em `docs/reference/ASSETS.md`.
+- **A aparência muda com o Sol alto:** a cor da G trazia sombra de relevo pintada; a medida não traz. Com o Sol a pino as crateras quase somem e aparecem os raios claros. Falta o dono ver (`prancha-2`, "Voo livre, perto").
+- Sem os ladrilhos (pasta ausente, rede caída) fica o globo de antes.
+
+## Limites
+- **Os ladrilhos não estão no site nem no git.** O pacote é `capturas/lua-universal/lua-ladrilhos-n0-3.tar`; sem ele em `data/lua/ladrilhos` a Lua é a da G sem o recorte da abertura.
+- O gerador do repositório ainda não foi rodado dali: a trava de dados barra as conversas. O pacote saiu da cópia de ensaio, igual a ele a menos dos `export` e do caminho da régua.
+- Uma montanha não projeta sombra sobre outra (também não projetava na G). Aparelho de verdade: não testado.
+- Quatro telas de carga (`telaDeCarga/cenas`) ganharam uma anotação de tipo, sem efeito no app, para a checagem de tipos passar.
+
+## Próximos passos
+1. O dono ver a Lua nova, em especial com o Sol alto.
+2. Com a palavra dele, publicar como os ladrilhos da Terra: o pacote vira anexo do repositório e o `deploy.yml` ganha o passo que o baixa e confere. Sem isso a publicação sai sem terreno.
+3. Com a autorização dele, tirar o que sobrou do recorte: `public/textures/atlas/moon/abertura/`, as entradas `moon/abertura` de `public/data/atlas/texturas.json`, e o que as registra em `lib-texturas.mjs`, `gera-manifest-texturas.mjs` e `verify-assets.mjs`. Nada disso é baixado pelo app.
+4. Aparelho de verdade.
+
+---
+
 WarpScope — filme `luz` ("O que a luz toca"), versão G integrada sobre a F, 24/12/2026
 
 ## Estado da G (24/12) — leia isto primeiro; o que vem depois é a F e o histórico da rodada
@@ -30,7 +58,7 @@ WarpScope — filme `luz` ("O que a luz toca"), versão G integrada sobre a F, 2
 ## A base: o que a F tem a mais que `8c7f553a`
 - **Som do filme** (`hooks/useSomDoFilme.ts`, `components/AvisoDoSom.tsx`): voz e música em faixas separadas que seguem o relógio do filme, só a 1× e só depois de pedidas. `assets/voz/guia-luz-en.m4a` tem uma narradora só, em inglês, do começo ao fim (gravações 04, Io a Encélado, e 05, Saturno); `luz-com-voz.m4a` abre espaço para as falas e `luz-inteira.m4a` toca sem voz.
 - **Legendas:** `assets/voz/legendas-luz.json` (início, fim, EN, PT) é a fonte das legendas do `luz` e troca as dos `roteiros/solar/luz-*.json` na montagem (`filme.ts`, `comLegendas`). O inglês é o que ela diz; o português é tradução natural. Mudar um texto do `luz` é mudar esse arquivo. CSS compacto da legenda em `hud/02-filme.css` e `06-responsivo.css`.
-- **Lua da abertura** (`world/corpos/luaLocal.ts`, `public/textures/atlas/moon/abertura/`): terreno medido do LRO em volta do ponto sob a câmera, só no plano `luaTerraNasce`; se um recurso falha, fica a Lua global. Fontes, sha256 e as duas lacunas de origem em `docs/reference/ASSETS.md`.
+- **Lua da abertura**: era um recorte de terreno só do plano `luaTerraNasce`; trocado pela Lua universal (topo deste arquivo).
 - **Saturno:** a revelação de Encélado (125° → 152°, aprovada pelo dono em 24/12), o anel de perfil (181–200 s), as faixas (200–208 s), a descida e o gelo com câmera e pedras na mesma data, para o campo não tremer.
 - **Motor:** a mesma data dá sempre o mesmo lugar nas efemérides; o clarão cresce com o disco à vista; o ar da Terra tinge os planetas que nascem no limbo; o brilho espalhado guarda a cor; o jato de Encélado é preparado em fatias.
 

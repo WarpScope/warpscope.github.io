@@ -84,9 +84,10 @@ function faixasDoEixo(inicio, passo, n) {
  * O LADRILHO: `{ rgba, soMar }` — `rgba`, Uint8Array de P·P·4 (P = px + 2,
  * linha 0 ao norte); `soMar`, todo texel água a 0 m (não se grava). `dem`:
  * `{ largura, altura, metros, agua }` como `leEtopo` devolve (linha 0 =
- * norte, coluna 0 = −180°, largura par).
+ * norte, coluna 0 = −180°, largura par). `codifica`: a altura média em [R, G];
+ * a Lua guarda o código da própria fonte.
  */
-export function ladrilhoDeAltura(dem, ladrilho, grade = GRADE_GIBS_4326) {
+export function ladrilhoDeAltura(dem, ladrilho, grade = GRADE_GIBS_4326, codifica = codificaAltura) {
   const { largura: W, altura: H, metros, agua } = dem;
   if (W % 2) throw new Error('a grade da fonte precisa de largura par (o outro lado do polo)');
   const n = grade.pxDoLadrilho;
@@ -133,7 +134,7 @@ export function ladrilhoDeAltura(dem, ladrilho, grade = GRADE_GIBS_4326) {
       const h = Math.round(soma / celulas);
       const molhado = 2 * molhadas > celulas;
       if (!molhado || h !== 0) soMar = false;
-      const [R, G] = codificaAltura(h);
+      const [R, G] = codifica(h);
       const k = 4 * (j * P + i);
       rgba[k] = R;
       rgba[k + 1] = G;

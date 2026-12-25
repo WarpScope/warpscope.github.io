@@ -22,6 +22,7 @@ import { DUST_MAP_SIZE } from '../cartography/dustMap';
 import type { GalacticAssets } from '../cartography/galacticAssets';
 import { TerraResolvida } from '../world/corpos/terra';
 import { LuaResolvida } from '../world/corpos/lua';
+import type { PortaDosLadrilhosDaLua } from '../world/corpos/ladrilhosDaLua';
 import { ROCHOSOS, RochosoResolvido } from '../world/corpos/rochoso';
 import { GIGANTES, GiganteResolvido } from '../world/corpos/gigante';
 import type { AtorDoPalco, PostoNoPalco } from './palco';
@@ -375,8 +376,10 @@ export function montarCorposDoPalco(opts: {
   sinal: AbortSignal;
   /** os pinos do filme em cartaz (`Filme.pinos`), pelo id do corpo */
   pinos: () => ReadonlyMap<string, THREE.Vector3>;
+  /** o que a Lua precisa para o terreno medido (`ladrilhosDaLua.ts`) */
+  ladrilhosDaLua?: PortaDosLadrilhosDaLua;
 }) {
-  const { tier, maxTextureSize, base, sinal, pinos } = opts;
+  const { tier, maxTextureSize, base, sinal, pinos, ladrilhosDaLua } = opts;
   // OS PINOS SÃO DO FILME (E1 da viagem solar): no galáctico, a TERRA e
   // a LUA no instante das 16:00 (`TERRA_PC`/`LUA_PC`, journey.ts) — sem
   // eles a coda mira um globo a 1,7 milhão de km. A Lua
@@ -390,7 +393,7 @@ export function montarCorposDoPalco(opts: {
     temRetrato: true,
     rotuloDeLua: false,
   }, pinos);
-  const lua = corpoNoPalco(new LuaResolvida({ tier, maxTextureSize, base, sinal }), 'moon', {
+  const lua = corpoNoPalco(new LuaResolvida({ tier, maxTextureSize, base, sinal, ladrilhos: ladrilhosDaLua }), 'moon', {
     temPonto: true,
     temRetrato: false,
     rotuloDeLua: true,

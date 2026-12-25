@@ -127,10 +127,20 @@ import {
   CANAL_NORMAL,
   type Seguradores,
   TexturasDoCorpo,
+  noConeDaTela,
   diametroPedidoPelaTela,
 } from './texturas';
-import type { MiraDaTela, OpcoesDeTextura } from './texturas';
+import { vezDoCarregador, type MiraDaTela, type OpcoesDeTextura } from './texturas';
 import { orientacaoDoCorpoNaCena } from './orientacaoNaCena';
+import type { LadrilhosDoCorpo } from './ladrilhosDoCorpo';
+import type { VistaDosLadrilhos } from '../../../lib/atlas/gradeDeLadrilhos';
+import type { QuadroPorVir } from './terra';
+import {
+  IndiceDaLua,
+  PASTA_DOS_LADRILHOS_DA_LUA,
+  criarLadrilhosDaLua,
+  type PortaDosLadrilhosDaLua,
+} from './ladrilhosDaLua';
 import {
   escreverSombraDeEclipse,
   ligarGanhoDoObservador,
@@ -195,8 +205,6 @@ void main() {
  * cai no piso cobre de Danjon (a blood moon), que é o piso umbral
  * exportado pela lib, nunca uma cor inventada aqui.
  */
-import { ESPERA_DA_LUA_LOCAL_S, GLSL_RECORTE_DA_LUA_LOCAL, LuaLocal } from './luaLocal';
-
 export const LUA_FRAG = /* glsl */ `
 uniform sampler2D uMapaDia;
 uniform vec3 uDirSolLocal;  // corpo→Sol, frame LOCAL (unitário)
@@ -208,11 +216,10 @@ vec3 normSeguro(vec3 v) { return v / max(length(v), 1.0e-6); }
 ${GLSL_SOMBRA_ECLIPSE}
 ${GLSL_LUZ_DA_VISITA}
 ${GLSL_NORMAL_DO_MAPA}
-${GLSL_RECORTE_DA_LUA_LOCAL}
 void main() {
-  recorteDaLuaLocal(vLocal);
   // ITEM 140: o relevo da Lua é MEDIDO — a normal vem do mapa do LDEM
-  // do LRO, e a silhueta continua a da esfera (nada desloca vértice).
+  // do LRO. Aqui a silhueta é a da esfera; quem levanta o chão são os
+  // ladrilhos (ladrilhosDaLua.ts), com este mesmo texto de luz.
   vec3 n = normalDoMapa(normSeguro(vLocal), vUv);
   vec3 albedo = texture2D(uMapaDia, vUv).rgb;
   vec3 dirCam = normSeguro(uCamLocal - vLocal);
@@ -264,6 +271,8 @@ export interface QuadroDaLua extends MiraDaTela {
   politica: PoliticaDeLuz;
   /** a curva `camera.luz` do filme neste quadro (F2b, `kDaLuz`); ausente = 0 */
   luzDoRoteiro?: number;
+  /** o quadro em que o filme volta a mostrar a Lua (`QuadroDaTerra.porVir`) */
+  porVir?: QuadroPorVir;
   /** o relógio de PAREDE do app em segundos — só a carência da descarga
    *  o consome (`CARENCIA_DA_DESCARGA_S`). */
   tS: number;
@@ -299,14 +308,41 @@ export interface EstadoDaLua {
    * cessão é o interruptor que já existe para isso.
    */
   cede: number;
+  /** o relevo e a cor da tela ainda descem (`EstadoDaTerra.chaoPorVir`): a cortina de abertura espera, com prazo */
+  chaoPorVir?: boolean;
   /** a PRESENÇA do globo ainda está ANDANDO rumo ao alvo — o Director
    *  zera a contagem de estabilidade enquanto isto for true. */
   emRampa: boolean;
 }
 
-/** Só o bloco comum de textura (`OpcoesDeTextura`): a Lua tem UM canal e
- *  nada de próprio para pedir. */
-export type OpcoesDaLua = OpcoesDeTextura;
+/** O bloco comum de textura, e a porta dos ladrilhos do terreno medido. */
+export type OpcoesDaLua = OpcoesDeTextura & { ladrilhos?: PortaDosLadrilhosDaLua };
+
+/**
+ * O disco a partir do qual a Lua passa aos ladrilhos, e abaixo do qual volta
+ * ao globo (a folga evita ir e vir na borda). Até lá relevo e cor não se leem.
+ */
+const LADRILHOS_ACIMA_DE_PX = 40;
+const GLOBO_ABAIXO_DE_PX = 32;
+/** quanto o terreno que falta pode segurar a cortina de abertura */
+export const ESPERA_DO_TERRENO_S = 3;
+/** quanto o teto do globo espera o índice dizer se há ladrilhos (com eles o globo é só reserva) */
+const ESPERA_DO_INDICE_S = 2;
+
+/** a vista dos ladrilhos no frame da Lua: `delta` = câmera − centro, em pc */
+function vistaDaLua(
+  delta: THREE.Vector3, eixo: THREE.Vector3, base: readonly THREE.Vector3[],
+  meioAngulo: number, fovDeg: number, screenHPx: number
+): VistaDosLadrilhos {
+  const local = (v: THREE.Vector3, raio: number): [number, number, number] =>
+    [v.dot(base[0]!) / raio, v.dot(base[1]!) / raio, v.dot(base[2]!) / raio];
+  return {
+    posicao: local(delta, RAIO_LUA_PC),
+    eixo: local(eixo, 1),
+    meioAngulo,
+    pxPorRadiano: screenHPx / (2 * Math.tan(THREE.MathUtils.degToRad(fovDeg) / 2)),
+  };
+}
 
 export class LuaResolvida {
   readonly group = new THREE.Group();
@@ -337,23 +373,18 @@ export class LuaResolvida {
   private superficie: THREE.Mesh | null = null;
   private matSuperficie: THREE.ShaderMaterial | null = null;
 
-  /** a Lua local da abertura de "luz" (luaLocal.ts): 0 = fora, 1 = o filme
-   *  que a usa está correndo (carrega e guarda), 2 = o plano dela está na
-   *  tela. Quem escreve é o Director, pelo plano do roteiro. */
-  nivelDaLocal: 0 | 1 | 2 = 0;
-  /** a cortina da abertura (ou a tela de carga) cobre o filme — só coberta a
-   *  local pode chegar e entrar; à vista, a escolha da passagem não muda */
-  localSobCortina = false;
-  /** fora do plano dela, com o filme no ar e nada mais descendo: a local já
-   *  pode vir, para a volta ao começo a achar pronta */
-  prepararLocal = false;
-  /** a escolha DESTA passagem pelo plano: nula enquanto coberta ou fora dele */
-  private passagemDaLocal: 'local' | 'global' | null = null;
-  /** o instante em que a Lua global ficou pronta nesta espera (NaN: ainda não) */
-  private globalProntaS = Number.NaN;
-  private readonly local: LuaLocal;
-  private malhaLocal: THREE.Mesh | null = null;
-  private matLocal: THREE.ShaderMaterial | null = null;
+  /** a cortina de abertura do filme está baixada: a carga da Lua que enche a
+   *  tela pode passar à frente. Só antecipa, nunca escolhe o que se desenha */
+  sobCortina = false;
+  private readonly indice: IndiceDaLua | null;
+  private indicePedidoEmS = Number.NaN;
+  private ladrilhos: LadrilhosDoCorpo | null = null;
+  private emLadrilhos = false;
+  private quadroDosLadrilhos = 0;
+  private vistaGuardada: { de: QuadroPorVir; hPx: number; vista: VistaDosLadrilhos | null } | null = null;
+  /** desde quando a tela espera pelo terreno (NaN: não espera) */
+  private esperaDesdeS = Number.NaN;
+  private readonly opcoes: OpcoesDaLua;
 
   // rascunhos reusados — zero alocação por quadro (M4 da casa)
   private readonly vX = new THREE.Vector3();
@@ -361,6 +392,7 @@ export class LuaResolvida {
   private readonly vZ = new THREE.Vector3();
   private readonly vTmp = new THREE.Vector3();
   private readonly vEscala = new THREE.Vector3();
+  private readonly vSol = new THREE.Vector3(1, 0, 0);
   private readonly estado: EstadoDaLua;
 
   /** o estado do último tick, para quem enquadra (a escada, F2b) —
@@ -371,12 +403,11 @@ export class LuaResolvida {
 
   constructor(opcoes: OpcoesDaLua) {
     this.group.visible = false;
-    this.local = new LuaLocal({
-      base: opcoes.base,
-      maxTextureSize: opcoes.maxTextureSize,
-      sinal: opcoes.sinal,
-      carregarTextura: opcoes.carregarTextura,
-    });
+    this.opcoes = opcoes;
+    const porta = opcoes.ladrilhos;
+    this.indice = porta
+      ? new IndiceDaLua(`${opcoes.base}${PASTA_DOS_LADRILHOS_DA_LUA}`, porta.buscar ?? ((url, o) => fetch(url, o)), opcoes.sinal)
+      : null;
     // DOIS canais desde o item 140 (`map` e `normal`), na transação
     // única. A dose de VRAM é POR CANAL (`alvoDePixels`), e as duas
     // doses são as de sempre: `map` é canal de ASSUNTO e fica com o 8k
@@ -403,6 +434,9 @@ export class LuaResolvida {
         u.uMapaNormal.value = porCanal.get('normal')!;
       },
       soltar: () => {
+        // quem foi embora da Lua leva junto o terreno, não só os mapas do globo
+        this.ladrilhos?.descartar();
+        this.ladrilhos = null;
         const u = this.matSuperficie?.uniforms;
         if (!u) return;
         u.uMapaDia.value = null;
@@ -500,15 +534,23 @@ export class LuaResolvida {
     this.seguram.tela = this.armado;
     this.seguram.foco = q.focoDoAtlas;
     this.seguram.filme = q.pedidoDoRoteiro;
-    // sob a cortina da abertura, com o piso na tela, o teto dela desce antes do
-    // da Terra, o outro destino do roteiro: é a Lua que enche o 1º quadro
-    this.texturas.primeiroNaFila =
-      this.nivelDaLocal === 2 && this.localSobCortina && this.texturas.pronta;
+    // sob a cortina da abertura, com o piso na tela, o teto da Lua que enche o
+    // quadro desce antes do dos outros destinos do roteiro
+    this.texturas.primeiroNaFila = this.sobCortina && this.texturas.pronta && diametroPx > q.screenHPx;
+    const grande = diametroPx > (this.emLadrilhos ? GLOBO_ABAIXO_DE_PX : LADRILHOS_ACIMA_DE_PX);
+    const vemAi = grande || q.vizinhoDoAtlas === true || q.focoDoAtlas || q.pedidoDoRoteiro;
+    if (this.indice?.estado === 'nada' && vemAi && q.ligado) {
+      if (Number.isNaN(this.indicePedidoEmS)) this.indicePedidoEmS = q.tS;
+      this.indice.pedir(q.tS);
+    }
+    // a PRIMEIRA carga diz o tamanho de verdade: ela já desce no menor degrau, e a
+    // fila atende pelo tamanho — com zero a Lua esperava a Terra inteira descer
+    const reserva = this.texturas.pronta && this.globoSoDeReserva(q.tS);
     this.texturas.aoTick(
       this.seguram,
       q.tS,
-      diametroPedidoPelaTela(diametroPx, RAIO_LUA_PC, this.centro, q),
-      q.vizinhoDoAtlas === true
+      reserva ? 0 : diametroPedidoPelaTela(diametroPx, RAIO_LUA_PC, this.centro, q),
+      !reserva && q.vizinhoDoAtlas === true
     );
 
     // A LUA TEM LUGAR? (item 225) — posição finita, e NUNCA `q.fonte !==
@@ -519,10 +561,7 @@ export class LuaResolvida {
     const temLugar = Number.isFinite(this.centro.x);
     const emQuadro = this.armado && q.ligado && this.texturas.pronta && temLugar;
     e.emQuadro = emQuadro;
-    // a local anda TODO tick, também com a global em voo: dentro do `||` ela
-    // só era pedida com o teto da global já na placa, atrás dos mapas da Terra
-    const localSegura = this.passoDaLocal(q.tS, emQuadro);
-    e.carregando = this.texturas.carregando || localSegura;
+    e.carregando = this.texturas.carregando;
     e.gateArmado = this.armado;
     this.group.visible = emQuadro;
 
@@ -543,8 +582,78 @@ export class LuaResolvida {
     e.cede = temLugar ? this.presenca * alvo : 1;
     e.emRampa = this.presenca !== alvoPresenca;
 
+    // O FILME VAI MOSTRÁ-LA e ela não está na tela: os ladrilhos daquele quadro
+    // são pedidos agora, e no corte já estão na placa (como os da Terra)
+    const porVir = q.pedidoDoRoteiro && this.texturas.pronta && this.indice?.estado === 'pronto' &&
+      !(emQuadro && noConeDaTela(RAIO_LUA_PC, this.centro, q)) ? this.vistaPorVir(q) : null;
+    this.emLadrilhos = porVir === null && emQuadro && grande && this.indice?.estado === 'pronto';
     if (emQuadro) this.posicionar(q);
+    if (porVir) this.garantirLadrilhos().atualizar(porVir, ++this.quadroDosLadrilhos, this.vSol);
+    else if (!this.emLadrilhos) this.ladrilhos?.atualizar(null, ++this.quadroDosLadrilhos, this.vSol);
+    e.chaoPorVir = emQuadro && grande && this.esperaOTerreno(q.tS);
     return e;
+  }
+
+  /**
+   * Com os ladrilhos servindo, os mapas do globo ficam no menor degrau: são a
+   * reserva do que ainda desce, e os 8192 deles eram ~220 MB de placa para
+   * nada. Se os ladrilhos não cobrem a tela no prazo (rede caída, arquivo que
+   * falta), o globo volta a pedir o que a tela pede.
+   */
+  private globoSoDeReserva(tS: number): boolean {
+    if (this.indice?.estado === 'pedindo') return this.esperaOIndice(tS);
+    if (this.indice?.estado !== 'pronto') return false;
+    return !this.emLadrilhos || !this.ladrilhos || this.ladrilhos.cobreATela || this.ladrilhos.levaPorVir;
+  }
+
+  private esperaOIndice(tS: number): boolean {
+    return this.indice?.estado === 'pedindo' && tS - this.indicePedidoEmS < ESPERA_DO_INDICE_S;
+  }
+
+  /** o terreno da tela ainda desce? Verdadeiro por no máximo `ESPERA_DO_TERRENO_S` seguidos. */
+  private esperaOTerreno(tS: number): boolean {
+    if (!this.emLadrilhos || !this.ladrilhos || this.ladrilhos.assentados) {
+      this.esperaDesdeS = Number.NaN;
+      return this.esperaOIndice(tS);
+    }
+    if (Number.isNaN(this.esperaDesdeS)) this.esperaDesdeS = tS;
+    return tS - this.esperaDesdeS < ESPERA_DO_TERRENO_S;
+  }
+
+  /** A vista local do quadro por vir (`TerraResolvida.vistaPorVir`), refeita só quando ele muda. */
+  private vistaPorVir(q: QuadroDaLua): VistaDosLadrilhos | null {
+    const f = q.porVir;
+    if (!f || !Number.isFinite(f.jdTdb)) return null;
+    if (this.vistaGuardada?.de === f && this.vistaGuardada.hPx === q.screenHPx) return this.vistaGuardada.vista;
+    const delta = f.camPosPc.clone();
+    if (q.centroPinadoPc) delta.sub(q.centroPinadoPc);
+    else if (q.fonte) {
+      const p = q.fonte.posicaoHeliocentrica('moon', f.jdTdb);
+      const eq = eclipticaParaEquatorial([p.x, p.y, p.z]);
+      delta.sub(new THREE.Vector3(eq[0], eq[1], eq[2]).multiplyScalar(AU_PARA_PC));
+    } else return null;
+    const { colunaX, colunaY, colunaZ } = orientacaoDoCorpoNaCena(IAU_ORIENTATIONS.moon, f.jdTdb);
+    const base = [colunaX, colunaY, colunaZ].map((c) => new THREE.Vector3(c[0], c[1], c[2]));
+    const vista = vistaDaLua(delta, f.direcaoDaCamera, base, f.meioConeDaTelaRad, f.fovDeg, q.screenHPx);
+    const diametroPx = (2 * vista.pxPorRadiano) / Math.hypot(...vista.posicao);
+    this.vistaGuardada = { de: f, hPx: q.screenHPx, vista: diametroPx > LADRILHOS_ACIMA_DE_PX ? vista : null };
+    return this.vistaGuardada.vista;
+  }
+
+  private garantirLadrilhos(): LadrilhosDoCorpo {
+    const porta = this.opcoes.ladrilhos!;
+    const faixa = porta.telefone ? 'telefone' : this.opcoes.tier() === 'cinema' ? 'cinema' : 'padrao';
+    this.ladrilhos ??= criarLadrilhosDaLua({
+      pasta: `${this.opcoes.base}${PASTA_DOS_LADRILHOS_DA_LUA}`,
+      faixa,
+      porta,
+      superficie: this.superficie!,
+      material: this.matSuperficie!,
+      fragmentShader: LUA_FRAG,
+      vez: vezDoCarregador(this.opcoes.carregarTextura),
+    });
+    this.ladrilhos.definirFaixa(faixa);
+    return this.ladrilhos;
   }
 
   /** matriz + uniforms do quadro — só roda com o mesh em quadro. */
@@ -579,6 +688,7 @@ export class LuaResolvida {
     const cLy = delta.dot(this.vY) / RAIO_LUA_PC;
     const cLz = delta.dot(this.vZ) / RAIO_LUA_PC;
 
+    this.vSol.set(sLx, sLy, sLz);
     const u = this.matSuperficie!.uniforms;
     (u.uDirSolLocal.value as THREE.Vector3).set(sLx, sLy, sLz);
     (u.uCamLocal.value as THREE.Vector3).set(cLx, cLy, cLz);
@@ -588,93 +698,15 @@ export class LuaResolvida {
     // a sombra do eclipse (F2c) — o mesmo fio da Terra
     escreverSombraDeEclipse(u, this.sombra, this.vX, this.vY, this.vZ, 0);
 
-    // a local entra SÓ no plano dela, com os três recursos prontos, e nunca
-    // no meio de uma passagem que já começou à vista com a global
-    const comLocal =
-      this.nivelDaLocal === 2 && this.local.estado === 'pronta' && this.passagemDaLocal !== 'global';
-    if (comLocal) this.garantirMalhaLocal();
-    u.uLuaCorte.value = comLocal ? 1 : 0;
-    if (this.malhaLocal) {
-      this.malhaLocal.visible = comLocal;
-      if (comLocal) this.malhaLocal.matrix.copy(sup.matrix);
-    }
-  }
-
-  /**
-   * A VIDA DA LOCAL, uma vez por tick. Devolve se ela SEGURA a prontidão
-   * (a cortina): só coberta, só enquanto desce, e no máximo
-   * `ESPERA_DA_LUA_LOCAL_S` depois de a Lua global estar pronta — um
-   * arquivo pendurado não prende a abertura.
-   *
-   * O PEDIDO sai quando o teto da global deixa a rede (falta decodificar):
-   * o relevo é opcional e não divide a banda com ela — a 50 Mb/s dividir
-   * deixava a Lua borrada 1 s a mais à vista. O PRAZO só corre com a global
-   * inteira, como antes.
-   */
-  private passoDaLocal(tS: number, emQuadro: boolean): boolean {
-    if (this.nivelDaLocal === 0) {
-      // o filme acabou de fato: devolve tudo
-      this.soltarLocal();
-      this.passagemDaLocal = null;
-      this.globalProntaS = Number.NaN;
-      return false;
-    }
-    this.local.aoTick(tS);
-    if (this.nivelDaLocal === 1) {
-      this.passagemDaLocal = null;
-      this.globalProntaS = Number.NaN;
-      if (this.prepararLocal) this.local.pedir();
-      return false;
-    }
-    if (!this.texturas.carregando || (this.texturas.pronta && this.texturas.loteForaDaRede)) {
-      this.local.pedir();
-    }
-    if (!this.localSobCortina) {
-      // à vista: a passagem fica com o que havia no primeiro quadro em que a Lua aparece
-      if (emQuadro) this.passagemDaLocal ??= this.local.estado === 'pronta' ? 'local' : 'global';
-      return false;
-    }
-    this.passagemDaLocal = null;
-    if (!this.local.carregando) return false;
-    if (!this.texturas.pronta || this.texturas.carregando) return true;
-    if (Number.isNaN(this.globalProntaS)) this.globalProntaS = tS;
-    return tS - this.globalProntaS < ESPERA_DA_LUA_LOCAL_S;
-  }
-
-  private soltarLocal() {
-    if (this.malhaLocal) {
-      this.group.remove(this.malhaLocal);
-      this.malhaLocal = null;
-    }
-    this.matLocal?.dispose();
-    this.matLocal = null;
-    this.local.soltar();
-  }
-
-  /** a malha do leque: o MESMO shader e os MESMOS uniforms da esfera (os
-   *  objetos são compartilhados), só com os dois mapas locais e sem recorte */
-  private garantirMalhaLocal() {
-    const r = this.local.recursos;
-    if (this.malhaLocal || !r || !this.matSuperficie) return;
-    this.matLocal = new THREE.ShaderMaterial({
-      vertexShader: LUA_VERT,
-      fragmentShader: LUA_FRAG,
-      uniforms: {
-        ...this.matSuperficie.uniforms,
-        uMapaDia: { value: r.cor },
-        uMapaNormal: { value: r.normal },
-        uLuaCorte: { value: 0 },
-      },
-      depthWrite: true,
-      depthTest: true,
-      transparent: false,
-    });
-    ligarGanhoDoObservador(this.matLocal);
-    this.malhaLocal = new THREE.Mesh(r.geometria, this.matLocal);
-    this.malhaLocal.layers.enable(CAMADA_DOS_OCULTADORES);
-    this.malhaLocal.matrixAutoUpdate = false;
-    this.malhaLocal.frustumCulled = false;
-    this.group.add(this.malhaLocal);
+    // O TERRENO MEDIDO, em qualquer fase do app: a câmera e o tamanho na tela
+    // dizem quais ladrilhos valem, e o globo fica por baixo até eles chegarem.
+    if (this.emLadrilhos && q.direcaoDaCamera && q.meioConeDaTelaRad !== undefined) {
+      this.garantirLadrilhos().atualizar(
+        vistaDaLua(delta, q.direcaoDaCamera, [this.vX, this.vY, this.vZ], q.meioConeDaTelaRad, q.fovDeg, q.screenHPx),
+        ++this.quadroDosLadrilhos,
+        this.vSol
+      );
+    } else this.emLadrilhos = false;
   }
 
   /** geometria + material + mesh, UMA vez, na primeira necessidade. */
@@ -691,7 +723,6 @@ export class LuaResolvida {
         uDirSolLocal: { value: new THREE.Vector3(1, 0, 0) },
         uCamLocal: { value: new THREE.Vector3(0, 0, 4) },
         uLuzGanho: { value: 1 },
-        uLuaCorte: { value: 0 },
         ...uniformsDaLuzDaVisita(),
         ...uniformsDeEclipseNeutros(),
       },
@@ -716,7 +747,7 @@ export class LuaResolvida {
     this.group.clear();
     this.geometria?.dispose();
     this.matSuperficie?.dispose();
-    this.soltarLocal();
+    this.ladrilhos?.descartar();
     this.texturas.dispose();
   }
 }

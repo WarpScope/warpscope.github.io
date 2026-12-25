@@ -22,6 +22,17 @@ export const GRADE_GIBS_4326: GradeDeLadrilhos = {
   nivelMaximo: 7,
 };
 
+/**
+ * A grade da LUA: 8, 16, 32 e 64 pixels por grau. O nível mais fino é o passo
+ * nativo do LDEM do LOLA/LRO, um texel por célula: abaixo dele não há dado.
+ */
+export const GRADE_DA_LUA: GradeDeLadrilhos = {
+  grausDoNivel0: 45,
+  pxDoLadrilho: 360,
+  nivelRaiz: 0,
+  nivelMaximo: 3,
+};
+
 const DEG_PARA_RAD = Math.PI / 180;
 const RAD_PARA_DEG = 180 / Math.PI;
 

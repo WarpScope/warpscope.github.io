@@ -442,12 +442,12 @@ const LEITURAS_NO_POLO = 8;
 export const GLSL_AMOSTRA_EQUIRETANGULAR = /* glsl */ `
 #ifndef AMOSTRA_EQUIRETANGULAR
 #define AMOSTRA_EQUIRETANGULAR
-vec4 amostraEquiretangular(sampler2D mapa, vec2 uv) {
+// razao = texels em u por texel em v para o mesmo ângulo; senDoPolo = sen θ
+vec4 amostraComPolo(sampler2D mapa, vec2 uv, float razao, float senDoPolo) {
   vec2 gx = dFdx(uv);
   vec2 gy = dFdy(uv);
   float eu = length(vec2(gx.x, gy.x));
-  // em texels a pegada em u é 2·|∇u| contra |∇v|: o mapa equiretangular é 2:1
-  float f = min(1.0, ${ANISOTROPIA_DOS_MAPAS.toFixed(1)} * max(length(vec2(gx.y, gy.y)) / max(2.0 * eu, 1.0e-12), sin(3.14159265 * uv.y)));
+  float f = min(1.0, ${ANISOTROPIA_DOS_MAPAS.toFixed(1)} * max(length(vec2(gx.y, gy.y)) / max(razao * eu, 1.0e-12), senDoPolo));
   if (f >= 1.0) return texture2D(mapa, uv);
   // m leituras ao longo de u, cada uma com a pegada em u encolhida para s,
   // que juntas cobrem a pegada inteira do pixel
@@ -462,6 +462,10 @@ vec4 amostraEquiretangular(sampler2D mapa, vec2 uv) {
     soma += textureGrad(mapa, uv + vec2((float(k) - 0.5 * (m - 1.0)) * passo, 0.0), dx, dy);
   }
   return soma / m;
+}
+vec4 amostraEquiretangular(sampler2D mapa, vec2 uv) {
+  // em texels a pegada em u é 2·|∇u| contra |∇v|: o mapa equiretangular é 2:1
+  return amostraComPolo(mapa, uv, 2.0, sin(3.14159265 * uv.y));
 }
 #endif
 `;

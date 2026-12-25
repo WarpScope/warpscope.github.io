@@ -91,7 +91,6 @@ import {
   vezDoCarregador,
 } from './world/corpos/texturas';
 import { LuaResolvida } from './world/corpos/lua';
-import { PLANO_DA_LUA_LOCAL } from './world/corpos/luaLocal';
 import { pedeJatosDoFilme } from './world/corpos/plumas';
 import type { QuadroPorVir, TerraResolvida } from './world/corpos/terra';
 import { RochosoResolvido } from './world/corpos/rochoso';
@@ -2773,6 +2772,8 @@ export class Director {
       // perfil do anel, partilhados por todos os corpos (auditoria R3, B8)
       sinal: this.abortController.signal,
       pinos: () => this.filme.pinos,
+      // o terreno medido da Lua: do app inteiro, sem porta de URL nem de filme
+      ladrilhosDaLua: { quemSobe: this.engine.renderer, telefone: this.telefone },
     });
     this.lua = corpos.lua;
     this.terra = corpos.terra;
@@ -3095,10 +3096,10 @@ export class Director {
       (this.estrelasNoQuadro?.montando ?? false) ||
       (this.exoplanetas?.aquecendo ?? false) ||
       (this.clarao?.mudancaPendente ?? false) ||
-      // SÓ na abertura do `luz`: com o relevo pedido cedo, os mapas de 8192
-      // da Terra subiam logo depois da cortina, ~80 ms de tranco cada. Espera
-      // só quem já chegou da rede; os tetos de cima seguem mandando.
-      (this.lua?.corpo.nivelDaLocal === 2 && this.vezDaImagem.temAVez);
+      // com a Lua enchendo a tela o terreno dela é pedido cedo, e os mapas de
+      // 8192 da Terra subiam logo depois da cortina, ~80 ms de tranco cada.
+      // Espera só quem já chegou da rede; os tetos de cima seguem mandando.
+      ((this.lua?.corpo.estadoVivo.diametroPx ?? 0) > this.quadroDoPalco.screenHPx && this.vezDaImagem.temAVez);
     const r = julgarAbertura(frio, abertura.quietos, abertura.motorMs, this.aberturaCoberta);
     abertura.quietos = r.quietos;
     if (r.abre) this.subirCortina(true);
@@ -5365,31 +5366,8 @@ export class Director {
         this.telaDeToque,
         this.telaDeToque && this.focoInteiro()
       );
-      // A LUA LOCAL DA ABERTURA: quem decide é o plano do roteiro, nunca a
-      // posição da câmera — 2 com o plano na tela, 1 enquanto o filme que o
-      // tem corre (os recursos ficam prontos para a volta), 0 no resto do app
-      if (this.lua) {
-        const planos = this.filme.journey.planos;
-        // a SESSÃO do filme: tocando, no cartão final (o Reviver mora lá) ou
-        // em visita ao Atlas com volta guardada — fora dela a local é devolvida
-        const naSessao =
-          this.phase === 'journey' || this.phase === 'end' || (this.phase === 'atlas' && this.retomada !== null);
-        this.lua.corpo.nivelDaLocal =
-          !naSessao || !planos.some((p) => p.nome === PLANO_DA_LUA_LOCAL)
-            ? 0
-            : this.phase === 'journey' && planos[this.filme.journey.shotAt(this.journeyT).i].nome === PLANO_DA_LUA_LOCAL
-              ? 2
-              : 1;
-        this.lua.corpo.localSobCortina = this.aberturaDoFilme !== null || this.aberturaCoberta;
-        // quem abre o filme no meio (`?t=`) e volta ao começo acharia a Lua sem
-        // terreno: ele desce assim que o quadro aberto está servido
-        this.lua.corpo.prepararLocal =
-          this.phase === 'journey' &&
-          !this.economiaDeDados &&
-          this.aberturaPronta &&
-          !this.vezDaImagem.temAVez &&
-          !this.noPalco.some((p) => p.carregando);
-      }
+      // a cortina baixada só antecipa a carga; o que a Lua desenha é ela quem decide
+      if (this.lua) this.lua.corpo.sobCortina = this.aberturaDoFilme !== null || this.aberturaCoberta;
       passoDoPalco(this.noPalco, q, {
         palco: this.palco,
         planetas: this.planetas,

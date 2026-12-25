@@ -878,7 +878,7 @@ export const galaxia: DefinicaoDaCena = {
   id: 'galaxia',
   duracaoFinal: 2.8,
   criar(canvas: HTMLCanvasElement | OffscreenCanvas, recursos?: RecursosDaCena): Cena {
-    const contexto = canvas.getContext('webgl2', ATRIBUTOS);
+    const contexto = canvas.getContext('webgl2', ATRIBUTOS) as WebGL2RenderingContext | null;
     if (!contexto) throw new Error('WebGL2 indisponível');
     const gl: WebGL2RenderingContext = contexto;
 
