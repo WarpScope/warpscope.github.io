@@ -1,4 +1,4 @@
-// Confere, arquivo a arquivo, se um endereço serve os mesmos bytes de uma pasta montada por `repositorio/monta.sh`:
+// Confere, arquivo a arquivo, se um endereço serve os mesmos bytes de uma pasta montada pelo `monta.sh` do repositório WarpScope/terreno:
 //   node scripts/terreno/confere.mjs <pasta> <endereço> [--amostra=40]
 // Sai com 1 se algum arquivo faltar, vier diferente ou com cabeçalho que o app não aceita.
 import { readFile, readdir } from 'node:fs/promises';

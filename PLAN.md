@@ -1,26 +1,27 @@
 WarpScope — endereço próprio para os dados do terreno, 25/12/2026
 
 ## Estado — leia isto primeiro; o que vem depois é a Lua universal e o histórico
-- **Onde:** `C:/Github Projects/WarpScope-Infra`, ramo `codex/infra-terreno`, sobre a `main` publicada (`efb50074`). Nada foi enviado nem criado fora deste computador.
+- **Onde:** `C:/Github Projects/WarpScope-Infra`, ramo `codex/infra-terreno`, sobre a `main` publicada (`efb50074`). O app publicado não mudou.
 - **O que o app ganhou:** a Lua lê uma lista de endereços e usa o primeiro cujo `indice.json` serve (`IndiceDaLua`, em `ladrilhosDaLua.ts`). O último é sempre `data/lua/ladrilhos`, a reserva. Sem configuração a lista só tem ele: o app se comporta como o publicado.
 - **Como se configura:** `VITE_TERRENO_DA_LUA` no build (caminho do site ou `https://…`), ou a porta `?terrenoDaLua=/terreno/lua/v2` (só caminho do próprio site), para provar um endereço no ar antes de adotá-lo.
-- **Repositório de dados:** `scripts/terreno/repositorio/` é o conteúdo dele, pronto. `monta.sh` baixa o pacote que já é anexo da release `lua-ladrilhos-v1`, confere e extrai em `lua/v2/`. `scripts/terreno/confere.mjs` compara cada arquivo servido com a pasta montada.
+- **Repositório de dados, no ar desde 25/12/2026:** <https://github.com/WarpScope/terreno> (ramo `dados`, cópia local em `C:/Github Projects/WarpScope-Terreno`), servido em <https://warpscope.github.io/terreno/>. É um projeto próprio, com documentação, procedência e licença (CC BY 4.0 só sobre o que é nosso). O pacote é anexo da release `lua-v2` de lá; publicar é acionar à mão "Publish the data". `scripts/terreno/confere.mjs` compara cada arquivo servido com a pasta montada.
 
 ## Decisões
 - A reserva é escolhida uma vez, no índice. Endereço que não responde em 8 s é cortado. Se o endereço cair com a Lua já aberta, ficam os ladrilhos carregados e o globo; não há troca no meio.
 - Endereço `https://` de outro servidor usa o orçamento e a pausa das fontes externas, como a NASA. Precisa mandar CORS.
 - Pasta publicada não se regrava: dado novo é `lua/v3`.
-- `v2` é a versão do contrato dos dados; a release que guarda o pacote chama-se `lua-ladrilhos-v1`. São o mesmo conteúdo.
-- Segundo endereço no Pages serve para a Lua (210 MB). A regra escrita é 1 GB por site; ela não diz se os 100 GB mensais de tráfego valem por site ou por conta, nem se repartir um produto em vários sites é aceito. Para vários GB, o caminho é hospedagem de dados (Cloudflare R2): só muda o valor de `VITE_TERRENO_DA_LUA`.
+- `v2` é a versão do contrato dos dados; o mesmo pacote está em `lua-ladrilhos-v1` (repositório do app) e em `lua-v2` (repositório de dados).
+- O projeto de dados cabe nas regras do GitHub lidas em 25/12/2026: um site por repositório, 1 GB por site, sem uso comercial, arquivo grande em release. Elas não dizem se os 100 GB mensais de tráfego valem por site ou por conta: contamos os dois sites juntos no mesmo teto, e quem quiser os dados é mandado para a release. Não se abre outro site de Pages para ganhar espaço; para vários GB, hospedagem de dados (Cloudflare R2), trocando só `VITE_TERRENO_DA_LUA`.
 
 ## Prova (25/12/2026, servidor local imitando o Pages; `capturas/mobile-v1/infra-*`)
 - 3.393 arquivos conferidos byte a byte pelo caminho novo, zero erros. Mesmos pedidos e mesma imagem (até 1 ponto, 1 nível) antes, depois e pelo endereço novo.
 - 404, 503, fora do ar, sem resposta, página no lugar do dado, outro contrato e outro servidor sem CORS: a cópia do site assume. Falha de parte dos ladrilhos deixa emendas visíveis e não troca de endereço.
-- Não provado: iPhone de verdade e o endereço novo na internet, que ainda não existe.
+- No ar, 25/12/2026: os 3.393 arquivos de <https://warpscope.github.io/terreno/lua/v2> conferidos byte a byte, zero erros; o app local lendo de lá mostra a mesma imagem.
+- Não provado: iPhone de verdade, e a virada dentro do site publicado (o ensaio rodou neste computador).
 
 ## A virada (ramo `codex/infra-terreno-virada`, só `deploy.yml`; decisão do dono)
-1. Criar o repositório público `WarpScope/terreno` com o conteúdo de `scripts/terreno/repositorio/` e ligar o Pages dele em "GitHub Actions".
-2. `bash scripts/terreno/repositorio/monta.sh <pasta>` e `node scripts/terreno/confere.mjs <pasta>/lua/v2 https://warpscope.github.io/terreno/lua/v2`: 3.393 arquivos, zero erros.
+1. Feito em 25/12/2026: repositório criado, Pages ligado, dados no ar.
+2. Repetir a conferência antes de virar: `bash monta.sh <pasta>` no repositório de dados e `node scripts/terreno/confere.mjs <pasta>/lua/v2 https://warpscope.github.io/terreno/lua/v2` (3.393 arquivos, zero erros).
 3. Publicar este ramo (nada muda para quem visita), abrir o app no ar com `?terrenoDaLua=/terreno/lua/v2` e olhar num iPhone.
 4. Primeiro commit da virada: o build passa a pedir o endereço novo; a cópia do site principal fica como reserva. **Voltar:** reverter esse commit.
 5. Uma publicação depois, segundo commit: a Lua sai do site principal e ele libera 210 MB. **Voltar:** reverter, que o pacote continua na release. A partir daqui a reserva é o globo liso.

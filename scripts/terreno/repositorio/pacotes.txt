@@ -1,5 +1,0 @@
-# pasta-no-site  sha256-do-pacote  arquivos  endereço
-# Uma linha por pacote. Pasta publicada nunca é regravada: dado novo é pasta nova (lua/v3),
-# e a antiga só sai depois que nenhum app no ar a pede. O número segue o `contrato.versao` do indice.json
-# ou sobe sozinho quando só o conteúdo muda.
-lua/v2  11efcca9d84e54722b3b9bc40d4add9469050d021a791cea6d3e8ad062ae1630  3393  https://github.com/WarpScope/warpscope.github.io/releases/download/lua-ladrilhos-v1/lua-lola-lroc-n0-3.tar
