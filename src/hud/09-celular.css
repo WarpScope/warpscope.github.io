@@ -1006,6 +1006,18 @@
   :root[data-texto-grande] .atlas-ficha[data-ficha-estado='expandida'] .atlas-ficha-detalhes-texto {
     display: none;
   }
+  /* e o cabeçalho aperta: a 734×343 o "Sistema" da compacta, que não rola,
+     passava 24 px do pé da folha e o dedo não o alcançava */
+  :root[data-texto-grande] .atlas-ficha[data-ficha-estado] .hud-cabecalho {
+    padding-top: 0.5rem;
+  }
+  :root[data-texto-grande] .atlas-ficha[data-ficha-estado] .hud-alca {
+    margin-bottom: 0.2rem;
+  }
+  :root[data-texto-grande] .atlas-ficha[data-ficha-estado] :is(.atlas-ficha-detalhes, .hud-cabecalho-fechar) {
+    height: 44px;
+    min-height: 44px;
+  }
 }
 
 /* MOVIMENTO REDUZIDO, A COMPACTA/EXPANDIDA (Lote 5, §7): quem declara a
