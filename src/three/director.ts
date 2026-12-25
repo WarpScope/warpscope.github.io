@@ -111,6 +111,7 @@ import { sondarGl } from '../lib/glProbe';
 import { montarContadorDeFps } from '../lib/contadorDeFps';
 import { EPOCA_JD_TDB } from './world/planetas/retrato2026';
 import { grampearJd, lerPortaJd } from './tempoDoAtlas';
+import { dateToTDB } from '../lib/atlas/time';
 import type { EstadoDoTempo, SentidoDoTempo } from './tempoDoAtlas';
 import { RAIO_DO_SOL_NA_CENA } from './escala';
 import { EXPO_M0, SIGMA_PX } from './luzDaCasa';
@@ -174,6 +175,7 @@ import {
   chegadaDaVisita,
   entradaPedida,
   lenteDaChegada,
+  partidaTocaOFilme,
   portasDaEntrada,
   semFolgaNoTeto,
   vazaoDosCatalogos,
@@ -919,9 +921,9 @@ export class Director {
    * mesma regra de `VezDaImagem`. Com os mapas prontos nascem o volume, o ar
    * tabelado e os ladrilhos; os ladrilhos e a nuvem fina da vista esperam a
    * câmera, no primeiro tick. A efeméride também desce já. Para antes de o motor ligar
-   * (`pararATerraAdiantada`), que daí em diante sobe pelo tick.
+   * (`pararACargaAdiantada`), que daí em diante sobe pelo tick.
    */
-  private rafDaTerraAdiantada = 0;
+  private rafDaCargaAdiantada = 0;
   /** a Terra da entrada ainda não ficou inteira: a vizinhança espera (ver o tick) */
   private terraDaEntradaPorVir = false;
 
@@ -984,6 +986,10 @@ export class Director {
     );
   }
 
+  private querCorpos(): boolean {
+    return (CORPOS_DEFAULT_ON || this.debug.has('corpos')) && !this.hide.has('nocorpos');
+  }
+
   private adiantarATerra() {
     const terra = this.terra?.corpo;
     if (!terra) return;
@@ -991,19 +997,75 @@ export class Director {
     // a data da entrada é lida da efeméride: chegando depois da pose, a Terra
     // mudava de lugar e a câmera voava de volta a ela, pedindo tudo de novo
     this.maquinaDoTempo.garantirEfemerides();
+    this.adiantarACarga(() => terra.adiantarCarga());
+  }
+
+  /**
+   * A LUA ADIANTADA (25/12): a visita que nasce nela — a primeira tomada do
+   * filme ou o `?foco=` dela — pede o terreno DAQUELE quadro enquanto a galáxia
+   * é montada e a rede está parada. Pedido só no primeiro tick, em 6 Mb/s ele
+   * assentava ~20 s depois de a cortina subir. É o tick dela mesma, na câmera em
+   * que a visita abre e com o relógio em 0, o do motor que ainda vai ligar: as
+   * esperas dela contam a partir dele, como sempre.
+   */
+  private adiantarALua() {
+    const posto = this.lua;
+    const busca = window.location.search;
+    const chegada = chegadaDaVisita().search;
+    const query = new URLSearchParams(busca);
+    const filme = partidaTocaOFilme(busca, chegada);
+    const t = Math.max(0, Number.parseFloat(query.get('t') ?? '') || 0);
+    if (filme) this.escolherFilme(query.get('filme'));
+    const foco = new URLSearchParams(chegada).get('pos') ? null : query.get('foco');
+    const alvo = foco ? this.alvoDoLink(foco) : null;
+    const nasceNela = filme
+      ? this.filme.apoios.emVista(t, 'moon')
+      : alvo?.tipo === 'corpo' && alvo.corpo.id === 'moon';
+    if (!posto || !nasceNela) return;
+    this.maquinaDoTempo.garantirEfemerides();
+    const jd = lerPortaJd(query.get('jd'), EPOCA_JD_TDB) ?? dateToTDB(new Date());
+    posto.corpo.sobCortina = true;
+    this.adiantarACarga(() => {
+      const fonte = this.maquinaDoTempo.efemeride;
+      const quadro = filme
+        ? this.quadroDoFilmeEm(t, 'moon')
+        : fonte && this.escada.quadroDaLuaPeloLink(
+          fonte, grampearJd(jd), this.engine.camera, Number(query.get('d')), lerPortaCam(query.get('cam'))
+        );
+      if (!quadro) return;
+      posto.corpo.atualizar({
+        ...quadro,
+        fonte,
+        centroPinadoPc: filme ? posto.pinoNoFilme ?? undefined : undefined,
+        screenHPx: this.engine.renderer.domElement.height,
+        ligado: this.querCorpos(),
+        focoDoAtlas: !filme,
+        destinoDoAtlas: !filme,
+        pedidoDoRoteiro: filme,
+        politica: this.politicaDeLuz,
+        tS: 0,
+        dtS: 0,
+        pr: this.engine.renderer.getPixelRatio(),
+        salto: true,
+      });
+    });
+  }
+
+  /** o laço das duas cargas adiantadas, até o motor ligar (só uma vale por visita) */
+  private adiantarACarga(pedir: () => void) {
     const passo = () => {
       if (this.disposed || this.desistiu) return;
       this.vezDaImagem.aoQuadro(true);
       this.maquinaDoTempo.tentarDeNovo(performance.now() / 1000);
-      terra.adiantarCarga();
-      this.rafDaTerraAdiantada = requestAnimationFrame(passo);
+      pedir();
+      this.rafDaCargaAdiantada = requestAnimationFrame(passo);
     };
-    this.rafDaTerraAdiantada = requestAnimationFrame(passo);
+    this.rafDaCargaAdiantada = requestAnimationFrame(passo);
   }
 
-  private pararATerraAdiantada() {
-    cancelAnimationFrame(this.rafDaTerraAdiantada);
-    this.rafDaTerraAdiantada = 0;
+  private pararACargaAdiantada() {
+    cancelAnimationFrame(this.rafDaCargaAdiantada);
+    this.rafDaCargaAdiantada = 0;
   }
   /** o eixo da câmera, reescrito a cada tick para o degrau da tela */
   private readonly eixoDaCamera = new THREE.Vector3();
@@ -1299,7 +1361,11 @@ export class Director {
   private readonly quadroPorVir = (id: string): QuadroPorVir | undefined => {
     if (this.phase !== 'journey') return undefined;
     const tFuturo = this.filme.apoios.proximaVista(this.journeyT, id);
-    if (tFuturo === undefined) return undefined;
+    return tFuturo === undefined ? undefined : this.quadroDoFilmeEm(tFuturo, id);
+  };
+
+  /** a câmera e a data do filme no instante `tFuturo`, na tela de agora */
+  private quadroDoFilmeEm(tFuturo: number, id: string): QuadroPorVir {
     const hPx = this.quadroDoPalco.screenHPx;
     const aspecto = this.engine.camera.aspect;
     const fonte = this.maquinaDoTempo.efemeride;
@@ -1319,7 +1385,7 @@ export class Director {
     const quadro = { jdTdb, camPosPc, direcaoDaCamera, fovDeg, meioConeDaTelaRad: meioConeDaTela(fovDeg, aspecto) };
     this.porVirDoCorpo.set(id, { filme: this.filme, tFuturo, hPx, aspecto, fonte, quadro });
     return quadro;
-  };
+  }
   private lastCaptionIdx = -1;
   /** a frase que está NO AR — o índice sozinho não vê a troca de idioma */
   private lastCaptionTexto = '';
@@ -1403,12 +1469,14 @@ export class Director {
     if (this.dHomeDoQuadro !== null) {
       return { fase: this.phase, revealT: this.filme.revealT, dHomePc: this.dHomeDoQuadro };
     }
-    return cenaDaAbertura(chegadaDaVisita().search, (foco) =>
-      resolverFoco(
-        foco === ID_DO_PONTO_DO_ANEL ? PLANETA_DO_PONTO_DO_ANEL : foco,
-        construirIndice(this.escada.nomeadas, this.escada.corpos, LUGARES_DA_BUSCA)
-      )?.entrada ?? null
-    );
+    return cenaDaAbertura(chegadaDaVisita().search, (foco) => this.alvoDoLink(foco));
+  }
+  /** o alvo do `?foco=` do endereço, antes de haver Atlas */
+  private alvoDoLink(foco: string) {
+    return resolverFoco(
+      foco === ID_DO_PONTO_DO_ANEL ? PLANETA_DO_PONTO_DO_ANEL : foco,
+      construirIndice(this.escada.nomeadas, this.escada.corpos, LUGARES_DA_BUSCA)
+    )?.entrada ?? null;
   }
   private readonly intervalosDeQuadroMs: number[] = [];
   /** true → o PRÓXIMO intervalo de quadro é descartado (não vira
@@ -2452,8 +2520,13 @@ export class Director {
     // a efeméride da entrada na Terra desce JÁ, com os catálogos em mãos: daqui
     // até o manifesto das texturas a rede fica parada ~6 s (medido em 3G,
     // 15/12), e pedida só em `adiantarATerra` ela disputava a banda com os
-    // mapas e chegava depois da capa — a Terra saía pelo lado da noite
-    if (!this.shotMode && entradaPedida(window.location.search)) this.maquinaDoTempo.garantirEfemerides();
+    // mapas e chegava depois da capa — a Terra saía pelo lado da noite. O filme
+    // e o Atlas que abrem pelo endereço também a usam desde o começo (25/12)
+    const busca = window.location.search;
+    const doAtlas = /[?&](atlas|foco)=/.test(busca);
+    if (!this.shotMode && (doAtlas || entradaPedida(busca) || partidaTocaOFilme(busca, chegadaDaVisita().search))) {
+      this.maquinaDoTempo.garantirEfemerides();
+    }
     // as anfitriãs de exoplanetas que o catálogo não nomeia (TRAPPIST-1,
     // Kepler-186, HD 189733) entram nas nomeadas pela posição medida —
     // daqui em diante a busca, os rótulos e as fichas as conhecem
@@ -2605,6 +2678,40 @@ export class Director {
     // AS VIZINHAS sorteiam no trabalhador DELAS, em paralelo com a Via
     // Láctea: ~0,2 s contra os segundos da carga, então ninguém espera
     const vizinhasSorteadas = this.opcional((sinal) => sortearVizinhas(1, sinal));
+    // O PALCO LOCAL (Onda 6, F0): o grupo dos corpos resolvidos entra
+    // irmão dos pontos e das órbitas. Desde a F2a ele tem o primeiro morador: a
+    // Terra — construtor barato, sem geometria e sem um byte de textura
+    // (a carga é preguiçosa por contrato; as 18 vistas não fazem fetch).
+    // O teto de textura congela AQUI (é do aparelho); o TIER, não — ele
+    // entra por FUNÇÃO, lida na primeira carga E a cada tick de quem já
+    // carregou (o double-buffer do item 59). É o que faz a troca de tier
+    // viva (Ajustes C) alcançar os corpos sem os reconstruir —
+    // reconstruir tirava o globo da tela por ~2 s, o véu que a letra C
+    // proíbe.
+    const tetoSondado = sondarGl().maxTextureSize;
+    this.telefone = ehTelefone(LARGURA_DO_CELULAR_PX);
+    const corpos = montarCorposDoPalco({
+      tier: () => this.engine.quality,
+      // o teto do APARELHO: a sonda do GPU e, no telefone, a dose de memória
+      maxTextureSize: tetoDoAparelho(tetoSondado, this.telefone),
+      base: import.meta.env.BASE_URL,
+      // o sinal da SESSÃO: a desistência e o dispose cortam o manifest e o
+      // perfil do anel, partilhados por todos os corpos (auditoria R3, B8)
+      sinal: this.abortController.signal,
+      pinos: () => this.filme.pinos,
+      // o terreno medido da Lua: do app inteiro; porta de URL e filme não o ligam nem desligam
+      ladrilhosDaLua: {
+        quemSobe: this.engine.renderer, telefone: this.telefone, origens: this.terrenoDaLua ? [this.terrenoDaLua] : [],
+      },
+    });
+    this.lua = corpos.lua;
+    this.terra = corpos.terra;
+    this.rochosos = corpos.rochosos;
+    this.gigantes = corpos.gigantes;
+    this.noPalco = corpos.noPalco;
+    // aqui e não com o resto da cena: a galáxia ainda vai ser montada, e nesses ~6 s
+    // de rede parada desce o terreno da visita que nasce na Lua
+    if (!this.shotMode) this.adiantarALua();
     // O MUNDO DO INIT TEM CONTROLE PRÓPRIO (auditoria R3, 1b.5), guardado
     // como o da troca: a primeira troca de qualidade encerra os workers
     // dele, e a camada WebGPU da galáxia na tela segue ligada até lá
@@ -2756,42 +2863,11 @@ export class Director {
     this.engine.scene.add(this.exoplanetas.group);
     this.caudas = new CaudasDosCometas();
     this.engine.scene.add(this.caudas.group);
-    // O PALCO LOCAL (Onda 6, F0): o grupo dos corpos resolvidos entra
-    // irmão dos dois acima. Desde a F2a ele tem o primeiro morador: a
-    // Terra — construtor barato, sem geometria e sem um byte de textura
-    // (a carga é preguiçosa por contrato; as 18 vistas não fazem fetch).
-    // O teto de textura congela AQUI (é do aparelho); o TIER, não — ele
-    // entra por FUNÇÃO, lida na primeira carga E a cada tick de quem já
-    // carregou (o double-buffer do item 59). É o que faz a troca de tier
-    // viva (Ajustes C) alcançar os corpos sem os reconstruir —
-    // reconstruir tirava o globo da tela por ~2 s, o véu que a letra C
-    // proíbe.
-    const tetoSondado = sondarGl().maxTextureSize;
-    this.telefone = ehTelefone(LARGURA_DO_CELULAR_PX);
-    const corpos = montarCorposDoPalco({
-      tier: () => this.engine.quality,
-      // o teto do APARELHO: a sonda do GPU e, no telefone, a dose de memória
-      maxTextureSize: tetoDoAparelho(tetoSondado, this.telefone),
-      base: import.meta.env.BASE_URL,
-      // o sinal da SESSÃO: a desistência e o dispose cortam o manifest e o
-      // perfil do anel, partilhados por todos os corpos (auditoria R3, B8)
-      sinal: this.abortController.signal,
-      pinos: () => this.filme.pinos,
-      // o terreno medido da Lua: do app inteiro; porta de URL e filme não o ligam nem desligam
-      ladrilhosDaLua: {
-        quemSobe: this.engine.renderer, telefone: this.telefone, origens: this.terrenoDaLua ? [this.terrenoDaLua] : [],
-      },
-    });
-    this.lua = corpos.lua;
-    this.terra = corpos.terra;
     // a variante da Terra ANTES de qualquer tick: a primeira carga de
     // textura já sai na resolução de nuvens da variante
     this.aplicarTerra();
     this.terra?.corpo.definirRelevo(this.relevoDaTerra);
     if (!this.shotMode && entradaPedida(window.location.search)) this.adiantarATerra();
-    this.rochosos = corpos.rochosos;
-    this.gigantes = corpos.gigantes;
-    this.noPalco = corpos.noPalco;
     for (const { corpo } of this.noPalco) {
       this.palco.group.add(corpo.group);
     }
@@ -2883,7 +2959,7 @@ export class Director {
     // começar" por "parou no meio". Depois do bloco do aquecimento para
     // cobrir também o `?shot=`.
     if (this.disposed || this.desistiu) return;
-    this.pararATerraAdiantada();
+    this.pararACargaAdiantada();
     this.setPhase('intro');
     this.engine.start();
     // A CORRIDA DO PAINEL ABERTO DURANTE A CARGA (`?ajustes=1`): um
@@ -5242,8 +5318,7 @@ export class Director {
     // desligada (?nocorpos) tira os corpos do quadro — o getter devolve
     // NaN e o par (near, far) fica no vigente bit a bit (pino de
     // neutralidade em engine.test.ts; sem corpo registrado, F0, idem).
-    this.palco.ligado =
-      (CORPOS_DEFAULT_ON || this.debug.has('corpos')) && !this.hide.has('nocorpos');
+    this.palco.ligado = this.querCorpos();
 
     // A CODA RESOLVE A LUA, e a Lua não tem retrato congelado: a fonte
     // de efemérides precisa estar viva antes de o raspão chegar. Mesmo
@@ -6123,7 +6198,7 @@ export class Director {
   dispose() {
     if (this.disposed) return;
     this.disposed = true;
-    this.pararATerraAdiantada();
+    this.pararACargaAdiantada();
     window.clearTimeout(this.esperaDosSorteios);
     this.preferenciaDeMovimento?.removeEventListener('change', this.aoMudarMovimento);
     document.removeEventListener('visibilitychange', this.aoMudarVisibilidade);

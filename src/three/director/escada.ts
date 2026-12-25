@@ -65,9 +65,12 @@ import { UA_POR_PC } from '../../lib/unidades';
 import { SONDAS, estadoDaSonda, sondaPorId } from '../../lib/sondas';
 import { COMETAS, cometaPorId, estadoDoCometa, nomeConhecido } from '../../lib/cometas';
 import type { MaquinaDoTempo } from './maquinaDoTempo';
+import type { MotorEfemerides } from '../../lib/atlas/efemerides';
+import { meioConeDaTela } from '../world/corpos/texturas';
 import type { Rotulos } from './rotulos';
-import type { AtlasRig, PoseDoLink } from '../cinematic/atlasRig';
+import type { PoseDoLink } from '../cinematic/atlasRig';
 import {
+  AtlasRig,
   K_PISO_DO_CORPO,
   orbitaMaisExterna,
   raioDeEnquadramentoEstelar,
@@ -84,7 +87,7 @@ import {
 import { AU_PARA_PC, eclipticaParaEquatorial } from '../../lib/atlas/frameGalactico';
 import { baseCorpoEquatorial } from '../../lib/atlas/orientacao';
 import { BODY_AXES, IAU_ORIENTATIONS } from '../../lib/atlas/iauOrientation';
-import { RAIO_EQ_TERRA_PC, posicaoDaTerraUA } from '../world/corpos/terra';
+import { RAIO_EQ_TERRA_PC, posicaoDaTerraUA, type QuadroPorVir } from '../world/corpos/terra';
 import { RAIO_LUA_PC } from '../world/corpos/lua';
 import type { RochosoResolvido } from '../world/corpos/rochoso';
 import { fatorDoRaioMaximo, posicaoDoRochosoUA, raiosDoRochosoPc } from '../world/corpos/rochoso';
@@ -1331,10 +1334,10 @@ export class Escada {
     return BODY_AXES[id] ? raiosDoRochosoPc(id).a : null;
   }
 
-  private poloDoCorpo(id: string): THREE.Vector3 | null {
+  private poloDoCorpo(id: string, jd = this.maquinaDoTempo.jdVivo): THREE.Vector3 | null {
     const o = IAU_ORIENTATIONS[id];
     if (!o) return null;
-    const p = baseCorpoEquatorial(o, this.maquinaDoTempo.jdVivo).polo;
+    const p = baseCorpoEquatorial(o, jd).polo;
     return POLO_DO_CORPO.set(p[0], p[1], p[2]);
   }
 
@@ -1649,6 +1652,36 @@ export class Escada {
     });
     this.enquadrarAgora();
     this.teletransportou();
+  }
+
+  /**
+   * O QUADRO EM QUE `?foco=lua` NASCE, com o `?d=` e o `?cam=` do endereço, por um
+   * rig de rascunho: a carga adiantada (`Director.adiantarALua`) o pede antes de
+   * haver Atlas. O que `focarNaLua` fará, sem a reserva da ficha, que só o DOM sabe.
+   */
+  quadroDaLuaPeloLink(
+    fonte: MotorEfemerides, jdTdb: number, camera: THREE.PerspectiveCamera, raios: number, cam: PoseDoLink | null
+  ): QuadroPorVir {
+    const lua = paraPc(fonte.posicaoHeliocentrica('moon', jdTdb));
+    const rig = new AtlasRig();
+    rig.focar(lua, RAIO_LUA_PC, lua, {
+      pai: paraPc(fonte.posicaoHeliocentrica('earth', jdTdb)),
+      ...this.soloDe('moon'),
+      polo: this.poloDoCorpo('moon', jdTdb),
+    });
+    const rascunho = camera.clone();
+    // o rig só sabe o teto do zoom, que grampeia o `?d=`, depois de enquadrar uma vez
+    rig.apply(rascunho, escalaDaUi(), larguraDeCss());
+    if (raios > 0 && Number.isFinite(raios)) rig.pinarDistancia(raios * RAIO_LUA_PC);
+    if (cam) rig.aplicarPoseDoLink(cam);
+    rig.apply(rascunho, escalaDaUi(), larguraDeCss());
+    return {
+      jdTdb,
+      camPosPc: rascunho.position,
+      direcaoDaCamera: rascunho.getWorldDirection(new THREE.Vector3()),
+      fovDeg: rascunho.fov,
+      meioConeDaTelaRad: meioConeDaTela(rascunho.fov, rascunho.aspect),
+    };
   }
 
   /**

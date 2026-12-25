@@ -981,6 +981,57 @@
   }
 }
 
+/* DEITADO, A FICHA FICA AO LADO (25/12): de borda a borda ela tomava 45% da
+   tela e tapava o corpo que descreve. A câmera recua o centro pela LARGURA
+   dela (`App.tsx`), como na mesa. */
+@media (max-width: 760px) and (max-height: 480px) and (orientation: landscape) {
+  .atlas-ficha {
+    left: auto;
+    width: min(50vw - 12px, max(38vw, 15rem));
+  }
+  .atlas-ficha[data-ficha-estado] {
+    max-height: calc(100svh - var(--barra-fim) - var(--selo-base) - 2.4rem);
+  }
+  /* com o texto ampliado o cabeçalho sozinho enchia a folha: "Recolher" fica
+     só com o chevron, como na compacta, e o tipo volta para a linha dele */
+  :root[data-texto-grande] .atlas-ficha[data-ficha-estado='expandida'] .hud-cabecalho-eyebrow {
+    order: 0;
+    flex: 1 1 0;
+  }
+  @media (max-height: 340px) {
+    :root[data-texto-grande] .atlas-ficha[data-ficha-estado='expandida'] .hud-cabecalho-eyebrow {
+      display: none;
+    }
+  }
+  :root[data-texto-grande] .atlas-ficha[data-ficha-estado='expandida'] .atlas-ficha-detalhes-texto {
+    display: none;
+  }
+  /* e o cabeçalho aperta: a 734×343 o "Sistema" da compacta, que não rola,
+     passava 24 px do pé da folha e o dedo não o alcançava */
+  :root[data-texto-grande] .atlas-ficha[data-ficha-estado] .hud-cabecalho {
+    padding-top: 0.5rem;
+  }
+  :root[data-texto-grande] .atlas-ficha[data-ficha-estado] .hud-alca {
+    margin-bottom: 0.2rem;
+  }
+  :root[data-texto-grande] .atlas-ficha[data-ficha-estado] :is(.atlas-ficha-detalhes, .hud-cabecalho-fechar) {
+    height: 44px;
+    min-height: 44px;
+  }
+  /* a 568×320 os vãos da compacta fecham mais, pelo mesmo "Sistema" */
+  @media (max-height: 340px) {
+    :root[data-texto-grande] .atlas-ficha[data-ficha-estado='compacta'] .hud-cabecalho {
+      padding-top: 0.15rem;
+    }
+    :root[data-texto-grande] .atlas-ficha[data-ficha-estado='compacta'] .hud-alca {
+      margin-bottom: 0;
+    }
+    :root[data-texto-grande] .atlas-ficha[data-ficha-estado='compacta'] .atlas-ficha-resumo {
+      margin-bottom: 0.1rem;
+    }
+  }
+}
+
 /* MOVIMENTO REDUZIDO, A COMPACTA/EXPANDIDA (Lote 5, §7): quem declara a
    transição (`height`/`max-height`, acima, mesma fatia) é quem tem de
    zerá-la — a lista de transições zeradas da casa mora na fatia 6, e
