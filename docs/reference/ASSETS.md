@@ -496,7 +496,7 @@ de longitude, e não há a meia volta que o item 138 achou nas luas de Saturno.
 ## A Lua medida do globo inteiro, em ladrilhos (25/12/2026)
 
 `data/lua/ladrilhos` (fora do git), níveis 0 a 3 de 45° por ladrilho, 360 px mais
-1 de borda, 2.720 ladrilhos de altura e 672 de cor, 329 MB. Quem lê é
+1 de borda, 2.720 ladrilhos de altura e 672 de cor, todos em WebP sem perda, 363 MB. Quem lê é
 `src/three/world/corpos/ladrilhosDaLua.ts`; quem gera é
 `scripts/data/atlas/lua-ladrilhos.mjs`.
 

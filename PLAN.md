@@ -8,15 +8,15 @@ WarpScope — Lua universal sobre a versão G, 25/12/2026
 ## Decisões
 - **Quem escolhe o desenho é a própria Lua** (`world/corpos/lua.ts`): disco acima de 40 px usa ladrilhos, abaixo de 32 px volta ao globo; o nível sai do tamanho na tela. O director só adianta a carga: a cortina espera o terreno no máximo 3 s, e o filme pede os ladrilhos do próximo plano.
 - **O sistema é o da Terra** (`ladrilhosDoCorpo.ts`), com o perfil da Lua em `ladrilhosDaLua.ts`: a malha tem o relevo, a normal sai da altura, a cor é o segundo canal, e um nível funde no outro em 350 ms. Tetos de memória: 192, 128 e 96 MiB (cinema, padrão, telefone).
-- **Os dados:** LDEM de 64 pixels por grau (474 m por ponto no equador) e cor LROC WAC + laser LDAM nos polos; 2.720 ladrilhos de altura e 672 de cor, 329 MB, baixados só onde a câmera olha. As listras das trilhas do laser e o excesso de amostras perto dos polos são limpos no gerador (`scripts/data/atlas/lua-ladrilhos.mjs`); nenhum relevo é inventado. Fontes em `docs/reference/ASSETS.md`.
-- **A aparência muda com o Sol alto:** a cor da G trazia sombra de relevo pintada; a medida não traz. Com o Sol a pino as crateras quase somem e aparecem os raios claros. Falta o dono ver (`prancha-2`, "Voo livre, perto").
+- **Os dados:** LDEM de 64 pixels por grau (474 m por ponto no equador) e cor LROC WAC + laser LDAM nos polos; 2.720 ladrilhos de altura e 672 de cor, 363 MB, baixados só onde a câmera olha. A cor vai sem perda: a compressão comum desenhava quadradinhos nos tons escuros (custa 33 MB a mais no pacote). As listras das trilhas do laser e o excesso de amostras perto dos polos são limpos no gerador (`scripts/data/atlas/lua-ladrilhos.mjs`); nenhum relevo é inventado. Fontes em `docs/reference/ASSETS.md`.
+- **A aparência muda com o Sol alto:** a cor da G trazia sombra de relevo pintada; a medida não traz. Com o Sol a pino as crateras quase somem e aparecem os raios claros. O relevo em si não enfraqueceu: a inclinação média medida é 0,14 a 0,15 nos níveis finos, contra 0,11 na G. Falta o dono ver (`prancha-2`, "Voo livre, perto").
 - Sem os ladrilhos (pasta ausente, rede caída) fica o globo de antes.
 
 ## Limites
 - **Os ladrilhos não estão no site nem no git.** O pacote é `capturas/lua-universal/lua-ladrilhos-n0-3.tar`; sem ele em `data/lua/ladrilhos` a Lua é a da G sem o recorte da abertura.
 - O gerador do repositório ainda não foi rodado dali: a trava de dados barra as conversas. O pacote saiu da cópia de ensaio, igual a ele a menos dos `export` e do caminho da régua.
 - Uma montanha não projeta sombra sobre outra (também não projetava na G). Aparelho de verdade: não testado.
-- Quatro telas de carga (`telaDeCarga/cenas`) ganharam uma anotação de tipo, sem efeito no app, para a checagem de tipos passar.
+- Quatro telas de carga (`telaDeCarga/cenas`) ganharam uma anotação de tipo, sem efeito no app: a Lua importa o terreno da Terra mais cedo, e nessa ordem o verificador de tipos deixa de reconhecer o contexto WebGL2 delas.
 
 ## Próximos passos
 1. O dono ver a Lua nova, em especial com o Sol alto.

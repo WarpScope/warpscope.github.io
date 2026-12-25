@@ -309,7 +309,8 @@ async function main() {
     const global = reamostra(albedo, 8 * 2 ** nivel);
     await emLote(ladrilhosDoPedido([nivel], [], GRADE_DA_LUA), 8, async (l) => {
       const rgb = ladrilhoDeCor(global, l, ganhos);
-      await grava('cor', l, await sharp(rgb, { raw: { width: LADO, height: LADO, channels: 3 } }).webp({ quality: 90, effort: 5 }).toBuffer());
+      // sem perda: nos tons escuros da Lua a compressão comum desenhava quadradinhos
+      await grava('cor', l, await sharp(rgb, { raw: { width: LADO, height: LADO, channels: 3 } }).webp({ lossless: true, effort: 5 }).toBuffer());
     });
   }
   diz(`cor gravada: ${(bytes / 2 ** 20).toFixed(1)} MiB`);
