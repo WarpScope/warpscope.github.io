@@ -456,6 +456,30 @@ O véu do fim do filme fecha com uma frase que **não é da casa**:
   `scripts/visual/filme-smoke.mjs` reprova a tela final sem a linha do
   crédito.
 
+## O som do filme `luz` (24/12/2026)
+
+Voz e música geradas por IA com o **OpenAI Sound**, a geração de som do Codex e
+do ChatGPT (<https://help.openai.com/en/articles/20001764-generating-sound-in-chatgpt-and-codex>),
+a partir de texto escrito para este filme, e depois cortadas, niveladas e mixadas
+para ele. Os três são AAC estéreo a 48 kHz, com 299 s:
+
+| arquivo | o que é | sha256 |
+|---|---|---|
+| `src/assets/voz/guia-luz-en.m4a` | narração em inglês, **voz sintética**, só a voz | `f8983bfd136bf1c9138d6d31ef0f383cdf15ed45c89fb93cedcadad8cda8455f` |
+| `src/assets/musica/luz-inteira.m4a` | trilha instrumental, para o filme sem voz | `2483534c2055b6d4b73f31d1f7c9f9536047da417289b536efb692f9ca374730` |
+| `src/assets/musica/luz-com-voz.m4a` | a mesma trilha, mais baixa sob as falas | `b60229ae660732b20faaf62450fccba510870abee4feace69421ffe5b94cb15a` |
+
+**Crédito:** "Narração sintética e música geradas por IA com OpenAI Sound; edição e
+mixagem do projeto WarpScope". O app avisa "Voz sintética, em inglês" quando ela é
+ligada; o aviso fica, porque os termos proíbem apresentar a geração como humana.
+
+**Direitos, só o que está escrito:** pelos Termos de Uso da OpenAI em vigor desde
+01/01/2026 (<https://openai.com/policies/row-terms-of-use/>), entre a OpenAI e o
+usuário o resultado é do usuário, até onde a lei permite, e pode não ser único. A
+página do Sound não traz licença própria para o áudio. O projeto não afirma
+exclusividade nem registro de direito autoral, e não oferece estes arquivos sob
+licença aberta. Os originais e a receita da mixagem ficam fora do repositório.
+
 ## O relevo da Lua (item 140)
 
 A Lua tinha só o mapa de cor. O relevo dela vinha do **bump por derivada do
@@ -504,11 +528,20 @@ de longitude, e não há a meia volta que o item 138 achou nas luas de Saturno.
 |---|---|---|
 | [`ldem_64_uint.tif`](https://assets.science.nasa.gov/content/dam/science/cds/svs/a000000/a004700/a004720/ldem_64_uint.tif), NASA SVS 4720, LOLA/LRO | altura, 64 pixels por grau (474 m no equador) | `0f40bce8b42864deddb6943a38474879e691d5b20647aa5e54c2612b23106499` |
 | [`lroc_color_poles_8k.tif`](https://assets.science.nasa.gov/content/dam/science/cds/svs/a000000/a004700/a004720/lroc_color_poles_8k.tif), NASA SVS 4720, LROC WAC/LRO, ASU | cor, de 50° S a 50° N | `4af8b0cd4d50c30851359d98e7e72040240dd8d03256b58b345b5b76e9edb4ef` |
-| `ldam_10_float.img`, NASA PDS, LRO-L-LOLA-4-GDR-V1.0, sem linha de licença no rótulo | brilho além de 58°, com passagem de 50° a 58° | `6a14cac07b26e3d2c8576823e20c7f4aa47afb0b65ba55df11cf67e64c7b3761` |
+| [`ldam_10_float.img`](https://imbrium.mit.edu/DATA/LOLA_GDR/CYLINDRICAL/FLOAT_IMG/LDAM_10_FLOAT.IMG), equipe do LOLA (NASA/GSFC, MIT), NASA PDS, LRO-L-LOLA-4-GDR-V1.0, sem linha de licença no rótulo | brilho além de 58°, com passagem de 50° a 58° | `6a14cac07b26e3d2c8576823e20c7f4aa47afb0b65ba55df11cf67e64c7b3761` |
 
 O LDEM traz o ruído das trilhas do laser: listras de norte a sul, de uma coluna
 para a outra, e perto dos polos mais colunas do que medidas. O gerador tira só
 essa parte (4 a 14 m de média quadrática); nenhum relevo é acrescentado.
+
+**Crédito:** "NASA's Scientific Visualization Studio (CGI Moon Kit, Ernie Wright e
+Noah Petro); dados LRO: LOLA (NASA/GSFC, MIT) e LROC WAC (NASA/GSFC/Arizona State
+University)". A cor do CGI Moon Kit (<https://svs.gsfc.nasa.gov/4720>) é adaptada do
+mosaico WAC normalizado por Hapke, da equipe da LROC. **Uso:** a NASA diz que o
+conteúdo dela em geral não tem direito autoral nos Estados Unidos, pede crédito e
+proíbe sugerir endosso (<https://www.nasa.gov/nasa-brand-center/images-and-media/>);
+nenhuma das três fontes traz licença própria. Os ladrilhos são obra derivada: a NASA
+não os revisou nem aprovou.
 
 ### O recorte da abertura que ela substituiu (23/12/2026)
 
