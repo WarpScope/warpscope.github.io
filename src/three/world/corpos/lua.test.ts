@@ -914,7 +914,7 @@ describe('8. o terreno medido, em qualquer fase do app', () => {
           pedidos.push(url);
           if (url.endsWith('indice.json')) {
             if (indice === 'pendurado') return new Promise(() => {});
-            return { ok: indice === 'ha', status: indice === 'ha' ? 200 : 404, json: async () => ({ grade: GRADE_DA_LUA }) } as Response;
+            return { ok: indice === 'ha', status: indice === 'ha' ? 200 : 404, json: async () => ({ grade: GRADE_DA_LUA, contrato: { versao: 2 } }) } as Response;
           }
           if (!entregar) return new Promise(() => {});
           return { ok: true, status: 200, blob: async () => ({}) as Blob } as Response;

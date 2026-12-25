@@ -1,26 +1,28 @@
 WarpScope — Lua universal sobre a versão G, 25/12/2026
 
 ## Estado da Lua universal — leia isto primeiro; o que vem depois é a G, a F e o histórico
-- **Onde:** `C:/Github Projects/WarpScope-Lua`, ramo `codex/lua-universal`, commit local sobre a G (`ce150287`). O Codex revisa. Nada publicado nem enviado ao GitHub.
+- **Onde:** `C:/Github Projects/WarpScope-Lua`, ramo `codex/lua-universal`, commit local sobre a G (`ce150287`). **O dono autorizou publicar a Lua e a G (25/12).** O Codex cria a release, envia ao GitHub e publica; desta pasta nada foi enviado.
 - **A regra do dono:** "tudo existe no universo do app. A Lua não pode ser staged só para o filme". O recorte da abertura (`luaLocal.ts`) saiu do código; há uma Lua só, com terreno medido no globo inteiro, no Atlas, no voo livre e em qualquer filme.
-- **Provas** (`capturas/lua-universal/`, fora do git): três pranchas G × nova, `fotos/`, os vídeos do sobrevoo, `medidas.md`, `ferramentas/` e o pacote dos ladrilhos com sha256.
+- **Provas** (`capturas/lua-universal/`, fora do git): três pranchas G × nova, `fotos/`, os vídeos do sobrevoo, `medidas.md`, `ferramentas/` e o pacote sem perda de altura, que fica como original. O que vai ao ar é o de `publicacao-v1/`, com as provas dele.
 
 ## Decisões
 - **Quem escolhe o desenho é a própria Lua** (`world/corpos/lua.ts`): disco acima de 40 px usa ladrilhos, abaixo de 32 px volta ao globo; o nível sai do tamanho na tela. O director só adianta a carga: a cortina espera o terreno no máximo 3 s, e o filme pede os ladrilhos do próximo plano.
-- **O sistema é o da Terra** (`ladrilhosDoCorpo.ts`), com o perfil da Lua em `ladrilhosDaLua.ts`: a malha tem o relevo, a normal sai da altura, a cor é o segundo canal, e um nível funde no outro em 350 ms. Tetos de memória: 192, 128 e 96 MiB (cinema, padrão, telefone).
-- **Os dados:** LDEM de 64 pixels por grau (474 m por ponto no equador) e cor LROC WAC + laser LDAM nos polos; 2.720 ladrilhos de altura e 672 de cor, 363 MB, baixados só onde a câmera olha. A cor vai sem perda: a compressão comum desenhava quadradinhos nos tons escuros (custa 33 MB a mais no pacote). As listras das trilhas do laser e o excesso de amostras perto dos polos são limpos no gerador (`scripts/data/atlas/lua-ladrilhos.mjs`); nenhum relevo é inventado. Fontes em `docs/reference/ASSETS.md`.
+- **O sistema é o da Terra** (`ladrilhosDoCorpo.ts`), com o perfil da Lua em `ladrilhosDaLua.ts`: a malha tem o relevo, a normal sai da altura, a cor é o segundo canal, e um nível funde no outro em 350 ms. Tetos de memória: 192, 128 e 96 MiB (cinema, padrão, telefone). A altura da Lua sobe em RGBA (`dadoEmRgba`, o passo está no B) e custa o dobro da da Terra, dentro dos mesmos tetos.
+- **Os dados:** LDEM de 64 pixels por grau (474 m por ponto no equador) e cor LROC WAC + laser LDAM nos polos; 2.720 ladrilhos de altura e 672 de cor, 210 MB, baixados só onde a câmera olha. A cor vai sem perda: a compressão comum desenhava quadradinhos nos tons escuros (custa 33 MB a mais no pacote). As listras das trilhas do laser e o excesso de amostras perto dos polos são limpos no gerador (`scripts/data/atlas/lua-ladrilhos.mjs`); nenhum relevo é inventado. Fontes em `docs/reference/ASSETS.md`.
+- **A altura vai em passos do tamanho que o chão pede** (`passoDoLadrilho`, no gerador): com o meio metro da fonte em toda parte o pacote tinha 363 MB e o site passava do 1 GB do GitHub Pages. Cada ladrilho tem um passo só, escrito no canal B: 0,5 m no mar liso, até 5 m na serra do nível fino (erro máximo 2,5 m, médio 1,2 m, em pontos a 474 m um do outro); nos níveis vistos de longe o passo dobra com o texel. Níveis, resolução, cobertura e cor não mudaram. O `indice.json` diz `contrato.versao: 2` e o app recusa outro: com o pacote antigo a Lua fica no globo.
+- **Tamanho do site:** 969.799.708 bytes com as duas camadas da Terra. O `deploy.yml` para a publicação se passar de 980.000.000: sobram uns 10 MB para dado novo.
 - **A aparência muda com o Sol alto:** a cor da G trazia sombra de relevo pintada; a medida não traz. Com o Sol a pino as crateras quase somem e aparecem os raios claros. O relevo em si não enfraqueceu: a inclinação média medida é 0,14 a 0,15 nos níveis finos, contra 0,11 na G. Falta o dono ver (`prancha-2`, "Voo livre, perto").
 - Sem os ladrilhos (pasta ausente, rede caída) fica o globo de antes.
 
 ## Limites
-- **Os ladrilhos não estão no site nem no git.** O pacote é `capturas/lua-universal/lua-ladrilhos-n0-3.tar`; sem ele em `data/lua/ladrilhos` a Lua é a da G sem o recorte da abertura.
-- O gerador do repositório ainda não foi rodado dali: a trava de dados barra as conversas. O pacote saiu da cópia de ensaio, igual a ele a menos dos `export` e do caminho da régua.
+- **Os ladrilhos não estão no git.** O pacote é `capturas/lua-universal/publicacao-v1/lua-lola-lroc-n0-3.tar` (sha256 no `deploy.yml` e ao lado dele); sem ele em `data/lua/ladrilhos` a Lua é a da G sem o recorte da abertura.
+- O gerador do repositório ainda não foi rodado dali: a trava de dados barra as conversas. O pacote sem perda saiu da cópia de ensaio, igual a ele a menos dos `export` e do caminho da régua; o publicado é esse mesmo pacote com a altura passada pela regra do gerador, ladrilho a ladrilho, e a cor copiada byte a byte.
 - Uma montanha não projeta sombra sobre outra (também não projetava na G). Aparelho de verdade: não testado.
 - Quatro telas de carga (`telaDeCarga/cenas`) ganharam uma anotação de tipo, sem efeito no app: a Lua importa o terreno da Terra mais cedo, e nessa ordem o verificador de tipos deixa de reconhecer o contexto WebGL2 delas.
 
 ## Próximos passos
-1. O dono ver a Lua nova, em especial com o Sol alto.
-2. Com a palavra dele, publicar como os ladrilhos da Terra: o pacote vira anexo do repositório e o `deploy.yml` ganha o passo que o baixa e confere. Sem isso a publicação sai sem terreno.
+1. Codex: criar a release `lua-ladrilhos-v1` com o anexo `lua-lola-lroc-n0-3.tar` ANTES do push da `main`. Sem o anexo o `deploy.yml` falha e nada é publicado.
+2. Conferir no ar: a Lua no Atlas, e o `indice.json` em `data/lua/ladrilhos/`.
 3. Com a autorização dele, tirar o que sobrou do recorte: `public/textures/atlas/moon/abertura/`, as entradas `moon/abertura` de `public/data/atlas/texturas.json`, e o que as registra em `lib-texturas.mjs`, `gera-manifest-texturas.mjs` e `verify-assets.mjs`. Nada disso é baixado pelo app.
 4. Aparelho de verdade.
 
@@ -49,11 +51,11 @@ WarpScope — filme `luz` ("O que a luz toca"), versão G integrada sobre a F, 2
 - **Encélado:** o desenho dos feixes é escolha inspirada nas fotos da Cassini, não medida jato a jato; na luz real a névoa quase some; em 165 s a raiz ainda chega ao branco. Ir ao Atlas a partir de um link que abre dentro do plano calcula a nuvem geral na hora (pior quadro 197 ms numa medida, contra 66 e 112 na F).
 - **Som:** medido, não há registro de alguém tê-lo ouvido inteiro. As falas de 22, 48 e 93 s também têm a música perto da voz e ficaram como estavam.
 - Aparelho de verdade (iPhone, Safari): não testado.
-- A origem e a licença da voz e da música ainda não estão em `ASSETS.md`: resolver antes de publicar.
+- A origem e os termos da voz e da música estão em `ASSETS.md` desde `feef990e`.
 
 ## Próximos passos
 1. O dono ver e ouvir a prévia `vozG` inteira, em especial 85–100, 151–167, 165–169 (passagem da gravação 04 para a 05) e 270–281 s.
-2. Aparelho de verdade; depois, licenças do som. Só então publicar, com a palavra do dono.
+2. Aparelho de verdade. A publicação o dono autorizou em 25/12 (topo deste arquivo).
 
 ## A base: o que a F tem a mais que `8c7f553a`
 - **Som do filme** (`hooks/useSomDoFilme.ts`, `components/AvisoDoSom.tsx`): voz e música em faixas separadas que seguem o relógio do filme, só a 1× e só depois de pedidas. `assets/voz/guia-luz-en.m4a` tem uma narradora só, em inglês, do começo ao fim (gravações 04, Io a Encélado, e 05, Saturno); `luz-com-voz.m4a` abre espaço para as falas e `luz-inteira.m4a` toca sem voz.

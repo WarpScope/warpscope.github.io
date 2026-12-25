@@ -33,11 +33,12 @@ function bancada(faixa: 'cinema' | 'padrao' | 'telefone' = 'cinema', falha: (url
   const agora = { valor: 0 };
   const pedidos: string[] = [];
   const sinais: AbortSignal[] = [];
+  const subidas: THREE.Texture[] = [];
   const sut = criarLadrilhosDaLua({
     pasta: 'p', faixa, superficie, material, fragmentShader: LUA_FRAG, vez: new VezDaImagem(),
     porta: {
       telefone: faixa === 'telefone',
-      quemSobe: { initTexture: () => {} },
+      quemSobe: { initTexture: (t) => { subidas.push(t); } },
       buscar: async (url, init) => {
         pedidos.push(url);
         sinais.push(init.signal as AbortSignal);
@@ -59,7 +60,7 @@ function bancada(faixa: 'cinema' | 'padrao' | 'telefone' = 'cinema', falha: (url
       await assentar();
     }
   };
-  return { sut, cena, superficie, globo, agora, pedidos, sinais, malhas, andar };
+  return { sut, cena, superficie, globo, agora, pedidos, sinais, subidas, malhas, andar };
 }
 
 describe('o terreno medido da Lua', () => {
@@ -69,6 +70,14 @@ describe('o terreno medido da Lua', () => {
     const depoisDoAlbedo = (s: string) => s.slice(s.indexOf('float ls ='));
     expect(depoisDoAlbedo(frag)).toBe(depoisDoAlbedo(LUA_FRAG));
     expect(LADRILHO_DA_LUA_VERT).toContain('direcao * (1.0 + altura');
+  });
+
+  it('a altura chega à placa com o canal B, que é o passo dela: sem ele a Lua fica lisa', async () => {
+    const b = bancada();
+    await b.andar(vistaSobre(20, 0, 3), 60);
+    const alturas = b.subidas.filter((t) => t.colorSpace === THREE.NoColorSpace);
+    expect(alturas.length).toBeGreaterThan(0);
+    expect(new Set(alturas.map((t) => t.format))).toEqual(new Set([THREE.RGBAFormat]));
   });
 
   it('cobre a Lua de qualquer lado: visível, oculto, polos e a emenda de 180°, com ladrilho em todo ponto à vista', () => {
@@ -186,17 +195,18 @@ describe('o índice da pasta da Lua', () => {
     expect(i.estado).toBe('sem');
   });
 
-  it('outra grade, ou a página no lugar do índice, vale como ausência', async () => {
+  it('outra grade, a altura do contrato antigo, ou a página no lugar do índice, vale como ausência', async () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     for (const buscar of [
-      async () => resposta(200, { grade: { ...GRADE_DA_LUA, pxDoLadrilho: 512 } }),
+      async () => resposta(200, { grade: { ...GRADE_DA_LUA, pxDoLadrilho: 512 }, contrato: { versao: 2 } }),
+      async () => resposta(200, { grade: GRADE_DA_LUA, contrato: {} }),
       async () => ({ ok: true, status: 200, json: async () => { throw new SyntaxError('<'); } }) as unknown as Response,
     ]) {
       const i = new IndiceDaLua('p', buscar);
       i.pedir(0); await assentar();
       expect(i.estado).toBe('sem');
     }
-    const certo = new IndiceDaLua('p', async () => resposta(200, { grade: GRADE_DA_LUA }));
+    const certo = new IndiceDaLua('p', async () => resposta(200, { grade: GRADE_DA_LUA, contrato: { versao: 2 } }));
     certo.pedir(0); await assentar();
     expect(certo.estado).toBe('pronto');
     vi.restoreAllMocks();

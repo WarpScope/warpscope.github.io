@@ -8,9 +8,12 @@
 //   node scripts/data/atlas/lua-ladrilhos.mjs --saida <pasta vazia>
 //        --ldem ldem_64_uint.tif --wac lroc_color_poles_8k.tif --ldam ldam_10_float.img
 //
-// ALTURA (`altura/{nivel}/{linha}/{coluna}.webp`): o código da própria fonte,
-// R·256 + G; metros = código × 0,5 − 10000 sobre a esfera de 1737,4 km. É a
-// `ladrilhoDeAltura` da Terra, com a borda de 1 texel do vizinho.
+// ALTURA (`altura/{nivel}/{linha}/{coluna}.webp`): metros = (R·256 + G) × B × 0,5
+// − 10000 sobre a esfera de 1737,4 km. É a `ladrilhoDeAltura` da Terra, com a
+// borda de 1 texel do vizinho. B é o passo do ladrilho, um só nele inteiro: com
+// o meio metro da fonte em toda parte a Lua sozinha somava 363 MB e o site
+// passava do 1 GB do GitHub Pages. O passo sai do próprio chão
+// (`passoDoLadrilho`): 0,5 m no mar liso, até 5 m na serra do nível fino.
 //
 // COR (`cor/…`, níveis 0–2; a fonte tem 22,8 px por grau): duas medidas do
 // LRO. De 50° S a 50° N, o mosaico da câmera (WAC, normalizado, sem sombra de
@@ -245,6 +248,57 @@ export function ladrilhoDeCor({ dados, w, h }, { linha, coluna }, ganhos, grade 
   return rgb;
 }
 
+/** os passos que um ladrilho pode ter, em meios metros (o quantum da fonte) */
+const PASSOS = [1, 2, 4, 6, 8, 10, 12, 16, 24, 32];
+/** o passo cabe nestas frações do desnível que o chão liso do ladrilho faz num texel */
+const FRACAO_DO_LISO = 0.2;
+const FRACAO_DO_MAIS_LISO = 0.4;
+/** 5 m no nível fino; o dobro a cada nível acima, como o texel */
+const TETO_DO_PASSO = 10;
+
+/**
+ * O passo da altura de um ladrilho, em meios metros. Quem manda é o chão mais
+ * liso dele: a inclinação média de cada bloco de 40 texels, e dos 81 blocos o
+ * quinto mais liso; o primeiro também conta, com o dobro da folga (é o fundo
+ * de cratera cercado de serra). O degrau do arredondamento só aparece onde é liso, com o
+ * Sol baixo; na serra ele some no relevo.
+ */
+export function passoDoLadrilho(codigos, { nivel, linha }, grade = GRADE_DA_LUA) {
+  const n = grade.pxDoLadrilho;
+  const P = n + 2;
+  const BLOCO = 40;
+  const lado = n / BLOCO;
+  const pxPorGrau = (n * 2 ** nivel) / grade.grausDoNivel0;
+  const soma = new Float64Array(lado * lado);
+  for (let j = 1; j <= n; j += 1) {
+    const cosLat = Math.max(0.25, Math.cos(((90 - (linha * n + j - 0.5) / pxPorGrau) * Math.PI) / 180));
+    for (let i = 1; i <= n; i += 1) {
+      const k = j * P + i;
+      const leste = (codigos[k + 1] - codigos[k - 1]) / cosLat;
+      const norte = codigos[k + P] - codigos[k - P];
+      soma[Math.floor((j - 1) / BLOCO) * lado + Math.floor((i - 1) / BLOCO)] += leste * leste + norte * norte;
+    }
+  }
+  // em meios metros por texel: a diferença central anda dois texels
+  const desnivel = Array.from(soma, (s) => Math.sqrt(s / (BLOCO * BLOCO)) / 2).sort((a, b) => a - b);
+  const liso = desnivel[Math.floor(desnivel.length / 20)];
+  const maior = Math.min(FRACAO_DO_LISO * liso, FRACAO_DO_MAIS_LISO * desnivel[0], TETO_DO_PASSO * 2 ** (grade.nivelMaximo - nivel));
+  return PASSOS.findLast((p) => p <= maior) ?? PASSOS[0];
+}
+
+/** o ladrilho de altura no passo dele: R·256 + G conta passos, B diz de quanto (em meios metros) */
+export function arredondaAltura(rgba, l, grade = GRADE_DA_LUA) {
+  const codigos = new Uint16Array(rgba.length / 4);
+  for (let k = 0; k < codigos.length; k += 1) codigos[k] = rgba[4 * k] * 256 + rgba[4 * k + 1];
+  const passo = passoDoLadrilho(codigos, l, grade);
+  const saida = new Uint8Array(rgba.length);
+  for (let k = 0; k < codigos.length; k += 1) {
+    const [r, g] = codificaDaLua(Math.round(codigos[k] / passo));
+    saida.set([r, g, passo, 255], 4 * k);
+  }
+  return saida;
+}
+
 // ------------------------------------------------------------
 // E/S
 
@@ -331,7 +385,7 @@ async function main() {
     const pedidos = ladrilhosDoPedido([nivel], [], GRADE_DA_LUA);
     await emLote(pedidos, 8, async (l) => {
       const { rgba } = ladrilhoDeAltura(dem, l, GRADE_DA_LUA, codificaDaLua);
-      await grava('altura', l, await webpDoLadrilho(rgba, GRADE_DA_LUA));
+      await grava('altura', l, await webpDoLadrilho(arredondaAltura(rgba, l), GRADE_DA_LUA));
     });
     niveis[nivel] = pedidos.map(chaveDoLadrilho).length;
     diz(`altura, nível ${nivel}: ${pedidos.length} ladrilhos, ${((bytes - antes) / 2 ** 20).toFixed(1)} MiB`);
@@ -341,9 +395,10 @@ async function main() {
     canal: 'relevo e cor medidos da Lua (globo inteiro)',
     grade: { ...GRADE_DA_LUA },
     contrato: {
+      versao: 2,
       ladoPx: LADO, bordaPx: 1,
-      altura: 'metros = (R·256 + G) × 0,5 − 10000 sobre a esfera de 1737,4 km; WebP sem perda',
-      cor: 'sRGB, albedo medido; WebP',
+      altura: 'metros = (R·256 + G) × B × 0,5 − 10000 sobre a esfera de 1737,4 km; B é um só por ladrilho; WebP sem perda',
+      cor: 'sRGB, albedo medido; WebP sem perda',
       arquivo: '{altura|cor}/{nivel}/{linha}/{coluna}.webp',
     },
     faixaDaAlturaM: [minimo * 0.5 - 10000, maximo * 0.5 - 10000],

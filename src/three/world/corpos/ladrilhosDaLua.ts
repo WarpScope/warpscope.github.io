@@ -11,7 +11,8 @@ import type { VezDaImagem } from './texturas';
 
 export const PASTA_DOS_LADRILHOS_DA_LUA = 'data/lua/ladrilhos';
 
-/** O contrato da altura (`indice.json`): metros = (R·256 + G) · 0,5 − 10000. */
+/** O contrato da altura (`indice.json`): metros = (R·256 + G) · B · 0,5 − 10000. B, o passo, é um só por ladrilho. */
+export const VERSAO_DO_CONTRATO_DA_LUA = 2;
 export const PASSO_DA_ALTURA_M = 0.5;
 export const ZERO_DA_ALTURA_M = 10_000;
 /** a cor para neste nível: a fonte dela tem 22,8 px por grau e ele já tem 32 */
@@ -46,10 +47,10 @@ uniform vec4 uJanelaDaAlturaAnterior;
 uniform float uPesoDaAltura;           // 0..1: do globo liso ao relevo
 uniform float uMisturaDaAltura;        // 0..1: do ladrilho mais grosso a este
 vec2 texelDoLadrilho(vec2 uv) { return (uv * ${PX} + 1.0) / (${PX} + 2.0); }
-// em raios. A conta é linear em R e G: a interpolação da placa já é a da altura.
+// em raios. A conta é linear em R e G, e B é um só no ladrilho: a interpolação da placa já é a da altura.
 float alturaEm(sampler2D mapa, vec2 uv) {
-  vec2 rg = textureLod(mapa, texelDoLadrilho(uv), 0.0).rg * 255.0;
-  return ((rg.r * 256.0 + rg.g) * ${PASSO_DA_ALTURA_M.toFixed(1)} - ${ZERO_DA_ALTURA_M.toFixed(1)}) / ${RAIO_M};
+  vec3 rgb = textureLod(mapa, texelDoLadrilho(uv), 0.0).rgb * 255.0;
+  return ((rgb.r * 256.0 + rgb.g) * floor(rgb.b + 0.5) * ${PASSO_DA_ALTURA_M.toFixed(1)} - ${ZERO_DA_ALTURA_M.toFixed(1)}) / ${RAIO_M};
 }
 // uv = o lugar no ladrilho desenhado, 0..1
 float alturaDaLua(vec2 uv) {
@@ -109,7 +110,7 @@ vec2 degrauDaAltura(vec2 a, vec2 b, vec2 em) {
  * A NORMAL DA PRÓPRIA ALTURA, em escala real: diferença central com o passo
  * do pixel (nunca menor que um texel do dado), que sobre a pegada inteira é a
  * inclinação média dela. Além de 75° o passo em longitude abre com 1/cos(lat):
- * ali o texel encolhe a metros e a diferença viraria o degrau de 0,5 m do dado.
+ * ali o texel encolhe a metros e a diferença viraria o degrau do dado.
  * Só um quarto do passo de latitude no chão, porque o dado já vem promediado
  * nessa largura e um passo maior bateria na borda do ladrilho (uma faceta).
  */
@@ -167,6 +168,7 @@ export function canaisDaLua(pasta: string) {
       nome: 'altura' as const,
       url: (l: Parameters<typeof chaveDoLadrilho>[0]) => `${pasta}/altura/${chaveDoLadrilho(l)}.webp`,
       dado: true,
+      dadoEmRgba: true,
       junto: true,
       principal: true,
       sampler: 'uMapaDaAltura',
@@ -234,15 +236,15 @@ export class IndiceDaLua {
     const resposta = await this.buscar(`${this.pasta}/indice.json`, { signal: this.sinal, credentials: 'omit' });
     if (resposta.status >= 400 && resposta.status < 500) return false;
     if (!resposta.ok) throw new Error(`HTTP ${resposta.status}`);
-    let indice: { grade?: Partial<typeof GRADE_DA_LUA> };
+    let indice: { grade?: Partial<typeof GRADE_DA_LUA>; contrato?: { versao?: number } };
     try {
       indice = await resposta.json();
     } catch {
       return false; // um servidor que devolve a página no lugar do que falta
     }
     const chaves = Object.keys(GRADE_DA_LUA) as (keyof typeof GRADE_DA_LUA)[];
-    const mesma = chaves.every((k) => indice.grade?.[k] === GRADE_DA_LUA[k]);
-    if (!mesma) console.warn('[lua] a pasta dos ladrilhos é de outra grade; a Lua segue no globo.');
+    const mesma = indice.contrato?.versao === VERSAO_DO_CONTRATO_DA_LUA && chaves.every((k) => indice.grade?.[k] === GRADE_DA_LUA[k]);
+    if (!mesma) console.warn('[lua] a pasta dos ladrilhos é de outra grade ou de outro contrato; a Lua segue no globo.');
     return mesma;
   }
 }

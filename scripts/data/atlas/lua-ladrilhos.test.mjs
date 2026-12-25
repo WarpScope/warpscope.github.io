@@ -1,8 +1,8 @@
-// Serve: lei — os ladrilhos da Lua: o código da altura sem conta, a limpeza das trilhas do laser que tira a listra e deixa a cratera, a borda da cor tirada do vizinho e a emenda laser/mosaico sem degrau
+// Serve: lei — os ladrilhos da Lua: o código da altura e o passo que o chão liso do ladrilho manda, a limpeza das trilhas do laser que tira a listra e deixa a cratera, a borda da cor tirada do vizinho e a emenda laser/mosaico sem degrau
 // Tudo sintético e pequeno; o LDEM real só entra pelo gerador, no terminal.
 import { describe, expect, it } from 'vitest';
 import { GRADE_DA_LUA } from '../../../src/lib/atlas/gradeDeLadrilhos.ts';
-import { codificaDaLua, fundeAlbedo, ladrilhoDeCor, limpaAsTrilhas } from './lua-ladrilhos.mjs';
+import { arredondaAltura, codificaDaLua, fundeAlbedo, ladrilhoDeCor, limpaAsTrilhas } from './lua-ladrilhos.mjs';
 
 const [W, H] = [720, 360];
 const linhaDaLat = (lat) => Math.round((90 - lat) * 2 - 0.5);
@@ -24,6 +24,34 @@ describe('ladrilhos da Lua', () => {
     }
     expect(() => codificaDaLua(65536)).toThrow(/16 bits/);
     expect(() => codificaDaLua(1.5)).toThrow(/16 bits/);
+  });
+
+  it('o passo da altura sai do chão liso: meio metro no mar, 5 m na serra, um canto plano basta para afinar', () => {
+    const P = GRADE_DA_LUA.pxDoLadrilho + 2;
+    const l = { nivel: 3, linha: 15, coluna: 0 };
+    const ladrilho = (altura) => {
+      const rgba = new Uint8Array(4 * P * P);
+      const codigos = Array.from({ length: P * P }, (_, k) => Math.round(altura(k % P, Math.floor(k / P))));
+      codigos.forEach((c, k) => rgba.set([...codificaDaLua(c), 0, 255], 4 * k));
+      return { codigos, saida: arredondaAltura(rgba, l) };
+    };
+    const serra = (i, j) => 20000 + 900 * Math.sin(i / 9) * Math.cos(j / 9);
+    const casos = [
+      [() => 20000, 1],
+      [serra, 10],
+      [(i, j) => (i < 122 && j < 82 ? 20000 : serra(i, j)), 1],
+    ];
+    for (const [altura, passo] of casos) {
+      const { codigos, saida } = ladrilho(altura);
+      let erro = 0;
+      const passos = new Set();
+      for (let k = 0; k < P * P; k += 1) {
+        passos.add(saida[4 * k + 2]);
+        erro = Math.max(erro, Math.abs((saida[4 * k] * 256 + saida[4 * k + 1]) * passo - codigos[k]));
+      }
+      expect([...passos]).toEqual([passo]);
+      expect(erro).toBeLessThanOrEqual(passo / 2);
+    }
   });
 
   it('a limpeza tira a listra de coluna em coluna e deixa a encosta e a cratera como vieram', () => {

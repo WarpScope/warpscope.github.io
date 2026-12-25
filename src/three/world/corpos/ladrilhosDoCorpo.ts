@@ -91,6 +91,8 @@ interface CanalDosLadrilhos {
   existe?: (ladrilho: Ladrilho) => boolean;
   /** DADO, não imagem: sem espaço de cor, sem mipmaps, filtro linear */
   dado?: boolean;
+  /** o dado usa também o canal B (o passo da altura da Lua): sobe em RGBA, e custa o dobro na placa */
+  dadoEmRgba?: boolean;
   /** de outro servidor: falhas e pausa à parte, prazo curto e no máximo PEDIDOS_EXTERNOS em voo */
   externo?: boolean;
   /** troca a imagem inteira de uma vez, com a tela coberta, e não ladrilho a ladrilho (`nivelDaBase`) */
@@ -691,10 +693,10 @@ export class LadrilhosDoCorpo {
 
   /** bytes de uma textura do canal na placa: o que o orçamento guarda e as vagas descontam */
   private custoDoCanal(canal: CanalDosLadrilhos): number {
-    // o dado sobe sem mipmaps e em RG8 (o shader só lê R e G, a altura em
-    // 16 bits): 514² × 2 bytes, com a borda do vizinho, metade do RGBA8
+    // o dado sobe sem mipmaps, com a borda do vizinho, em RG8 (a altura em 16
+    // bits): 514² × 2 bytes na Terra; em RGBA8 quando o shader lê também o B
     const px = this.opcoes.grade.pxDoLadrilho;
-    return canal.dado ? (px + 2) ** 2 * 2 : Math.floor(((px + 2 * (canal.bordaPx ?? 0)) ** 2 * 16) / 3);
+    return canal.dado ? (px + 2) ** 2 * (canal.dadoEmRgba ? 4 : 2) : Math.floor(((px + 2 * (canal.bordaPx ?? 0)) ** 2 * 16) / 3);
   }
 
   private podePedir(chave: string, canal: CanalDosLadrilhos, agora: number): boolean {
@@ -778,7 +780,7 @@ export class LadrilhosDoCorpo {
       textura.wrapS = textura.wrapT = THREE.ClampToEdgeWrapping;
       if (canal.dado) {
         textura.colorSpace = THREE.NoColorSpace;
-        textura.format = THREE.RGFormat;
+        textura.format = canal.dadoEmRgba ? THREE.RGBAFormat : THREE.RGFormat;
         textura.generateMipmaps = false;
         textura.minFilter = textura.magFilter = THREE.LinearFilter;
       } else {
