@@ -272,9 +272,11 @@
 
 /* O FILME `luz` NO TELEFONE. A legenda (02-filme.css) tem um lugar só; aqui
    muda a altura dela e a lente e o selo saem do caminho.
-   DEITADO não sobra altura para a legenda morar sempre acima do cartão de
-   transporte: ela descansa no pé e só sobe enquanto os controles estão à
-   mostra, como em qualquer tocador de vídeo. */
+   DEITADO não sobra altura para a legenda morar acima do cartão de
+   transporte: com ele no pé, ela subia até a Terra e o Sol (25/12). O filme
+   já em curso põe o cartão no alto, na linha dos outros botões, e a legenda
+   só se afasta da barra de progresso. Antes da partida o "Iniciar" não sai do
+   lugar, e a legenda sobe para o céu, acima da Terra que nasce a 38% do pé. */
 @media (max-width: 760px) {
   .hud-root[data-filme='luz'][data-fase='journey'] {
     --legenda-base: calc(6.4vh + 5.25rem);
@@ -283,10 +285,35 @@
 @media (max-width: 760px) and (max-height: 480px) and (orientation: landscape),
   (min-width: 761px) and (max-height: 480px) and (pointer: coarse) {
   .hud-root[data-filme='luz'][data-fase='journey'] {
-    --legenda-base: calc(7.4vh + 4.75rem);
+    --legenda-base: calc(7.4vh + 0.9rem);
   }
   .hud-root[data-filme='luz'][data-fase='journey']:has(.progress-wrap.hud-sumido) {
     --legenda-base: 7.4vh;
+  }
+  .hud-root[data-filme='luz'][data-fase='journey']:has(.filme-transporte.por-partir) {
+    --legenda-base: max(calc(7.4vh + 4.75rem), 39vh);
+  }
+  /* os vãos de `right` e `left` são os botões da barra de cima na pausa,
+     quando o Atlas entra nela */
+  .hud-root[data-filme='luz'][data-fase='journey'] .filme-transporte:not(.por-partir) {
+    top: calc(6.5vh - 0.375rem - 1px);
+    bottom: auto;
+    left: 5vw;
+    right: calc(5vw + 18rem);
+    max-width: 26rem;
+    transform: none;
+    container: transporte-do-filme / inline-size;
+  }
+  .hud-root[data-filme='luz'][data-fase='journey'] .filme-transporte:not(.por-partir) > .hud-btn {
+    flex: 1 1 auto;
+    justify-content: center;
+    min-width: 44px;
+    padding-inline: 0.4rem;
+  }
+  @container transporte-do-filme (max-width: 19rem) {
+    .hud-root[data-filme='luz'][data-fase='journey'] .filme-transporte:not(.por-partir) > [aria-pressed] > span {
+      display: none;
+    }
   }
   .hud-root[data-filme='luz'][data-fase='journey'] .filme-rodape {
     transition: bottom 0.3s ease;
@@ -306,6 +333,12 @@
 /* o telefone largo tem a barra de cima 2vh mais baixa; com o texto ampliado, a
    lente passa para a esquerda e o selo sobe para a linha dela */
 @media (min-width: 761px) and (max-height: 480px) and (pointer: coarse) {
+  .hud-root[data-filme='luz'][data-fase='journey'] .filme-transporte:not(.por-partir) {
+    top: calc(8.5vh - 0.375rem - 1px);
+    left: 3vw;
+    right: calc(3vw + 17.5rem);
+    margin-inline: auto;
+  }
   .hud-root[data-filme='luz'][data-fase='journey'] .lente-line {
     top: calc(8.5vh + 3.1rem);
   }
@@ -313,6 +346,7 @@
     top: calc(8.5vh + 4.3rem);
   }
   :root[data-texto-grande] .hud-root[data-filme='luz'][data-fase='journey'] .lente-line {
+    top: calc(8.5vh + 3.6rem);
     left: 6vw;
     right: auto;
     line-height: 1;
@@ -327,6 +361,11 @@
 /* TEXTO AMPLIADO (120% e 140%), DEITADO: a lente vai para baixo da barra de
    progresso, à esquerda, e o selo fica sozinho sob os botões. */
 @media (max-width: 760px) and (max-height: 480px) and (orientation: landscape) {
+  /* não cabe ao lado dos botões de cima: desce para a linha do selo */
+  :root[data-texto-grande] .hud-root[data-filme='luz'][data-fase='journey'] .filme-transporte:not(.por-partir) {
+    top: calc(6.5vh + 2.9rem);
+    right: calc(5vw + 10rem);
+  }
   :root[data-texto-grande] .hud-root[data-filme='luz'][data-fase='journey'] .lente-line {
     top: auto;
     right: auto;
@@ -359,11 +398,11 @@
 /* TELA MUITO BAIXA COM TEXTO AMPLIADO (568x320 a 140%): o espaço para três
    linhas sai das margens, nunca dos botões nem da letra. */
 @media (max-width: 760px) and (max-height: 340px) and (orientation: landscape) {
-  :root[data-texto-grande] .hud-root[data-filme='luz'][data-fase='journey'] {
+  :root[data-texto-grande] .hud-root[data-filme='luz'][data-fase='journey']:has(.filme-transporte.por-partir) {
     --legenda-base: calc(6.4vh + 3.8rem + 4px);
   }
-  :root[data-texto-grande] .hud-root[data-filme='luz'][data-fase='journey']:has(.progress-wrap.hud-sumido) {
-    --legenda-base: 7.4vh;
+  :root[data-texto-grande] .hud-root[data-filme='luz'][data-fase='journey'] .filme-transporte:not(.por-partir) {
+    top: 3.05rem;
   }
   :root[data-texto-grande] .hud-root[data-filme='luz'][data-fase='journey'] .controls-bar {
     top: 0.25rem;

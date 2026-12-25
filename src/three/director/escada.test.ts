@@ -30,6 +30,8 @@ import type { FreeRoam } from '../cinematic/cameraRig';
 import type { Planetas } from '../world/planetas/planetas';
 import type { GiganteResolvido } from '../world/corpos/gigante';
 import type { MaquinaDoTempo } from './maquinaDoTempo';
+import type { MotorEfemerides } from '../../lib/atlas/efemerides';
+import { RAIO_LUA_PC } from '../world/corpos/lua';
 import type { Rotulos } from './rotulos';
 import { CORPOS_DO_SISTEMA, LUAS_DO_SISTEMA, HELIO_SEM_PONTO, nomeDoCorpo } from '../atlasConfig';
 import { posicaoKepler } from '../../lib/atlas/kepler';
@@ -319,6 +321,20 @@ describe('o degrau `corpo` de um corpo que não é a Terra', () => {
     // e o alvo não é a Lua: as duas estão a 4,2 UA uma da outra
     const lua = paraPc(efemerideDeMentira().posicaoHeliocentrica('moon'));
     expect(atlas.alvo.distanceTo(lua)).toBeGreaterThan(3 * AU_PARA_PC);
+  });
+
+  it('o quadro por vir da Lua é a pose em que `?foco=lua&ver=corpo&d=` nasce', () => {
+    const { escada, camera, aplicar, maquinaDoTempo } = bancada({ comEfemeride: true });
+    const nascente = camera.clone();
+    escada.focarNaLua();
+    escada.pinarEmRaios(1.6);
+    aplicar();
+    const q = escada.quadroDaLuaPeloLink(
+      maquinaDoTempo.efemeride as unknown as MotorEfemerides, EPOCA_JD_TDB, nascente, 1.6, null
+    );
+    expect(q.camPosPc.distanceTo(camera.position) / RAIO_LUA_PC).toBeLessThan(1e-3);
+    expect(graus(q.direcaoDaCamera!, camera.getWorldDirection(new THREE.Vector3()))).toBeLessThan(0.01);
+    expect(q.fovDeg).toBe(camera.fov);
   });
 
   it('o ALTO DA TELA de uma lua é o eixo DELA — nos dois escritores (item 88)', () => {

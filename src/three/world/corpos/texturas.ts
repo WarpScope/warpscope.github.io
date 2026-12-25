@@ -1443,8 +1443,10 @@ export interface LugarNaFila {
   vez: VezDaCarga;
   /** o diâmetro na tela (px): na vez da tela, o maior desce primeiro */
   tamanhoPx: number;
-  /** entre os DESTINOS, desce sozinho: os outros esperam ele sair (ou parar) */
+  /** entre os DESTINOS, desce sozinho: os outros esperam ele sair (ou parar); o teto dele não segura o piso de ninguém */
   primeiro: boolean;
+  /** a primeira imagem do corpo: sem ela ele não existe na tela */
+  piso: boolean;
   /** a ordem de chegada (a fila escreve) — o desempate */
   chegada: number;
   /** a fila já mandou descer */
@@ -1471,6 +1473,23 @@ export class FilaDeCargas {
   private readonly lugares = new Set<LugarNaFila>();
   private chegadas = 0;
   private agendada = false;
+  private terrenoPassa = false;
+
+  /**
+   * O TERRENO DE QUEM ENCHE A TELA PASSA NA FRENTE (25/12): os ladrilhos não
+   * são lotes desta fila, e o teto da Terra (~10 MB no telefone) dividia a rede
+   * com o chão da Lua que o visitante olhava. Enquanto ele desce só começa o
+   * PISO dos outros corpos; o lote de destino ou de tela já no ar segue.
+   */
+  darPassagemAoTerreno(passa: boolean): void {
+    if (this.terrenoPassa === passa) return;
+    this.terrenoPassa = passa;
+    this.agendar();
+  }
+
+  private podeComecar(l: LugarNaFila): boolean {
+    return !l.descendo && (l.piso || !this.terrenoPassa);
+  }
 
   entrar(lugar: LugarNaFila): void {
     lugar.chegada = this.chegadas++;
@@ -1518,7 +1537,7 @@ export class FilaDeCargas {
   private proximo(vez: VezDaCarga): LugarNaFila | null {
     let melhor: LugarNaFila | null = null;
     for (const l of this.lugares) {
-      if (l.vez !== vez || l.descendo) continue;
+      if (l.vez !== vez || !this.podeComecar(l)) continue;
       if (
         !melhor ||
         l.tamanhoPx > melhor.tamanhoPx ||
@@ -1533,11 +1552,15 @@ export class FilaDeCargas {
   private escoar(): void {
     let destino = false;
     let primeiro = false;
+    let pisoDoPrimeiro = false;
     let tela = false;
     let telaDescendo = 0;
     let vizinhancaDescendo = false;
     for (const l of this.lugares) {
-      primeiro ||= l.primeiro && !l.parado;
+      if (l.primeiro && !l.parado) {
+        primeiro = true;
+        pisoDoPrimeiro ||= l.piso;
+      }
       // o destino parado não segura ninguém, e também não ocupa vez nenhuma
       if (l.vez === VEZ_DO_DESTINO) destino ||= !l.parado;
       else if (l.vez === VEZ_DA_TELA) {
@@ -1547,8 +1570,8 @@ export class FilaDeCargas {
     }
     if (destino) {
       for (const l of this.lugares) {
-        if (l.vez === VEZ_DO_DESTINO && !l.descendo) {
-          if (l.primeiro || !primeiro) this.comecar(l);
+        if (l.vez === VEZ_DO_DESTINO && this.podeComecar(l)) {
+          if (l.primeiro || !(l.piso ? pisoDoPrimeiro : primeiro)) this.comecar(l);
         }
         else if (l.vez === VEZ_DA_VIZINHANCA && l.descendo) {
           l.descendo = false;
@@ -1820,6 +1843,11 @@ export class TexturasDoCorpo {
 
   /** o próximo lote desce antes dos outros destinos (`LugarNaFila.primeiro`) */
   primeiroNaFila = false;
+
+  /** o terreno deste corpo enche a tela e ainda desce (`FilaDeCargas.darPassagemAoTerreno`) */
+  darPassagemAoTerreno(passa: boolean): void {
+    this.fila.darPassagemAoTerreno(passa);
+  }
 
   /** o lote no ar já deixou a rede livre: falta só decodificar e subir */
   get loteForaDaRede(): boolean {
@@ -2173,6 +2201,7 @@ export class TexturasDoCorpo {
       vez,
       tamanhoPx,
       primeiro: this.primeiroNaFila,
+      piso: this.estado === 'buscando',
       chegada: 0,
       descendo: false,
       parado: false,

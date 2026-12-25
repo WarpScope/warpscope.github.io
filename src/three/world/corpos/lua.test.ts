@@ -59,7 +59,7 @@ import { passoDoPalco, quadroDoPalcoVazio } from '../../director/palco';
 import type { PostoNoPalco } from '../../director/palco';
 import {
   ESCALA_DA_NORMAL_DA_LUA,
-  ESPERA_DO_TERRENO_S,
+  ESPERA_DO_TERRENO_S, PASSAGEM_DO_TERRENO_S,
   LS_NORMALIZACAO,
   LS_NORMALIZACAO_GLSL,
   LUA_FRAG,
@@ -994,6 +994,37 @@ describe('8. o terreno medido, em qualquer fase do app', () => {
     expect((await b.tick(0.2)).chaoPorVir).toBe(true);
     expect((await b.tick(0.2 + ESPERA_DO_TERRENO_S - 0.2)).chaoPorVir).toBe(true);
     expect((await b.tick(0.2 + ESPERA_DO_TERRENO_S + 0.1)).chaoPorVir).toBe(false);
+    b.lua.dispose();
+  });
+
+  it('o terreno que enche a tela passa na frente dos outros corpos até assentar, e uma vez por visita', async () => {
+    const b = bancada('ha');
+    const { texturas } = b.lua as unknown as { texturas: TexturasDoCorpo };
+    const passagem = vi.spyOn(texturas, 'darPassagemAoTerreno');
+    await b.tick(0);
+    expect(passagem).toHaveBeenLastCalledWith(true);
+    await b.correr(0.1, 4);
+    expect(passagem).toHaveBeenLastCalledWith(false);
+    passagem.mockClear();
+    await b.correr(4, 5, 1.05);
+    expect(passagem).not.toHaveBeenCalledWith(true);
+    b.lua.dispose();
+    const longe = bancada('ha');
+    const daLonge = vi.spyOn((longe.lua as unknown as { texturas: TexturasDoCorpo }).texturas, 'darPassagemAoTerreno');
+    await longe.tick(0, 200);
+    expect(daLonge).toHaveBeenLastCalledWith(false);
+    longe.lua.dispose();
+  });
+
+  it('o terreno que não chega devolve a rede aos outros em PASSAGEM_DO_TERRENO_S', async () => {
+    const b = bancada('ha', false);
+    const { texturas } = b.lua as unknown as { texturas: TexturasDoCorpo };
+    const passagem = vi.spyOn(texturas, 'darPassagemAoTerreno');
+    await b.tick(0);
+    await b.tick(1);
+    expect(passagem).toHaveBeenLastCalledWith(true);
+    await b.tick(PASSAGEM_DO_TERRENO_S);
+    expect(passagem).toHaveBeenLastCalledWith(false);
     b.lua.dispose();
   });
 
