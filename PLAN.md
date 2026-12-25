@@ -1,7 +1,7 @@
 WarpScope — Som e imagem no telefone, juntos, 25/12/2026
 
 ## Estado da junção — leia isto primeiro; abaixo vêm, inteiros, os relatos das duas frentes
-- **Onde:** `C:/Github Projects/WarpScope-Mobile-Integrado`, ramo `codex/mobile-integrado`, a partir de `e4d1571c` (som) com o visual `03981a88` por cherry-pick. O código juntou sem conflito; só este arquivo foi conciliado. Nada enviado nem publicado. O ramo de infra não entrou.
+- **Onde:** `C:/Github Projects/WarpScope-Mobile-Integrado`, ramo `codex/mobile-integrado`, a partir de `e4d1571c` (som) com o visual `03981a88` por cherry-pick, mais o relato dele em `318f7cf3` (só este arquivo mudou). O código juntou sem conflito; só este arquivo foi conciliado. Nada enviado nem publicado. O ramo de infra não entrou.
 - **Pacote de teste:** `dist/` com os três pacotes da publicação (sha256 do `deploy.yml` conferidos): 969,8 MB. Servidos e conferidos: Lua, alturas e nuvens da Terra.
 - **As duas frentes se ajudam** (6 Mb/s, cache vazio): a música no iPhone simulado soa em 2,8–2,9 s (só com o som: 6,1); ligada aos 5 s, em 0,9–1,0 s (1,8). O filme abre com a Lua nítida (antes: 12,7 s depois da cortina); o Atlas fica nítido em 34,5 s (46,7).
 - **Giro do Atlas não piorou.** A medida da frente visual vinha de um navegador que não guardava arquivo (certificado de teste); com a guarda de 10 min do site: virar deitado 6,1–6,2 s (no ar 7,1), voltar em pé 0,7–0,9 s (0,6–0,7).
@@ -27,8 +27,9 @@ WarpScope — Som e imagem no telefone, juntos, 25/12/2026
 ## Limites
 - Tudo medido em emulação (Chrome do PC, tela de iPhone, 6 Mb/s, cache vazio). iPhone de verdade: não testado. A Editorial mediu 62–76 s onde esta bancada mede 48–51 s; o ganho no aparelho se confere com o roteiro dela.
 - Deitado com letra a 140% a legenda, com o filme tocando, ainda encosta no pé da Terra: não há altura para as duas.
-- Letra a 140% na ficha aberta e deitada: em 568×320 o texto só aparece rolando; em 844×390 o cabeçalho não cabe (já era assim na versão no ar).
-- **Junção com `codex/infra-terreno` (`84dd7c8b`):** as duas mexem em `director.ts` e `lua.ts`. Aqui o bloco `montarCorposDoPalco({...})` só mudou de lugar (subiu para antes de `montarCarga`): fica o lugar daqui com a opção `ladrilhosDaLua` de lá.
+- **Troca feita nesta rodada:** deitado com letra a 140%, a ficha aberta mostra só o cabeçalho e o texto se lê rolando (antes ela ia de borda a borda e cobria a Lua). Em 844×390 com letra a 140% o cabeçalho não cabe, e já era assim na versão no ar.
+- Computador (1440×900): com tudo carregado a imagem é igual à da versão no ar, no Atlas e no filme.
+- **Junção com `codex/infra-terreno` (ensaiada numa cópia contra `14f22ae2`, 897 testes dos corpos, do diretor e da interface passam; sem prova no navegador):** o conflito fica só em `PLAN.md` e no `director.ts`. O bloco `montarCorposDoPalco({...})` daqui subiu para antes de a galáxia ser montada: fica o lugar daqui, com a opção `ladrilhosDaLua` de lá.
 
 ---
 
