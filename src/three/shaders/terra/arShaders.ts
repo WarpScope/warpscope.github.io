@@ -497,3 +497,24 @@ void main() {
   gl_FragColor = vec4(ar * uLuzGanho, opaco);
 }
 `;
+
+/**
+ * A FUSÃO DO AR (a troca do ar de hoje pelo tabelado com a Terra na tela): o
+ * fragmento inteiro, com um peso na saída. As duas roupas da mesma casca
+ * desenham uma sobre a outra, a que sai por baixo. A que entra pesa u; a que
+ * sai pesa (1 − u)/(1 − u·a), e assim, com o mesmo alfa a nas duas, o fundo
+ * passa 1 − a em toda a fusão: nada clareia nem escurece no meio do caminho.
+ * `emLuz` = a casca do limbo, que soma luz já pesada (ar + T·fundo).
+ */
+export function comPesoDaFusao(frag: string, quem: 'entra' | 'sai', emLuz: boolean): string {
+  const main = 'void main() {';
+  if (frag.split(main).length !== 2) throw new Error('comPesoDaFusao: o fragmento tem de ter um main só');
+  const peso = quem === 'entra' ? 'uFusaoDoAr' : '(1.0 - uFusaoDoAr) / max(1.0 - uFusaoDoAr * gl_FragColor.a, 1.0e-4)';
+  return `${frag.replace(main, 'void desenhar() {')}
+uniform float uFusaoDoAr;
+void main() {
+  desenhar();
+  gl_FragColor${emLuz ? '' : '.a'} *= ${peso};
+}
+`;
+}

@@ -37,6 +37,7 @@ import {
   GLSL_AR_NO_CAMINHO,
   GLSL_DENTRO_DO_DISCO_DO_SOL,
   GLSL_TRANSMITANCIA_DO_SOL,
+  comPesoDaFusao,
 } from '../../shaders/terra/arShaders';
 import { LADRILHO_FRAG } from '../../shaders/terra/ladrilhoShaders';
 import {
@@ -361,13 +362,21 @@ export function fragsDoArTabelado(p: PedidoDoAr): FragsDoArTabelado {
   return {
     superficie: comTrocas(comArTabelado(TERRA_PROFUNDIDADE_FRAG, p), trocasDaLuzDoChao('0.0'), 'a luz do chão de hoje'),
     ladrilho: comTrocas(comArTabelado(LADRILHO_FRAG, p), trocasDaLuzDoChao('max(vAlturaKm, 0.0)'), 'a luz do chão de hoje'),
-    nuvens: comTrocas(comArTabelado(NUVENS_PROFUNDIDADE_FRAG, p), trocasDaLuzDasNuvens(), 'a luz das nuvens de hoje'),
-    volume: comTrocas(
-      comArTabelado(NUVENS_VOLUME_FRAG, p, GLSL_TRANSMITANCIA_DO_SOL_NO_VOLUME),
-      trocasDaLuzDoVolume(),
-      'a luz do volume de hoje',
+    nuvens: comPesoDaFusao(
+      comTrocas(comArTabelado(NUVENS_PROFUNDIDADE_FRAG, p), trocasDaLuzDasNuvens(), 'a luz das nuvens de hoje'),
+      'entra',
+      false,
     ),
-    atmosfera: comArTabelado(cascaDeHoje, p) + GLSL_DENTRO_DO_DISCO_DO_SOL + MAIN_DA_CASCA,
+    volume: comPesoDaFusao(
+      comTrocas(
+        comArTabelado(NUVENS_VOLUME_FRAG, p, GLSL_TRANSMITANCIA_DO_SOL_NO_VOLUME),
+        trocasDaLuzDoVolume(),
+        'a luz do volume de hoje',
+      ),
+      'entra',
+      false,
+    ),
+    atmosfera: comPesoDaFusao(comArTabelado(cascaDeHoje, p) + GLSL_DENTRO_DO_DISCO_DO_SOL + MAIN_DA_CASCA, 'entra', true),
   };
 }
 
@@ -410,6 +419,8 @@ export function uniformesDoArTabelado(
     uTransmitanciaDoAr: { value: texturas.transmitancia },
     uEspalhamentoDoAr: { value: texturas.espalhamento },
     uIrradianciaDoAr: { value: texturas.irradiancia },
+    // o peso da entrada (`comPesoDaFusao`): 1 = o ar tabelado inteiro
+    uFusaoDoAr: { value: 1 },
   };
   for (const [nome, v] of Object.entries(uniformesDoTrio(p.espectrosRGB))) u[nome] = { value: new THREE.Vector3().fromArray(v) };
   return u;

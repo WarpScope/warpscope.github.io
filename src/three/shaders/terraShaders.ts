@@ -12,6 +12,7 @@ export {
   ATMOSFERA_VERT,
   GLSL_GUARDAS,
   RAZAO_CASCA_ATMOSFERA,
+  comPesoDaFusao,
 } from './terra/arShaders';
 export { NUVEM_TERMINADOR, NUVENS_FRAG, NUVENS_PROFUNDIDADE_FRAG, NUVENS_VOLUME_FRAG, RAZAO_CASCA_NUVENS } from './terra/nuvensShaders';
 export { TERRA_FRAG, TERRA_PROFUNDIDADE_FRAG, TERRA_VERT } from './terra/superficieShaders';

@@ -1,4 +1,54 @@
-WarpScope — Lua universal sobre a versão G, 25/12/2026
+WarpScope — Som e imagem no telefone, juntos, 25/12/2026
+
+## Estado da junção — leia isto primeiro; abaixo vêm, inteiros, os relatos das duas frentes
+- **Onde:** `C:/Github Projects/WarpScope-Mobile-Integrado`, ramo `codex/mobile-integrado`, a partir de `e4d1571c` (som) com o visual `03981a88` por cherry-pick, mais o relato dele em `318f7cf3` (só este arquivo mudou). O código juntou sem conflito; só este arquivo foi conciliado. Nada enviado nem publicado. O ramo de infra não entrou.
+- **Pacote de teste:** `dist/` com os três pacotes da publicação (sha256 do `deploy.yml` conferidos): 969,8 MB. Servidos e conferidos: Lua, alturas e nuvens da Terra.
+- **As duas frentes se ajudam** (6 Mb/s, cache vazio): a música no iPhone simulado soa em 2,8–2,9 s (só com o som: 6,1); ligada aos 5 s, em 0,9–1,0 s (1,8). O filme abre com a Lua nítida (antes: 12,7 s depois da cortina); o Atlas fica nítido em 34,5 s (46,7).
+- **Giro do Atlas não piorou.** A medida da frente visual vinha de um navegador que não guardava arquivo (certificado de teste); com a guarda de 10 min do site: virar deitado 6,1–6,2 s (no ar 7,1), voltar em pé 0,7–0,9 s (0,6–0,7).
+- **Conserto da junção:** deitado com letra a 140% o "Sistema" da ficha resumida ficava fora do alcance do dedo; o cabeçalho apertou (`09-celular.css`).
+- **O ar da Terra entra por fusão** (`terra.ts`, `comPesoDaFusao`): com a Terra na tela, o ar calculado cobre o provisório em 2 s, em vez de trocar de uma vez. Maior salto de cor entre fotos seguidas a 6 Mb/s: 4,4 → 0,4. Um corte termina a fusão na hora. A imagem final, a regra de luz e os dados são os mesmos; adiantar o arquivo só mudaria o degrau de lugar ou atrasaria a abertura.
+- **Letra a 140%, deitado:** a legenda desce para a folga sobre a barra e não toca mais a Terra; a 568×320 a fala de abertura cabe em duas linhas e o "Sistema" aparece inteiro. A letra não diminuiu.
+- **Provas:** `capturas/mobile-v1/` (fora do git): `medidas.md` e `medidas-v2.md`, pranchas, clipes com som, dois trechos WAV, `ferramentas/`.
+
+## Limites da junção
+- Nenhum telefone de verdade. iPhone simulado = Chrome com a regra de toque e o caminho de som do Safari; o WebKit de Windows não toca áudio, nele só se conferiu o toque.
+- Em inglês, 568×320 com letra a 140%: a fala de abertura ocupa três linhas e ainda passa sobre a Terra. Em 844×390 a 140%, o aviso "Voz sintética, em inglês" passa pelo pé dela nos 6 s em que aparece.
+- Com a Terra enchendo a tela (ladrilhos de perto), o ar calculado ainda entra de uma vez, como antes.
+---
+
+# Filmes e Lua no telefone, sobre a versão no ar (`efb50074`), 25/12/2026
+
+## Estado da rodada do telefone — leia isto primeiro
+- **Onde:** `C:/Github Projects/WarpScope-Mobile`, ramo `codex/mobile-visual`, commit local. Nada enviado nem publicado.
+- **Lua mais cedo:** os corpos nascem antes da galáxia (`director.ts`), e a visita que abre na Lua (primeira tomada do filme, `?foco=lua`) pede o terreno daquele quadro enquanto a rede estava parada (`adiantarALua`, no molde de `adiantarATerra`). A cortina, os níveis, os tetos de memória e o `ladrilhosDoCorpo.ts` não mudaram.
+- **O que está na tela desce primeiro:** enquanto o terreno que enche a tela desce (até 20 s), os outros corpos só começam a primeira imagem deles, nunca a grande (`darPassagemAoTerreno`, `texturas.ts`). O teto de um corpo não segura a primeira imagem de outro: sem isso a Terra do nascer virava um ponto branco.
+- **Telefone deitado:** a ficha fica ao lado e a câmera recua pela largura dela; no filme em curso os controles vão para o alto e a legenda desce. Antes do "Iniciar" o botão está onde estava, e a legenda sobe para o céu.
+- **Quadrado azul:** era o contorno de foco do botão de detalhes; no toque o foco entra na caixa da ficha.
+- **Provas:** `capturas/mobile-v1/` (fora do git): `medidas.md`, pranchas e clipe.
+
+## Limites
+- Tudo medido em emulação (Chrome do PC, tela de iPhone, 6 Mb/s, cache vazio). iPhone de verdade: não testado. A Editorial mediu 62–76 s onde esta bancada mede 48–51 s; o ganho no aparelho se confere com o roteiro dela.
+- **Troca feita nesta rodada:** deitado com letra a 140%, a ficha aberta mostra só o cabeçalho e o texto se lê rolando (antes ela ia de borda a borda e cobria a Lua). Em 844×390 com letra a 140% o cabeçalho não cabe, e já era assim na versão no ar.
+- Computador (1440×900): com tudo carregado a imagem é igual à da versão no ar, no Atlas e no filme.
+- **Junção com `codex/infra-terreno` (ensaiada numa cópia contra `14f22ae2`, 897 testes dos corpos, do diretor e da interface passam; sem prova no navegador):** o conflito fica só em `PLAN.md` e no `director.ts`. O bloco `montarCorposDoPalco({...})` daqui subiu para antes de a galáxia ser montada: fica o lugar daqui, com a opção `ladrilhosDaLua` de lá.
+
+---
+
+# O som do filme `luz` no telefone, 25/12/2026
+
+## Estado do som — leia isto primeiro; o que vem depois é a Lua, a G, a F e o histórico
+- **Onde:** `C:/Github Projects/WarpScope-Audio`, ramo `codex/mobile-audio`, um commit local sobre o publicado (`efb50074`). Nada foi enviado. **Espera o sinal do Codex para juntar com a frente visual.**
+- **O defeito:** na primeira visita com rede de telefone a música ficava muda com o botão aceso. O navegador põe o download do `<audio>` atrás de todo `fetch`, e as imagens do filme ocupavam a linha (0 byte de som em 16 s); os três arquivos eram pedidos de uma vez; e a faixa atrasada saltava para "agora" sem ter o trecho, jogando fora o que vinha a caminho.
+- **O conserto** (`hooks/useSomDoFilme.ts`, `lib/pedacosDeSom.ts`): só a faixa pedida gasta rede; ela vem por `fetch`, 5 s por vez em quatro linhas, até 40 s à frente do filme, e entra no mesmo `<audio>` por `MediaSource`; o salto só acontece com o trecho na mão. Os arquivos de som não mudaram: os pedaços guardam os mesmos bytes.
+- **Safari fica com o `<audio>` comum:** lá ele tem a mesma prioridade do `fetch` (lido no código do WebKit), e a `MediaSource` do iPhone é outra. Se o trecho não chega em 2,5 s, a faixa vai adiante do filme e espera por ele.
+- **A voz de `?voz=guia`** era recusada pela regra de gesto do Safari, porque o primeiro `play()` vinha de um quadro e não do toque. Agora o primeiro toque na página (Iniciar, Retomar, espaço) libera a faixa pedida, muda; quem a faz soar continua sendo o relógio do filme. Nada soa antes de Iniciar, nem sem ter sido pedido.
+- **Provas** (`capturas/mobile-v1/som/`, fora do git): prancha, dois clipes com som, `medidas.md` e as ferramentas.
+- **Limites:** nenhum iPhone de verdade foi testado. O WebKit de Windows não toca áudio: nele se provou a página, o toque e a hora do `play()`, com um dublê no lugar do som. O som em si foi medido no Chrome com tela de telefone e a regra do iPhone simulada.
+- **Para juntar:** `App.tsx`, layout e carregador de terreno não foram tocados.
+
+---
+
+# Rodada anterior: Lua universal sobre a versão G, 25/12/2026
 
 ## Estado da Lua universal — leia isto primeiro; o que vem depois é a G, a F e o histórico
 - **Onde:** `C:/Github Projects/WarpScope-Lua`, ramo `codex/lua-universal`, commit local sobre a G (`ce150287`). **O dono autorizou publicar a Lua e a G (25/12).** O Codex cria a release, envia ao GitHub e publica; desta pasta nada foi enviado.

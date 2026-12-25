@@ -752,9 +752,11 @@ export default function App() {
       if (retFicha && retFicha.width > 0 && retFicha.height > 0) {
         if (celular) {
           const tetoPx = TETO_DA_FOLHA_COMPACTA_REM * 16 * escalaDaUi();
+          // DEITADO a ficha fica ao lado (09-celular.css): tapa a largura, não a base
+          const aoLado = retFicha.left > window.innerWidth / 3;
           directorRef.current?.reservarParaAFicha({
-            basePx: Math.min(retFicha.height, tetoPx),
-            direitaPx: 0,
+            basePx: aoLado ? 0 : Math.min(retFicha.height, tetoPx),
+            direitaPx: aoLado ? window.innerWidth - retFicha.left : 0,
           });
         } else {
           directorRef.current?.reservarParaAFicha({

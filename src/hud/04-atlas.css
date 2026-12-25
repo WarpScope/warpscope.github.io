@@ -353,6 +353,12 @@
   width: min(25rem, 34vw);
 }
 
+/* no toque a CAIXA recebe o foco ao abrir (`FichaDoObjeto.tsx`) e não é um
+   controle: sem contorno nela; os botões de dentro guardam o anel deles */
+.atlas-ficha:focus-visible {
+  outline: none;
+}
+
 .atlas-ficha .hud-cabecalho-eyebrow {
   color: var(--acento);
   font-weight: 600;

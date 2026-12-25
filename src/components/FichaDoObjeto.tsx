@@ -211,7 +211,12 @@ export function FichaDoObjeto({
   // (a exceção em `director/gestos.ts`) — sem `modal: false` o Tab
   // ficaria preso e o `aria-modal` mentiria um bloqueio que o clique
   // nunca respeitou.
-  const dialogo = useDialogFocus('ficha', ativa, onFechar, { modal: false });
+  // No toque o foco entra na CAIXA, como na busca: no botão de detalhes ele
+  // acendia o anel azul sem ninguém ter usado o teclado.
+  const dialogo = useDialogFocus('ficha', ativa, onFechar, {
+    modal: false,
+    focoInicial: celular || window.matchMedia?.('(pointer: coarse)').matches ? 'caixa' : 'primeiro',
+  });
   const idioma = useIdioma();
   // A DICA PRESA (redesenho, 06/09) — o mesmo padrão de Ajustes e das
   // gavetas: fixar uma "?" apaga a de cima, clique fora do diálogo

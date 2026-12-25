@@ -1670,6 +1670,39 @@ describe('a fila das cargas: o destino primeiro, a tela pelo tamanho, a vizinhan
     }
   });
 
+  it('o teto do PRIMEIRO não segura o piso de outro destino: a Terra que nasce atrás da Lua não fica um ponto', async () => {
+    const f = bancadaDaFila();
+    const [terra, lua] = ['earth', 'moon'].map(f.casa);
+    lua.primeiroNaFila = true;
+    lua.aoTick({ ...armado, foco: true }, 0, Infinity);
+    await f.entregar('moon');
+    lua.aoTick({ ...armado, foco: true }, 0, Infinity);
+    await f.respirar();
+    terra.aoTick({ ...armado, foco: true }, 0, Infinity);
+    await f.respirar();
+    expect(f.pedidos.slice(1)).toEqual([mapa('moon'), mapa('earth', '_1024')]);
+  });
+
+  it('com o terreno da Lua descendo só começa o piso dos outros; o teto espera ele passar', async () => {
+    const f = bancadaDaFila();
+    const [terra, lua, marte] = ['earth', 'moon', 'mars'].map(f.casa);
+    const ticks = () => {
+      terra.aoTick({ ...armado, foco: true }, 0, Infinity);
+      marte.aoTick(armado, 0, 40, true);
+    };
+    lua.darPassagemAoTerreno(true);
+    ticks();
+    await f.entregar('earth');
+    await f.entregar('mars');
+    expect(f.pedidos).toEqual([mapa('earth', '_1024'), mapa('mars', '_1024')]);
+    ticks();
+    await f.respirar();
+    expect(f.pedidos).toHaveLength(2);
+    lua.darPassagemAoTerreno(false);
+    await f.entregar('earth');
+    expect(f.pedidos.slice(2)).toEqual([mapa('earth'), mapa('mars')]);
+  });
+
   it('a vizinhança sobe ao teto com a fila quieta; o destino a interrompe, e o clique nela a herda', async () => {
     const f = bancadaDaFila();
     const [terra, lua, marte] = ['earth', 'moon', 'mars'].map(f.casa);

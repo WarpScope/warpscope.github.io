@@ -326,6 +326,8 @@ const LADRILHOS_ACIMA_DE_PX = 40;
 const GLOBO_ABAIXO_DE_PX = 32;
 /** quanto o terreno que falta pode segurar a cortina de abertura */
 export const ESPERA_DO_TERRENO_S = 3;
+/** quanto o terreno que falta segura as imagens grandes dos outros corpos (6 Mb/s: a tela do telefone pede ~10 MB) */
+export const PASSAGEM_DO_TERRENO_S = 20;
 /** quanto o teto do globo espera o índice dizer se há ladrilhos (com eles o globo é só reserva) */
 const ESPERA_DO_INDICE_S = 2;
 
@@ -384,6 +386,8 @@ export class LuaResolvida {
   private vistaGuardada: { de: QuadroPorVir; hPx: number; vista: VistaDosLadrilhos | null } | null = null;
   /** desde quando a tela espera pelo terreno (NaN: não espera) */
   private esperaDesdeS = Number.NaN;
+  /** desde quando o terreno tem a passagem na rede (NaN: a Lua não enche a tela; Infinity: já assentou ou venceu) */
+  private passagemDesdeS = Number.NaN;
   private readonly opcoes: OpcoesDaLua;
 
   // rascunhos reusados — zero alocação por quadro (M4 da casa)
@@ -534,9 +538,6 @@ export class LuaResolvida {
     this.seguram.tela = this.armado;
     this.seguram.foco = q.focoDoAtlas;
     this.seguram.filme = q.pedidoDoRoteiro;
-    // sob a cortina da abertura, com o piso na tela, o teto da Lua que enche o
-    // quadro desce antes do dos outros destinos do roteiro
-    this.texturas.primeiroNaFila = this.sobCortina && this.texturas.pronta && diametroPx > q.screenHPx;
     const grande = diametroPx > (this.emLadrilhos ? GLOBO_ABAIXO_DE_PX : LADRILHOS_ACIMA_DE_PX);
     const vemAi = grande || q.vizinhoDoAtlas === true || q.focoDoAtlas || q.pedidoDoRoteiro;
     if (this.indice?.estado === 'nada' && vemAi && q.ligado) {
@@ -546,6 +547,12 @@ export class LuaResolvida {
     // a PRIMEIRA carga diz o tamanho de verdade: ela já desce no menor degrau, e a
     // fila atende pelo tamanho — com zero a Lua esperava a Terra inteira descer
     const reserva = this.texturas.pronta && this.globoSoDeReserva(q.tS);
+    // sob a cortina da abertura, com o piso na tela, o teto da Lua que enche o
+    // quadro desce antes do dos outros destinos do roteiro; o piso da Lua que
+    // toma a tela, em qualquer fase: sem ele não há onde pôr o terreno
+    const passa = this.terrenoPassa(q, diametroPx);
+    this.texturas.primeiroNaFila = this.texturas.pronta ? this.sobCortina && diametroPx > q.screenHPx : passa;
+    this.texturas.darPassagemAoTerreno(passa && (reserva || !this.texturas.pronta));
     this.texturas.aoTick(
       this.seguram,
       q.tS,
@@ -618,6 +625,25 @@ export class LuaResolvida {
     }
     if (Number.isNaN(this.esperaDesdeS)) this.esperaDesdeS = tS;
     return tS - this.esperaDesdeS < ESPERA_DO_TERRENO_S;
+  }
+
+  /**
+   * O terreno da Lua que toma a tela (meia altura dela ou mais) ainda desce? Vale
+   * uma vez por visita, até assentar ou por `PASSAGEM_DO_TERRENO_S`: girar a Lua
+   * depois pede ladrilhos novos, e tirar e devolver a vez dos outros a cada um
+   * jogaria fora o que eles já baixaram.
+   */
+  private terrenoPassa(q: QuadroDaLua, diametroPx: number): boolean {
+    const enche = q.ligado && diametroPx > q.screenHPx / 2 && noConeDaTela(RAIO_LUA_PC, this.centro, q);
+    if (!enche || !this.indice || this.indice.estado === 'sem') {
+      this.passagemDesdeS = Number.NaN;
+      return false;
+    }
+    if (Number.isNaN(this.passagemDesdeS)) this.passagemDesdeS = q.tS;
+    if ((this.emLadrilhos && this.ladrilhos?.assentados) || q.tS - this.passagemDesdeS >= PASSAGEM_DO_TERRENO_S) {
+      this.passagemDesdeS = Number.POSITIVE_INFINITY;
+    }
+    return this.passagemDesdeS !== Number.POSITIVE_INFINITY;
   }
 
   /** A vista local do quadro por vir (`TerraResolvida.vistaPorVir`), refeita só quando ele muda. */
@@ -744,6 +770,7 @@ export class LuaResolvida {
 
   dispose() {
     this.disposto = true;
+    this.texturas.darPassagemAoTerreno(false);
     this.group.clear();
     this.geometria?.dispose();
     this.matSuperficie?.dispose();

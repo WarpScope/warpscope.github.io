@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
 import type { Director } from '../three/director';
+import { PedacosDeSom, serveEmPedacos, temAte } from '../lib/pedacosDeSom';
 import urlDaVoz from '../assets/voz/guia-luz-en.m4a';
 import falas from '../assets/voz/legendas-luz.json';
 import urlDaMusicaComVoz from '../assets/musica/luz-com-voz.m4a';
@@ -14,28 +15,71 @@ const DESVIO_NO_SILENCIO_S = 0.06;
 /** baixar e subir em volta de parada e acerto, e a troca de uma música pela outra */
 const PASSAGEM_S = 0.1;
 const TROCA_S = 0.3;
+/** entre dois acertos: soando, o acerto se ouve; muda, só não pode atropelar a busca */
+const ENTRE_ACERTOS_MS = 1000;
+const ENTRE_ACERTOS_MUDA_MS = 600;
+/** o que tem de haver à frente do ponto para valer a pena ir a ele */
+const TEM_DE_SOBRA_S = 1;
+/** sem o trecho de agora na mão, quanto se espera por ele antes de ir esperar o filme mais adiante */
+const DESISTIR_DO_TRECHO_MS = 2500;
+/** `<audio>` que quebrou (rede caída no meio): de quanto em quanto tempo se recarrega */
+const RECARREGAR_MS = 2000;
 
 const falando = (t: number) => falas.some(([de, ate]) => t > Number(de) - 0.15 && t < Number(ate) + 0.2);
 
 /** Uma faixa do tamanho do filme. O volume é do Web Audio porque o iPhone ignora `audio.volume`. */
-class Faixa {
+export class Faixa {
   /** já subiu (ou está subindo) ao volume cheio */
   soa = false;
-  private readonly audio: HTMLAudioElement;
+  private readonly audio = new Audio();
+  private readonly url: string;
   private readonly volume: GainNode;
   private readonly ctx: AudioContext;
   private readonly aoFalhar: () => void;
   private espera: number | undefined;
   private parando = false;
   private acertouEm = 0;
+  /** foi posta adiante do filme e espera, parada, ele chegar */
+  private naFrente = false;
+  private pedacos: PedacosDeSom | null = null;
+  private aberta = false;
+  private liberada = false;
 
   constructor(ctx: AudioContext, url: string, aoFalhar: () => void) {
     this.ctx = ctx;
     this.aoFalhar = aoFalhar;
-    this.audio = new Audio(url);
+    this.url = url;
     this.volume = ctx.createGain();
     this.volume.gain.value = 0;
     ctx.createMediaElementSource(this.audio).connect(this.volume).connect(ctx.destination);
+  }
+
+  /** só a faixa pedida gasta rede; aqui ela se adianta, mesmo com o filme parado */
+  abastecer(t: number) {
+    if (!this.aberta) {
+      this.aberta = true;
+      if (serveEmPedacos()) this.pedacos = new PedacosDeSom(this.audio, this.url, () => this.abrirInteira());
+      else this.abrirInteira();
+    } else if (this.audio.error && performance.now() - this.acertouEm > RECARREGAR_MS) {
+      // a rede caiu no meio do arquivo: o elemento morre, a faixa pedida não
+      this.acertouEm = performance.now();
+      this.abrirInteira();
+    }
+    this.pedacos?.abastecer(t);
+  }
+
+  private abrirInteira() {
+    this.pedacos = null;
+    this.audio.preload = 'auto';
+    this.audio.src = this.url;
+  }
+
+  /** dentro de um toque: o navegador exige o gesto, e o iPhone o exige por faixa. Nada soa. */
+  liberar(t: number) {
+    if (this.ctx.state !== 'running') void this.ctx.resume();
+    if (this.liberada) return;
+    if (this.audio.paused) this.comecar(t);
+    this.liberada = true;
   }
 
   /** parte muda; quem a faz soar é o `seguir`, com o relógio do filme andando */
@@ -45,37 +89,73 @@ class Faixa {
     this.parando = false;
     this.soa = false;
     this.rumo(0, 0);
+    this.abastecer(t);
+    this.irA(t);
+    void this.ctx.resume();
+    this.tocar();
+  }
+
+  private irA(t: number, naFrente = false) {
+    this.naFrente = naFrente;
     this.audio.currentTime = t;
     this.acertouEm = performance.now();
-    void this.ctx.resume();
+  }
+
+  private tocar() {
     this.audio.play().catch((erro: unknown) => {
       // `AbortError` é a nossa própria pausa; o resto é recusa ou falha
-      if ((erro as DOMException).name !== 'AbortError') this.aoFalhar();
+      if ((erro as DOMException).name === 'AbortError') return;
+      this.liberada = false;
+      this.aoFalhar();
     });
   }
 
   seguir(relogio: () => number, limite: number, subida: number) {
     const t = relogio();
     const { audio } = this;
+    this.abastecer(t);
     if (this.espera !== undefined) return;
-    if (audio.paused) {
-      if (!(t >= audio.duration)) this.comecar(t);
+    const adiante = audio.currentTime - t;
+    if (this.naFrente && adiante > 0.05) {
+      // o trecho chegou antes do filme: para aqui, e o filme é que a alcança
+      if (!audio.paused && audio.readyState >= HTMLMediaElement.HAVE_FUTURE_DATA) audio.pause();
       return;
     }
-    if (audio.seeking || audio.readyState < HTMLMediaElement.HAVE_FUTURE_DATA) return;
-    const fora = Math.abs(audio.currentTime - t) > (this.soa ? limite : DESVIO_AUDIVEL_S);
-    if (fora && performance.now() - this.acertouEm > 1000) {
-      this.baixar(PASSAGEM_S, () => {
-        audio.currentTime = relogio();
-        this.acertouEm = performance.now();
-      });
-    } else if (!fora && !this.soa) {
-      this.soa = true;
-      this.rumo(1, subida);
+    if (audio.paused) {
+      if (this.naFrente && adiante > -DESVIO_AUDIVEL_S) this.tocar();
+      else if (!(t >= audio.duration)) this.comecar(t);
+      return;
     }
+    const pronta = !audio.seeking && audio.readyState >= HTMLMediaElement.HAVE_FUTURE_DATA;
+    const fora = Math.abs(adiante) > (this.soa ? limite : DESVIO_AUDIVEL_S);
+    if (pronta && !fora) {
+      if (!this.soa) {
+        this.soa = true;
+        this.rumo(1, subida);
+      }
+      return;
+    }
+    // secou: quando voltar, volta do ponto velho, e esse resto não se ouve
+    if (!pronta && this.soa) {
+      this.soa = false;
+      this.rumo(0, 0);
+    }
+    if (!fora) return;
+    // correr atrás do relógio sem o trecho na mão joga fora o que já vinha a
+    // caminho, e a faixa nunca o alcança: espera-se o download passar por `t`
+    const desde = performance.now() - this.acertouEm;
+    if (!this.soa && temAte(audio.buffered, t) - t < TEM_DE_SOBRA_S) {
+      // rede justa: vai mais adiante, com folga maior que a espera que não bastou
+      if (desde > DESISTIR_DO_TRECHO_MS) this.irA(Math.min(t + desde / 1000 + 1, audio.duration || t), !this.pedacos);
+      return;
+    }
+    if (desde < (this.soa ? ENTRE_ACERTOS_MS : ENTRE_ACERTOS_MUDA_MS)) return;
+    if (this.soa) this.baixar(PASSAGEM_S, () => this.irA(relogio()));
+    else this.irA(t);
   }
 
   calar(descida: number) {
+    this.naFrente = false;
     if (this.audio.paused || this.parando) return;
     this.baixar(descida, () => {
       this.parando = false;
@@ -143,9 +223,8 @@ export function useSomDoFilme(directorRef: RefObject<Director | null>, disponive
       pedir(voz, musica);
       const m = abrirMesa();
       const t = directorRef.current?.currentTime ?? 0;
-      // dentro do clique: é o gesto que o navegador exige, e o iPhone o exige por faixa
-      if (qual === 'voz' && voz) m.voz.comecar(t);
-      if (musica) (voz ? m.comVoz : m.inteira).comecar(t);
+      if (qual === 'voz' && voz) m.voz.liberar(t);
+      if (musica) (voz ? m.comVoz : m.inteira).liberar(t);
     },
     [directorRef, abrirMesa, pedir]
   );
@@ -172,14 +251,16 @@ export function useSomDoFilme(directorRef: RefObject<Director | null>, disponive
         if (firmeDesde === Infinity) firmeDesde = agora;
       }
       if (agora - andouEm > FIRME_MS) firmeDesde = Infinity;
+      const { voz, musica } = pedido.current;
+      const [entra, sai] = voz ? [m.comVoz, m.inteira] : [m.inteira, m.comVoz];
+      if (voz) m.voz.abastecer(t);
+      if (musica) entra.abastecer(t);
       if (agora - firmeDesde < FIRME_MS || firmeDesde === Infinity || director.playbackRate !== 1) {
         calarTudo();
         return;
       }
-      const { voz, musica } = pedido.current;
       if (voz) m.voz.seguir(relogio, falando(t) ? DESVIO_AUDIVEL_S : DESVIO_NO_SILENCIO_S, PASSAGEM_S);
       else m.voz.calar(PASSAGEM_S);
-      const [entra, sai] = voz ? [m.comVoz, m.inteira] : [m.inteira, m.comVoz];
       if (musica) entra.seguir(relogio, DESVIO_AUDIVEL_S, sai.soa ? TROCA_S : PASSAGEM_S);
       else entra.calar(PASSAGEM_S);
       // a música que sai só baixa quando a outra já soa
@@ -189,9 +270,22 @@ export function useSomDoFilme(directorRef: RefObject<Director | null>, disponive
     // aba escondida: o relógio do filme para com os quadros, e o som também
     const aoEsconder = () => document.hidden && calarTudo();
     document.addEventListener('visibilitychange', aoEsconder);
+    // a voz pedida pelo link não teve toque nenhum: o primeiro que vier (o de
+    // Iniciar, o de Retomar, a barra de espaço) libera o que está pedido
+    const aoTocar = () => {
+      // Esc e afins não contam como gesto: pedir o som neles só traria a recusa
+      if (navigator.userActivation?.isActive === false) return;
+      const { voz, musica } = pedido.current;
+      if (voz) m.voz.liberar(relogio());
+      if (musica) (voz ? m.comVoz : m.inteira).liberar(relogio());
+    };
+    window.addEventListener('click', aoTocar, true);
+    window.addEventListener('keydown', aoTocar, true);
     return () => {
       cancelAnimationFrame(quadro);
       document.removeEventListener('visibilitychange', aoEsconder);
+      window.removeEventListener('click', aoTocar, true);
+      window.removeEventListener('keydown', aoTocar, true);
       calarTudo();
     };
   }, [ligado, directorRef, abrirMesa]);

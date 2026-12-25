@@ -47,6 +47,7 @@ import {
   LIMIAR_DO_GATE_PX,
   NUVENS_FRAG,
   NUVENS_PROFUNDIDADE_FRAG,
+  comPesoDaFusao,
   NUVENS_VOLUME_FRAG,
   RECARGAS_ATE_DESISTIR,
   RAIO_EQ_TERRA_PC,
@@ -1603,6 +1604,77 @@ it('a casca do ar tabelado compõe como a funda (ar + T·fundo); chão e nuvens 
     info.mockRestore();
     terra.dispose();
   }
+});
+
+it('com a Terra na tela o ar tabelado entra por fusão, sem degrau; um corte a termina na hora', async () => {
+  const { terra, sup } = await terraNaTela('profundidade');
+  const aquecer = vi.spyOn(TexturasDoCorpo.prototype, 'aquecer').mockReturnValue(null);
+  const info = vi.spyOn(console, 'info').mockImplementation(() => {});
+  const uniformes: Record<string, THREE.IUniform> = { uFusaoDoAr: { value: 1 } };
+  const ar = {
+    uniformes, frags: { superficie: 'S', nuvens: 'N', volume: 'V', atmosfera: 'A', ladrilho: 'L' },
+    ms: 1, origem: 'arquivo', minimoDoEspalhamento: [1, 1, 1], dispose: vi.fn(),
+  };
+  const entregar = async () => {
+    vi.mocked(montarArTabeladoDaTerra).mockResolvedValueOnce(
+      ar as unknown as Awaited<ReturnType<typeof montarArTabeladoDaTerra>>
+    );
+    terra.definirArTabelado(true);
+    await vi.waitFor(() => expect(terra.estadoDoArTabelado).toBe('pronto'));
+  };
+  const q = quadro(centroPc(JD).add(new THREE.Vector3(RAIO_EQ_TERRA_PC * 10, 0, 0)), { dtS: 0.1 });
+  try {
+    await entregar();
+    // a que entra já é o chão da cena, com peso 0; a que sai cobre tudo
+    expect((sup.material as THREE.ShaderMaterial).fragmentShader).toBe('S');
+    const saem = terra.group.children.slice(3) as THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>[];
+    expect(saem).toHaveLength(3);
+    expect(saem.map((m) => m.matrix)).toEqual(terra.group.children.slice(0, 3).map((m) => m.matrix));
+    expect([uniformes.uFusaoDoAr!.value, saem[0]!.material.blendAlpha]).toEqual([0, 1]);
+    // o chão que sai não grava profundidade: puxado para a frente, ele tapava as nuvens
+    expect(saem[0]!.material.depthWrite).toBe(false);
+    const pesos: number[] = [];
+    while (terra.group.children.length > 3) {
+      expect(terra.atualizar(q).carregando).toBe(terra.group.children.length > 3);
+      pesos.push(uniformes.uFusaoDoAr!.value as number);
+      expect(pesos.length).toBeLessThan(40);
+    }
+    const passos = pesos.map((p, i) => p - (pesos[i - 1] ?? 0));
+    expect(Math.min(...passos)).toBeGreaterThanOrEqual(0);
+    expect(Math.max(...passos)).toBeLessThan(0.08);
+    expect(pesos.at(-1)).toBe(1);
+  } finally {
+    aquecer.mockRestore();
+    terra.dispose();
+  }
+  const outra = await terraNaTela('profundidade');
+  const frio = vi.spyOn(TexturasDoCorpo.prototype, 'aquecer').mockReturnValue(null);
+  try {
+    vi.mocked(montarArTabeladoDaTerra).mockResolvedValueOnce(
+      ar as unknown as Awaited<ReturnType<typeof montarArTabeladoDaTerra>>
+    );
+    outra.terra.definirArTabelado(true);
+    await vi.waitFor(() => expect(outra.terra.estadoDoArTabelado).toBe('pronto'));
+    expect(outra.terra.group.children).toHaveLength(6);
+    outra.terra.atualizar({ ...q, salto: true });
+    expect(outra.terra.group.children).toHaveLength(3);
+    expect(uniformes.uFusaoDoAr!.value).toBe(1);
+  } finally {
+    frio.mockRestore();
+    info.mockRestore();
+    outra.terra.dispose();
+  }
+});
+
+it('na fusão do ar o fundo passa igual do começo ao fim: a conta dos dois pesos', () => {
+  const passa = (a: number, u: number) => (1 - (a * (1 - u)) / Math.max(1 - u * a, 1e-4)) * (1 - a * u);
+  for (const a of [0, 0.3, 0.8, 1]) for (const u of [0, 0.25, 0.5, 0.9]) expect(passa(a, u)).toBeCloseTo(1 - a, 9);
+  const sai = comPesoDaFusao(NUVENS_PROFUNDIDADE_FRAG, 'sai', false);
+  expect(sai).toContain('gl_FragColor.a *= (1.0 - uFusaoDoAr) / max(1.0 - uFusaoDoAr * gl_FragColor.a, 1.0e-4);');
+  expect(sai.split('void main() {')).toHaveLength(2);
+  const f = fragsDoArTabelado(pedidoDoArDaTerra());
+  expect([f.nuvens, f.volume].every((t) => t.includes('gl_FragColor.a *= uFusaoDoAr;'))).toBe(true);
+  expect(f.atmosfera).toContain('gl_FragColor *= uFusaoDoAr;');
 });
 
 /** a primeira entrega presa na espera dos programas: guarda o que a Terra pediu para aquecer */
