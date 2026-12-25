@@ -1018,6 +1018,18 @@
     height: 44px;
     min-height: 44px;
   }
+  /* a 568×320 os vãos da compacta fecham mais, pelo mesmo "Sistema" */
+  @media (max-height: 340px) {
+    :root[data-texto-grande] .atlas-ficha[data-ficha-estado='compacta'] .hud-cabecalho {
+      padding-top: 0.15rem;
+    }
+    :root[data-texto-grande] .atlas-ficha[data-ficha-estado='compacta'] .hud-alca {
+      margin-bottom: 0;
+    }
+    :root[data-texto-grande] .atlas-ficha[data-ficha-estado='compacta'] .atlas-ficha-resumo {
+      margin-bottom: 0.1rem;
+    }
+  }
 }
 
 /* MOVIMENTO REDUZIDO, A COMPACTA/EXPANDIDA (Lote 5, §7): quem declara a

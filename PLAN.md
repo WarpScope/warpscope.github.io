@@ -6,12 +6,14 @@ WarpScope — Som e imagem no telefone, juntos, 25/12/2026
 - **As duas frentes se ajudam** (6 Mb/s, cache vazio): a música no iPhone simulado soa em 2,8–2,9 s (só com o som: 6,1); ligada aos 5 s, em 0,9–1,0 s (1,8). O filme abre com a Lua nítida (antes: 12,7 s depois da cortina); o Atlas fica nítido em 34,5 s (46,7).
 - **Giro do Atlas não piorou.** A medida da frente visual vinha de um navegador que não guardava arquivo (certificado de teste); com a guarda de 10 min do site: virar deitado 6,1–6,2 s (no ar 7,1), voltar em pé 0,7–0,9 s (0,6–0,7).
 - **Conserto da junção:** deitado com letra a 140% o "Sistema" da ficha resumida ficava fora do alcance do dedo; o cabeçalho apertou (`09-celular.css`).
-- **Provas:** `capturas/mobile-v1/` (fora do git): `medidas.md`, prancha, clipe com som, `ferramentas/`.
+- **O ar da Terra entra por fusão** (`terra.ts`, `comPesoDaFusao`): com a Terra na tela, o ar calculado cobre o provisório em 2 s, em vez de trocar de uma vez. Maior salto de cor entre fotos seguidas a 6 Mb/s: 4,4 → 0,4. Um corte termina a fusão na hora. A imagem final, a regra de luz e os dados são os mesmos; adiantar o arquivo só mudaria o degrau de lugar ou atrasaria a abertura.
+- **Letra a 140%, deitado:** a legenda desce para a folga sobre a barra e não toca mais a Terra; a 568×320 a fala de abertura cabe em duas linhas e o "Sistema" aparece inteiro. A letra não diminuiu.
+- **Provas:** `capturas/mobile-v1/` (fora do git): `medidas.md` e `medidas-v2.md`, pranchas, clipes com som, dois trechos WAV, `ferramentas/`.
 
 ## Limites da junção
 - Nenhum telefone de verdade. iPhone simulado = Chrome com a regra de toque e o caminho de som do Safari; o WebKit de Windows não toca áudio, nele só se conferiu o toque.
-- Em 568×320 com letra a 140% o "Sistema" ainda aparece aparado no pé (dá para tocar).
-- Numa rede lenta a Terra da abertura ganha o ar calculado aos ~26 s, de uma vez; no ar isso caía depois do corte. É o acabamento de sempre, o mesmo da rede rápida.
+- Em inglês, 568×320 com letra a 140%: a fala de abertura ocupa três linhas e ainda passa sobre a Terra. Em 844×390 a 140%, o aviso "Voz sintética, em inglês" passa pelo pé dela nos 6 s em que aparece.
+- Com a Terra enchendo a tela (ladrilhos de perto), o ar calculado ainda entra de uma vez, como antes.
 ---
 
 # Filmes e Lua no telefone, sobre a versão no ar (`efb50074`), 25/12/2026
@@ -26,7 +28,6 @@ WarpScope — Som e imagem no telefone, juntos, 25/12/2026
 
 ## Limites
 - Tudo medido em emulação (Chrome do PC, tela de iPhone, 6 Mb/s, cache vazio). iPhone de verdade: não testado. A Editorial mediu 62–76 s onde esta bancada mede 48–51 s; o ganho no aparelho se confere com o roteiro dela.
-- Deitado com letra a 140% a legenda, com o filme tocando, ainda encosta no pé da Terra: não há altura para as duas.
 - **Troca feita nesta rodada:** deitado com letra a 140%, a ficha aberta mostra só o cabeçalho e o texto se lê rolando (antes ela ia de borda a borda e cobria a Lua). Em 844×390 com letra a 140% o cabeçalho não cabe, e já era assim na versão no ar.
 - Computador (1440×900): com tudo carregado a imagem é igual à da versão no ar, no Atlas e no filme.
 - **Junção com `codex/infra-terreno` (ensaiada numa cópia contra `14f22ae2`, 897 testes dos corpos, do diretor e da interface passam; sem prova no navegador):** o conflito fica só em `PLAN.md` e no `director.ts`. O bloco `montarCorposDoPalco({...})` daqui subiu para antes de a galáxia ser montada: fica o lugar daqui, com a opção `ladrilhosDaLua` de lá.

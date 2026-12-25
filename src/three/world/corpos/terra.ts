@@ -85,6 +85,7 @@ import {
   TERRA_FRAG,
   TERRA_PROFUNDIDADE_FRAG,
   TERRA_VERT,
+  comPesoDaFusao,
   tabelaDoEspalhamentoMultiplo,
 } from '../../shaders/terraShaders';
 import { LADRILHO_FRAG, LADRILHO_VERT } from '../../shaders/terra/ladrilhoShaders';
@@ -332,6 +333,26 @@ export interface QuadroPorVir {
 /** com este diâmetro o texel de nível 3 passa de um pixel: a tela já usa ladrilhos de verdade (nível 4 em diante) */
 const CHAO_DE_PERTO_ACIMA_DE_PX = 1630;
 
+/** a fusão do ar provisório com o tabelado: devagar, para a cor da Terra não saltar em cena */
+const FUSAO_DO_AR_MS = 2000;
+
+/** a roupa de `base` com outro fragmento: os MESMOS objetos de uniform, mais os que ele acrescenta */
+function comOutroFragmento(base: THREE.ShaderMaterial, frag: string, uniformes: Record<string, THREE.IUniform>) {
+  return new THREE.ShaderMaterial({
+    vertexShader: base.vertexShader,
+    fragmentShader: frag,
+    uniforms: { ...base.uniforms, ...uniformes },
+    blending: base.blending,
+    blendSrc: base.blendSrc,
+    blendDst: base.blendDst,
+    blendEquation: base.blendEquation,
+    depthWrite: base.depthWrite,
+    depthTest: base.depthTest,
+    transparent: base.transparent,
+    side: base.side,
+  });
+}
+
 /** O que o tick devolve — o Director registra no palco e escreve a cessão. */
 export interface EstadoDaTerra {
   /** mesh visível NESTE quadro (gate armado + textura pronta + ligado). */
@@ -476,6 +497,8 @@ export class TerraResolvida {
   private chaoJa = false;
   /** o sinal para quem fotografa: só sai de `desligado` com a porta e a variante `profundidade` */
   estadoDoArTabelado: 'desligado' | 'gerando' | 'pronto' | 'falhou' = 'desligado';
+  /** a fusão em curso: as cascas com o ar de antes, que saem de cena, e o quanto o tabelado já entrou */
+  private fusaoDoAr: { malhas: THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>[]; u: THREE.IUniform<number>; t: number } | null = null;
   private nuvensComVolume = false;
   /** o programa das nuvens de volume: só se veste `pronto` (`volumeCompilado`) */
   private estadoDoVolume: 'frio' | 'aquecendo' | 'pronto' = 'frio';
@@ -564,6 +587,7 @@ export class TerraResolvida {
         portaDosLadrilhos?.nuvensFinas === this.portaDosLadrilhos?.nuvensFinas) return;
     this.nuvensComVolume = nuvensComVolume;
     this.portaDosLadrilhos = portaDosLadrilhos;
+    this.encerrarFusaoDoAr();
     if (v !== this.variante) {
       this.variante = v;
       this.pedidoDasNuvens.assunto = v === 'profundidade';
@@ -618,6 +642,7 @@ export class TerraResolvida {
   definirArTabelado(ligado: boolean) {
     if (ligado === this.querArTabelado) return;
     this.querArTabelado = ligado;
+    this.encerrarFusaoDoAr();
     // os ladrilhos copiam o ar da superfície ao nascer: renascem com o ar novo
     this.ladrilhos?.descartar();
     this.ladrilhos = null;
@@ -653,31 +678,21 @@ export class TerraResolvida {
           return;
         }
         // os MESMOS objetos de uniform dos materiais fundos, mais os do ar tabelado
-        const comAr = (base: THREE.ShaderMaterial, frag: string) =>
-          new THREE.ShaderMaterial({
-            vertexShader: base.vertexShader,
-            fragmentShader: frag,
-            uniforms: { ...base.uniforms, ...ar.uniformes },
-            blending: base.blending,
-            blendSrc: base.blendSrc,
-            blendDst: base.blendDst,
-            blendEquation: base.blendEquation,
-            depthWrite: base.depthWrite,
-            depthTest: base.depthTest,
-            transparent: base.transparent,
-            side: base.side,
-          });
+        const comAr = (base: THREE.ShaderMaterial, frag: string) => comOutroFragmento(base, frag, ar.uniformes);
         const mats = {
           superficie: comAr(this.matSuperficieFunda!, ar.frags.superficie),
           nuvens: comAr(this.matNuvensFunda!, ar.frags.nuvens),
           volume: comAr(this.matNuvensFunda!, ar.frags.volume),
           atmosfera: comAr(this.matAtmosferaFunda!, ar.frags.atmosfera),
         };
+        // com a Terra na tela a troca funde; o chão de perto (ladrilhos) troca de uma vez
+        const saida = this.estado.emQuadro && !this.ladrilhos ? this.cascasQueSaem(ar.uniformes) : null;
         // os programas novos compilam ANTES de vestir: até lá ficam os
         // materiais de antes (e `materiaisDoArTabelado` segue devolvendo null)
         const vestir = () => {
           if (this.disposto) {
             for (const m of Object.values(mats)) m.dispose();
+            for (const m of saida?.malhas ?? []) m.material.dispose();
             ar.dispose();
             return;
           }
@@ -691,12 +706,17 @@ export class TerraResolvida {
             this.ladrilhos = null;
           }
           this.estadoDoArTabelado = 'pronto';
+          this.fusaoDoAr = saida;
+          if (saida) this.group.add(...saida.malhas);
+          if (!emUso || !this.estado.emQuadro || this.ladrilhos) this.encerrarFusaoDoAr();
           console.info(
             `[ar tabelado] pronto em ${ar.ms.toFixed(0)} ms (${ar.origem}); mínimo do espalhamento por canal ${ar.minimoDoEspalhamento.map((x) => x.toExponential(2)).join(' ')}`
           );
           this.vestirVariante();
         };
-        const aquecendo = this.texturas.aquecer(this.paraAquecer(Object.values(mats)));
+        const aquecendo = this.texturas.aquecer(
+          this.paraAquecer([...Object.values(mats), ...(saida?.malhas ?? []).map((m) => m.material)])
+        );
         const comOChao = () => {
           const chao = this.disposto ? null : this.ladrilhos?.prepararRoupa(mats.superficie, ar.frags.ladrilho);
           return chao ? chao.then(vestir) : vestir();
@@ -711,6 +731,67 @@ export class TerraResolvida {
         this.vestirVariante();
       });
     return null;
+  }
+
+  /**
+   * AS CASCAS QUE SAEM na fusão do ar: cópias das três da vista de agora, com
+   * o ar de antes, desenhadas junto das que entram (`comPesoDaFusao`). O chão
+   * sai por cima do novo, pesado pela constante da mistura; as nuvens e o
+   * limbo saem por baixo. As matrizes e os uniforms são os MESMOS objetos.
+   */
+  private cascasQueSaem(uniformesDoAr: Record<string, THREE.IUniform>) {
+    const u = (uniformesDoAr.uFusaoDoAr ??= { value: 1 }) as THREE.IUniform<number>;
+    u.value = 0;
+    const copia = (casca: THREE.Mesh, base: THREE.ShaderMaterial, ordem: number, frag: string) => {
+      const malha = new THREE.Mesh(this.geometria!, comOutroFragmento(base, frag, { uFusaoDoAr: u }));
+      malha.matrix = casca.matrix;
+      malha.matrixAutoUpdate = false;
+      malha.renderOrder = casca.renderOrder + ordem;
+      return malha;
+    };
+    const chao = copia(this.superficie!, this.matSuperficieFunda!, 0.1, TERRA_PROFUNDIDADE_FRAG);
+    const m = chao.material;
+    m.blending = THREE.CustomBlending;
+    m.blendSrc = THREE.ConstantAlphaFactor;
+    m.blendDst = THREE.OneMinusConstantAlphaFactor;
+    m.blendAlpha = 1;
+    // puxado um passo de profundidade para vencer o novo sem cintilar, e sem gravá-la: gravada, taparia as nuvens de longe
+    m.depthWrite = false;
+    m.polygonOffset = true;
+    m.polygonOffsetFactor = m.polygonOffsetUnits = -1;
+    return {
+      malhas: [
+        chao,
+        copia(this.nuvens!, this.matNuvensFunda!, -0.1, comPesoDaFusao(NUVENS_PROFUNDIDADE_FRAG, 'sai', false)),
+        copia(this.atmosfera!, this.matAtmosferaFunda!, -0.1, comPesoDaFusao(ATMOSFERA_PROFUNDIDADE_FRAG, 'sai', true)),
+      ],
+      u,
+      t: 0,
+    };
+  }
+
+  /** a fusão anda com o relógio de tela; um corte ou a Terra fora de quadro a termina na hora */
+  private avancarFusaoDoAr(termina: boolean, dtS: number) {
+    const f = this.fusaoDoAr;
+    if (!f) return;
+    f.t = termina ? 1 : stepRampToward(f.t, 1, dtS, FUSAO_DO_AR_MS);
+    if (f.t >= 1) {
+      this.encerrarFusaoDoAr();
+      // os ladrilhos esperavam: nascem agora, já com o ar tabelado
+      this.vestirVariante();
+      return;
+    }
+    f.u.value = THREE.MathUtils.smoothstep(f.t, 0, 1);
+    f.malhas[0].material.blendAlpha = 1 - f.u.value;
+  }
+
+  private encerrarFusaoDoAr() {
+    const f = this.fusaoDoAr;
+    if (!f) return;
+    this.fusaoDoAr = null;
+    f.u.value = 1;
+    this.group.remove(...f.malhas);
+    for (const m of f.malhas) m.material.dispose();
   }
 
   /**
@@ -801,7 +882,7 @@ export class TerraResolvida {
     // a Terra já enchendo a tela: a 12 Mbps a tabela (6 MB) leva 30 s, e a
     // tomada inteira ficava no mapa de 1024 (medido em 22/12)
     const arPorVir = this.querArTabelado && this.estadoDoArTabelado === 'gerando';
-    if (funda && this.portaDosLadrilhos && this.texturas.pronta && (!arPorVir || this.chaoJa)) {
+    if (funda && this.portaDosLadrilhos && this.texturas.pronta && !this.fusaoDoAr && (!arPorVir || this.chaoJa)) {
       this.ladrilhos ??= new LadrilhosDoCorpo({
         grade: GRADE_GIBS_4326,
         faixa: this.faixaDosLadrilhos(),
@@ -1032,10 +1113,12 @@ export class TerraResolvida {
 
     const emQuadro = this.armado && q.ligado && this.texturas.pronta;
     e.emQuadro = emQuadro;
+    this.avancarFusaoDoAr(q.salto || !emQuadro, q.dtS);
     // a troca opcional a caminho também é mudança já pedida: segura a foto
     e.carregando = this.texturas.carregando ||
       (this.nuvensVolumetricas && this.estadoDoVolume === 'aquecendo') ||
-      (this.querArTabelado && this.variante === 'profundidade' && this.estadoDoArTabelado === 'gerando');
+      (this.querArTabelado && this.variante === 'profundidade' && this.estadoDoArTabelado === 'gerando') ||
+      this.fusaoDoAr !== null;
     e.gateArmado = this.armado;
     this.group.visible = emQuadro;
 
@@ -1360,6 +1443,7 @@ export class TerraResolvida {
 
   dispose() {
     this.disposto = true;
+    this.encerrarFusaoDoAr();
     this.ladrilhos?.descartar();
     this.nuvemFina?.descartar();
     this.uNuvemFina.uNuvemFina.value.dispose();

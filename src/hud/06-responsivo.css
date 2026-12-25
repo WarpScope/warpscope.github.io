@@ -285,7 +285,8 @@
 @media (max-width: 760px) and (max-height: 480px) and (orientation: landscape),
   (min-width: 761px) and (max-height: 480px) and (pointer: coarse) {
   .hud-root[data-filme='luz'][data-fase='journey'] {
-    --legenda-base: calc(7.4vh + 0.9rem);
+    /* com a letra grande a legenda desce para a folga sobre a barra: acima, tocava o pé da Terra */
+    --legenda-base: calc(7.4vh + 0.9rem - 1.55rem * (var(--ui) - 1));
   }
   .hud-root[data-filme='luz'][data-fase='journey']:has(.progress-wrap.hud-sumido) {
     --legenda-base: 7.4vh;
@@ -418,6 +419,8 @@
   }
   :root[data-texto-grande] .hud-root[data-filme='luz'][data-fase='journey'] .caption-title {
     line-height: 1.2;
+    /* mais larga, a fala de abertura cabe em duas linhas; em três cobria a Terra */
+    margin-inline: -3vw;
   }
   /* em 480x320 a dica quebra a linha antes do selo */
   :root[data-texto-grande] .hud-root[data-filme='luz'][data-fase='journey'] .filme-rodape > .free-hint {

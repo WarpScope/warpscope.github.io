@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { chaveDoPacote, pedidoDoArDaTerra } from '../../../lib/atlas/arTabelado';
-import { ATMOSFERA_CABECALHO, GLSL_AR_NO_CAMINHO, GLSL_TRANSMITANCIA_DO_SOL } from '../../shaders/terra/arShaders';
+import { ATMOSFERA_CABECALHO, GLSL_AR_NO_CAMINHO, GLSL_TRANSMITANCIA_DO_SOL, comPesoDaFusao } from '../../shaders/terra/arShaders';
 import { LADRILHO_FRAG } from '../../shaders/terra/ladrilhoShaders';
 import { NUVENS_PROFUNDIDADE_FRAG, NUVENS_VOLUME_FRAG } from '../../shaders/terra/nuvensShaders';
 import { TERRA_PROFUNDIDADE_FRAG } from '../../shaders/terra/superficieShaders';
@@ -34,8 +34,9 @@ describe('o ar tabelado na Terra funda (AR 6, P2b)', () => {
   it('tirado o bloco e desfeitos os renomes, cada variante volta ao texto de hoje (os pontos de chamada são os mesmos)', () => {
     expect(deVolta(frags.superficie, ALTURA_DO_CHAO.superficie)).toBe(TERRA_PROFUNDIDADE_FRAG);
     expect(deVolta(frags.ladrilho, ALTURA_DO_CHAO.ladrilho)).toBe(LADRILHO_FRAG);
-    expect(deVolta(frags.nuvens)).toBe(NUVENS_PROFUNDIDADE_FRAG);
-    expect(deVolta(frags.volume)).toBe(NUVENS_VOLUME_FRAG);
+    // as três cascas ganham ainda o peso da entrada na saída (`comPesoDaFusao`)
+    expect(deVolta(frags.nuvens)).toBe(comPesoDaFusao(NUVENS_PROFUNDIDADE_FRAG, 'entra', false));
+    expect(deVolta(frags.volume)).toBe(comPesoDaFusao(NUVENS_VOLUME_FRAG, 'entra', false));
     expect(deVolta(frags.atmosfera).startsWith(CASCA_DE_HOJE)).toBe(true);
   });
 
