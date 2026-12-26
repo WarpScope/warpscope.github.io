@@ -848,6 +848,7 @@ describe('a carga sai da thread principal: fetch + createImageBitmap (peça 2)',
     const chamadas: { url: string; opcoes: unknown }[] = [];
     const fechados: unknown[] = [];
     const buscados: string[] = [];
+    const prioridades: (string | undefined)[] = [];
     /** o maior número de bitmaps abertos ao mesmo tempo */
     let pico = 0;
     const blobs = new Map<string, object>();
@@ -863,8 +864,9 @@ describe('a carga sai da thread principal: fetch + createImageBitmap (peça 2)',
       }
     }
     falso.ImageBitmap = BitmapDeTeste;
-    falso.fetch = async (url: string) => {
+    falso.fetch = async (url: string, init?: RequestInit) => {
       buscados.push(url);
+      prioridades.push(init?.priority);
       const blob = { url };
       blobs.set(url, blob);
       return { ok: true, blob: async () => blob };
@@ -878,6 +880,7 @@ describe('a carga sai da thread principal: fetch + createImageBitmap (peça 2)',
       chamadas,
       fechados,
       buscados,
+      prioridades,
       pico: () => pico,
       restaurar: () => {
         falso.fetch = antes.fetch;
@@ -900,6 +903,7 @@ describe('a carga sai da thread principal: fetch + createImageBitmap (peça 2)',
       );
       // o pedido passou pelo caminho novo — e com as opções literais
       expect(b.chamadas).toHaveLength(1);
+      expect(b.prioridades).toEqual(['low']); // atrás do som do filme
       expect(b.chamadas[0].url).toBe(mapaDaTerraEm('alta'));
       expect(b.chamadas[0].opcoes).toEqual({
         imageOrientation: 'flipY',

@@ -361,6 +361,7 @@ export class NuvemFinaDoCorpo {
     try {
       const resposta = await this.opcoes.buscar(`${this.pasta}/${chave}.webp`, {
         signal, mode: 'cors', credentials: 'omit', referrerPolicy: 'no-referrer',
+        priority: 'low', // atrás do som do filme (`pedacosDeSom.ts`)
       });
       if (!resposta.ok) throw new Error(`HTTP ${resposta.status}`);
       const bytes = await this.opcoes.decodificar(await resposta.blob());

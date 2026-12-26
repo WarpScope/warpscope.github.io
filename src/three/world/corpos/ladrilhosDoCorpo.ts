@@ -245,6 +245,11 @@ export class LadrilhosDoCorpo {
   /** a base que falta na vista, desde quando e o último avanço dela; `venceu` = não se espera mais por ela */
   private leva: { chaves: string[]; desde: number; andouEm: number; venceu: boolean } | null = null;
   private fundindoALeva = false;
+  /**
+   * O corpo é o foco do Atlas: lá não há som, e os ladrilhos dele passam na frente
+   * das imagens dos outros corpos. No filme pedem atrás do som (`pedacosDeSom.ts`).
+   */
+  noFoco = false;
   private cobertaPorLadrilhos = false;
   /** as chaves desenhadas no último quadro: o que a troca de nível tem para fundir */
   private desenhadas = new Set<string>();
@@ -733,6 +738,7 @@ export class LadrilhosDoCorpo {
         mode: 'cors',
         credentials: 'omit',
         referrerPolicy: 'no-referrer',
+        priority: this.noFoco ? 'auto' : 'low',
       });
       pedido.respondeu = true;
       if (!resposta.ok) throw new Error(`HTTP ${resposta.status}`);

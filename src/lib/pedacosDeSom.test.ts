@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
-import { describe, expect, it } from 'vitest';
-import { fragmento, lerIndice, temAte } from './pedacosDeSom';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { fragmento, lerIndice, pedirTrecho, temAte } from './pedacosDeSom';
 
 const arquivo = (nome: string) => new Uint8Array(readFileSync(new URL(`../assets/${nome}`, import.meta.url)));
 
@@ -35,5 +35,32 @@ describe('o m4a em pedaços', () => {
     expect(temAte(faixas, 3)).toBe(5);
     expect(temAte(faixas, 10)).toBe(10);
     expect(temAte(faixas, 21)).toBe(30);
+  });
+});
+
+describe('o pedido de um trecho', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  it('preso sem resposta, é repetido ao lado uma vez; respondido a tempo, não', async () => {
+    vi.useFakeTimers();
+    const resposta = {} as Response;
+    const buscar = vi.fn<typeof fetch>().mockReturnValueOnce(new Promise(() => {})).mockResolvedValue(resposta);
+    vi.stubGlobal('fetch', buscar);
+    const { signal } = new AbortController();
+    const preso = pedirTrecho('voz.m4a', 0, 100, signal);
+    await vi.advanceTimersByTimeAsync(5900);
+    expect(buscar).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(200);
+    expect(await preso).toBe(resposta);
+    expect(buscar.mock.calls.map(([, o]) => o)).toEqual([
+      { headers: { Range: 'bytes=0-99' }, signal, cache: undefined },
+      { headers: { Range: 'bytes=0-99' }, signal, cache: 'no-store' },
+    ]);
+    await pedirTrecho('voz.m4a', 100, 200, signal);
+    await vi.advanceTimersByTimeAsync(20000);
+    expect(buscar).toHaveBeenCalledTimes(3);
   });
 });

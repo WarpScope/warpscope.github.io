@@ -1,6 +1,24 @@
-WarpScope — Som e imagem no telefone, juntos, 25/12/2026
+WarpScope — O som na primeira visita, 25/12/2026
 
-## Estado da junção — leia isto primeiro; abaixo vêm, inteiros, os relatos das duas frentes
+## Estado desta rodada — leia isto primeiro; abaixo vêm, inteiros, a junção e os relatos anteriores
+- **Onde:** `C:/Github Projects/WarpScope-Mobile-Integrado`, ramo `codex/mobile-som`, a partir da main publicada (`478985d8`). Commit local: nada enviado nem publicado.
+- **O defeito:** no site, na primeira visita a 6 Mb/s, a voz soava 22 a 26 s depois do Iniciar e a música 16 a 20 s depois do toque. O GitHub Pages atende por ordem de chegada o que tem a mesma prioridade, e o som ficava atrás das imagens. A bancada anterior punha o som na frente, e por isso não mostrou.
+- **O conserto:** imagens dos corpos, nuvens e tabela do ar pedem com `priority: 'low'`, que o Pages respeita (`texturas.ts`, `ladrilhosDoCorpo.ts`, `nuvemFinaDoCorpo.ts`, `fetchBinary`). O pedaço de som passou de 5 para 10 s: um pedido chegou a levar 4,9 s e a música secava. Trecho sem resposta em 6 s é pedido de novo ao lado, uma vez (`pedirTrecho`): uma visita ficou 17 s presa num pedido só. Só se baixa o som ligado.
+- **Depois, no site real só com o código trocado, 6 Mb/s** (código final, seis visitas): voz 0,3 s depois do toque (uma vez 1,7; a primeira fala é aos 2 s), música ligada aos 5 s em 3,6 a 7,1 s, cortina 21,4 a 23,1 s (era 23 a 26,5), Lua nítida na abertura.
+- **Giro do Atlas, corrigindo o "não piorou" da junção:** a versão no ar era mais lenta que a antiga no arrasto logo após abrir (5,3 s contra 3,2 s, três de três corridas). A causa era a mesma fila: com a rede quieta as versões empatam em 0,9 s. No Atlas os ladrilhos do astro em foco agora passam na frente dos outros corpos (`noFoco`): 0,9 s; aberto inteiro a 6 Mb/s, 1,8–1,9 s (era 14,4) e a Lua fica nítida em 32 s (era 41).
+- **Provas:** `capturas/mobile-v1/som-primeira-visita/` (fora do git): `medidas.md`, clipes com som, WAV, imagens, dados e ferramentas.
+
+## Limites
+- Tudo emulado (Chrome do PC, tela de telefone). No iPhone o som vem pelo `<audio>` comum: as imagens em prioridade baixa devem ajudar, mas não foi medido.
+- A música ainda espera a linha esvaziar, em dois pedidos seguidos. Encurtar mais pediria baixar o índice dela antes de alguém ligar.
+- Ao virar o Atlas para deitado, 4 de 57 pedaços da Lua ficam até 1,3 s com a cor do mapa geral, com o relevo completo. É da versão no ar (a antiga não tem), não se vê a olho e não foi mexido.
+- Som recusado ou sem resposta: o filme anda normal e o botão fica aceso, sem aviso, como antes.
+
+---
+
+# WarpScope — Som e imagem no telefone, juntos, 25/12/2026
+
+## Estado da junção; abaixo vêm, inteiros, os relatos das duas frentes
 - **Onde:** `C:/Github Projects/WarpScope-Mobile-Integrado`, ramo `codex/mobile-integrado`, a partir de `e4d1571c` (som) com o visual `03981a88` por cherry-pick, mais o relato dele em `318f7cf3` (só este arquivo mudou). O código juntou sem conflito; só este arquivo foi conciliado. Nada enviado nem publicado. O ramo de infra não entrou.
 - **Pacote de teste:** `dist/` com os três pacotes da publicação (sha256 do `deploy.yml` conferidos): 969,8 MB. Servidos e conferidos: Lua, alturas e nuvens da Terra.
 - **As duas frentes se ajudam** (6 Mb/s, cache vazio): a música no iPhone simulado soa em 2,8–2,9 s (só com o som: 6,1); ligada aos 5 s, em 0,9–1,0 s (1,8). O filme abre com a Lua nítida (antes: 12,7 s depois da cortina); o Atlas fica nítido em 34,5 s (46,7).
