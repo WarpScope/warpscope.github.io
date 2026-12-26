@@ -18,9 +18,15 @@ WarpScope — endereço próprio para os dados do terreno, 25/12/2026
 - 3.393 arquivos conferidos byte a byte pelo caminho novo, zero erros. Mesmos pedidos e mesma imagem (até 1 ponto, 1 nível) antes, depois e pelo endereço novo.
 - 404, 503, fora do ar, sem resposta, página no lugar do dado, outro contrato e outro servidor sem CORS: a cópia do site assume. Falha de parte dos ladrilhos deixa emendas visíveis e não troca de endereço.
 - No ar, 25/12/2026: os 3.393 arquivos de <https://warpscope.github.io/terreno/lua/v2> conferidos byte a byte, zero erros; o app local lendo de lá mostra a mesma imagem.
-- Não provado: iPhone de verdade, e a virada dentro do site publicado (o ensaio rodou neste computador).
+- Sobre a versão do telefone, na visita comum (tela de 393×659 emulada, `infra-j*`): Atlas aberto na Lua, aparelho deitado e em pé, e filme `luz` parado, tocando e em dois pontos adiante. A imagem é a da `main`, dentro do que duas visitas da própria `main` variam. Com a porta, todo pedido da Lua vai ao endereço novo já antes de a tela abrir (nenhum à cópia); sem ela, nenhum vai ao novo. 404 real, conexão recusada e endereço que não responde: a cópia assume antes de a tela abrir, no Atlas e no filme.
+- Não provado: iPhone de verdade, e a virada dentro do site publicado (o ensaio rodou neste computador; o endereço publicado passou por um repasse local).
 
-## A virada (ramo `codex/infra-terreno-virada`, só `deploy.yml`; decisão do dono)
+## Refazer sobre uma `main` nova (o conserto de som, por exemplo)
+1. `git switch codex/infra-sobre-mobile`, guardar a ponta (`git rev-parse HEAD`) e `git merge origin/main`. Conflito esperado: só o alto deste arquivo.
+2. `npm run done`, e um Atlas e um filme com e sem a porta.
+3. `git rebase --onto codex/infra-sobre-mobile <ponta guardada> codex/infra-sobre-mobile-virada`: os dois commits só tocam o `deploy.yml`.
+
+## A virada (ramo `codex/infra-sobre-mobile-virada`, só `deploy.yml`; decisão do dono)
 1. Feito em 25/12/2026: repositório criado, Pages ligado, dados no ar.
 2. Repetir a conferência antes de virar: `bash monta.sh <pasta>` no repositório de dados e `node scripts/terreno/confere.mjs <pasta>/lua/v2 https://warpscope.github.io/terreno/lua/v2` (3.393 arquivos, zero erros).
 3. Publicar este ramo (nada muda para quem visita), abrir o app no ar com `?terrenoDaLua=/terreno/lua/v2` e olhar num iPhone.
