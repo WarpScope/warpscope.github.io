@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { BODY_AXES } from '../../../lib/atlas/iauOrientation';
 import { GRADE_DA_LUA, chaveDoLadrilho } from '../../../lib/atlas/gradeDeLadrilhos';
 import { LadrilhosDoCorpo, type FaixaDosLadrilhos, type PerfilDosLadrilhos } from './ladrilhosDoCorpo';
-import type { VezDaImagem } from './texturas';
+import { RECARGAS_ATE_DESISTIR, RelogioDaNovaTentativa, type VezDaImagem } from './texturas';
 
 export const PASTA_DOS_LADRILHOS_DA_LUA = 'data/lua/ladrilhos';
 
@@ -207,13 +207,11 @@ export interface PortaDosLadrilhosDaLua {
   agora?: () => number;
 }
 
-/** depois de uma falha de REDE no índice, a próxima tentativa; "não existe" (4xx) é resposta e não se repete */
-const NOVA_TENTATIVA_DO_INDICE_S = 60;
-const TENTATIVAS_DO_INDICE = 3;
 /**
- * Quanto se espera por um endereço quando ainda há outro para tentar. Conta em
- * batidas de um segundo, e a página travada não bate: na abertura a frio ela
- * passa ~20 s compilando, e um prazo de relógio cortava a resposta já chegada.
+ * Quanto se espera por um endereço antes de passar ao próximo, ou de tentar de
+ * novo. Conta em batidas de um segundo, e a página travada não bate: na abertura
+ * a frio ela passa ~20 s compilando, e um prazo de relógio cortava a resposta já
+ * chegada.
  */
 export const PRAZO_DA_ORIGEM_S = 8;
 
@@ -221,11 +219,17 @@ export const PRAZO_DA_ORIGEM_S = 8;
  * O `indice.json` diz que a pasta existe e fala o mesmo contrato. Sem ele
  * nenhum ladrilho se pede. Com mais de uma pasta vale a primeira que serve;
  * a escolha é só aqui, e todos os ladrilhos vêm dela.
+ *
+ * Se nenhuma serve e alguma falhou por REDE (5xx, sem resposta), a regra é a dos
+ * mapas (texturas.ts): duas recargas em seguida, porque um 503 do Pages é
+ * passageiro e no filme cada segundo de índice é um segundo de Lua lisa na
+ * abertura; depois, o ritmo de `novaTentativa`. "Não existe" (4xx) é resposta e
+ * não se repete.
  */
 export class IndiceDaLua {
   estado: 'nada' | 'pedindo' | 'pronto' | 'sem' = 'nada';
-  private tentarDepoisDeS = -Infinity;
-  private tentativas = 0;
+  private falhas = 0;
+  private readonly novaBusca = new RelogioDaNovaTentativa();
   /** a pasta escolhida; antes de `pronto`, a próxima a tentar */
   pasta: string;
   private pastas: readonly string[];
@@ -240,14 +244,15 @@ export class IndiceDaLua {
   }
 
   pedir(tS: number): void {
-    if (this.estado !== 'nada' || tS < this.tentarDepoisDeS || this.sinal?.aborted) return;
+    if (this.estado !== 'nada' || this.sinal?.aborted) return;
+    if (this.falhas > RECARGAS_ATE_DESISTIR && !this.novaBusca.vence(tS)) return;
     this.estado = 'pedindo';
     void this.escolher().then((pasta) => {
       if (pasta !== null) this.pasta = pasta;
       this.estado = pasta !== null ? 'pronto' : 'sem';
     }).catch(() => {
-      this.tentarDepoisDeS = tS + NOVA_TENTATIVA_DO_INDICE_S;
-      this.estado = ++this.tentativas < TENTATIVAS_DO_INDICE ? 'nada' : 'sem';
+      this.falhas++;
+      this.estado = 'nada';
     });
   }
 
@@ -255,22 +260,20 @@ export class IndiceDaLua {
   private async escolher(): Promise<string | null> {
     const caidas: string[] = [];
     for (const [i, pasta] of this.pastas.entries()) {
-      const haOutra = i < this.pastas.length - 1;
       try {
-        if (await this.ler(pasta, haOutra)) return pasta;
+        if (await this.ler(pasta)) return pasta;
       } catch {
         caidas.push(pasta);
       }
       if (this.sinal?.aborted) break;
-      if (haOutra) console.warn(`[lua] ${pasta} não serviu o terreno; tento o próximo endereço.`);
+      if (this.falhas === 0 && i < this.pastas.length - 1) console.warn(`[lua] ${pasta} não serviu o terreno; tento o próximo endereço.`);
     }
     this.pastas = caidas;
     if (caidas.length > 0) throw new Error('rede');
     return null;
   }
 
-  private async ler(pasta: string, comPrazo: boolean): Promise<boolean> {
-    if (!comPrazo) return this.conferir(pasta, this.sinal);
+  private async ler(pasta: string): Promise<boolean> {
     const corte = new AbortController();
     const cortar = () => corte.abort();
     this.sinal?.addEventListener('abort', cortar);
@@ -284,7 +287,7 @@ export class IndiceDaLua {
     }
   }
 
-  private async conferir(pasta: string, signal?: AbortSignal): Promise<boolean> {
+  private async conferir(pasta: string, signal: AbortSignal): Promise<boolean> {
     const resposta = await this.buscar(`${pasta}/indice.json`, { signal, credentials: 'omit' });
     if (resposta.status >= 400 && resposta.status < 500) return false;
     if (!resposta.ok) throw new Error(`HTTP ${resposta.status}`);

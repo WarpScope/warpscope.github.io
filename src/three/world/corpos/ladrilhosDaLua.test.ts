@@ -184,15 +184,41 @@ describe('o índice da pasta da Lua', () => {
     expect(buscar).toHaveBeenCalledTimes(1);
   });
 
-  it('com a rede caída tenta de novo com um minuto entre as vezes, e para na terceira', async () => {
-    const buscar = vi.fn(async () => { throw new Error('rede'); });
+  it('um 503 passageiro se resolve em seguida, sem espera', async () => {
+    let vez = 0;
+    const buscar = vi.fn(async () => (++vez < 3 ? resposta(503) : resposta(200, { grade: GRADE_DA_LUA, contrato: { versao: 2 } })));
     const i = new IndiceDaLua(['p'], buscar);
-    i.pedir(0); await assentar();
-    i.pedir(30); await assentar();
-    expect(buscar).toHaveBeenCalledTimes(1);
-    for (let t = 61; t < 900; t += 10) { i.pedir(t); await assentar(); }
+    for (let t = 0; t < 0.1; t += 1 / 60) { i.pedir(t); await assentar(); }
+    expect(i.estado).toBe('pronto');
     expect(buscar).toHaveBeenCalledTimes(3);
-    expect(i.estado).toBe('sem');
+  });
+
+  it('com a rede caída segue o ritmo da casa: três seguidas, 5 s no primeiro minuto, até 60 s depois; e volta sozinho', async () => {
+    let caida = true, t = 0;
+    const horas: number[] = [];
+    const i = new IndiceDaLua(['p'], async () => {
+      horas.push(t);
+      if (caida) throw new TypeError('rede');
+      return resposta(200, { grade: GRADE_DA_LUA, contrato: { versao: 2 } });
+    });
+    for (; t < 600; t += 0.5) { i.pedir(t); await assentar(); }
+    const esperas = horas.slice(1).map((h, k) => h - horas[k]!);
+    expect(horas.filter((h) => h < 5)).toHaveLength(3);
+    expect(Math.min(...esperas.slice(2))).toBeGreaterThanOrEqual(5);
+    expect(horas.filter((h) => h >= 300).length).toBeLessThanOrEqual(5);
+    caida = false;
+    for (; t < 662; t += 0.5) { i.pedir(t); await assentar(); }
+    expect(i.estado).toBe('pronto');
+  });
+
+  it('sair da página para as tentativas', async () => {
+    const saida = new AbortController();
+    const buscar = vi.fn(async () => { throw new TypeError('rede'); });
+    const i = new IndiceDaLua(['p'], buscar, saida.signal);
+    i.pedir(0); await assentar();
+    saida.abort();
+    for (let t = 1; t < 100; t++) { i.pedir(t); await assentar(); }
+    expect(buscar).toHaveBeenCalledTimes(1);
   });
 
   it('outra grade, a altura do contrato antigo, ou a página no lugar do índice, vale como ausência', async () => {
@@ -260,9 +286,28 @@ describe('o índice da pasta da Lua', () => {
       i.pedir(0); await assentar();
       expect(i.estado).toBe('nada');
       caido = false;
-      i.pedir(61); await assentar();
+      i.pedir(0.1); await assentar();
       expect([i.estado, i.pasta]).toEqual(['pronto', '/terreno/lua/v2']);
       expect(buscar.mock.calls.map(([url]) => url)).toEqual(['/terreno/lua/v2/indice.json', 'site/indice.json', '/terreno/lua/v2/indice.json']);
+    });
+
+    it('sem a reserva no site e sem resposta, a nova tentativa também tem prazo', async () => {
+      vi.useFakeTimers();
+      let mudo = true;
+      const buscar = servidor((o) => mudo ? new Promise((_, nao) => {
+        o.signal!.addEventListener('abort', () => nao(new DOMException('', 'AbortError')));
+      }) : Promise.resolve(certa()), async () => resposta(404));
+      const i = indice(buscar);
+      i.pedir(0);
+      await vi.advanceTimersByTimeAsync(PRAZO_DA_ORIGEM_S * 1000);
+      expect(i.estado).toBe('nada');
+      i.pedir(8);
+      mudo = false;
+      await vi.advanceTimersByTimeAsync(PRAZO_DA_ORIGEM_S * 1000);
+      i.pedir(16);
+      await vi.advanceTimersByTimeAsync(1);
+      expect([i.estado, i.pasta]).toEqual(['pronto', '/terreno/lua/v2']);
+      expect(buscar).toHaveBeenCalledTimes(4);
     });
   });
 

@@ -542,7 +542,9 @@ export class LuaResolvida {
     const vemAi = grande || q.vizinhoDoAtlas === true || q.focoDoAtlas || q.pedidoDoRoteiro;
     if (this.indice?.estado === 'nada' && vemAi && q.ligado) {
       if (Number.isNaN(this.indicePedidoEmS)) this.indicePedidoEmS = q.tS;
-      this.indice.pedir(q.tS);
+      // no relógio de parede, como os ladrilhos: o do quadro quase para enquanto a
+      // página compila, e 5 s de espera viravam 14 debaixo da cortina
+      this.indice.pedir((this.opcoes.ladrilhos?.agora?.() ?? performance.now()) / 1000);
     }
     // a PRIMEIRA carga diz o tamanho de verdade: ela já desce no menor degrau, e a
     // fila atende pelo tamanho — com zero a Lua esperava a Terra inteira descer

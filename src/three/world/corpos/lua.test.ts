@@ -895,7 +895,7 @@ describe('7. o relevo medido entra na LUZ, não na forma (item 140)', () => {
 
 describe('8. o terreno medido, em qualquer fase do app', () => {
   /** `indice`: o que a pasta dos ladrilhos responde; os ladrilhos só chegam com `entregar` */
-  function bancada(indice: 'ha' | 'nao-ha' | 'pendurado', entregar = true, origens?: string[]) {
+  function bancada(indice: 'ha' | 'nao-ha' | 'pendurado' | '503', entregar = true, origens?: string[]) {
     const pedidos: string[] = [];
     const mapas: string[] = [];
     const lua = new LuaResolvida({
@@ -915,6 +915,7 @@ describe('8. o terreno medido, em qualquer fase do app', () => {
           pedidos.push(url);
           if (url.endsWith('indice.json')) {
             if (indice === 'pendurado') return new Promise(() => {});
+            if (indice === '503') return { ok: false, status: 503 } as Response;
             return { ok: indice === 'ha', status: indice === 'ha' ? 200 : 404, json: async () => ({ grade: GRADE_DA_LUA, contrato: { versao: 2 } }) } as Response;
           }
           if (!entregar) return new Promise(() => {});
@@ -993,6 +994,15 @@ describe('8. o terreno medido, em qualquer fase do app', () => {
     const antes = b.mapas.length;
     expect((await b.correr(1, 3)).chaoPorVir).toBe(false);
     expect(b.mapas.length).toBeGreaterThan(antes);
+    b.lua.dispose();
+  });
+
+  it('com a página travada, o índice que falhou volta a ser pedido pelo relógio de parede', async () => {
+    const b = bancada('503');
+    await b.correr(0, 0.2);
+    expect(b.pedidos).toHaveLength(3);
+    await b.tick(5.5, 1.5, { tS: 0.3 });
+    expect(b.pedidos).toHaveLength(4);
     b.lua.dispose();
   });
 
