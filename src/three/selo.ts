@@ -1242,6 +1242,8 @@ export const REGISTRO: readonly CaminhoDoSelo[] = [
    */
   neutra('cam', 'lado de onde se olha o alvo (giro, inclinação, lente)'),
   neutra('anel', 'longitude do ponto da vista dos anéis, em graus'),
+  // `?terrenoDaLua=` diz de que pasta do site vem o mesmo terreno, não o que se desenha
+  neutra('terrenoDaLua', 'endereço dos dados da Lua'),
   neutra('t', 'instante da viagem'),
   neutra('filme', 'qual filme toca (escolha, não ajuste de imagem)'),
   neutra('play', 'retomar a viagem andando'),

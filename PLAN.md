@@ -1,6 +1,43 @@
-WarpScope — A música contínua na primeira visita, 25/12/2026
+WarpScope — endereço próprio para os dados do terreno, 25/12/2026
 
-## Estado desta rodada — leia isto primeiro; abaixo vêm, inteiros, os relatos anteriores
+## Estado — leia isto primeiro; o que vem depois é o som, o telefone, a Lua universal e o histórico
+- **Onde:** `C:/Github Projects/WarpScope-Infra`, ramo `codex/infra-sobre-mobile`: a base da infra (`117a924c`) juntada à `main` do telefone (`478985d8`) e depois à do som (`f1093014`). Vai à `main` por PR, só ela: o endereço padrão da Lua e a cópia dentro do site ficam como estavam. A virada continua local. O que os relatos abaixo dizem da infra (não entrou; ensaiada sem navegador) venceu aqui.
+- **A junção:** com o telefone, conflito só neste arquivo e no `director.ts`; com o som, só neste arquivo. A ordem de pedido do som (`noFoco`, `priority`) vale igual para o endereço novo. O `montarCorposDoPalco` fica onde o telefone o pôs, antes da galáxia, com as `origens` daqui: a carga adiantada da Lua já sai do endereço escolhido.
+- **O que o app ganhou:** a Lua lê uma lista de endereços e usa o primeiro cujo `indice.json` serve (`IndiceDaLua`, em `ladrilhosDaLua.ts`). O último é sempre `data/lua/ladrilhos`, a reserva. Sem configuração a lista só tem ele: o app se comporta como o publicado.
+- **Como se configura:** `VITE_TERRENO_DA_LUA` no build (caminho do site ou `https://…`), ou a porta `?terrenoDaLua=/terreno/lua/v2` (só caminho do próprio site), para provar um endereço no ar antes de adotá-lo.
+- **Repositório de dados, no ar desde 25/12/2026:** <https://github.com/WarpScope/terreno> (ramo `dados`, cópia local em `C:/Github Projects/WarpScope-Terreno`), servido em <https://warpscope.github.io/terreno/>. É um projeto próprio, com documentação, procedência e licença (CC BY 4.0 só sobre o que é nosso). O pacote é anexo da release `lua-v2` de lá; publicar é acionar à mão "Publish the data". `scripts/terreno/confere.mjs` compara cada arquivo servido com a pasta montada.
+
+## Decisões
+- A reserva é escolhida uma vez, no índice. Endereço que não responde em 8 s é cortado. Se o endereço cair com a Lua já aberta, ficam os ladrilhos carregados e o globo; não há troca no meio.
+- Endereço `https://` de outro servidor usa o orçamento e a pausa das fontes externas, como a NASA. Precisa mandar CORS.
+- Pasta publicada não se regrava: dado novo é `lua/v3`.
+- `v2` é a versão do contrato dos dados; o mesmo pacote está em `lua-ladrilhos-v1` (repositório do app) e em `lua-v2` (repositório de dados).
+- O projeto de dados cabe nas regras do GitHub lidas em 25/12/2026: um site por repositório, 1 GB por site, sem uso comercial, arquivo grande em release. Elas não dizem se os 100 GB mensais de tráfego valem por site ou por conta: contamos os dois sites juntos no mesmo teto, e quem quiser os dados é mandado para a release. Não se abre outro site de Pages para ganhar espaço; para vários GB, hospedagem de dados (Cloudflare R2), trocando só `VITE_TERRENO_DA_LUA`.
+
+## Prova (25/12/2026, servidor local imitando o Pages; `capturas/mobile-v1/infra-*`)
+- 3.393 arquivos conferidos byte a byte pelo caminho novo, zero erros. Mesmos pedidos e mesma imagem (até 1 ponto, 1 nível) antes, depois e pelo endereço novo.
+- 404, 503, fora do ar, sem resposta, página no lugar do dado, outro contrato e outro servidor sem CORS: a cópia do site assume. Falha de parte dos ladrilhos deixa emendas visíveis e não troca de endereço.
+- No ar, 25/12/2026: os 3.393 arquivos de <https://warpscope.github.io/terreno/lua/v2> conferidos byte a byte, zero erros; o app local lendo de lá mostra a mesma imagem.
+- Sobre a versão do telefone, na visita comum (tela de 393×659 emulada, `infra-j*`): Atlas aberto na Lua, aparelho deitado e em pé, e filme `luz` parado, tocando e em dois pontos adiante. A imagem é a da `main`, dentro do que duas visitas da própria `main` variam; depois de um arrasto com o dedo o giro para a até 0,4 ponto de distância, inclusive entre duas corridas da junção. Com a porta, todo pedido da Lua vai ao endereço novo já antes de a tela abrir (nenhum à cópia); sem ela, nenhum vai ao novo. 404 real, conexão recusada e endereço que não responde: a cópia assume antes de a tela abrir, no Atlas e no filme. Se o endereço cai no meio da visita, fica o que já desceu, e o detalhe volta em cerca de 1 min depois do retorno. O tempo não se comparou (com a porta os dados vinham da internet, sem ela do disco), e o som não foi ouvido.
+- Não provado: iPhone de verdade, e a virada dentro do site publicado (o ensaio rodou neste computador; o endereço publicado passou por um repasse local).
+
+## Refazer sobre uma `main` nova (o conserto de som, por exemplo)
+1. `git switch codex/infra-sobre-mobile`, guardar a ponta (`git rev-parse HEAD`) e `git merge origin/main`. Conflito esperado: só o alto deste arquivo.
+2. `npm run done`, e um Atlas e um filme com e sem a porta.
+3. `git rebase --onto codex/infra-sobre-mobile <ponta guardada> codex/infra-sobre-mobile-virada`: os dois commits só tocam o `deploy.yml`.
+
+## A virada (ramo `codex/infra-sobre-mobile-virada`, só `deploy.yml`; decisão do dono)
+1. Feito em 25/12/2026: repositório criado, Pages ligado, dados no ar.
+2. Repetir a conferência antes de virar: `bash monta.sh <pasta>` no repositório de dados e `node scripts/terreno/confere.mjs <pasta>/lua/v2 https://warpscope.github.io/terreno/lua/v2` (3.393 arquivos, zero erros).
+3. Publicar a base, `codex/infra-sobre-mobile`, por PR (nada muda para quem visita), abrir o app no ar com `?terrenoDaLua=/terreno/lua/v2` e olhar num iPhone.
+4. Primeiro commit da virada: o build passa a pedir o endereço novo; a cópia do site principal fica como reserva. **Voltar:** reverter esse commit.
+5. Uma publicação depois, segundo commit: a Lua sai do site principal e ele libera 210 MB. **Voltar:** reverter, que o pacote continua na release. A partir daqui a reserva é o globo liso.
+
+---
+
+# WarpScope — A música contínua na primeira visita, 25/12/2026
+
+## Estado daquela rodada (publicada no PR 5, `f1093014`); abaixo vêm, inteiros, os relatos anteriores
 - **Onde:** `C:/Github Projects/WarpScope-Mobile-Integrado`, ramo `codex/mobile-musica`, a partir da main publicada (`1750874e`). Commit local: nada enviado nem publicado.
 - **O defeito:** no site, a 6 Mb/s, a música ligada aos 5 s soava 9 a 21 s depois do toque e em várias visitas calava de novo por 3 a 5 s. Cada trecho ia em quatro pedidos ao mesmo arquivo, e com o cache ligado o Chrome segura cada um até o anterior responder.
 - **Correção do relato abaixo:** a medida "3,6 a 7,1 s" foi feita trocando o código por um meio que desliga o cache do navegador. Não valia para o site.
@@ -9,7 +46,7 @@ WarpScope — A música contínua na primeira visita, 25/12/2026
 - **Depois:** no Pages real só com o código trocado e o cache ligado, seis visitas: música em 4,1 a 6,2 s, nenhuma calou, folga mínima de 11,7 s. Filme completo contínuo; Reviver com som em 1,2 s; segunda visita depois do filme completo sem baixar som. Voz 0,2 a 0,3 s, Lua nítida, pausa e giro sem falha.
 - **Provas:** `capturas/mobile-v1/musica-continua/` (fora do git): `medidas.md`, clipe com som, WAV, dados e ferramentas.
 
-## Limites desta rodada
+## Limites da música
 - Tudo emulado (Chrome do PC). O iPhone usa o arquivo inteiro pelo `<audio>`: nada muda nele.
 - Música que chega em menos de 250 ms entra 50 a 230 ms atrás do filme e fica (`DESVIO_AUDIVEL_S`, `useSomDoFilme.ts`). A publicada já faz isso na segunda visita; agora também na primeira em internet rápida. A voz não muda.
 

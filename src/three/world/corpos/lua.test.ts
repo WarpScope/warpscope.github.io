@@ -895,7 +895,7 @@ describe('7. o relevo medido entra na LUZ, não na forma (item 140)', () => {
 
 describe('8. o terreno medido, em qualquer fase do app', () => {
   /** `indice`: o que a pasta dos ladrilhos responde; os ladrilhos só chegam com `entregar` */
-  function bancada(indice: 'ha' | 'nao-ha' | 'pendurado', entregar = true) {
+  function bancada(indice: 'ha' | 'nao-ha' | 'pendurado', entregar = true, origens?: string[]) {
     const pedidos: string[] = [];
     const mapas: string[] = [];
     const lua = new LuaResolvida({
@@ -909,6 +909,7 @@ describe('8. o terreno medido, em qualquer fase do app', () => {
       },
       ladrilhos: {
         telefone: false,
+        origens,
         quemSobe: { initTexture: () => {} },
         buscar: async (url) => {
           pedidos.push(url);
@@ -955,6 +956,14 @@ describe('8. o terreno medido, em qualquer fase do app', () => {
     const doPiso = b.mapas.length;
     await b.correr(4, 5, 1.05);
     expect(b.mapas).toHaveLength(doPiso);
+    b.lua.dispose();
+  });
+
+  it('com outro endereço configurado, o índice e todos os ladrilhos vêm dele', async () => {
+    const b = bancada('ha', true, ['/terreno/lua/v2']);
+    await b.correr(0, 4);
+    expect(b.ladrilhos().length).toBeGreaterThan(0);
+    expect(b.pedidos.filter((u) => !u.startsWith('/terreno/lua/v2/'))).toEqual([]);
     b.lua.dispose();
   });
 
