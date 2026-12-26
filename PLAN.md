@@ -1,6 +1,23 @@
-WarpScope — O som na primeira visita, 25/12/2026
+WarpScope — A música contínua na primeira visita, 25/12/2026
 
-## Estado desta rodada — leia isto primeiro; abaixo vêm, inteiros, a junção e os relatos anteriores
+## Estado desta rodada — leia isto primeiro; abaixo vêm, inteiros, os relatos anteriores
+- **Onde:** `C:/Github Projects/WarpScope-Mobile-Integrado`, ramo `codex/mobile-musica`, a partir da main publicada (`1750874e`). Commit local: nada enviado nem publicado.
+- **O defeito:** no site, a 6 Mb/s, a música ligada aos 5 s soava 9 a 21 s depois do toque e em várias visitas calava de novo por 3 a 5 s. Cada trecho ia em quatro pedidos ao mesmo arquivo, e com o cache ligado o Chrome segura cada um até o anterior responder.
+- **Correção do relato abaixo:** a medida "3,6 a 7,1 s" foi feita trocando o código por um meio que desliga o cache do navegador. Não valia para o site.
+- **O conserto** (`pedacosDeSom.ts`): um pedido por trecho, com cache; o som que veio junto do índice não é pedido de novo; pedaço de 20 s (era 10). Com 10 s a música não calou, mas numa visita sobrou 0,4 s dela.
+- **A alternativa medida:** ignorar o cache nos pedidos de som empata na primeira visita e baixa 2,3 MB de música de novo na segunda (contra 0,06).
+- **Depois:** no Pages real só com o código trocado e o cache ligado, seis visitas: música em 4,1 a 6,2 s, nenhuma calou, folga mínima de 11,7 s. Filme completo contínuo; Reviver com som em 1,2 s; segunda visita depois do filme completo sem baixar som. Voz 0,2 a 0,3 s, Lua nítida, pausa e giro sem falha.
+- **Provas:** `capturas/mobile-v1/musica-continua/` (fora do git): `medidas.md`, clipe com som, WAV, dados e ferramentas.
+
+## Limites desta rodada
+- Tudo emulado (Chrome do PC). O iPhone usa o arquivo inteiro pelo `<audio>`: nada muda nele.
+- Música que chega em menos de 250 ms entra 50 a 230 ms atrás do filme e fica (`DESVIO_AUDIVEL_S`, `useSomDoFilme.ts`). A publicada já faz isso na segunda visita; agora também na primeira em internet rápida. A voz não muda.
+
+---
+
+# WarpScope — O som na primeira visita, 25/12/2026
+
+## Estado daquela rodada (publicada no PR 4, `1750874e`); os números de música dela não valem, ver acima
 - **Onde:** `C:/Github Projects/WarpScope-Mobile-Integrado`, ramo `codex/mobile-som`, a partir da main publicada (`478985d8`). Commit local: nada enviado nem publicado.
 - **O defeito:** no site, na primeira visita a 6 Mb/s, a voz soava 22 a 26 s depois do Iniciar e a música 16 a 20 s depois do toque. O GitHub Pages atende por ordem de chegada o que tem a mesma prioridade, e o som ficava atrás das imagens. A bancada anterior punha o som na frente, e por isso não mostrou.
 - **O conserto:** imagens dos corpos, nuvens e tabela do ar pedem com `priority: 'low'`, que o Pages respeita (`texturas.ts`, `ladrilhosDoCorpo.ts`, `nuvemFinaDoCorpo.ts`, `fetchBinary`). O pedaço de som passou de 5 para 10 s: um pedido chegou a levar 4,9 s e a música secava. Trecho sem resposta em 6 s é pedido de novo ao lado, uma vez (`pedirTrecho`): uma visita ficou 17 s presa num pedido só. Só se baixa o som ligado.

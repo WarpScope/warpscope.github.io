@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { fragmento, lerIndice, pedirTrecho, temAte } from './pedacosDeSom';
+import { fragmento, lerIndice, PedacosDeSom, pedirTrecho, temAte } from './pedacosDeSom';
 
 const arquivo = (nome: string) => new Uint8Array(readFileSync(new URL(`../assets/${nome}`, import.meta.url)));
 
@@ -42,6 +42,7 @@ describe('o pedido de um trecho', () => {
   afterEach(() => {
     vi.useRealTimers();
     vi.unstubAllGlobals();
+    vi.restoreAllMocks();
   });
 
   it('preso sem resposta, é repetido ao lado uma vez; respondido a tempo, não', async () => {
@@ -62,5 +63,40 @@ describe('o pedido de um trecho', () => {
     await pedirTrecho('voz.m4a', 100, 200, signal);
     await vi.advanceTimersByTimeAsync(20000);
     expect(buscar).toHaveBeenCalledTimes(3);
+  });
+
+  it('é um só por vez no mesmo arquivo, e não repete o que veio com o índice', async () => {
+    const tudo = arquivo('voz/guia-luz-en.m4a');
+    const pedidos: number[][] = [];
+    vi.stubGlobal('fetch', async (_: string, { headers }: { headers: { Range: string } }) => {
+      const [de, ate] = headers.Range.slice(6).split('-').map(Number);
+      pedidos.push([de, ate + 1]);
+      return new Response(tudo.slice(de, ate + 1), { status: 206 });
+    });
+    const postos: Uint8Array[] = [];
+    vi.stubGlobal(
+      'MediaSource',
+      class {
+        readyState = 'open';
+        addSourceBuffer = () => ({
+          buffered: { length: 0 },
+          appendBuffer: (b: Uint8Array) => postos.push(b),
+        });
+      }
+    );
+    vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:som');
+    const desistir = vi.fn();
+    const som = new PedacosDeSom({} as HTMLAudioElement, 'voz.m4a', desistir);
+    som.abastecer(0);
+    som.abastecer(0);
+    await vi.waitFor(() => expect(postos).toHaveLength(1));
+    som.abastecer(0);
+    await vi.waitFor(() => expect(postos).toHaveLength(2));
+    const { inicio } = lerIndice(tudo.slice(0, 65536));
+    const fim = pedidos[1][1];
+    expect(pedidos).toEqual([[0, 65536], [65536, fim]]);
+    // o som entra inteiro, do primeiro byte ao fim do trecho
+    expect(postos[1].slice(-(fim - inicio[0]))).toEqual(tudo.slice(inicio[0], fim));
+    expect(desistir).not.toHaveBeenCalled();
   });
 });
