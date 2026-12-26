@@ -1,17 +1,18 @@
 WarpScope — A Lua passa a ser lida do site de dados, 26/12/2026
 
 ## Estado — leia isto primeiro; abaixo vêm, inteiros, os relatos do som, do telefone, da Lua universal e o histórico
-- **Onde:** `C:/Github Projects/WarpScope-Infra`, ramo `codex/lua-endereco-novo`, a partir da `main` `1ea70aac` (que já tem o som do PR 7).
+- **Onde:** `C:/Github Projects/WarpScope-Infra`. Ramo de agora: `codex/lua-indice-repete`, sobre a `main` `ef1c8cc8`, só neste computador.
+- **O índice que falha é pedido de novo logo (NÃO publicado, 26/12/2026):** se nenhum endereço serve e algum falhou por rede, valem duas recargas em seguida e depois o ritmo da casa (`novaTentativa`: 5 s no primeiro minuto, até 60 s), no relógio de parede, com prazo de 8 s em toda tentativa. Com a cópia no site nada muda: ela assume na primeira falha.
 - **A primeira virada, no ar desde 26/12/2026 (PR 8, `ef1c8cc8`):** o build publicado pede a Lua em `/terreno/lua/v2` sem parâmetro nenhum. A cópia dentro do site continua inteira e vira reserva: assume sozinha se o endereço novo não serve o índice. Só mudam o `deploy.yml` e este arquivo.
 - **A base** foi ao ar em 25/12/2026 (PR 6, `98199c3e`). **O som** está no ar e aprovado pela coordenação (PR 7, `1ea70aac`): ver o relato logo abaixo.
-- **A segunda virada, retirar a cópia, NÃO foi feita** e espera a palavra do dono. Está só neste computador (`483766d2`).
+- **A segunda virada, retirar a cópia, NÃO foi feita** e espera a palavra do dono. Está só neste computador, no ramo `codex/lua-sem-copia`; a volta ensaiada, em `codex/lua-volta-da-copia`.
 - **A junção:** com o telefone, conflito só neste arquivo e no `director.ts`; com o som, só neste arquivo. A ordem de pedido do som (`noFoco`, `priority`) vale igual para o endereço novo. O `montarCorposDoPalco` fica onde o telefone o pôs, antes da galáxia, com as `origens` daqui: a carga adiantada da Lua já sai do endereço escolhido.
 - **O que o app ganhou:** a Lua lê uma lista de endereços e usa o primeiro cujo `indice.json` serve (`IndiceDaLua`, em `ladrilhosDaLua.ts`). O último é sempre `data/lua/ladrilhos`, a reserva. Sem configuração (é o caso de quem roda o projeto no computador) a lista só tem ele.
 - **Como se configura:** `VITE_TERRENO_DA_LUA` no build (caminho do site ou `https://…`), ou a porta `?terrenoDaLua=/terreno/lua/v2` (só caminho do próprio site), para provar um endereço no ar antes de adotá-lo. `?terrenoDaLua=/data/lua/ladrilhos` força a cópia do site.
 - **Repositório de dados, no ar desde 25/12/2026:** <https://github.com/WarpScope/terreno> (ramo `dados`, cópia local em `C:/Github Projects/WarpScope-Terreno`), servido em <https://warpscope.github.io/terreno/>. É um projeto próprio, com documentação, procedência e licença (CC BY 4.0 só sobre o que é nosso). O pacote é anexo da release `lua-v2` de lá; publicar é acionar à mão "Publish the data". `scripts/terreno/confere.mjs` compara cada arquivo servido com a pasta montada.
 
 ## Decisões
-- A reserva é escolhida uma vez, no índice. Endereço que não responde em 8 s é cortado. Se o endereço cair com a Lua já aberta, ficam os ladrilhos carregados e o globo; não há troca no meio.
+- A reserva é escolhida uma vez, no índice. Endereço que não responde em 8 s é cortado. 4xx é resposta e não se repete. Se o endereço cair com a Lua já aberta, ficam os ladrilhos carregados e o globo; não há troca no meio.
 - Endereço `https://` de outro servidor usa o orçamento e a pausa das fontes externas, como a NASA. Precisa mandar CORS.
 - Pasta publicada não se regrava: dado novo é `lua/v3`.
 - `v2` é a versão do contrato dos dados; o mesmo pacote está em `lua-ladrilhos-v1` (repositório do app) e em `lua-v2` (repositório de dados).
@@ -28,12 +29,22 @@ WarpScope — A Lua passa a ser lida do site de dados, 26/12/2026
 - **A virada no site publicado** (26/12, `infra-a1` a `b3`, 21 visitas, telefone emulado, 6 Mb/s): sem parâmetro, toda a Lua vem do endereço novo, nenhum pedido à cópia. Filme abre em 24,3–25,1 s, como pela cópia; em 2 das 7 visitas pelo endereço novo abriu em 30,0 e 35,6 s, com o atraso todo antes do primeiro pedido da Lua (daí até abrir, os mesmos 12 a 13 s) e causa não identificada; Atlas nítido em 32,8–33,6 s; som contínuo no corte e no giro. Endereço barrado: a cópia assume antes de a tela abrir e a recarga volta ao endereço novo. Índice sem resposta: o filme abre no tempo de sempre, a Lua completa aos 9,5 s de filme; no Atlas, nítida em 48 s. Endereço que cai com o Atlas aberto: o detalhe voltou 58 s depois do retorno.
 - A reserva conferida depois do PR 8: 3.393 arquivos, zero erros.
 - Com a cópia barrada no site publicado (como ficará depois da segunda virada), nada muda. Com os dois barrados, a Lua do filme fica lisa.
+- **A nova tentativa, neste computador** (26/12, `infra-d1` e `e1`; build de produção, servidor local em HTTP/2, telefone emulado, 6 Mb/s, cache normal, toque e giro). Sem a cópia no site:
+  - um 503 e depois sucesso: o filme abre com a Lua nítida, igual à visita saudável (antes ela não ficava nítida no filme, e no Atlas só aos 97 s);
+  - três 503 seguidos (o quarto pedido, 5 s depois, serve): nítida aos 2,3 s de filme, e a música calou 0,9 s, porque a Lua atrasada disputa a rede com ela;
+  - 20 s de 503: nítida aos 17 s de filme; 20 s sem resposta: não chega antes de o filme sair da Lua. No Atlas, 67 e 74 s, contra 42 na saudável;
+  - sem volta: Lua lisa, um pedido pequeno a cada 5 s no primeiro minuto (13 s se o endereço não responde), voz contínua.
+- Com a cópia, saudável, 503 e sem resposta dão o mesmo que na versão no ar. Sem resposta, a música cala 2,5 a 3,5 s nas duas: defeito que já existe.
+- O Atlas daqui é mais lento que o do site (42 s contra 33), igual nas duas versões: os tempos locais servem para comparar entre si.
 - Não provado: iPhone de verdade.
 
 ## Viradas
 1. **Primeira, feita (PR 8).** Antes de construir, a publicação confere o índice do endereço novo; se ele não serve o certo, nada é publicado, nem mudança que não seja da Lua. **Voltar:** reverter o PR 8 (ensaiado: devolve a árvore de antes); a cópia nunca saiu.
-2. **Segunda, por decidir:** a Lua sai do site principal, que libera 210 MB. Reaplicar `483766d2` sobre a `main` (só `deploy.yml`). **Voltar:** reverter; o pacote continua na release `lua-ladrilhos-v1`. A partir dela a reserva é o globo liso.
-   - **Risco medido (`infra-v4`):** sem a cópia, um único 503 no índice deixa a Lua lisa e o app só tenta de novo depois de 60 s (`NOVA_TENTATIVA_DO_INDICE_S`). O Pages deu 3 respostas 503 em cerca de 18 mil. Convém repetir o índice logo, uma ou duas vezes, antes de retirar a cópia.
+2. **Segunda, por decidir:** a Lua sai do site principal, que libera 210 MB (969,8 → 759,8 MB; a trava é 980). Ramo `codex/lua-sem-copia`, só `deploy.yml`. Publicar antes a nova tentativa, separada, e olhar num iPhone. A partir daí a reserva é o globo liso.
+   - **Voltar com o site de dados no ar:** reverter a retirada.
+   - **Voltar com o site de dados FORA do ar:** reverter só a retirada não basta: a conferência do índice continua no `deploy.yml` e reprova (ensaiado: 503 insiste por 75 s e sai com erro). Primeiro, tentar pôr o site de dados de volta ("Publish the data", no repositório `terreno`). Se não der, UM PR normal com as duas voltas juntas, a retirada e o PR 8: o `deploy.yml` volta a ser o de `1ea70aac` (`git checkout 1ea70aac -- .github/workflows/deploy.yml`, se ninguém mais mexeu nele). Reverter o PR 8 pelo botão dá conflito neste arquivo. A conferência do endereço sai porque o app deixa de usá-lo; as outras ficam (lint, dados, testes, sha256, tamanho). A nova tentativa do índice fica. Depois, republicar o PR 8 quando o site de dados voltar.
+   - **Ensaiado** (`codex/lua-volta-da-copia`): build sem o endereço, pacote com o sha256 certo, 969.813.769 bytes, e com o site de dados em 503 o filme e o Atlas vêm inteiros da cópia.
+   - **De que a volta depende:** da release `lua-ladrilhos-v1` (não é imutável; o mesmo pacote está em `lua-v2` do `terreno`) e de 210 MB livres: depois da retirada o site não pode passar de 770 MB, ou a cópia não cabe de volta.
 3. Antes da segunda: `bash monta.sh <pasta>` no repositório de dados e `node scripts/terreno/confere.mjs <pasta>/lua/v2 https://warpscope.github.io/terreno/lua/v2` (3.393 arquivos); um 503 solto se repete à mão.
 4. Falta olhar num iPhone: <https://warpscope.github.io/?atlas=1&foco=lua&ver=corpo>.
 
