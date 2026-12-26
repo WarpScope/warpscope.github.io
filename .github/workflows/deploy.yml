@@ -102,7 +102,20 @@ jobs:
 
       # `npm run build` é `tsc -b && vite build`: o typecheck é o terceiro
       # portão, e o último. Se o TypeScript não passar, nada é publicado.
+      #
+      # O ENDEREÇO DO TERRENO DA LUA: o app lê os ladrilhos do site de dados
+      # (repositório WarpScope/terreno). A
+      # conferência vem antes: se o endereço não serve o índice certo, nada é
+      # publicado. O pacote extraído mais abaixo fica como reserva do app.
+      - name: O endereço do terreno serve o índice certo
+        run: |
+          curl -fsSL --retry 5 --retry-delay 15 -o "$RUNNER_TEMP/indice-lua.json" \
+            https://warpscope.github.io/terreno/lua/v2/indice.json
+          echo "2b475a4ed2b179a54fb039556eb3342daceb25baa96b7fc24559eca459b66685  $RUNNER_TEMP/indice-lua.json" | sha256sum -c -
+
       - run: npm run build
+        env:
+          VITE_TERRENO_DA_LUA: /terreno/lua/v2
 
       # O RELEVO 3D DA TERRA (2e, decisão do dono em 04/12, revista em 05/12): os
       # ladrilhos de altura NÃO entram no git. São gerados na bancada pelo

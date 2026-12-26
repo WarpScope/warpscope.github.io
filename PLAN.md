@@ -1,23 +1,13 @@
-WarpScope — O som quando o site é publicado no meio do filme, 25/12/2026
+WarpScope — A Lua passa a ser lida do site de dados, 26/12/2026
 
-## Estado desta rodada — leia isto primeiro; abaixo vêm, inteiros, os relatos anteriores
-- **Onde:** `C:/Github Projects/WarpScope-Mobile-Integrado`, ramo `codex/mobile-som-troca-versao`, com a main `98199c3e` juntada. Só local: nada enviado nem publicado.
-- **O defeito:** cada publicação troca a etiqueta de todos os arquivos do Pages. Quem está no meio do filme pede com a velha, recebe o arquivo inteiro (200), e o app recarregava a faixa: 2,2 s sem música numa visita ao site, dois minutos depois do PR 5.
-- **O conserto** (`pedacosDeSom.ts`): o trecho é pedido mais uma vez, sem cache, e entra se o intervalo e o total forem os esperados. Só vale para endereço com a marca que o Vite tira do arquivo inteiro: mudou um byte, mudou o endereço. Sem a marca, ou na dúvida, a faixa volta ao arquivo inteiro, como antes.
-- **Provado no servidor local:** uma ou duas publicações no meio do filme, nenhum silêncio; sem publicação, os mesmos pedidos e bytes da main. Provas em `capturas/mobile-v1/troca-de-versao-v2/` (fora do git).
-- **Descartado:** comparar os primeiros 64 KB e o tamanho. Um som em que só o final mudasse passaria.
-- **No site, com o PR 5:** música em 4,2 a 9,1 s, e não 4,1 a 6,2 como diz o relato abaixo (o código não passava pela linha lenta). Provas em `capturas/mobile-v1/no-ar-pr5/`.
-- **Limites:** se o som mudar de verdade, quem está no meio do filme perde a música até recarregar (já é assim). Nada muda no iPhone, que usa o arquivo inteiro. Não foi medido no site.
-
----
-
-# WarpScope — endereço próprio para os dados do terreno, 25/12/2026
-
-## Estado daquela rodada (a base foi publicada no PR 6, `98199c3e`; a virada segue aberta)
-- **Onde:** `C:/Github Projects/WarpScope-Infra`, ramo `codex/infra-sobre-mobile`: a base da infra (`117a924c`) juntada à `main` do telefone (`478985d8`) e depois à do som (`f1093014`). Vai à `main` por PR, só ela: o endereço padrão da Lua e a cópia dentro do site ficam como estavam. A virada continua local. O que os relatos abaixo dizem da infra (não entrou; ensaiada sem navegador) venceu aqui.
+## Estado — leia isto primeiro; abaixo vêm, inteiros, os relatos do som, do telefone, da Lua universal e o histórico
+- **Onde:** `C:/Github Projects/WarpScope-Infra`, ramo `codex/lua-endereco-novo`, a partir da `main` `1ea70aac` (que já tem o som do PR 7).
+- **A primeira virada (este commit):** o build publicado pede a Lua em `/terreno/lua/v2` sem parâmetro nenhum. A cópia dentro do site continua inteira e vira reserva: assume sozinha se o endereço novo não serve o índice. Só mudam o `deploy.yml` e este arquivo.
+- **A base** foi ao ar em 25/12/2026 (PR 6, `98199c3e`). **O som** está no ar e aprovado pela coordenação (PR 7, `1ea70aac`): ver o relato logo abaixo.
+- **A segunda virada, retirar a cópia, NÃO foi feita** e espera a palavra do dono. Está só neste computador (`483766d2`).
 - **A junção:** com o telefone, conflito só neste arquivo e no `director.ts`; com o som, só neste arquivo. A ordem de pedido do som (`noFoco`, `priority`) vale igual para o endereço novo. O `montarCorposDoPalco` fica onde o telefone o pôs, antes da galáxia, com as `origens` daqui: a carga adiantada da Lua já sai do endereço escolhido.
-- **O que o app ganhou:** a Lua lê uma lista de endereços e usa o primeiro cujo `indice.json` serve (`IndiceDaLua`, em `ladrilhosDaLua.ts`). O último é sempre `data/lua/ladrilhos`, a reserva. Sem configuração a lista só tem ele: o app se comporta como o publicado.
-- **Como se configura:** `VITE_TERRENO_DA_LUA` no build (caminho do site ou `https://…`), ou a porta `?terrenoDaLua=/terreno/lua/v2` (só caminho do próprio site), para provar um endereço no ar antes de adotá-lo.
+- **O que o app ganhou:** a Lua lê uma lista de endereços e usa o primeiro cujo `indice.json` serve (`IndiceDaLua`, em `ladrilhosDaLua.ts`). O último é sempre `data/lua/ladrilhos`, a reserva. Sem configuração (é o caso de quem roda o projeto no computador) a lista só tem ele.
+- **Como se configura:** `VITE_TERRENO_DA_LUA` no build (caminho do site ou `https://…`), ou a porta `?terrenoDaLua=/terreno/lua/v2` (só caminho do próprio site), para provar um endereço no ar antes de adotá-lo. `?terrenoDaLua=/data/lua/ladrilhos` força a cópia do site.
 - **Repositório de dados, no ar desde 25/12/2026:** <https://github.com/WarpScope/terreno> (ramo `dados`, cópia local em `C:/Github Projects/WarpScope-Terreno`), servido em <https://warpscope.github.io/terreno/>. É um projeto próprio, com documentação, procedência e licença (CC BY 4.0 só sobre o que é nosso). O pacote é anexo da release `lua-v2` de lá; publicar é acionar à mão "Publish the data". `scripts/terreno/confere.mjs` compara cada arquivo servido com a pasta montada.
 
 ## Decisões
@@ -31,20 +21,31 @@ WarpScope — O som quando o site é publicado no meio do filme, 25/12/2026
 - 3.393 arquivos conferidos byte a byte pelo caminho novo, zero erros. Mesmos pedidos e mesma imagem (até 1 ponto, 1 nível) antes, depois e pelo endereço novo.
 - 404, 503, fora do ar, sem resposta, página no lugar do dado, outro contrato e outro servidor sem CORS: a cópia do site assume. Falha de parte dos ladrilhos deixa emendas visíveis e não troca de endereço.
 - No ar, 25/12/2026: os 3.393 arquivos de <https://warpscope.github.io/terreno/lua/v2> conferidos byte a byte, zero erros; o app local lendo de lá mostra a mesma imagem.
-- Sobre a versão do telefone, na visita comum (tela de 393×659 emulada, `infra-j*`): Atlas aberto na Lua, aparelho deitado e em pé, e filme `luz` parado, tocando e em dois pontos adiante. A imagem é a da `main`, dentro do que duas visitas da própria `main` variam; depois de um arrasto com o dedo o giro para a até 0,4 ponto de distância, inclusive entre duas corridas da junção. Com a porta, todo pedido da Lua vai ao endereço novo já antes de a tela abrir (nenhum à cópia); sem ela, nenhum vai ao novo. 404 real, conexão recusada e endereço que não responde: a cópia assume antes de a tela abrir, no Atlas e no filme. Se o endereço cai no meio da visita, fica o que já desceu, e o detalhe volta em cerca de 1 min depois do retorno. O tempo não se comparou (com a porta os dados vinham da internet, sem ela do disco), e o som não foi ouvido.
-- Não provado: iPhone de verdade, e a virada dentro do site publicado (o ensaio rodou neste computador; o endereço publicado passou por um repasse local).
+- Sobre a versão do telefone, na visita comum (tela de 393×659 emulada, `infra-j*`): Atlas aberto na Lua, aparelho deitado e em pé, e filme `luz` parado, tocando e em dois pontos adiante. A imagem é a da `main`, dentro do que duas visitas da própria `main` variam; depois de um arrasto com o dedo o giro para a até 0,4 ponto de distância, inclusive entre duas corridas da junção. Com a porta, todo pedido da Lua vai ao endereço novo já antes de a tela abrir (nenhum à cópia); sem ela, nenhum vai ao novo. 404 real e conexão recusada: a cópia assume antes de a tela abrir, no Atlas e no filme. Endereço que não responde é cortado em 8 s: se a tela abre antes disso, a Lua aparece lisa até a cópia chegar. Se o endereço cai no meio da visita, fica o que já desceu, e o detalhe volta em cerca de 1 min depois do retorno. O tempo não se comparou (com a porta os dados vinham da internet, sem ela do disco), e o som não foi ouvido.
+- **No site publicado** (PR 6, `infra-n*`; telefone emulado, perfil vazio, cache normal, 6 Mb/s, 18 visitas): sem a porta, toda a Lua vem da cópia; com `?terrenoDaLua=/terreno/lua/v2`, toda do endereço novo. O tempo é o mesmo: filme abre em 24,5–25,3 s com a Lua nítida; Atlas nítido em 33,2–33,7 s. Voz em 0,3–0,4 s; música em 3,8–8,4 s sem a porta e 4,8–9,2 s com ela; nenhuma calou no corte, no giro ou na volta. `lua/v9` (404) e endereço bloqueado: a cópia assume antes de a tela abrir. Numa das cinco visitas ao filme com a porta a linha inteira andou mais devagar; repetida, não voltou.
+- Pacote no ar igual ao testado (1.163 arquivos) e os 3.393 da cópia da Lua iguais. O Pages responde 503 de vez em quando, nos dois endereços; o app pede o ladrilho de novo 5 s depois.
+- **A virada, neste computador antes de publicar** (26/12, `infra-v1` a `v4`): sem parâmetro, toda a Lua vem do endereço novo e nenhum pedido vai à cópia. 404, 503, fora do ar e sem resposta: a cópia assume, no Atlas e no filme; com o endereço de volta, a visita seguinte volta a ele. Os 3.393 arquivos do endereço novo conferidos de novo.
+- Não provado: iPhone de verdade; endereço sem resposta no site publicado (só neste computador).
 
-## Refazer sobre uma `main` nova (o conserto de som, por exemplo)
-1. `git switch codex/infra-sobre-mobile`, guardar a ponta (`git rev-parse HEAD`) e `git merge origin/main`. Conflito esperado: só o alto deste arquivo.
-2. `npm run done`, e um Atlas e um filme com e sem a porta.
-3. `git rebase --onto codex/infra-sobre-mobile <ponta guardada> codex/infra-sobre-mobile-virada`: os dois commits só tocam o `deploy.yml`.
+## Viradas
+1. **Primeira (este commit).** Antes de construir, a publicação confere o índice do endereço novo; se ele não serve o certo, nada é publicado, nem mudança que não seja da Lua. **Voltar:** reverter o commit; a cópia nunca saiu.
+2. **Segunda, por decidir:** a Lua sai do site principal, que libera 210 MB. Reaplicar `483766d2` sobre a `main` (só `deploy.yml`). **Voltar:** reverter; o pacote continua na release `lua-ladrilhos-v1`. A partir dela a reserva é o globo liso.
+   - **Risco medido (`infra-v4`):** sem a cópia, um único 503 no índice deixa a Lua lisa e o app só tenta de novo depois de 60 s (`NOVA_TENTATIVA_DO_INDICE_S`). O Pages deu 3 respostas 503 em cerca de 18 mil. Convém repetir o índice logo, uma ou duas vezes, antes de retirar a cópia.
+3. Antes da segunda: `bash monta.sh <pasta>` no repositório de dados e `node scripts/terreno/confere.mjs <pasta>/lua/v2 https://warpscope.github.io/terreno/lua/v2` (3.393 arquivos); um 503 solto se repete à mão.
+4. Falta olhar num iPhone: <https://warpscope.github.io/?atlas=1&foco=lua&ver=corpo>.
 
-## A virada (ramo `codex/infra-sobre-mobile-virada`, só `deploy.yml`; decisão do dono)
-1. Feito em 25/12/2026: repositório criado, Pages ligado, dados no ar.
-2. Repetir a conferência antes de virar: `bash monta.sh <pasta>` no repositório de dados e `node scripts/terreno/confere.mjs <pasta>/lua/v2 https://warpscope.github.io/terreno/lua/v2` (3.393 arquivos, zero erros).
-3. Publicar a base, `codex/infra-sobre-mobile`, por PR (nada muda para quem visita), abrir o app no ar com `?terrenoDaLua=/terreno/lua/v2` e olhar num iPhone.
-4. Primeiro commit da virada: o build passa a pedir o endereço novo; a cópia do site principal fica como reserva. **Voltar:** reverter esse commit.
-5. Uma publicação depois, segundo commit: a Lua sai do site principal e ele libera 210 MB. **Voltar:** reverter, que o pacote continua na release. A partir daqui a reserva é o globo liso.
+---
+
+# WarpScope — O som quando o site é publicado no meio do filme, 25/12/2026
+
+## Estado daquela rodada (publicada no PR 7, `1ea70aac`, 26/12/2026)
+- **Onde:** `C:/Github Projects/WarpScope-Mobile-Integrado`, ramo `codex/mobile-som-troca-versao`, com a main `98199c3e` juntada.
+- **O defeito:** cada publicação troca a etiqueta de todos os arquivos do Pages. Quem está no meio do filme pede com a velha, recebe o arquivo inteiro (200), e o app recarregava a faixa: 2,2 s sem música numa visita ao site, dois minutos depois do PR 5.
+- **O conserto** (`pedacosDeSom.ts`): o trecho é pedido mais uma vez, sem cache, e entra se o intervalo e o total forem os esperados. Só vale para endereço com a marca que o Vite tira do arquivo inteiro: mudou um byte, mudou o endereço. Sem a marca, ou na dúvida, a faixa volta ao arquivo inteiro, como antes.
+- **Provado no servidor local:** uma ou duas publicações no meio do filme, nenhum silêncio; sem publicação, os mesmos pedidos e bytes da main. Provas em `capturas/mobile-v1/troca-de-versao-v2/` (fora do git).
+- **Descartado:** comparar os primeiros 64 KB e o tamanho. Um som em que só o final mudasse passaria.
+- **No site, com o PR 5:** música em 4,2 a 9,1 s, e não 4,1 a 6,2 como diz o relato abaixo (o código não passava pela linha lenta). Provas em `capturas/mobile-v1/no-ar-pr5/`.
+- **Limites:** se o som mudar de verdade, quem está no meio do filme perde a música até recarregar (já é assim). Nada muda no iPhone, que usa o arquivo inteiro. No site, depois do PR 7, quatro primeiras visitas sem silêncio, mas nenhuma pegou uma troca de versão no meio (`capturas/mobile-v1/no-ar-pr7/`).
 
 ---
 
