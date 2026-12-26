@@ -17,7 +17,8 @@
  * Cada publicação troca a etiqueta (ETag) de todos os arquivos do Pages, mesmo
  * dos que não mudaram. Quem está no meio do filme pede com a etiqueta velha e
  * recebe o arquivo inteiro (200): pede-se o trecho de novo, uma vez, sem o
- * cache. Som de outra etiqueta só entra se o começo do arquivo for o mesmo.
+ * cache. Só vale com a marca do conteúdo no endereço (`marcado`): sem ela,
+ * etiqueta nova pode ser outro som, e a faixa volta ao arquivo inteiro.
  */
 
 /** O começo do arquivo, onde cabe todo o índice (o teste confere nas três faixas). */
@@ -169,12 +170,19 @@ export async function pedirTrecho(url: string, de: number, ate: number, signal: 
   }
 }
 
-/** de que arquivo é o trecho: etiqueta e tamanho total; `null` se a resposta não o prova ou traz outro intervalo */
-function versaoDe(r: Response, de: number, ate: number) {
-  const etiqueta = r.headers.get('ETag');
+/**
+ * O Vite põe no nome do arquivo a marca do conteúdo inteiro: muda um byte, muda
+ * o endereço. Mesmo endereço é o mesmo som, seja qual for a etiqueta. Em
+ * `npm run dev` o nome é o do disco, e o endereço não prova nada.
+ */
+export const marcado = (url: string) => /-[\w-]{8}\.m4a$/.test(url);
+
+/** de que versão do arquivo é o trecho; `null` se a resposta não o diz ou traz outro intervalo */
+function versaoDe(url: string, r: Response, de: number, ate: number) {
   const [, intervalo, total] = /^bytes (\d+-\d+)\/(\d+)$/.exec(r.headers.get('Content-Range') ?? '') ?? [];
-  // etiqueta fraca (W/) não garante os mesmos bytes
-  return etiqueta?.startsWith('"') && intervalo === `${de}-${ate - 1}` ? `${etiqueta} ${total}` : null;
+  if (intervalo !== `${de}-${ate - 1}`) return null;
+  const etiqueta = r.headers.get('ETag');
+  return marcado(url) ? total : etiqueta && `${etiqueta} ${total}`;
 }
 
 /**
@@ -245,30 +253,17 @@ export class PedacosDeSom {
 
   /** os bytes pedidos; vazio se não há como tê-los da mesma gravação que já soa */
   private async trecho(de: number, ate: number, signal: AbortSignal) {
-    const pedir = async (doByte: number, aoByte: number, cache?: RequestCache) => {
-      const r = await pedirTrecho(this.url, doByte, aoByte, signal, cache);
-      if (r.status >= 500) throw new Error(`som: ${r.status}`);
-      return r;
-    };
-    let r = await pedir(de, ate);
-    const refeito = r.status === 200;
-    if (refeito) {
+    let r = await pedirTrecho(this.url, de, ate, signal);
+    if (r.status === 200 && marcado(this.url)) {
       r.body?.cancel().catch(() => {});
-      r = await pedir(de, ate, 'no-store');
+      r = await pedirTrecho(this.url, de, ate, signal, 'no-store');
     }
-    // arquivo sumido, ou servidor que não serve trechos: isto não tem conserto aqui
-    if (r.status !== 206) return new Uint8Array();
-    const versao = versaoDe(r, de, ate);
-    if (this.indice && (versao !== this.versao || (refeito && !versao))) {
-      if (!versao) return new Uint8Array();
-      const c = await pedir(0, CABECA, 'no-store');
-      if (c.status !== 206 || versaoDe(c, 0, CABECA) !== versao) return new Uint8Array();
-      const cabeca = new Uint8Array(await c.arrayBuffer());
-      if (cabeca.length !== CABECA || cabeca.some((b, i) => b !== this.cabeca[i])) return new Uint8Array();
-    }
-    const bytes = new Uint8Array(await r.arrayBuffer());
+    if (r.status >= 500) throw new Error(`som: ${r.status}`);
+    const versao = versaoDe(this.url, r, de, ate);
+    // arquivo sumido, servidor que não serve trechos, ou outra versão: isto não tem conserto aqui
+    if (r.status !== 206 || !versao || (this.indice && versao !== this.versao)) return new Uint8Array();
     this.versao = versao;
-    return bytes;
+    return new Uint8Array(await r.arrayBuffer());
   }
 
   private async pedir(em: number, ate: number, doByte: number, aoByte: number, usar: (bytes: Uint8Array) => void) {

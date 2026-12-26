@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { fragmento, lerIndice, PedacosDeSom, pedirTrecho, temAte } from './pedacosDeSom';
+import { fragmento, lerIndice, marcado, PedacosDeSom, pedirTrecho, temAte } from './pedacosDeSom';
 
 const arquivo = (nome: string) => new Uint8Array(readFileSync(new URL(`../assets/${nome}`, import.meta.url)));
 
@@ -70,8 +70,11 @@ describe('o pedido de um trecho', () => {
     Buffer.from(posto.slice(de - ate)).equals(tudo.subarray(de, ate));
   type Pedido = { de: number; ate: number; semCache: boolean; signal: AbortSignal };
 
+  const COM_MARCA = './assets/guia-luz-en-B-AF-FJ4.m4a';
+  const SEM_MARCA = '/src/assets/voz/guia-luz-en.m4a';
+
   /** a faixa ligada a um servidor de mentira; `postos` é o que chegou ao tocador */
-  const montar = (servidor: (p: Pedido, n: number) => Response | Promise<Response>) => {
+  const montar = (servidor: (p: Pedido, n: number) => Response | Promise<Response>, url = COM_MARCA) => {
     const pedidos: Pedido[] = [];
     vi.stubGlobal('fetch', async (_: string, { headers, cache, signal }: RequestInit & { headers: { Range: string }; signal: AbortSignal }) => {
       const [de, ate] = headers.Range.slice(6).split('-').map(Number);
@@ -91,7 +94,7 @@ describe('o pedido de um trecho', () => {
     );
     vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:som');
     const desistir = vi.fn();
-    const som = new PedacosDeSom({} as HTMLAudioElement, 'voz.m4a', desistir);
+    const som = new PedacosDeSom({} as HTMLAudioElement, url, desistir);
     return { som, pedidos, postos, desistir };
   };
   const trecho = ({ de, ate }: Pedido, etiqueta: string, de_ = tudo) =>
@@ -100,6 +103,11 @@ describe('o pedido de um trecho', () => {
       headers: { ETag: `"${etiqueta}"`, 'Content-Range': `bytes ${de}-${ate - 1}/${de_.length}` },
     });
   const inteiro = (etiqueta: string) => new Response(tudo.slice(), { status: 200, headers: { ETag: `"${etiqueta}"` } });
+
+  it('só o nome que o build dá prova o conteúdo; o do disco, não', () => {
+    expect(marcado(COM_MARCA)).toBe(true);
+    for (const nome of ['voz/guia-luz-en', 'musica/luz-com-voz', 'musica/luz-inteira']) expect(marcado(`/src/assets/${nome}.m4a`)).toBe(false);
+  });
 
   it('é um só por vez no mesmo arquivo, e não repete o que veio com o índice', async () => {
     const { som, pedidos, postos, desistir } = montar((p) => trecho(p, 'a'));
@@ -117,63 +125,60 @@ describe('o pedido de um trecho', () => {
   });
 
   describe('com o site publicado de novo no meio do filme (200 no lugar do trecho)', () => {
-    const abrir = async (depois: (p: Pedido, n: number) => Response | Promise<Response>) => {
-      const m = montar((p, n) => (n === 1 ? trecho(p, 'a') : depois(p, n)));
+    const abrir = async (depois: (p: Pedido, n: number) => Response | Promise<Response>, url?: string) => {
+      const m = montar((p, n) => (n === 1 ? trecho(p, 'a') : depois(p, n)), url);
       m.som.abastecer(0);
       await vi.waitFor(() => expect(m.postos).toHaveLength(1));
       m.som.abastecer(100);
       return m;
     };
 
-    it('o mesmo arquivo com etiqueta nova: um pedido só, sem cache, e o som entra', async () => {
-      const { som, pedidos, postos, desistir } = await abrir((p, n) => (n === 2 ? inteiro('b') : trecho(p, 'b')));
-      await vi.waitFor(() => expect(postos).toHaveLength(2));
-      const [, falhou, denovo, cabeca] = pedidos;
-      expect(denovo).toMatchObject({ de: falhou.de, ate: falhou.ate, semCache: true });
-      expect(cabeca).toMatchObject({ de: 0, ate: 65536, semCache: true });
-      expect(terminaCom(postos[1], falhou.de, falhou.ate)).toBe(true);
-      // a etiqueta nova passou a ser a conhecida: o seguinte é um pedido comum
-      som.abastecer(100);
-      await vi.waitFor(() => expect(postos).toHaveLength(3));
-      expect(pedidos).toHaveLength(5);
-      expect(pedidos[4].semCache).toBe(false);
+    it('endereço com marca: um pedido a mais, sem cache, e o som entra; na publicação seguinte também', async () => {
+      const { som, pedidos, postos, desistir } = await abrir((p, n) => (n === 2 ? inteiro('b') : n === 5 ? inteiro('c') : trecho(p, n < 5 ? 'b' : 'c')));
+      for (const chegou of [2, 3, 4]) {
+        await vi.waitFor(() => expect(postos).toHaveLength(chegou));
+        if (chegou < 4) som.abastecer(100);
+      }
+      expect(pedidos.map((p) => p.semCache)).toEqual([false, false, true, false, false, true]);
+      expect(pedidos[2]).toMatchObject({ de: pedidos[1].de, ate: pedidos[1].ate });
+      expect(terminaCom(postos[1], pedidos[1].de, pedidos[1].ate)).toBe(true);
       expect(desistir).not.toHaveBeenCalled();
     });
 
-    const outro = tudo.slice();
-    outro[40000] ^= 1;
     const curto = tudo.slice(0, -1);
-    it.each<[string, number, (p: Pedido, n: number) => Response]>([
-      ['200 de novo', 3, () => inteiro('b')],
-      ['o arquivo mudou', 4, (p, n) => (n === 2 ? inteiro('b') : trecho(p, 'b', outro))],
-      ['o arquivo mudou e o trecho veio como 206 comum', 3, (p) => trecho(p, 'b', outro)],
-      ['o total mudou com a mesma etiqueta', 4, (p, n) => (n === 2 ? inteiro('a') : trecho(p, n === 3 ? 'a' : 'b', curto))],
-      ['outra publicação entre os dois pedidos', 4, (p, n) => (n === 2 ? inteiro('b') : trecho(p, n === 3 ? 'b' : 'c'))],
-      ['veio outro intervalo', 3, (p, n) => (n === 2 ? inteiro('b') : trecho({ ...p, de: p.de + 1, ate: p.ate + 1 }, 'b'))],
-      ['sem etiqueta que prove', 3, (p, n) => (n === 2 ? inteiro('b') : new Response(tudo.slice(p.de, p.ate), { status: 206 }))],
-    ])('%s: nada entra, e a faixa volta ao arquivo inteiro', async (_, quantos, servidor) => {
-      const { pedidos, postos, desistir } = await abrir(servidor);
+    /** outro som com o mesmo começo e o mesmo tamanho: só o final muda */
+    const outroFim = tudo.slice();
+    outroFim[outroFim.length - 1] ^= 1;
+    it.each<[string, number, string, (p: Pedido, n: number) => Response]>([
+      ['200 de novo', 3, COM_MARCA, () => inteiro('b')],
+      ['o total mudou', 3, COM_MARCA, (p, n) => (n === 2 ? inteiro('b') : trecho(p, 'b', curto))],
+      ['veio outro intervalo', 3, COM_MARCA, (p, n) => (n === 2 ? inteiro('b') : trecho({ ...p, de: p.de + 1, ate: p.ate + 1 }, 'b'))],
+      ['a resposta não diz o intervalo', 3, COM_MARCA, (p, n) => (n === 2 ? inteiro('b') : new Response(tudo.slice(p.de, p.ate), { status: 206 }))],
+      ['o endereço saiu do ar', 2, COM_MARCA, () => new Response(null, { status: 404 })],
+      ['sem marca e só o final mudou', 2, SEM_MARCA, () => inteiro('b')],
+      ['sem marca, só o final mudou e veio como 206 comum', 2, SEM_MARCA, (p) => trecho(p, 'b', outroFim)],
+    ])('%s: nada entra, e a faixa volta ao arquivo inteiro', async (_, quantos, url, servidor) => {
+      const { pedidos, postos, desistir } = await abrir(servidor, url);
       await vi.waitFor(() => expect(desistir).toHaveBeenCalledOnce());
       expect(pedidos).toHaveLength(quantos);
       expect(postos).toHaveLength(1);
     });
 
-    it.each([3, 4])('o filme salta durante o pedido %i: ele é cortado, nada entra, e o lugar novo é pedido', async (preso) => {
+    it('o filme salta durante o novo pedido: ele é cortado, nada entra, e o lugar novo é pedido', async () => {
       const { som, pedidos, postos, desistir } = await abrir((p, n) => {
         if (n === 2) return inteiro('b');
-        if (n !== preso) return trecho(p, 'b');
+        if (n !== 3) return trecho(p, 'b');
         return new Promise((_, corta) => p.signal.addEventListener('abort', () => corta(p.signal.reason)));
       });
-      await vi.waitFor(() => expect(pedidos).toHaveLength(preso));
+      await vi.waitFor(() => expect(pedidos).toHaveLength(3));
       som.abastecer(200);
-      expect(pedidos[preso - 1].signal.aborted).toBe(true);
+      expect(pedidos[2].signal.aborted).toBe(true);
       await vi.waitFor(() => {
         som.abastecer(200);
         expect(postos).toHaveLength(2);
       });
-      const novo = pedidos[preso];
-      expect(novo.de).toBeGreaterThan(pedidos[1].ate);
-      expect(terminaCom(postos[1], novo.de, novo.ate)).toBe(true);
+      expect(pedidos[3].de).toBeGreaterThan(pedidos[1].ate);
+      expect(terminaCom(postos[1], pedidos[3].de, pedidos[3].ate)).toBe(true);
       expect(desistir).not.toHaveBeenCalled();
     });
   });

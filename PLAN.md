@@ -1,12 +1,13 @@
 WarpScope — O som quando o site é publicado no meio do filme, 25/12/2026
 
 ## Estado desta rodada — leia isto primeiro; abaixo vêm, inteiros, os relatos anteriores
-- **Onde:** `C:/Github Projects/WarpScope-Mobile-Integrado`, ramo `codex/mobile-som-troca-versao`, a partir de `f1093014`. Commit local: nada enviado nem publicado.
+- **Onde:** `C:/Github Projects/WarpScope-Mobile-Integrado`, ramo `codex/mobile-som-troca-versao`, com a main `98199c3e` juntada. Só local: nada enviado nem publicado.
 - **O defeito:** cada publicação troca a etiqueta de todos os arquivos do Pages. Quem está no meio do filme pede com a velha, recebe o arquivo inteiro (200), e o app recarregava a faixa: 2,2 s sem música numa visita ao site, dois minutos depois do PR 5.
-- **O conserto** (`pedacosDeSom.ts`): o trecho é pedido mais uma vez, sem cache. Som de outra etiqueta só entra com o intervalo e o total certos e o começo do arquivo igual, byte a byte; senão, volta ao arquivo inteiro, como antes.
-- **Provado no servidor local:** mesmo arquivo com etiqueta nova, nenhum silêncio; arquivo alterado ou 200 para sempre, o retorno de antes; salto corta o pedido. Provas em `capturas/mobile-v1/troca-de-versao/` (fora do git).
+- **O conserto** (`pedacosDeSom.ts`): o trecho é pedido mais uma vez, sem cache, e entra se o intervalo e o total forem os esperados. Só vale para endereço com a marca que o Vite tira do arquivo inteiro: mudou um byte, mudou o endereço. Sem a marca, ou na dúvida, a faixa volta ao arquivo inteiro, como antes.
+- **Provado no servidor local:** uma ou duas publicações no meio do filme, nenhum silêncio; sem publicação, os mesmos pedidos e bytes da main. Provas em `capturas/mobile-v1/troca-de-versao-v2/` (fora do git).
+- **Descartado:** comparar os primeiros 64 KB e o tamanho. Um som em que só o final mudasse passaria.
 - **No site, com o PR 5:** música em 4,2 a 9,1 s, e não 4,1 a 6,2 como diz o relato abaixo (o código não passava pela linha lenta). Provas em `capturas/mobile-v1/no-ar-pr5/`.
-- **Limite:** nada muda no iPhone, que usa o arquivo inteiro. Não foi medido no site.
+- **Limites:** se o som mudar de verdade, quem está no meio do filme perde a música até recarregar (já é assim). Nada muda no iPhone, que usa o arquivo inteiro. Não foi medido no site.
 
 ---
 
