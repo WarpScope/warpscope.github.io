@@ -106,7 +106,7 @@ jobs:
       # O ENDEREÇO DO TERRENO DA LUA: o app lê os ladrilhos do site de dados
       # (repositório WarpScope/terreno). A
       # conferência vem antes: se o endereço não serve o índice certo, nada é
-      # publicado. O pacote extraído mais abaixo fica como reserva do app.
+      # publicado.
       - name: O endereço do terreno serve o índice certo
         run: |
           curl -fsSL --retry 5 --retry-delay 15 -o "$RUNNER_TEMP/indice-lua.json" \
@@ -166,28 +166,10 @@ jobs:
           tar -xf "$RUNNER_TEMP/$PACOTE" -C dist/data/terra/nuvens
           test -f dist/data/terra/nuvens/indice.json
 
-      # O TERRENO DA LUA (decisão do dono em 25/12): no mesmo molde dos dois
-      # acima. Relevo do laser LOLA e cor da câmera LROC, medidos, no globo
-      # inteiro, gerados e fotografados na bancada (`lua-ladrilhos.mjs`); o
-      # pacote é anexo do repositório (release `lua-ladrilhos-v1`). Sem a pasta o
-      # app mostra a Lua lisa de reserva, então a falta do pacote derruba a
-      # publicação em vez de publicar outra coisa calado. O último passo confere
-      # o TAMANHO: o GitHub Pages aceita 1 GB, e com as duas camadas da Terra e
-      # a Lua o site já está perto. Para trocar: gerar, olhar, anexar com outra
-      # etiqueta e trocar as linhas do `env`. Medido na bancada: níveis 0–3,
-      # 2.720 ladrilhos de altura e 672 de cor, 200 MiB.
-      - name: Terreno da Lua (pacote anexado ao repositório)
-        env:
-          ETIQUETA: lua-ladrilhos-v1
-          PACOTE: lua-lola-lroc-n0-3.tar
-          SHA256: 11efcca9d84e54722b3b9bc40d4add9469050d021a791cea6d3e8ad062ae1630
+      # O TAMANHO: o GitHub Pages aceita 1 GB por site. O terreno da Lua mora no
+      # site de dados; se ele não responde, o app mostra o globo simples.
+      - name: O site cabe no Pages
         run: |
-          curl -fL --retry 5 --retry-delay 15 -o "$RUNNER_TEMP/$PACOTE" \
-            "https://github.com/${{ github.repository }}/releases/download/$ETIQUETA/$PACOTE"
-          echo "$SHA256  $RUNNER_TEMP/$PACOTE" | sha256sum -c -
-          mkdir -p dist/data/lua/ladrilhos
-          tar -xf "$RUNNER_TEMP/$PACOTE" -C dist/data/lua/ladrilhos
-          test -f dist/data/lua/ladrilhos/indice.json
           BYTES=$(find dist -type f -printf '%s\n' | awk '{ s += $1 } END { print s }')
           echo "site: $BYTES bytes"
           test "$BYTES" -lt 980000000
