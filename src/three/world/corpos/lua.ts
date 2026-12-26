@@ -410,7 +410,7 @@ export class LuaResolvida {
     this.opcoes = opcoes;
     const porta = opcoes.ladrilhos;
     this.indice = porta
-      ? new IndiceDaLua(`${opcoes.base}${PASTA_DOS_LADRILHOS_DA_LUA}`, porta.buscar ?? ((url, o) => fetch(url, o)), opcoes.sinal)
+      ? new IndiceDaLua([...(porta.origens ?? []), `${opcoes.base}${PASTA_DOS_LADRILHOS_DA_LUA}`], porta.buscar ?? ((url, o) => fetch(url, o)), opcoes.sinal)
       : null;
     // DOIS canais desde o item 140 (`map` e `normal`), na transação
     // única. A dose de VRAM é POR CANAL (`alvoDePixels`), e as duas
@@ -670,7 +670,7 @@ export class LuaResolvida {
     const porta = this.opcoes.ladrilhos!;
     const faixa = porta.telefone ? 'telefone' : this.opcoes.tier() === 'cinema' ? 'cinema' : 'padrao';
     this.ladrilhos ??= criarLadrilhosDaLua({
-      pasta: `${this.opcoes.base}${PASTA_DOS_LADRILHOS_DA_LUA}`,
+      pasta: this.indice!.pasta,
       faixa,
       porta,
       superficie: this.superficie!,

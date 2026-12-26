@@ -1,10 +1,10 @@
 import * as THREE from 'three';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   GRADE_DA_LUA, OrcamentoLRU, chaveDoLadrilho, direcaoDe, limitesDoLadrilho, selecionarLadrilhos, type VistaDosLadrilhos,
 } from '../../../lib/atlas/gradeDeLadrilhos';
 import {
-  IndiceDaLua, LADRILHO_DA_LUA_VERT, PERFIL_DA_LUA, TROCAS_DO_LADRILHO_DA_LUA, criarLadrilhosDaLua, fragDoLadrilhoDaLua,
+  IndiceDaLua, LADRILHO_DA_LUA_VERT, PERFIL_DA_LUA, PRAZO_DA_ORIGEM_S, TROCAS_DO_LADRILHO_DA_LUA, canaisDaLua, criarLadrilhosDaLua, fragDoLadrilhoDaLua,
 } from './ladrilhosDaLua';
 import type { LadrilhosDoCorpo } from './ladrilhosDoCorpo';
 import { LUA_FRAG } from './lua';
@@ -178,7 +178,7 @@ describe('o índice da pasta da Lua', () => {
 
   it('sem a pasta (404) responde uma vez e não insiste', async () => {
     const buscar = vi.fn(async () => resposta(404));
-    const i = new IndiceDaLua('p', buscar);
+    const i = new IndiceDaLua(['p'], buscar);
     for (let t = 0; t < 600; t += 10) { i.pedir(t); await assentar(); }
     expect(i.estado).toBe('sem');
     expect(buscar).toHaveBeenCalledTimes(1);
@@ -186,7 +186,7 @@ describe('o índice da pasta da Lua', () => {
 
   it('com a rede caída tenta de novo com um minuto entre as vezes, e para na terceira', async () => {
     const buscar = vi.fn(async () => { throw new Error('rede'); });
-    const i = new IndiceDaLua('p', buscar);
+    const i = new IndiceDaLua(['p'], buscar);
     i.pedir(0); await assentar();
     i.pedir(30); await assentar();
     expect(buscar).toHaveBeenCalledTimes(1);
@@ -202,13 +202,72 @@ describe('o índice da pasta da Lua', () => {
       async () => resposta(200, { grade: GRADE_DA_LUA, contrato: {} }),
       async () => ({ ok: true, status: 200, json: async () => { throw new SyntaxError('<'); } }) as unknown as Response,
     ]) {
-      const i = new IndiceDaLua('p', buscar);
+      const i = new IndiceDaLua(['p'], buscar);
       i.pedir(0); await assentar();
       expect(i.estado).toBe('sem');
     }
-    const certo = new IndiceDaLua('p', async () => resposta(200, { grade: GRADE_DA_LUA, contrato: { versao: 2 } }));
+    const certo = new IndiceDaLua(['p'], async () => resposta(200, { grade: GRADE_DA_LUA, contrato: { versao: 2 } }));
     certo.pedir(0); await assentar();
     expect(certo.estado).toBe('pronto');
     vi.restoreAllMocks();
+  });
+
+  describe('com outro endereço antes da pasta do site', () => {
+    const certa = () => resposta(200, { grade: GRADE_DA_LUA, contrato: { versao: 2 } });
+    const servidor = (outro: (o: RequestInit) => Promise<Response>, site: () => Promise<Response> = async () => certa()) =>
+      vi.fn((url: string, o: RequestInit) => (url.startsWith('/terreno/') ? outro(o) : site()));
+    const indice = (buscar: ReturnType<typeof servidor>) => new IndiceDaLua(['/terreno/lua/v2', 'site'], buscar);
+    beforeEach(() => { vi.spyOn(console, 'warn').mockImplementation(() => {}); });
+    afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); });
+
+    it('se ele serve, vale ele, e a pasta do site nem é pedida', async () => {
+      const buscar = servidor(async () => certa());
+      const i = indice(buscar);
+      i.pedir(0); await assentar();
+      expect([i.estado, i.pasta]).toEqual(['pronto', '/terreno/lua/v2']);
+      expect(buscar).toHaveBeenCalledTimes(1);
+    });
+
+    it('fora do ar, sem a pasta, com erro ou com outro contrato, vale a do site na mesma tentativa', async () => {
+      for (const outro of [
+        async () => { throw new TypeError('rede'); },
+        async () => resposta(404),
+        async () => resposta(503),
+        async () => resposta(200, { grade: GRADE_DA_LUA, contrato: { versao: 3 } }),
+      ]) {
+        const i = indice(servidor(outro));
+        i.pedir(0); await assentar();
+        expect([i.estado, i.pasta]).toEqual(['pronto', 'site']);
+      }
+    });
+
+    it('pendurado, é cortado no prazo e vale a do site', async () => {
+      vi.useFakeTimers();
+      const i = indice(servidor((o) => new Promise((_, nao) => {
+        o.signal!.addEventListener('abort', () => nao(new DOMException('', 'AbortError')));
+      })));
+      i.pedir(0);
+      await vi.advanceTimersByTimeAsync(PRAZO_DA_ORIGEM_S * 1000 - 1);
+      expect(i.estado).toBe('pedindo');
+      await vi.advanceTimersByTimeAsync(1);
+      expect([i.estado, i.pasta]).toEqual(['pronto', 'site']);
+    });
+
+    it('sem a reserva no site, o endereço caído é tentado de novo e a pasta que não existe não', async () => {
+      let caido = true;
+      const buscar = servidor(async () => { if (caido) throw new TypeError('rede'); return certa(); }, async () => resposta(404));
+      const i = indice(buscar);
+      i.pedir(0); await assentar();
+      expect(i.estado).toBe('nada');
+      caido = false;
+      i.pedir(61); await assentar();
+      expect([i.estado, i.pasta]).toEqual(['pronto', '/terreno/lua/v2']);
+      expect(buscar.mock.calls.map(([url]) => url)).toEqual(['/terreno/lua/v2/indice.json', 'site/indice.json', '/terreno/lua/v2/indice.json']);
+    });
+  });
+
+  it('só um endereço de outro servidor entra no orçamento e na pausa das fontes externas', () => {
+    expect(canaisDaLua('/terreno/lua/v2').map((c) => c.externo)).toEqual([false, false]);
+    expect(canaisDaLua('https://terreno.exemplo/lua/v2').map((c) => c.externo)).toEqual([true, true]);
   });
 });

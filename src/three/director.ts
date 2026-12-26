@@ -1552,6 +1552,11 @@ export class Director {
   // A nuvem fina no mesmo molde: `?nuvensFinas=` (caminho do próprio site) ou a pasta da publicação.
   private readonly nuvensFinasDaPorta = lerPortaAlturas(this.debug.get('nuvensFinas'));
   private readonly nuvensFinasDaTerra = this.nuvensFinasDaPorta ?? `${import.meta.env.BASE_URL}data/terra/nuvens`;
+  // O terreno da Lua em outro endereço: `?terrenoDaLua=` (caminho do próprio site,
+  // para provar um endereço novo antes de adotá-lo) ou o que o build trouxer. Sem
+  // nenhum dos dois, só a pasta da publicação, que é também a reserva deles.
+  private readonly terrenoDaLua: string | undefined =
+    lerPortaAlturas(this.debug.get('terrenoDaLua')) ?? import.meta.env.VITE_TERRENO_DA_LUA;
   /**
    * O RELEVO DA TERRA (item 232) — `real` ou o realçado declarado. Sem
    * preset: lido no CAMPO, como `terraForcada`, para a Terra que o init
@@ -2694,8 +2699,10 @@ export class Director {
       // perfil do anel, partilhados por todos os corpos (auditoria R3, B8)
       sinal: this.abortController.signal,
       pinos: () => this.filme.pinos,
-      // o terreno medido da Lua: do app inteiro, sem porta de URL nem de filme
-      ladrilhosDaLua: { quemSobe: this.engine.renderer, telefone: this.telefone },
+      // o terreno medido da Lua: do app inteiro; porta de URL e filme não o ligam nem desligam
+      ladrilhosDaLua: {
+        quemSobe: this.engine.renderer, telefone: this.telefone, origens: this.terrenoDaLua ? [this.terrenoDaLua] : [],
+      },
     });
     this.lua = corpos.lua;
     this.terra = corpos.terra;

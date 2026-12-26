@@ -163,9 +163,11 @@ export function fragDoLadrilhoDaLua(doGlobo: string): string {
 
 /** os canais, para quem monta a `LadrilhosDoCorpo` */
 export function canaisDaLua(pasta: string) {
+  const externo = /^https?:/.test(pasta);
   return [
     {
       nome: 'altura' as const,
+      externo,
       url: (l: Parameters<typeof chaveDoLadrilho>[0]) => `${pasta}/altura/${chaveDoLadrilho(l)}.webp`,
       dado: true,
       dadoEmRgba: true,
@@ -178,6 +180,7 @@ export function canaisDaLua(pasta: string) {
     },
     {
       nome: 'cor' as const,
+      externo,
       url: (l: Parameters<typeof chaveDoLadrilho>[0]) => `${pasta}/cor/${chaveDoLadrilho(l)}.webp`,
       nivelMaximo: NIVEL_MAXIMO_DA_COR,
       bordaPx: 1,
@@ -196,6 +199,8 @@ export function canaisDaLua(pasta: string) {
 export interface PortaDosLadrilhosDaLua {
   quemSobe: ConstructorParameters<typeof LadrilhosDoCorpo>[0]['quemSobe'];
   telefone: boolean;
+  /** outros endereços da mesma pasta, tentados antes da do próprio site, que é a reserva deles */
+  origens?: readonly string[];
   /** só os testes */
   buscar?: (url: string, opcoes: RequestInit) => Promise<Response>;
   decodificar?: (blob: Blob, opcoes: ImageBitmapOptions) => Promise<ImageBitmap>;
@@ -205,18 +210,31 @@ export interface PortaDosLadrilhosDaLua {
 /** depois de uma falha de REDE no índice, a próxima tentativa; "não existe" (4xx) é resposta e não se repete */
 const NOVA_TENTATIVA_DO_INDICE_S = 60;
 const TENTATIVAS_DO_INDICE = 3;
+/**
+ * Quanto se espera por um endereço quando ainda há outro para tentar. Conta em
+ * batidas de um segundo, e a página travada não bate: na abertura a frio ela
+ * passa ~20 s compilando, e um prazo de relógio cortava a resposta já chegada.
+ */
+export const PRAZO_DA_ORIGEM_S = 8;
 
-/** O `indice.json` diz que a pasta existe e fala o mesmo contrato. Sem ele nenhum ladrilho se pede. */
+/**
+ * O `indice.json` diz que a pasta existe e fala o mesmo contrato. Sem ele
+ * nenhum ladrilho se pede. Com mais de uma pasta vale a primeira que serve;
+ * a escolha é só aqui, e todos os ladrilhos vêm dela.
+ */
 export class IndiceDaLua {
   estado: 'nada' | 'pedindo' | 'pronto' | 'sem' = 'nada';
   private tentarDepoisDeS = -Infinity;
   private tentativas = 0;
-  private readonly pasta: string;
+  /** a pasta escolhida; antes de `pronto`, a próxima a tentar */
+  pasta: string;
+  private pastas: readonly string[];
   private readonly buscar: NonNullable<PortaDosLadrilhosDaLua['buscar']>;
   private readonly sinal?: AbortSignal;
 
-  constructor(pasta: string, buscar: NonNullable<PortaDosLadrilhosDaLua['buscar']>, sinal?: AbortSignal) {
-    this.pasta = pasta;
+  constructor(pastas: readonly string[], buscar: NonNullable<PortaDosLadrilhosDaLua['buscar']>, sinal?: AbortSignal) {
+    this.pastas = pastas;
+    this.pasta = pastas[0]!;
     this.buscar = buscar;
     this.sinal = sinal;
   }
@@ -224,27 +242,62 @@ export class IndiceDaLua {
   pedir(tS: number): void {
     if (this.estado !== 'nada' || tS < this.tentarDepoisDeS || this.sinal?.aborted) return;
     this.estado = 'pedindo';
-    void this.ler().then((pronto) => {
-      this.estado = pronto ? 'pronto' : 'sem';
+    void this.escolher().then((pasta) => {
+      if (pasta !== null) this.pasta = pasta;
+      this.estado = pasta !== null ? 'pronto' : 'sem';
     }).catch(() => {
       this.tentarDepoisDeS = tS + NOVA_TENTATIVA_DO_INDICE_S;
       this.estado = ++this.tentativas < TENTATIVAS_DO_INDICE ? 'nada' : 'sem';
     });
   }
 
-  private async ler(): Promise<boolean> {
-    const resposta = await this.buscar(`${this.pasta}/indice.json`, { signal: this.sinal, credentials: 'omit' });
+  /** a primeira pasta que serve, ou `null`; se nenhuma serve e alguma falhou por rede, lança */
+  private async escolher(): Promise<string | null> {
+    const caidas: string[] = [];
+    for (const [i, pasta] of this.pastas.entries()) {
+      const haOutra = i < this.pastas.length - 1;
+      try {
+        if (await this.ler(pasta, haOutra)) return pasta;
+      } catch {
+        caidas.push(pasta);
+      }
+      if (this.sinal?.aborted) break;
+      if (haOutra) console.warn(`[lua] ${pasta} não serviu o terreno; tento o próximo endereço.`);
+    }
+    this.pastas = caidas;
+    if (caidas.length > 0) throw new Error('rede');
+    return null;
+  }
+
+  private async ler(pasta: string, comPrazo: boolean): Promise<boolean> {
+    if (!comPrazo) return this.conferir(pasta, this.sinal);
+    const corte = new AbortController();
+    const cortar = () => corte.abort();
+    this.sinal?.addEventListener('abort', cortar);
+    let batidas = 0;
+    const prazo = setInterval(() => { if (++batidas >= PRAZO_DA_ORIGEM_S) cortar(); }, 1000);
+    try {
+      return await this.conferir(pasta, corte.signal);
+    } finally {
+      clearInterval(prazo);
+      this.sinal?.removeEventListener('abort', cortar);
+    }
+  }
+
+  private async conferir(pasta: string, signal?: AbortSignal): Promise<boolean> {
+    const resposta = await this.buscar(`${pasta}/indice.json`, { signal, credentials: 'omit' });
     if (resposta.status >= 400 && resposta.status < 500) return false;
     if (!resposta.ok) throw new Error(`HTTP ${resposta.status}`);
     let indice: { grade?: Partial<typeof GRADE_DA_LUA>; contrato?: { versao?: number } };
     try {
       indice = await resposta.json();
-    } catch {
+    } catch (erro) {
+      if (!(erro instanceof SyntaxError)) throw erro;
       return false; // um servidor que devolve a página no lugar do que falta
     }
     const chaves = Object.keys(GRADE_DA_LUA) as (keyof typeof GRADE_DA_LUA)[];
     const mesma = indice.contrato?.versao === VERSAO_DO_CONTRATO_DA_LUA && chaves.every((k) => indice.grade?.[k] === GRADE_DA_LUA[k]);
-    if (!mesma) console.warn('[lua] a pasta dos ladrilhos é de outra grade ou de outro contrato; a Lua segue no globo.');
+    if (!mesma) console.warn(`[lua] ${pasta} é de outra grade ou de outro contrato.`);
     return mesma;
   }
 }
