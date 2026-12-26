@@ -13,6 +13,12 @@
  * E um pedido de cada vez: com o cache ligado o Chrome segura os pedidos do
  * mesmo arquivo até o anterior responder. Quatro linhas por pedaço viravam
  * quatro esperas seguidas, e a música secava (medido no ar em 25/12/2026).
+ *
+ * Cada publicação troca a etiqueta (ETag) de todos os arquivos do Pages, mesmo
+ * dos que não mudaram. Quem está no meio do filme pede com a etiqueta velha e
+ * recebe o arquivo inteiro (200): pede-se o trecho de novo, uma vez, sem o
+ * cache. Só vale com a marca do conteúdo no endereço (`marcado`): sem ela,
+ * etiqueta nova pode ser outro som, e a faixa volta ao arquivo inteiro.
  */
 
 /** O começo do arquivo, onde cabe todo o índice (o teste confere nas três faixas). */
@@ -150,8 +156,8 @@ export function temAte(faixas: TimeRanges, t: number) {
 }
 
 /** o trecho do arquivo; se a resposta demora, pede de novo ao lado, uma vez, e vale a que vier primeiro */
-export async function pedirTrecho(url: string, de: number, ate: number, signal: AbortSignal) {
-  const pedir = (cache?: RequestCache) => fetch(url, { headers: { Range: `bytes=${de}-${ate - 1}` }, signal, cache });
+export async function pedirTrecho(url: string, de: number, ate: number, signal: AbortSignal, guarda?: RequestCache) {
+  const pedir = (cache = guarda) => fetch(url, { headers: { Range: `bytes=${de}-${ate - 1}` }, signal, cache });
   let relogio: ReturnType<typeof setTimeout> | undefined;
   const reforco = new Promise<Response>((ok, falhou) => {
     // sem a guarda do navegador: nela o segundo esperaria pelo primeiro
@@ -162,6 +168,21 @@ export async function pedirTrecho(url: string, de: number, ate: number, signal: 
   } finally {
     clearTimeout(relogio);
   }
+}
+
+/**
+ * O Vite põe no nome do arquivo a marca do conteúdo inteiro: muda um byte, muda
+ * o endereço. Mesmo endereço é o mesmo som, seja qual for a etiqueta. Em
+ * `npm run dev` o nome é o do disco, e o endereço não prova nada.
+ */
+export const marcado = (url: string) => /-[\w-]{8}\.m4a$/.test(url);
+
+/** de que versão do arquivo é o trecho; `null` se a resposta não o diz ou traz outro intervalo */
+function versaoDe(url: string, r: Response, de: number, ate: number) {
+  const [, intervalo, total] = /^bytes (\d+-\d+)\/(\d+)$/.exec(r.headers.get('Content-Range') ?? '') ?? [];
+  if (intervalo !== `${de}-${ate - 1}`) return null;
+  const etiqueta = r.headers.get('ETag');
+  return marcado(url) ? total : etiqueta && `${etiqueta} ${total}`;
 }
 
 /**
@@ -179,6 +200,8 @@ export class PedacosDeSom {
   private indice: Indice | null = null;
   /** o que veio junto do índice: o primeiro som do arquivo já está aqui */
   private cabeca: Uint8Array = new Uint8Array();
+  /** de que versão do arquivo é o que já entrou */
+  private versao: string | null = null;
   private lugar: SourceBuffer | null = null;
   /** o relógio de quando se pediu, até onde o pedaço vai, e como desistir dele */
   private pedido: { em: number; ate: number; corte: AbortController } | null = null;
@@ -228,15 +251,27 @@ export class PedacosDeSom {
     this.cabeca = cabeca;
   }
 
+  /** os bytes pedidos; vazio se não há como tê-los da mesma gravação que já soa */
+  private async trecho(de: number, ate: number, signal: AbortSignal) {
+    let r = await pedirTrecho(this.url, de, ate, signal);
+    if (r.status === 200 && marcado(this.url)) {
+      r.body?.cancel().catch(() => {});
+      r = await pedirTrecho(this.url, de, ate, signal, 'no-store');
+    }
+    if (r.status >= 500) throw new Error(`som: ${r.status}`);
+    const versao = versaoDe(this.url, r, de, ate);
+    // arquivo sumido, servidor que não serve trechos, ou outra versão: isto não tem conserto aqui
+    if (r.status !== 206 || !versao || (this.indice && versao !== this.versao)) return new Uint8Array();
+    this.versao = versao;
+    return new Uint8Array(await r.arrayBuffer());
+  }
+
   private async pedir(em: number, ate: number, doByte: number, aoByte: number, usar: (bytes: Uint8Array) => void) {
     const { corte } = (this.pedido = { em, ate, corte: new AbortController() });
     const { signal } = corte;
     let bytes = new Uint8Array();
     try {
-      const r = await pedirTrecho(this.url, doByte, aoByte, signal);
-      if (r.status >= 500) throw new Error(`som: ${r.status}`);
-      // arquivo sumido, ou servidor que não serve trechos: fica vazio, e isto não tem conserto aqui
-      if (r.status === 206) bytes = new Uint8Array(await r.arrayBuffer());
+      bytes = await this.trecho(doByte, aoByte, signal);
       corte.abort(); // o pedido que perdeu a corrida, se houve
     } catch {
       // rede caiu ou o filme saltou: a faixa segue pedida, e tenta de novo

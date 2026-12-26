@@ -1,6 +1,19 @@
-WarpScope — endereço próprio para os dados do terreno, 25/12/2026
+WarpScope — O som quando o site é publicado no meio do filme, 25/12/2026
 
-## Estado — leia isto primeiro; o que vem depois é o som, o telefone, a Lua universal e o histórico
+## Estado desta rodada — leia isto primeiro; abaixo vêm, inteiros, os relatos anteriores
+- **Onde:** `C:/Github Projects/WarpScope-Mobile-Integrado`, ramo `codex/mobile-som-troca-versao`, com a main `98199c3e` juntada. Só local: nada enviado nem publicado.
+- **O defeito:** cada publicação troca a etiqueta de todos os arquivos do Pages. Quem está no meio do filme pede com a velha, recebe o arquivo inteiro (200), e o app recarregava a faixa: 2,2 s sem música numa visita ao site, dois minutos depois do PR 5.
+- **O conserto** (`pedacosDeSom.ts`): o trecho é pedido mais uma vez, sem cache, e entra se o intervalo e o total forem os esperados. Só vale para endereço com a marca que o Vite tira do arquivo inteiro: mudou um byte, mudou o endereço. Sem a marca, ou na dúvida, a faixa volta ao arquivo inteiro, como antes.
+- **Provado no servidor local:** uma ou duas publicações no meio do filme, nenhum silêncio; sem publicação, os mesmos pedidos e bytes da main. Provas em `capturas/mobile-v1/troca-de-versao-v2/` (fora do git).
+- **Descartado:** comparar os primeiros 64 KB e o tamanho. Um som em que só o final mudasse passaria.
+- **No site, com o PR 5:** música em 4,2 a 9,1 s, e não 4,1 a 6,2 como diz o relato abaixo (o código não passava pela linha lenta). Provas em `capturas/mobile-v1/no-ar-pr5/`.
+- **Limites:** se o som mudar de verdade, quem está no meio do filme perde a música até recarregar (já é assim). Nada muda no iPhone, que usa o arquivo inteiro. Não foi medido no site.
+
+---
+
+# WarpScope — endereço próprio para os dados do terreno, 25/12/2026
+
+## Estado daquela rodada (a base foi publicada no PR 6, `98199c3e`; a virada segue aberta)
 - **Onde:** `C:/Github Projects/WarpScope-Infra`, ramo `codex/infra-sobre-mobile`: a base da infra (`117a924c`) juntada à `main` do telefone (`478985d8`) e depois à do som (`f1093014`). Vai à `main` por PR, só ela: o endereço padrão da Lua e a cópia dentro do site ficam como estavam. A virada continua local. O que os relatos abaixo dizem da infra (não entrou; ensaiada sem navegador) venceu aqui.
 - **A junção:** com o telefone, conflito só neste arquivo e no `director.ts`; com o som, só neste arquivo. A ordem de pedido do som (`noFoco`, `priority`) vale igual para o endereço novo. O `montarCorposDoPalco` fica onde o telefone o pôs, antes da galáxia, com as `origens` daqui: a carga adiantada da Lua já sai do endereço escolhido.
 - **O que o app ganhou:** a Lua lê uma lista de endereços e usa o primeiro cujo `indice.json` serve (`IndiceDaLua`, em `ladrilhosDaLua.ts`). O último é sempre `data/lua/ladrilhos`, a reserva. Sem configuração a lista só tem ele: o app se comporta como o publicado.
@@ -37,8 +50,8 @@ WarpScope — endereço próprio para os dados do terreno, 25/12/2026
 
 # WarpScope — A música contínua na primeira visita, 25/12/2026
 
-## Estado daquela rodada (publicada no PR 5, `f1093014`); abaixo vêm, inteiros, os relatos anteriores
-- **Onde:** `C:/Github Projects/WarpScope-Mobile-Integrado`, ramo `codex/mobile-musica`, a partir da main publicada (`1750874e`). Commit local: nada enviado nem publicado.
+## Estado daquela rodada (publicada no PR 5, `f1093014`)
+- **Onde:** `C:/Github Projects/WarpScope-Mobile-Integrado`, ramo `codex/mobile-musica`, a partir da main publicada (`1750874e`).
 - **O defeito:** no site, a 6 Mb/s, a música ligada aos 5 s soava 9 a 21 s depois do toque e em várias visitas calava de novo por 3 a 5 s. Cada trecho ia em quatro pedidos ao mesmo arquivo, e com o cache ligado o Chrome segura cada um até o anterior responder.
 - **Correção do relato abaixo:** a medida "3,6 a 7,1 s" foi feita trocando o código por um meio que desliga o cache do navegador. Não valia para o site.
 - **O conserto** (`pedacosDeSom.ts`): um pedido por trecho, com cache; o som que veio junto do índice não é pedido de novo; pedaço de 20 s (era 10). Com 10 s a música não calou, mas numa visita sobrou 0,4 s dela.
