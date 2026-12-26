@@ -1,7 +1,19 @@
-WarpScope — A música contínua na primeira visita, 25/12/2026
+WarpScope — O som quando o site é publicado no meio do filme, 25/12/2026
 
 ## Estado desta rodada — leia isto primeiro; abaixo vêm, inteiros, os relatos anteriores
-- **Onde:** `C:/Github Projects/WarpScope-Mobile-Integrado`, ramo `codex/mobile-musica`, a partir da main publicada (`1750874e`). Commit local: nada enviado nem publicado.
+- **Onde:** `C:/Github Projects/WarpScope-Mobile-Integrado`, ramo `codex/mobile-som-troca-versao`, a partir de `f1093014`. Commit local: nada enviado nem publicado.
+- **O defeito:** cada publicação troca a etiqueta de todos os arquivos do Pages. Quem está no meio do filme pede com a velha, recebe o arquivo inteiro (200), e o app recarregava a faixa: 2,2 s sem música numa visita ao site, dois minutos depois do PR 5.
+- **O conserto** (`pedacosDeSom.ts`): o trecho é pedido mais uma vez, sem cache. Som de outra etiqueta só entra com o intervalo e o total certos e o começo do arquivo igual, byte a byte; senão, volta ao arquivo inteiro, como antes.
+- **Provado no servidor local:** mesmo arquivo com etiqueta nova, nenhum silêncio; arquivo alterado ou 200 para sempre, o retorno de antes; salto corta o pedido. Provas em `capturas/mobile-v1/troca-de-versao/` (fora do git).
+- **No site, com o PR 5:** música em 4,2 a 9,1 s, e não 4,1 a 6,2 como diz o relato abaixo (o código não passava pela linha lenta). Provas em `capturas/mobile-v1/no-ar-pr5/`.
+- **Limite:** nada muda no iPhone, que usa o arquivo inteiro. Não foi medido no site.
+
+---
+
+# WarpScope — A música contínua na primeira visita, 25/12/2026
+
+## Estado daquela rodada (publicada no PR 5, `f1093014`)
+- **Onde:** `C:/Github Projects/WarpScope-Mobile-Integrado`, ramo `codex/mobile-musica`, a partir da main publicada (`1750874e`).
 - **O defeito:** no site, a 6 Mb/s, a música ligada aos 5 s soava 9 a 21 s depois do toque e em várias visitas calava de novo por 3 a 5 s. Cada trecho ia em quatro pedidos ao mesmo arquivo, e com o cache ligado o Chrome segura cada um até o anterior responder.
 - **Correção do relato abaixo:** a medida "3,6 a 7,1 s" foi feita trocando o código por um meio que desliga o cache do navegador. Não valia para o site.
 - **O conserto** (`pedacosDeSom.ts`): um pedido por trecho, com cache; o som que veio junto do índice não é pedido de novo; pedaço de 20 s (era 10). Com 10 s a música não calou, mas numa visita sobrou 0,4 s dela.
