@@ -206,10 +206,10 @@ export function decodeStars(bin: ArrayBuffer, meta: StarsMeta): StarArrays {
  * ausente, .gz não publicado, stream corrompido) cai para o arquivo cru, que
  * continua no lugar: o pior caso é voltar ao custo de ontem, nunca quebrar.
  */
-export async function fetchBinary(url: string, signal?: AbortSignal): Promise<ArrayBuffer> {
+export async function fetchBinary(url: string, signal?: AbortSignal, priority?: RequestPriority): Promise<ArrayBuffer> {
   if (typeof DecompressionStream === 'function') {
     try {
-      const response = await fetch(`${url}.gz`, { signal });
+      const response = await fetch(`${url}.gz`, { signal, priority });
       if (response.ok) {
         // QUEM decide se ainda há gzip a desfazer são os BYTES, nunca um
         // header. O Vite serve .gz com Content-Encoding: gzip (o browser já
@@ -233,7 +233,7 @@ export async function fetchBinary(url: string, signal?: AbortSignal): Promise<Ar
       if (error instanceof DOMException && error.name === 'AbortError') throw error;
     }
   }
-  const response = await fetch(url, { signal });
+  const response = await fetch(url, { signal, priority });
   if (!response.ok) throw new Error(`${url}: HTTP ${response.status}`);
   return response.arrayBuffer();
 }

@@ -679,6 +679,7 @@ export class LuaResolvida {
       vez: vezDoCarregador(this.opcoes.carregarTextura),
     });
     this.ladrilhos.definirFaixa(faixa);
+    this.ladrilhos.noFoco = this.seguram.foco;
     return this.ladrilhos;
   }
 

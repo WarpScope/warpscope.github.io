@@ -488,7 +488,7 @@ export async function montarArTabeladoDaTerra(base: string): Promise<ArTabeladoD
   let tabelas: TabelasEmMeia;
   let origem: ArTabeladoDaTerra['origem'] = 'arquivo';
   try {
-    tabelas = desempacotarAr(await fetchBinary(`${base}${ARQUIVO_DO_AR}`), p.tamanhos);
+    tabelas = desempacotarAr(await fetchBinary(`${base}${ARQUIVO_DO_AR}`, undefined, 'low'), p.tamanhos);
   } catch (e) {
     if (!avisouSemArquivo) {
       avisouSemArquivo = true;

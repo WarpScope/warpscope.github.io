@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
-import { describe, expect, it } from 'vitest';
-import { fragmento, lerIndice, temAte } from './pedacosDeSom';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { fragmento, lerIndice, PedacosDeSom, pedirTrecho, temAte } from './pedacosDeSom';
 
 const arquivo = (nome: string) => new Uint8Array(readFileSync(new URL(`../assets/${nome}`, import.meta.url)));
 
@@ -35,5 +35,68 @@ describe('o m4a em pedaços', () => {
     expect(temAte(faixas, 3)).toBe(5);
     expect(temAte(faixas, 10)).toBe(10);
     expect(temAte(faixas, 21)).toBe(30);
+  });
+});
+
+describe('o pedido de um trecho', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it('preso sem resposta, é repetido ao lado uma vez; respondido a tempo, não', async () => {
+    vi.useFakeTimers();
+    const resposta = {} as Response;
+    const buscar = vi.fn<typeof fetch>().mockReturnValueOnce(new Promise(() => {})).mockResolvedValue(resposta);
+    vi.stubGlobal('fetch', buscar);
+    const { signal } = new AbortController();
+    const preso = pedirTrecho('voz.m4a', 0, 100, signal);
+    await vi.advanceTimersByTimeAsync(5900);
+    expect(buscar).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(200);
+    expect(await preso).toBe(resposta);
+    expect(buscar.mock.calls.map(([, o]) => o)).toEqual([
+      { headers: { Range: 'bytes=0-99' }, signal, cache: undefined },
+      { headers: { Range: 'bytes=0-99' }, signal, cache: 'no-store' },
+    ]);
+    await pedirTrecho('voz.m4a', 100, 200, signal);
+    await vi.advanceTimersByTimeAsync(20000);
+    expect(buscar).toHaveBeenCalledTimes(3);
+  });
+
+  it('é um só por vez no mesmo arquivo, e não repete o que veio com o índice', async () => {
+    const tudo = arquivo('voz/guia-luz-en.m4a');
+    const pedidos: number[][] = [];
+    vi.stubGlobal('fetch', async (_: string, { headers }: { headers: { Range: string } }) => {
+      const [de, ate] = headers.Range.slice(6).split('-').map(Number);
+      pedidos.push([de, ate + 1]);
+      return new Response(tudo.slice(de, ate + 1), { status: 206 });
+    });
+    const postos: Uint8Array[] = [];
+    vi.stubGlobal(
+      'MediaSource',
+      class {
+        readyState = 'open';
+        addSourceBuffer = () => ({
+          buffered: { length: 0 },
+          appendBuffer: (b: Uint8Array) => postos.push(b),
+        });
+      }
+    );
+    vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:som');
+    const desistir = vi.fn();
+    const som = new PedacosDeSom({} as HTMLAudioElement, 'voz.m4a', desistir);
+    som.abastecer(0);
+    som.abastecer(0);
+    await vi.waitFor(() => expect(postos).toHaveLength(1));
+    som.abastecer(0);
+    await vi.waitFor(() => expect(postos).toHaveLength(2));
+    const { inicio } = lerIndice(tudo.slice(0, 65536));
+    const fim = pedidos[1][1];
+    expect(pedidos).toEqual([[0, 65536], [65536, fim]]);
+    // o som entra inteiro, do primeiro byte ao fim do trecho
+    expect(postos[1].slice(-(fim - inicio[0]))).toEqual(tudo.slice(inicio[0], fim));
+    expect(desistir).not.toHaveBeenCalled();
   });
 });

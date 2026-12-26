@@ -4,16 +4,29 @@
  * sem receber um byte. Aqui o som também vem por `fetch`, poucos segundos por
  * vez, e entra na mesma faixa por `MediaSource`. O arquivo é o de sempre: só o
  * embrulho muda (cada pedaço vira um fragmento MP4), nenhum som é refeito.
+ *
+ * Não basta ser `fetch`: na mesma prioridade o GitHub Pages atende por ordem de
+ * chegada, e o som esperava 16 a 26 s atrás das imagens (medido no ar em
+ * 25/12/2026). Por isso as imagens dos corpos e a tabela do ar pedem com
+ * `priority: 'low'`.
+ *
+ * E um pedido de cada vez: com o cache ligado o Chrome segura os pedidos do
+ * mesmo arquivo até o anterior responder. Quatro linhas por pedaço viravam
+ * quatro esperas seguidas, e a música secava (medido no ar em 25/12/2026).
  */
 
 /** O começo do arquivo, onde cabe todo o índice (o teste confere nas três faixas). */
 const CABECA = 65536;
-/** quanto se pede de cada vez, e até onde se vai na frente do filme */
-const PEDACO_S = 5;
+/**
+ * Quanto se pede de cada vez, e até onde se vai na frente do filme. Grande ou
+ * pequeno, o pedido espera a mesma fila: 2 a 3 s com a linha cheia, e já levou
+ * 11,5 s (medido no ar). Com pedaço de 10 s sobrou 0,4 s de música nessa visita.
+ */
+const PEDACO_S = 20;
 const ADIANTE_S = 40;
-/** cada pedaço vem por várias linhas: uma só, entre dezenas de imagens, mal cobre o que a música gasta */
-const LINHAS = 4;
 const TENTAR_DE_NOVO_MS = 1000;
+/** pedido sem resposta: uma visita ao site ficou 17 s presa num só, e um novo era atendido em 1 s */
+const SEM_RESPOSTA_MS = 6000;
 const AMOSTRAS = 1024;
 const TIPO = 'audio/mp4; codecs="mp4a.40.2"';
 
@@ -136,6 +149,21 @@ export function temAte(faixas: TimeRanges, t: number) {
   return t;
 }
 
+/** o trecho do arquivo; se a resposta demora, pede de novo ao lado, uma vez, e vale a que vier primeiro */
+export async function pedirTrecho(url: string, de: number, ate: number, signal: AbortSignal) {
+  const pedir = (cache?: RequestCache) => fetch(url, { headers: { Range: `bytes=${de}-${ate - 1}` }, signal, cache });
+  let relogio: ReturnType<typeof setTimeout> | undefined;
+  const reforco = new Promise<Response>((ok, falhou) => {
+    // sem a guarda do navegador: nela o segundo esperaria pelo primeiro
+    relogio = setTimeout(() => pedir('no-store').then(ok, falhou), SEM_RESPOSTA_MS);
+  });
+  try {
+    return await Promise.race([pedir(), reforco]);
+  } finally {
+    clearTimeout(relogio);
+  }
+}
+
 /**
  * Safari fica de fora: lá o `<audio>` já disputa a rede de igual para igual com
  * o `fetch`, e a `MediaSource` do iPhone é outra (`ManagedMediaSource`).
@@ -149,6 +177,8 @@ export class PedacosDeSom {
   private readonly aoDesistir: () => void;
   private readonly fonte = new MediaSource();
   private indice: Indice | null = null;
+  /** o que veio junto do índice: o primeiro som do arquivo já está aqui */
+  private cabeca: Uint8Array = new Uint8Array();
   private lugar: SourceBuffer | null = null;
   /** o relógio de quando se pediu, até onde o pedaço vai, e como desistir dele */
   private pedido: { em: number; ate: number; corte: AbortController } | null = null;
@@ -181,8 +211,9 @@ export class PedacosDeSom {
     const de = Math.max(0, fim > t ? Math.round((fim * indice.amostrasPorSegundo + indice.aquecimento) / AMOSTRAS) : quadroEm(t) - 1);
     const ate = Math.min(quadros, quadroEm(fim + PEDACO_S));
     if (de >= ate) return;
-    void this.pedir(t, fim + PEDACO_S, indice.inicio[de], indice.inicio[ate], (bytes) => {
-      lugar.appendBuffer(fragmento(indice, de, ate, bytes));
+    const naMao = this.cabeca.subarray(indice.inicio[de]);
+    void this.pedir(t, fim + PEDACO_S, indice.inicio[de] + naMao.length, indice.inicio[ate], (bytes) => {
+      lugar.appendBuffer(fragmento(indice, de, ate, juntar([naMao, bytes])));
       if (ate === quadros) lugar.addEventListener('updateend', () => this.fonte.endOfStream(), { once: true });
     });
   }
@@ -194,28 +225,27 @@ export class PedacosDeSom {
     this.lugar.timestampOffset = -indice.aquecimento / indice.amostrasPorSegundo;
     this.lugar.appendBuffer(indice.abertura as BufferSource);
     this.indice = indice;
+    this.cabeca = cabeca;
   }
 
   private async pedir(em: number, ate: number, doByte: number, aoByte: number, usar: (bytes: Uint8Array) => void) {
-    const { signal } = (this.pedido = { em, ate, corte: new AbortController() }).corte;
-    const linha = async (_: unknown, i: number) => {
-      const marca = (n: number) => doByte + Math.round(((aoByte - doByte) * n) / LINHAS);
-      const r = await fetch(this.url, { headers: { Range: `bytes=${marca(i)}-${marca(i + 1) - 1}` }, signal });
-      if (r.status >= 500) throw new Error(`som: ${r.status}`);
-      // arquivo sumido, ou servidor que não serve trechos: isto não tem conserto aqui
-      return r.status === 206 ? new Uint8Array(await r.arrayBuffer()) : null;
-    };
-    let partes: (Uint8Array | null)[] | null = null;
+    const { corte } = (this.pedido = { em, ate, corte: new AbortController() });
+    const { signal } = corte;
+    let bytes = new Uint8Array();
     try {
-      partes = await Promise.all(Array.from({ length: LINHAS }, linha));
+      const r = await pedirTrecho(this.url, doByte, aoByte, signal);
+      if (r.status >= 500) throw new Error(`som: ${r.status}`);
+      // arquivo sumido, ou servidor que não serve trechos: fica vazio, e isto não tem conserto aqui
+      if (r.status === 206) bytes = new Uint8Array(await r.arrayBuffer());
+      corte.abort(); // o pedido que perdeu a corrida, se houve
     } catch {
       // rede caiu ou o filme saltou: a faixa segue pedida, e tenta de novo
       if (!signal.aborted) this.esperarAte = performance.now() + TENTAR_DE_NOVO_MS;
+      this.pedido = null;
+      return;
     }
     this.pedido = null;
-    if (!partes) return;
     try {
-      const bytes = juntar(partes.filter((p) => p !== null));
       if (bytes.length !== aoByte - doByte) throw new Error('som: trecho incompleto');
       usar(bytes);
     } catch {
