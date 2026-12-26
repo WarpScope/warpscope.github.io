@@ -1,6 +1,6 @@
 WarpScope — endereço próprio para os dados do terreno, 25/12/2026
 
-## Estado — leia isto primeiro; o que vem depois é a Lua universal e o histórico
+## Estado — leia isto primeiro; o que vem depois é o telefone, a Lua universal e o histórico
 - **Onde:** `C:/Github Projects/WarpScope-Infra`, ramo local `codex/infra-sobre-mobile`: `117a924c` juntado à `main` com o telefone (`478985d8`). Nada enviado; o app publicado não mudou. Os ramos `codex/infra-terreno` e `codex/infra-terreno-virada` ficaram como estavam. O que os relatos do telefone, abaixo, dizem da infra (não entrou; ensaiada sem navegador) venceu aqui.
 - **A junção:** conflito só neste arquivo e no `director.ts`. O `montarCorposDoPalco` fica onde o telefone o pôs, antes da galáxia, com as `origens` daqui: a carga adiantada da Lua já sai do endereço escolhido.
 - **O que o app ganhou:** a Lua lê uma lista de endereços e usa o primeiro cujo `indice.json` serve (`IndiceDaLua`, em `ladrilhosDaLua.ts`). O último é sempre `data/lua/ladrilhos`, a reserva. Sem configuração a lista só tem ele: o app se comporta como o publicado.
@@ -18,7 +18,7 @@ WarpScope — endereço próprio para os dados do terreno, 25/12/2026
 - 3.393 arquivos conferidos byte a byte pelo caminho novo, zero erros. Mesmos pedidos e mesma imagem (até 1 ponto, 1 nível) antes, depois e pelo endereço novo.
 - 404, 503, fora do ar, sem resposta, página no lugar do dado, outro contrato e outro servidor sem CORS: a cópia do site assume. Falha de parte dos ladrilhos deixa emendas visíveis e não troca de endereço.
 - No ar, 25/12/2026: os 3.393 arquivos de <https://warpscope.github.io/terreno/lua/v2> conferidos byte a byte, zero erros; o app local lendo de lá mostra a mesma imagem.
-- Sobre a versão do telefone, na visita comum (tela de 393×659 emulada, `infra-j*`): Atlas aberto na Lua, aparelho deitado e em pé, e filme `luz` parado, tocando e em dois pontos adiante. A imagem é a da `main`, dentro do que duas visitas da própria `main` variam. Com a porta, todo pedido da Lua vai ao endereço novo já antes de a tela abrir (nenhum à cópia); sem ela, nenhum vai ao novo. 404 real, conexão recusada e endereço que não responde: a cópia assume antes de a tela abrir, no Atlas e no filme.
+- Sobre a versão do telefone, na visita comum (tela de 393×659 emulada, `infra-j*`): Atlas aberto na Lua, aparelho deitado e em pé, e filme `luz` parado, tocando e em dois pontos adiante. A imagem é a da `main`, dentro do que duas visitas da própria `main` variam; depois de um arrasto com o dedo o giro para a até 0,4 ponto de distância, inclusive entre duas corridas da junção. Com a porta, todo pedido da Lua vai ao endereço novo já antes de a tela abrir (nenhum à cópia); sem ela, nenhum vai ao novo. 404 real, conexão recusada e endereço que não responde: a cópia assume antes de a tela abrir, no Atlas e no filme. Se o endereço cai no meio da visita, fica o que já desceu, e o detalhe volta em cerca de 1 min depois do retorno. O tempo não se comparou (com a porta os dados vinham da internet, sem ela do disco), e o som não foi ouvido.
 - Não provado: iPhone de verdade, e a virada dentro do site publicado (o ensaio rodou neste computador; o endereço publicado passou por um repasse local).
 
 ## Refazer sobre uma `main` nova (o conserto de som, por exemplo)
@@ -35,7 +35,6 @@ WarpScope — endereço próprio para os dados do terreno, 25/12/2026
 
 ---
 
-WarpScope — Lua universal sobre a versão G, 25/12/2026
 WarpScope — Som e imagem no telefone, juntos, 25/12/2026
 
 ## Estado da junção — leia isto primeiro; abaixo vêm, inteiros, os relatos das duas frentes
