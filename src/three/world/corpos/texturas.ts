@@ -2077,6 +2077,11 @@ export class TexturasDoCorpo {
     if (lugar) this.fila.sair(lugar);
   }
 
+  /** a subida de degrau, esperando ou no ar, deixou de servir ao corpo (a Lua que passou aos ladrilhos) */
+  largarSubida(): void {
+    if (this.estado === 'pronta' && this.lugar && this.degrauEmVoo > this.degrauVivo) this.cancelarEmVoo();
+  }
+
   /**
    * O LOTE NO AR PARA, mas o pedido fica: a geração nova invalida o que
    * chegar e o aborto corta os bytes. É o que a fila chama quando um

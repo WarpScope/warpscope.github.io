@@ -59,7 +59,7 @@ import { passoDoPalco, quadroDoPalcoVazio } from '../../director/palco';
 import type { PostoNoPalco } from '../../director/palco';
 import {
   ESCALA_DA_NORMAL_DA_LUA,
-  ESPERA_DO_TERRENO_S, PASSAGEM_DO_TERRENO_S,
+  ESPERA_DO_TERRENO_S, ESPERA_DO_TETO_PELO_INDICE_S, PASSAGEM_DO_TERRENO_S,
   LS_NORMALIZACAO,
   LS_NORMALIZACAO_GLSL,
   LUA_FRAG,
@@ -898,13 +898,23 @@ describe('8. o terreno medido, em qualquer fase do app', () => {
   function bancada(indice: 'ha' | 'nao-ha' | 'pendurado' | '503', entregar = true, origens?: string[]) {
     const pedidos: string[] = [];
     const mapas: string[] = [];
+    const voltar = () => { indice = 'ha'; };
+    /** daqui em diante o mapa pedido não chega; `noAr` conta os que ninguém cortou */
+    let penduradas = false;
+    const sinais: AbortSignal[] = [];
+    const pendurar = () => { penduradas = true; };
+    const noAr = () => sinais.filter((s) => !s.aborted).length;
     const lua = new LuaResolvida({
       tier: () => 'cinema',
       maxTextureSize: 16384,
       base: '',
       buscarManifest: async () => MANIFEST,
-      carregarTextura: async (url) => {
+      carregarTextura: async (url, sinal) => {
         mapas.push(url);
+        if (penduradas) {
+          sinais.push(sinal!);
+          return new Promise(() => {});
+        }
         return new THREE.Texture();
       },
       ladrilhos: {
@@ -944,7 +954,7 @@ describe('8. o terreno medido, em qualquer fase do app', () => {
       return e;
     };
     const ladrilhos = () => pedidos.filter((u) => u.endsWith('.webp'));
-    return { lua, tick, correr, pedidos, ladrilhos, mapas };
+    return { lua, tick, correr, pedidos, ladrilhos, mapas, voltar, pendurar, noAr };
   }
 
   it('perto dela os ladrilhos entram sem filme nem Atlas dizerem nada, e o globo fica na reserva pequena', async () => {
@@ -990,19 +1000,51 @@ describe('8. o terreno medido, em qualquer fase do app', () => {
 
   it('com o índice pendurado o teto do globo desce assim mesmo, e a cortina não espera para sempre', async () => {
     const b = bancada('pendurado');
-    await b.correr(0, 1);
+    expect((await b.correr(0, 3)).chaoPorVir).toBe(false);
     const antes = b.mapas.length;
-    expect((await b.correr(1, 3)).chaoPorVir).toBe(false);
+    await b.correr(ESPERA_DO_TETO_PELO_INDICE_S, ESPERA_DO_TETO_PELO_INDICE_S + 1);
     expect(b.mapas.length).toBeGreaterThan(antes);
     b.lua.dispose();
+  });
+
+  it('enquanto o índice é tentado de novo o teto do globo não desce; se ele volta, nunca desce; se não volta, desce no prazo', async () => {
+    for (const volta of [true, false]) {
+      const b = bancada('503');
+      await b.correr(0, 2.5);
+      expect(b.pedidos).toHaveLength(3);
+      const doPiso = b.mapas.length;
+      if (volta) b.voltar();
+      await b.correr(2.5, ESPERA_DO_TETO_PELO_INDICE_S - 0.5);
+      expect(b.mapas).toHaveLength(doPiso);
+      await b.correr(ESPERA_DO_TETO_PELO_INDICE_S - 0.5, ESPERA_DO_TETO_PELO_INDICE_S + 1);
+      if (volta) expect(b.mapas).toHaveLength(doPiso);
+      else expect(b.mapas.length).toBeGreaterThan(doPiso);
+      expect(b.ladrilhos().length > 0).toBe(volta);
+      b.lua.dispose();
+    }
+  });
+
+  it('o índice que volta logo depois do prazo corta o teto que ainda descia; bem mais tarde, deixa terminar', async () => {
+    for (const [volta, cortado] of [[8.5, true], [20, false]] as const) {
+      const b = bancada('503');
+      await b.correr(0, 1);
+      b.pendurar();
+      await b.correr(ESPERA_DO_TETO_PELO_INDICE_S, ESPERA_DO_TETO_PELO_INDICE_S + 0.5);
+      expect(b.noAr()).toBeGreaterThan(0);
+      b.voltar();
+      await b.correr(volta, volta + 1);
+      expect(b.ladrilhos().length).toBeGreaterThan(0);
+      expect(b.noAr() === 0).toBe(cortado);
+      b.lua.dispose();
+    }
   });
 
   it('com a página travada, o índice que falhou volta a ser pedido pelo relógio de parede', async () => {
     const b = bancada('503');
     await b.correr(0, 0.2);
+    expect(b.pedidos).toHaveLength(2);
+    await b.tick(1.5, 1.5, { tS: 0.3 });
     expect(b.pedidos).toHaveLength(3);
-    await b.tick(5.5, 1.5, { tS: 0.3 });
-    expect(b.pedidos).toHaveLength(4);
     b.lua.dispose();
   });
 
