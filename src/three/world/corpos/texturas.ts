@@ -747,7 +747,8 @@ const buscarPelaRede: BuscadorDeManifest = async (url, sinal) => {
  * A prova de que o pixel não mudou é o `ab-identidade` nas 54 vistas.
  */
 export const carregarPelaRede: CarregadorDeTextura = async (url, sinal, aoChegar, aVez) => {
-  const r = await fetch(url, { signal: sinal });
+  // atrás do som do filme (`pedacosDeSom.ts`)
+  const r = await fetch(url, { signal: sinal, priority: 'low' });
   if (!r.ok) throw new Error(`${url}: HTTP ${r.status}`);
   const bytes = await contandoOsBytes(r, aoChegar).blob();
   // os bytes comprimidos são pequenos; o que pesa é o bitmap — e ele só

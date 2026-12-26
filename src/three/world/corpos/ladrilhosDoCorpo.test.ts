@@ -221,6 +221,16 @@ describe('ladrilhos sob demanda do corpo', () => {
     expect(compilados).toHaveLength(2);
   });
 
+  it('pede os ladrilhos atrás do som do filme, e na frente dos outros corpos no foco do Atlas', () => {
+    for (const [noFoco, prioridade] of [[false, 'low'], [true, 'auto']] as const) {
+      const buscar = vi.fn<Bancada['buscar']>(() => new Promise(() => {}));
+      const b = bancada(8192, 'cinema', buscar);
+      b.sut.noFoco = noFoco;
+      atualizar(b, VISTA_PERTO, 1);
+      expect(new Set(buscar.mock.calls.map(([, init]) => init.priority))).toEqual(new Set([prioridade]));
+    }
+  });
+
   it('mostra as malhas só com o programa ligado, sem segurar os pedidos, e ignora a espera de outra faixa', async () => {
     vi.useFakeTimers();
     const compilados: THREE.Material[] = [];
