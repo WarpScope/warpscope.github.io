@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { BODY_AXES } from '../../../lib/atlas/iauOrientation';
 import { GRADE_DA_LUA, chaveDoLadrilho } from '../../../lib/atlas/gradeDeLadrilhos';
 import { LadrilhosDoCorpo, type FaixaDosLadrilhos, type PerfilDosLadrilhos } from './ladrilhosDoCorpo';
-import { RECARGAS_ATE_DESISTIR, RelogioDaNovaTentativa, type VezDaImagem } from './texturas';
+import { RelogioDaNovaTentativa, type VezDaImagem } from './texturas';
 
 export const PASTA_DOS_LADRILHOS_DA_LUA = 'data/lua/ladrilhos';
 
@@ -214,21 +214,28 @@ export interface PortaDosLadrilhosDaLua {
  * chegada.
  */
 export const PRAZO_DA_ORIGEM_S = 8;
+/**
+ * Quanto se espera depois da 1ª, da 2ª e da 3ª falha; daí em diante vale
+ * `novaTentativa`. Três pedidos no mesmo segundo caíam na mesma queda, e o
+ * quarto só saía 5 s depois: o detalhe da Lua perdia a abertura do filme.
+ */
+const ESPERAS_CURTAS_S = [0, 1, 2] as const;
 
 /**
  * O `indice.json` diz que a pasta existe e fala o mesmo contrato. Sem ele
  * nenhum ladrilho se pede. Com mais de uma pasta vale a primeira que serve;
  * a escolha é só aqui, e todos os ladrilhos vêm dela.
  *
- * Se nenhuma serve e alguma falhou por REDE (5xx, sem resposta), a regra é a dos
- * mapas (texturas.ts): duas recargas em seguida, porque um 503 do Pages é
- * passageiro e no filme cada segundo de índice é um segundo de Lua lisa na
- * abertura; depois, o ritmo de `novaTentativa`. "Não existe" (4xx) é resposta e
- * não se repete.
+ * Se nenhuma serve e alguma falhou por REDE (5xx, sem resposta), tenta de novo
+ * logo, porque um 503 do Pages é passageiro e no filme cada segundo de índice é
+ * um segundo de Lua lisa na abertura; depois em `ESPERAS_CURTAS_S`, e daí no
+ * ritmo de `novaTentativa`. "Não existe" (4xx) é resposta e não se repete.
  */
 export class IndiceDaLua {
   estado: 'nada' | 'pedindo' | 'pronto' | 'sem' = 'nada';
   private falhas = 0;
+  /** o primeiro tick depois da falha */
+  private falhouEmS: number | null = null;
   private readonly novaBusca = new RelogioDaNovaTentativa();
   /** a pasta escolhida; antes de `pronto`, a próxima a tentar */
   pasta: string;
@@ -245,15 +252,23 @@ export class IndiceDaLua {
 
   pedir(tS: number): void {
     if (this.estado !== 'nada' || this.sinal?.aborted) return;
-    if (this.falhas > RECARGAS_ATE_DESISTIR && !this.novaBusca.vence(tS)) return;
+    if (this.falhas > 0 && !this.vencida(tS)) return;
     this.estado = 'pedindo';
     void this.escolher().then((pasta) => {
       if (pasta !== null) this.pasta = pasta;
       this.estado = pasta !== null ? 'pronto' : 'sem';
     }).catch(() => {
       this.falhas++;
+      this.falhouEmS = null;
       this.estado = 'nada';
     });
+  }
+
+  private vencida(tS: number): boolean {
+    const espera = ESPERAS_CURTAS_S[this.falhas - 1];
+    if (espera === undefined) return this.novaBusca.vence(tS);
+    this.falhouEmS ??= tS;
+    return tS - this.falhouEmS >= espera;
   }
 
   /** a primeira pasta que serve, ou `null`; se nenhuma serve e alguma falhou por rede, lança */

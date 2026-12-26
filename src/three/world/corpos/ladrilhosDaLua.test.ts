@@ -186,14 +186,14 @@ describe('o índice da pasta da Lua', () => {
 
   it('um 503 passageiro se resolve em seguida, sem espera', async () => {
     let vez = 0;
-    const buscar = vi.fn(async () => (++vez < 3 ? resposta(503) : resposta(200, { grade: GRADE_DA_LUA, contrato: { versao: 2 } })));
+    const buscar = vi.fn(async () => (++vez < 2 ? resposta(503) : resposta(200, { grade: GRADE_DA_LUA, contrato: { versao: 2 } })));
     const i = new IndiceDaLua(['p'], buscar);
     for (let t = 0; t < 0.1; t += 1 / 60) { i.pedir(t); await assentar(); }
     expect(i.estado).toBe('pronto');
-    expect(buscar).toHaveBeenCalledTimes(3);
+    expect(buscar).toHaveBeenCalledTimes(2);
   });
 
-  it('com a rede caída segue o ritmo da casa: três seguidas, 5 s no primeiro minuto, até 60 s depois; e volta sozinho', async () => {
+  it('com a rede caída espaça: na hora, 1 s, 2 s, 5 s no primeiro minuto, até 60 s depois; e volta sozinho', async () => {
     let caida = true, t = 0;
     const horas: number[] = [];
     const i = new IndiceDaLua(['p'], async () => {
@@ -203,8 +203,9 @@ describe('o índice da pasta da Lua', () => {
     });
     for (; t < 600; t += 0.5) { i.pedir(t); await assentar(); }
     const esperas = horas.slice(1).map((h, k) => h - horas[k]!);
-    expect(horas.filter((h) => h < 5)).toHaveLength(3);
-    expect(Math.min(...esperas.slice(2))).toBeGreaterThanOrEqual(5);
+    expect(horas.filter((h) => h < 5)).toHaveLength(4);
+    expect(Math.max(...horas.filter((h) => h < 5))).toBeGreaterThan(3);
+    expect(Math.min(...esperas.slice(3))).toBeGreaterThanOrEqual(5);
     expect(horas.filter((h) => h >= 300).length).toBeLessThanOrEqual(5);
     caida = false;
     for (; t < 662; t += 0.5) { i.pedir(t); await assentar(); }
@@ -305,6 +306,7 @@ describe('o índice da pasta da Lua', () => {
       mudo = false;
       await vi.advanceTimersByTimeAsync(PRAZO_DA_ORIGEM_S * 1000);
       i.pedir(16);
+      i.pedir(17);
       await vi.advanceTimersByTimeAsync(1);
       expect([i.estado, i.pasta]).toEqual(['pronto', '/terreno/lua/v2']);
       expect(buscar).toHaveBeenCalledTimes(4);

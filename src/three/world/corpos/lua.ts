@@ -328,8 +328,16 @@ const GLOBO_ABAIXO_DE_PX = 32;
 export const ESPERA_DO_TERRENO_S = 3;
 /** quanto o terreno que falta segura as imagens grandes dos outros corpos (6 Mb/s: a tela do telefone pede ~10 MB) */
 export const PASSAGEM_DO_TERRENO_S = 20;
-/** quanto o teto do globo espera o índice dizer se há ladrilhos (com eles o globo é só reserva) */
+/** quanto a cortina de abertura, e o teto do globo, esperam uma tentativa do índice sem resposta (no relógio do quadro) */
 const ESPERA_DO_INDICE_S = 2;
+/**
+ * Quanto o teto do globo (11 MB no telefone) espera o índice, no relógio de
+ * parede desde o primeiro pedido e contando as novas tentativas: com ladrilhos
+ * ele não serve, e a 6 Mb/s tirava a linha deles e da Terra por 20 s. Cobre três
+ * falhas seguidas (~4 s); se o terreno não volta, a Lua lisa é o que há, e mais
+ * espera aqui a deixava borrada até quase o fim da cena.
+ */
+export const ESPERA_DO_TETO_PELO_INDICE_S = 6;
 
 /** a vista dos ladrilhos no frame da Lua: `delta` = câmera − centro, em pc */
 function vistaDaLua(
@@ -380,6 +388,8 @@ export class LuaResolvida {
   sobCortina = false;
   private readonly indice: IndiceDaLua | null;
   private indicePedidoEmS = Number.NaN;
+  private tetoEsperaAteS = Number.NaN;
+  private indiceServiu = false;
   private ladrilhos: LadrilhosDoCorpo | null = null;
   private emLadrilhos = false;
   private quadroDosLadrilhos = 0;
@@ -540,15 +550,25 @@ export class LuaResolvida {
     this.seguram.filme = q.pedidoDoRoteiro;
     const grande = diametroPx > (this.emLadrilhos ? GLOBO_ABAIXO_DE_PX : LADRILHOS_ACIMA_DE_PX);
     const vemAi = grande || q.vizinhoDoAtlas === true || q.focoDoAtlas || q.pedidoDoRoteiro;
+    const agoraS = (this.opcoes.ladrilhos?.agora?.() ?? performance.now()) / 1000;
     if (this.indice?.estado === 'nada' && vemAi && q.ligado) {
-      if (Number.isNaN(this.indicePedidoEmS)) this.indicePedidoEmS = q.tS;
+      if (Number.isNaN(this.indicePedidoEmS)) {
+        this.indicePedidoEmS = q.tS;
+        this.tetoEsperaAteS = agoraS + ESPERA_DO_TETO_PELO_INDICE_S;
+      }
       // no relógio de parede, como os ladrilhos: o do quadro quase para enquanto a
       // página compila, e 5 s de espera viravam 14 debaixo da cortina
-      this.indice.pedir((this.opcoes.ladrilhos?.agora?.() ?? performance.now()) / 1000);
+      this.indice.pedir(agoraS);
+    }
+    // o índice que voltou pouco depois do prazo: o teto mal começou e já não serve.
+    // Mais tarde ele está quase todo aqui, e termina
+    if (this.indice?.estado === 'pronto' && !this.indiceServiu) {
+      this.indiceServiu = true;
+      if (agoraS < this.tetoEsperaAteS + ESPERA_DO_TETO_PELO_INDICE_S) this.texturas.largarSubida();
     }
     // a PRIMEIRA carga diz o tamanho de verdade: ela já desce no menor degrau, e a
     // fila atende pelo tamanho — com zero a Lua esperava a Terra inteira descer
-    const reserva = this.texturas.pronta && this.globoSoDeReserva(q.tS);
+    const reserva = this.texturas.pronta && this.globoSoDeReserva(q.tS, agoraS);
     // sob a cortina da abertura, com o piso na tela, o teto da Lua que enche o
     // quadro desce antes do dos outros destinos do roteiro; o piso da Lua que
     // toma a tela, em qualquer fase: sem ele não há onde pôr o terreno
@@ -609,9 +629,9 @@ export class LuaResolvida {
    * nada. Se os ladrilhos não cobrem a tela no prazo (rede caída, arquivo que
    * falta), o globo volta a pedir o que a tela pede.
    */
-  private globoSoDeReserva(tS: number): boolean {
-    if (this.indice?.estado === 'pedindo') return this.esperaOIndice(tS);
-    if (this.indice?.estado !== 'pronto') return false;
+  private globoSoDeReserva(tS: number, agoraS: number): boolean {
+    if (!this.indice || this.indice.estado === 'sem') return false;
+    if (this.indice.estado !== 'pronto') return agoraS < this.tetoEsperaAteS || this.esperaOIndice(tS);
     return !this.emLadrilhos || !this.ladrilhos || this.ladrilhos.cobreATela || this.ladrilhos.levaPorVir;
   }
 
