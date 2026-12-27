@@ -32,6 +32,7 @@ import {
   VezDaImagem,
   alvoDePixels,
   novaTentativa,
+  SUBIDA_ANTES_DA_VISTA_S,
   vezDoCarregador,
   buscarManifestUmaVez,
   carregarCanaisDoCorpo,
@@ -1935,6 +1936,56 @@ describe('a fila das cargas: o destino primeiro, a tela pelo tamanho, a vizinhan
   it.each([0.37e6, 0.72e6])('a %d B/s, o salto para perto de Júpiter o põe nítido em até 4 s do corte', async (bytesPorS) => {
     const { naEntrada } = await assistirEmLinhaLenta(bytesPorS, { emS: 5, saltaPara: 95 });
     expect(naEntrada.get('jupiter@104')).toBe(8192);
+  });
+
+  it('a imagem grande que o filme baixou cedo só sobe à placa perto da cena; com o filme parado, sobe logo', async () => {
+    for (const mexer of ['chega perto', 'para'] as const) {
+      let prazo: PrazoDoFilme = { faltaS: 15, tetoS: 15, fimS: 35 };
+      const baixadas: string[] = [];
+      const abertas: string[] = [];
+      const carregarTextura: NonNullable<OpcoesDeTextura['carregarTextura']> = async (url, _sinal, aoChegar, vez) => {
+        aoChegar?.();
+        baixadas.push(url);
+        await vez?.(() => {});
+        abertas.push(url);
+        return new THREE.Texture();
+      };
+      const vez = vezDoCarregador(carregarTextura);
+      vez.ligar({ initTexture: () => {} });
+      const casa = new TexturasDoCorpo({
+        corpo: 'mercury',
+        canais: [CANAL_MAP],
+        rede: {
+          tier: () => 'cinema',
+          maxTextureSize: 16384,
+          base: '',
+          buscarManifest: async () => MANIFEST,
+          prazo: () => prazo,
+          carregarTextura,
+        },
+        oQueNaoNasce: 'nada',
+        publicar: () => {},
+        soltar: () => {},
+      });
+      const tick = async (tS: number) => {
+        casa.aoTick({ ...armado, filme: true }, tS, Infinity);
+        for (let quadro = 0; quadro < 4; quadro += 1) {
+          vez.aoQuadro(true);
+          await flush();
+        }
+      };
+      for (const tS of [0, 1]) await tick(tS);
+      expect(baixadas).toEqual([mapa('mercury', '_1024'), mapa('mercury')]);
+      expect(abertas).toEqual([mapa('mercury', '_1024')]);
+      prazo = mexer === 'para'
+        ? { ...prazo, fimS: Infinity }
+        : { faltaS: SUBIDA_ANTES_DA_VISTA_S, tetoS: SUBIDA_ANTES_DA_VISTA_S, fimS: 28 };
+      await tick(8);
+      await tick(9);
+      expect(abertas).toEqual(baixadas);
+      expect(casa.degrauNaTela).toBe(8192);
+      casa.dispose();
+    }
   });
 
   it('o piso sem byte espera, e não cai, enquanto outro lote desce; com a linha calada ele cai no prazo', async () => {
