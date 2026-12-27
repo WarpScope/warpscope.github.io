@@ -206,7 +206,7 @@ async function principal() {
     conferir(fase === 'atlas', `?foco= sozinha ABRE o Atlas (fase '${fase}')`);
     const alvo = await contexto(sessao);
     conferir(alvo === 'Sirius', `?foco=hd48915 põe Sirius em quadro (em quadro: "${alvo}")`);
-    // a LINHA FECHADA do selo (item 61, 22/08): os dois eixos numa frase
+    // a LINHA FECHADA do selo (item 61, 22/08): a escala e a luz numa frase
     // só, que é o que fica na tela sem ninguém abrir nada
     const selo = await sessao.js(
       "document.querySelector('.atlas-selo-resumo').innerText.replace(/\\n/g, ' ')"
@@ -215,7 +215,7 @@ async function principal() {
     // o quadro do domínio profundo, e o selo tem de dizer isso sozinho —
     // sem que a porta precise se declarar desvio (ela é neutra)
     conferir(
-      selo.includes('FORA DE ESCALA'),
+      selo.includes('Fora de escala'),
       `e o selo conta a verdade da vista sem a porta se declarar ("${selo}")`
     );
 

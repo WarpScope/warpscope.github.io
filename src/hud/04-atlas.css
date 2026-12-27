@@ -861,11 +861,9 @@
     max-width: min(21rem, 42vw, calc(100vw - 2rem), calc(91vw - 20.5rem - var(--regua-largura, 3vw)));
   }
 }
-/* A LINHA FECHADA, CHIP DO SELO (Lote 2b, item 3): FILETE de 2 px à
-   esquerda no lugar da bolinha — a cor do PIOR EIXO (`--acento` se
-   qualquer um desvia, `--ok` só quando os dois estão em real), UMA
-   linha, `text-overflow: ellipsis` (nunca cobre o rótulo do alvo, no
-   celular, item §3.3). */
+/* A LINHA FECHADA. Esta é a forma do FILME: um filete de 2 px à esquerda
+   na cor da luz, sem fundo, porque ali quem escurece a imagem é o véu do
+   filme. No Atlas ela veste o chip com fundo, logo abaixo. */
 .atlas-selo-resumo {
   /* âncora do `.realce-anel` do resumo (reaudito C3e) — sem `top/left`,
      `relative` só cria o contexto para o `<span>` absoluto filho. */
@@ -931,13 +929,9 @@
   opacity: 0.55;
   letter-spacing: 0;
 }
-/* O SELO EM REPOUSO NA MESA (A1.2, relatório de UI de 09/09) — discreto
-   quando ninguém olha: menor, apagado, sem o filete âmbar/verde. No
-   hover/foco ele volta ao contraste cheio E ao filete — o clique-para-
-   abrir (acima) não muda em nada. SÓ NA MESA: no telefone o chip mudou
-   de canto (C1) e continua no contraste cheio de sempre — a régua do
-   `--ui` também não entra aqui, é tamanho fixo de repouso, não texto que
-   cresce com a leitura. */
+/* EM REPOUSO NA MESA (A1.2, relatório de UI de 09/09) — discreto quando
+   ninguém olha; no hover e no foco volta ao contraste cheio e ao filete.
+   Só no filme: no Atlas a linha é um controle e se lê sempre. */
 @media (min-width: 761px) {
   .atlas-selo-resumo {
     font-size: 0.62rem;
@@ -951,20 +945,50 @@
     border-left-color: currentcolor;
   }
 }
-/* A GAVETA DO SELO — sobe da linha fechada, encostada à direita nela. */
+/* NO ATLAS, UM CHIP COM FUNDO (27/12/2026): letra solta sobre a cena
+   media 1,1:1 em cima de Saturno e 9,6 px no telefone. O alvo de toque
+   tem 44 px de altura pelo `::before`, e a caixa continua com 32: é ela
+   que a reserva da câmera (`retanguloDoAtlas.ts`) desconta. */
+.atlas-rodape .atlas-selo-resumo {
+  min-height: 2rem;
+  padding: 0 0.75rem;
+  border: 1px solid var(--borda);
+  border-radius: 1rem;
+  background: var(--fundo-painel);
+  color: var(--texto);
+  font-size: 0.75rem;
+  text-shadow: none;
+  opacity: 1;
+}
+.atlas-rodape .atlas-selo-resumo::before {
+  content: '';
+  position: absolute;
+  inset: -0.4rem 0;
+}
+.atlas-rodape .atlas-selo-resumo:hover {
+  border-color: var(--borda-forte);
+}
+.atlas-rodape .atlas-selo-resumo:focus-visible {
+  outline: 2px solid var(--foco);
+  outline-offset: 2px;
+}
+.atlas-rodape .atlas-selo-resumo .desvio {
+  color: var(--acento);
+}
+/* A GAVETA DO SELO — sobe da linha fechada, encostada à direita nela. O
+   texto é alinhado à esquerda como em qualquer painel, e o que não couber
+   na altura rola dentro dela, nunca por cima da barra. */
 .atlas-selo-detalhe {
   pointer-events: auto;
   position: absolute;
   right: 0;
   bottom: 100%;
-  margin-bottom: 0.3rem;
-  width: max-content;
-  max-width: min(23rem, 58vw);
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 0.16rem;
-  padding: 0.6rem 0.75rem 0.55rem;
+  margin-bottom: 0.5rem;
+  width: min(21.5rem, calc(100vw - 2rem));
+  max-height: calc(100dvh - var(--barra-fim) - var(--selo-base) - var(--selo-linha) - 1rem);
+  overflow-y: auto;
+  padding: 1rem;
+  text-align: left;
   text-shadow: none;
   /* A ENTRADA/SAÍDA (`usePresenca.ts`, PLAN-MOTION-UI.md §5) nasce da
      PONTA que encosta no chip fechado — `bottom: 100%` a ancora ali —,
@@ -997,91 +1021,98 @@
     transform: translateY(6px) scale(0.96);
   }
 }
-.atlas-selo-tese {
-  /* legibilidade (contrato da dica flutuante, primeira leva do
-     relatório de UI (09/09)): caixa alta
-     espaçada em 8 px era eyebrow demais para uma frase de explicação —
-     caixa normal, corpo maior, alinhada à esquerda como qualquer texto. */
-  margin: 0 0 0.1rem;
-  font-size: 0.72rem;
-  letter-spacing: 0.02em;
-  line-height: 1.4;
-  text-align: left;
-  color: var(--texto-3);
+/* as três partes do selo (escala, luz, imagem), cada uma com o próprio
+   título e uma régua embaixo */
+.atlas-selo-parte {
+  margin-bottom: 0.75rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid var(--borda);
 }
-.atlas-selo-linha {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 0.06rem;
-  max-width: 100%;
-  padding: 0.1rem 0;
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
-  text-align: right;
-  cursor: pointer;
+.atlas-selo-parte h3 {
+  margin: 0 0 0.25rem;
+  font: 400 1.125rem/1.3 var(--fonte-display);
 }
-/* ENTROU na lista de pressão da casa em C2 (01-base.css) — as duas
-   linhas de detalhe já são três elementos (`.atlas-selo-eixo`, `strong`,
-   `em`), então nenhum `<span>` novo foi preciso aqui. */
-.atlas-selo-linha > * {
-  transition: scale var(--t-pressao) var(--curva);
-}
-.atlas-selo-linha:disabled {
-  cursor: default;
-}
-/* o nome do EIXO acima do estado (molde do doador): sem ele as duas
-   linhas do detalhe são duas frases soltas, e quem lê "FORA DE ESCALA"
-   não sabe que existe um segundo eixo dizendo outra coisa */
-.atlas-selo-eixo {
-  font-size: 0.44rem;
-  letter-spacing: 0.2em;
+.atlas-selo-parte h3.atlas-selo-etiqueta {
+  margin-bottom: 0.5rem;
+  font: 500 0.6875rem/1.4 var(--fonte-ui);
+  letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--texto-3);
 }
-.atlas-selo-linha strong {
-  font-size: 0.66rem;
-  font-weight: 400;
-  letter-spacing: 0.28em;
-  text-transform: uppercase;
-}
-.atlas-selo-linha.real strong {
-  color: var(--ok);
-}
-.atlas-selo-linha.desvio strong {
-  color: var(--acento);
-}
-.atlas-selo-linha em {
-  max-width: 100%;
-  font-size: 0.54rem;
-  font-style: normal;
-  line-height: 1.45;
-  letter-spacing: 0.12em;
+.atlas-selo-parte p {
+  margin: 0;
+  font-size: 0.8125rem;
+  line-height: 1.5;
   color: var(--texto-2);
 }
-.atlas-selo-linha:not(:disabled):hover em {
-  color: var(--texto);
+.atlas-selo-parte .ajustes-seg {
+  margin: 0.5rem 0;
+}
+.atlas-selo-parte > .hud-btn {
+  margin-top: 0.75rem;
 }
 /* OS CULPADOS: quem está inflado e quanto. Uma linha por corpo em dívida,
-   do pior fator para o melhor — a lista que `estadoDoSelo` devolve e que
-   até 22/08 só o teste via. */
+   do pior fator para o melhor, na ordem em que `estadoDoSelo` devolve. */
 .atlas-selo-culpados {
-  margin: 0 0 0.1rem;
+  margin: 0.5rem 0 0;
   padding: 0;
   list-style: none;
-  font-size: 0.6875rem;
+  font-size: 0.8125rem;
   line-height: 1.5;
-  letter-spacing: 0;
+  color: var(--acento);
+}
+/* "Nesta imagem": o nome da procedência numa coluna, o que ela cobre na
+   outra. As cores de medido e derivado são as da ficha. */
+.atlas-selo-tabela {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+}
+.atlas-selo-tabela > div {
+  display: grid;
+  grid-template-columns: 4.75rem minmax(0, 1fr);
+  gap: 0.75rem;
+}
+.atlas-selo-tabela dt,
+.atlas-selo-tabela dd {
+  margin: 0;
+}
+.atlas-selo-tabela dd {
+  color: var(--texto-2);
+}
+.atlas-selo-tabela .medido {
+  color: var(--ok);
+}
+.atlas-selo-tabela .derivado {
+  color: var(--acento);
+}
+.atlas-selo-tabela .artistico {
+  color: var(--foco);
+}
+/* a última linha do cartão é um botão de linha cheia: a régua dela é a
+   da parte de cima, e o respiro de baixo é o do cartão */
+.atlas-selo-fontes {
+  margin: -0.75rem 0 -0.75rem;
+}
+.atlas-selo-fontes button {
+  border-bottom: 0;
+  font: 500 0.8125rem/1.4 var(--fonte-ui);
   color: var(--acento);
 }
 .atlas-selo-legenda {
-  margin: 0.1rem 0 0;
-  font-size: 0.46rem;
+  display: grid;
+  gap: 0.5rem;
+  margin: 0.75rem 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.75rem;
   line-height: 1.5;
-  letter-spacing: 0.08em;
-  color: var(--texto-3);
+  color: var(--texto-2);
+}
+.atlas-selo-legenda li::first-letter {
+  text-transform: uppercase;
 }
 
 /* A MÁQUINA DO TEMPO (F4): canto oposto ao do selo, logo acima da dica

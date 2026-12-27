@@ -540,8 +540,7 @@
     .atlas-contexto-botao,
     .atlas-contexto-alvo,
     .atlas-destino,
-    .atlas-selo-resumo,
-    .atlas-selo-linha
+    .atlas-selo-resumo
   ):active:not(:disabled) > * {
   scale: var(--escala-pressao);
 }

@@ -428,9 +428,9 @@
    `.hud-dialogo`, e essa altura é RESERVA DE CÂMERA declarada em
    `retanguloDoAtlas.ts` (Lote 4, fora de escopo aqui) — crescer ali sem
    remedir fez o juiz de a11y reprovar (base medida > declarada). Dentro
-   de um diálogo (Ajustes, a escada da Ficha, a gaveta do Tempo) a altura
-   é do PAINEL, que já rola, e pode ir a 44 px em paz. */
-.hud-dialogo .ajustes-seg button {
+   de um diálogo (Ajustes, a escada da Ficha, a gaveta do Tempo) e do selo
+   aberto a altura é do PAINEL, que já rola, e pode ir a 44 px em paz. */
+:is(.hud-dialogo, .atlas-selo-detalhe) .ajustes-seg button {
   min-height: 2.75rem;
   padding: 0 0.75rem;
   font-size: 0.8125rem;

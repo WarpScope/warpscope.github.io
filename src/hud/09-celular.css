@@ -71,13 +71,8 @@
      MESMO `left: 4vw` sob a MESMA âncora) — o juiz do Atlas flagrou os
      dois encostados ("encosta") no primeiro dia; o lado direito, abaixo
      de "Voo livre", está livre.
-     CONTRASTE CHEIO e o FILETE âmbar/verde continuam — o repouso
-     discreto de A1.2 (fonte menor, opacidade 0,7, sem filete) é só de
-     MESA: no telefone o chip é a única leitura permanente que sobrou
-     ali, e precisa se ler à primeira vista, sem hover que a acorde.
-     `max-width: 60vw` é o teto do CHIP FECHADO — pequeno de propósito, e
-     bem longe de qualquer botão da barra de cima (que fica INTEIRA
-     acima da linha de `--barra-fim`, nunca ao lado do chip). O texto que
+     O `max-width` é o teto da linha fechada, longe dos botões da barra de
+     cima (que fica INTEIRA acima da linha de `--barra-fim`). O texto que
      não couber corta com reticências (`.atlas-selo-resumo-texto`,
      04-atlas.css), o mesmo remédio de sempre. */
   .hud-root:has(.atlas-alcas) .atlas-selo {
@@ -90,9 +85,6 @@
     text-align: right;
     max-width: 60vw;
   }
-  .hud-root:has(.atlas-alcas) .atlas-selo-resumo {
-    font-size: 0.6rem;
-  }
   /* A GAVETA ABRE PARA BAIXO daqui — `.atlas-selo-detalhe` (04-atlas.css)
      cresce PARA CIMA a partir do chip na mesa, porque lá o chip mora no
      PÉ da tela; aqui ele mora no TOPO, e crescer para cima a levaria
@@ -103,7 +95,7 @@
     right: 0;
     left: auto;
     margin-bottom: 0;
-    margin-top: 0.3rem;
+    margin-top: 0.5rem;
     /* A ORIGEM DA ESCALA INVERTE junto com o sentido: aqui o chip mora
        no topo, então a ponta que a gaveta toca é a de CIMA. */
     transform-origin: top right;
