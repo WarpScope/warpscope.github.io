@@ -83,7 +83,7 @@ export function corpoPedidoPeloRoteiro(
 
 /**
  * O prazo das imagens de um corpo no filme (`prazoDasImagens`), em segundos de
- * relógio: a 2× ele cai à metade. PARADO (`ritmo` 0) o filme não corre contra
+ * relógio: a 2× ele cai à metade. PARADO (`ritmo` 0, ou na tela final) o filme não corre contra
  * ninguém: a ordem fica e o teto vem todo.
  */
 export function prazoDoRoteiro(
@@ -96,7 +96,7 @@ export function prazoDoRoteiro(
   if (fase !== 'journey' && fase !== 'end') return null;
   const prazo = apoios.prazoDasImagens(t, id);
   if (!prazo) return null;
-  if (ritmo > 0) {
+  if (ritmo > 0 && fase === 'journey') {
     prazo.faltaS /= ritmo;
     prazo.tetoS /= ritmo;
     prazo.fimS /= ritmo;

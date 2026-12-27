@@ -119,7 +119,7 @@ describe('apoios do roteiro — item 75', () => {
     expect(antes.faltaS).toBe(89);
     // o piso serve até o disco crescer: o prazo do teto vem depois do da entrada
     expect(antes.tetoS).toBeGreaterThan(89 + 10);
-    expect(apoios.prazoDasImagens(entra + 1, 'a')).toMatchObject({ faltaS: 0, tetoS: antes.tetoS - 90, fimS: Infinity });
+    expect(apoios.prazoDasImagens(entra + 1, 'a')).toMatchObject({ faltaS: 0, tetoS: antes.tetoS - 90, fimS: 200 - (entra + 1) });
     expect(apoios.prazoDasImagens(199, 'longe')).toBeNull();
   });
 

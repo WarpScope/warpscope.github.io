@@ -162,7 +162,8 @@ export function montarApoiosDoRoteiro(
       prazo.faltaS = Math.max(0, vista[0] - t);
       // o disco que não vai ficar grande fica com o piso
       prazo.tetoS = cheio ? Math.max(0, cheio[0] - t) : Infinity;
-      prazo.fimS = (cheio ?? vista)[1] - t;
+      // a última vista não fecha (o corpo segue pedido na tela final), mas o filme acaba
+      prazo.fimS = Math.min((cheio ?? vista)[1], palco?.duracao ?? Infinity) - t;
       return prazo;
     },
     /** o laço é por índice porque o palco pergunta por corpo e por quadro */

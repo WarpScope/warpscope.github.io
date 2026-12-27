@@ -43,6 +43,9 @@ describe('o pedido do roteiro conta o fim do filme como filme', () => {
     expect(andando).toMatchObject({ faltaS: 12, fimS: 25 });
     expect(parado).toEqual({ ...andando, fimS: Infinity });
     expect(prazoDoRoteiro('journey', 60, 'mercury', luz, 2)).toMatchObject({ faltaS: 6, fimS: 12.5 });
+    // a Terra do fim fica até o filme acabar: tocando, o prazo dela é esse; na tela final, já não há
+    expect(prazoDoRoteiro('journey', 201, 'earth', luz, 1)).toMatchObject({ faltaS: 58, fimS: 98 });
+    expect(prazoDoRoteiro('end', 299, 'earth', luz, 1)?.fimS).toBe(Infinity);
     expect(prazoDoRoteiro('atlas', 60, 'mercury', luz, 1)).toBeNull();
   });
 
