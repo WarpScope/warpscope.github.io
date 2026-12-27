@@ -86,6 +86,15 @@ describe('os recados do filme `luz` no telefone', () => {
   });
 });
 
+describe('o selo da luz no filme `luz`', () => {
+  // o navegador zera `text-shadow` em `button`: na caixa, a sombra nunca chegava à letra (27/12)
+  it('o contorno da legenda vai no botão', () => {
+    expect(corpo(FILME, ".hud-root[data-filme='luz'][data-fase='journey'] .atlas-selo-resumo")).toMatch(
+      /text-shadow:\s*var\(--contorno-macio\)/,
+    );
+  });
+});
+
 describe('o véu do topo do filme', () => {
   // a barra de cima é camada própria (fixed, z-index, opacidade, máscara no
   // celular): a cópia muda é uma barra IRMÃ, e quebra calada se perder o
