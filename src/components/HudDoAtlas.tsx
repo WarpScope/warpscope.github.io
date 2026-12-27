@@ -241,6 +241,16 @@ export function GavetaDeCamadas({
 }
 
 /**
+ * DE QUEM É O Esc, para as duas peças que abrem sem ser diálogo (o selo e o
+ * relógio): de quem tem o foco dentro; sem isso, diálogo aberto o come
+ * primeiro, como em `useAtalhos.ts`. Com a ficha ao lado, que é o normal
+ * na mesa, o Esc de dentro do selo não fazia nada.
+ */
+const escDestaPeca = (e: KeyboardEvent, caixa: HTMLElement | null) =>
+  e.key === 'Escape' &&
+  (caixa?.contains(e.target as Node) === true || !document.querySelector('[data-dialogo]'));
+
+/**
  * O SELO DE HONESTIDADE (D1), DOBRADO EM UMA LINHA — item 61, 22/08.
  *
  * A QUEIXA DO DONO, palavra por palavra: *"o selo de honestidade é
@@ -343,13 +353,10 @@ export function Selo({
   );
 
   /**
-   * AS DUAS SAÍDAS que não são o clique na linha fechada: Esc e clique
-   * fora. Ambas em CAPTURA, e a razão é a ordem de quem reivindica o Esc
-   * dentro do Atlas (`useAtalhos.ts`): DIÁLOGO ABERTO COME O Esc
-   * PRIMEIRO — por isso a guarda `[data-dialogo]`, a mesma do atalho —,
-   * depois este selo, e só o Esc que ninguém reivindicou sobe a escada.
-   * Sem a captura, o `subirDegrau()` da janela levaria a câmera junto com
-   * o fechamento, que são duas coisas num gesto só.
+   * AS DUAS SAÍDAS que não são o clique na linha fechada: Esc
+   * (`escDestaPeca`) e clique fora. Ambas em CAPTURA: só o Esc que ninguém
+   * reivindicou sobe a escada, e sem a captura o `subirDegrau()` da janela
+   * levaria a câmera junto com o fechamento, duas coisas num gesto só.
    *
    * O clique fora NÃO cancela o evento: quem clica na cena está girando a
    * câmera, e fechar o selo não pode custar o arrasto.
@@ -357,7 +364,7 @@ export function Selo({
   useEffect(() => {
     if (!aberto) return;
     const onTecla = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape' || document.querySelector('[data-dialogo]')) return;
+      if (!escDestaPeca(e, caixa.current)) return;
       e.preventDefault();
       setAberto(false);
     };
@@ -729,15 +736,14 @@ export function Relogio({
 
   /**
    * AS DUAS SAÍDAS DO PAINEL NA MESA — Esc e clique fora —, no molde do
-   * `Selo` acima: captura em `window`, diálogo aberto come o Esc primeiro
-   * (a guarda `[data-dialogo]`), e o `preventDefault` é o que impede o Esc
-   * da escada (`useAtalhos`) de subir um degrau junto. O foco volta ao
-   * botão que abriu o painel.
+   * `Selo` acima: captura em `window`, a mesma `escDestaPeca`, e o
+   * `preventDefault` é o que impede o Esc da escada (`useAtalhos`) de
+   * subir um degrau junto. O foco volta ao botão que abriu o painel.
    */
   useEffect(() => {
     if (!aberto || celular) return;
     const onTecla = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape' || document.querySelector('[data-dialogo]')) return;
+      if (!escDestaPeca(e, caixa.current)) return;
       e.preventDefault();
       setAberto(false);
       detalhe.current?.focus();

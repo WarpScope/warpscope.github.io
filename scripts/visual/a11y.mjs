@@ -1815,6 +1815,33 @@ try {
   await sessao.ir(`foco=terra&ver=corpo&${PIN}`);
   const porUrl = await sessao.js('window.__director.escadaViva.degrau');
   conferir(porUrl === 'corpo', `escada: ?foco=terra&ver=corpo reproduz o degrau ('${porUrl}')`);
+  // COM A FICHA ABERTA AO LADO, quem tem o foco manda (27/12): o Esc de
+  // dentro do selo fecha o selo, e abrir Filmes não entrega o foco à aba
+  // da ficha que se fecha
+  const focarEClicar = (sel) => sessao.js(
+    `(() => { const b = document.querySelector('${sel}'); b.focus(); b.click(); })()`
+  );
+  await focarEClicar('.atlas-selo-resumo');
+  await dorme(150);
+  await sessao.teclar('Escape');
+  await dorme(200);
+  const seloAoLado = await sessao.js(`[
+    document.querySelector('.atlas-selo-resumo').getAttribute('aria-expanded'),
+    document.querySelector('.atlas-ficha') !== null,
+    window.__director.escadaViva.degrau,
+  ].join(' · ')`);
+  conferir(
+    seloAoLado === 'false · true · corpo',
+    `selo: com a ficha aberta, o Esc de dentro dele fecha só ele (selo aberto · ficha · degrau: ${seloAoLado})`
+  );
+  await focarEClicar('.controls-bar [aria-controls="barra-mais-ferramentas"]');
+  await esperarPor(sessao, "!document.querySelector('.atlas-ficha')");
+  const focoNosFilmes = await sessao.js("document.activeElement.textContent.trim()");
+  conferir(
+    focoNosFilmes === 'Filmes',
+    `atlas: abrir Filmes fecha a ficha e o foco fica em Filmes ("${focoNosFilmes}")`
+  );
+  await sessao.teclar('Escape');
   // DIÁLOGO ABERTO COME O Esc PRIMEIRO: com a gaveta aberta, Esc fecha
   // a gaveta e o degrau NÃO se move
   await sessao.js(`(() => {
