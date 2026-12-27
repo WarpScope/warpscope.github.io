@@ -128,8 +128,13 @@ describe('3. a quebra do celular: o CSS e o TypeScript dizem o mesmo número', (
     expect(LARGURAS.length).toBeGreaterThan(2);
   });
 
-  it('TODA quebra de largura do HUD é LARGURA_DO_CELULAR_PX', () => {
-    expect([...new Set(LARGURAS)]).toEqual([LARGURA_DO_CELULAR_PX]);
+  // DECISÃO (27/12): 550 px é a única outra largura, e só DEITADO. Abaixo dela os
+  // quatro botões do filme não cabem ao lado do Atlas (06-responsivo.css). Mora
+  // inteira dentro do celular: o CSS e o TypeScript seguem com a mesma fronteira
+  it('TODA quebra de largura do HUD é LARGURA_DO_CELULAR_PX, menos a do telefone estreito deitado', () => {
+    expect(new Set(LARGURAS)).toEqual(new Set([LARGURA_DO_CELULAR_PX, 550]));
+    const estreitas = CONDICOES.filter((c) => c.includes('max-width: 550px'));
+    for (const c of estreitas) expect(c).toContain('(orientation: landscape)');
   });
 
   it('o número é 760, e a fresta 761–767 até o piso da câmera é declarada', () => {
