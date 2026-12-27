@@ -1794,6 +1794,43 @@ describe('o alvo vivo — recompor sem quebrar o que o visitante estava fazendo'
     expect(THREE.MathUtils.radToDeg(naRampa)).toBeLessThan(5);
     expect(THREE.MathUtils.radToDeg(naRampa)).toBeGreaterThan(0);
   });
+
+  it('a lua que passa por trás do pai gira a vista em vez de cortá-la (27/12)', () => {
+    const UA_PC = 4.84813681e-6;
+    const LUA_PC = 4e-8;
+    const pai = new THREE.Vector3(UA_PC, 0, 0);
+    // um terço de volta por trás do pai, visto do Sol, a 0,3° por quadro; a
+    // inclinação é a que leva o repouso rente à noite, onde o cone vira
+    const luaEm = (graus: number) => {
+      const a = graus * GRAU;
+      const orbita = new THREE.Vector3(Math.cos(a), Math.sin(a), -0.12).setLength(LUA_PC);
+      return pai.clone().add(orbita);
+    };
+    const passar = (rampa: boolean) => {
+      const camera = cam();
+      const rig = new AtlasRig();
+      rig.focar(luaEm(-60), 5e-11, luaEm(-60), { pai });
+      rig.apply(camera);
+      let maior = 0;
+      for (let g = -60; g < 60; g += 0.3) {
+        const antes = camera.quaternion.clone();
+        const lua = luaEm(g + 0.3);
+        // a câmera sai da própria lua: é o passo dela que a escada entrega
+        if (rig.emViagem) rig.levarAPartida(lua.clone().sub(rig.alvo));
+        rig.recompor(lua, 5e-11, lua, { pai, rampa });
+        rig.apply(camera, 1, LARGURA_DE_MESA_PX, 1 / 60);
+        expect(noQuadro(camera, lua)).toBe(true);
+        maior = Math.max(maior, antes.angleTo(camera.quaternion) / GRAU);
+      }
+      return { maior, fim: camera.quaternion };
+    };
+    const corte = passar(false);
+    const giro = passar(true);
+    expect(corte.maior).toBeGreaterThan(20);
+    expect(giro.maior).toBeLessThan(3);
+    // e pousa na mesma vista
+    expect(giro.fim.angleTo(corte.fim)).toBeLessThan(1e-6);
+  });
 });
 
 describe('a rampa entre degraus do rig (F2b/D7)', () => {

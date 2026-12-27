@@ -1896,7 +1896,12 @@ export class Escada {
     this.jdDoAlvo = jdVivo;
     const e = this.enquadreVivo();
     if (!e) return;
-    this.atlas.recompor(e.alvo, e.raio, e.eixoDe, { pai: e.pai, polo: e.polo, chegar });
+    this.atlas.recompor(e.alvo, e.raio, e.eixoDe, {
+      pai: e.pai,
+      polo: e.polo,
+      chegar,
+      rampa: this.rampaDaEscada(),
+    });
   }
 
   /** onde um alvo do sistema solar está num instante; `null` = não anda com o relógio */

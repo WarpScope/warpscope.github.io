@@ -20,6 +20,7 @@ import {
   GIRO_MORTO_RAD,
   GRAU,
   MARGEM_DE_ENQUADRAMENTO,
+  MAX_SOLAR_DEVIATION_GRAUS,
   POLO_ECLIPTICO,
   SUAVIZACAO_DO_GIRO,
   desvioDaOrientacao,
@@ -65,6 +66,15 @@ export const RAMPA_DO_DEGRAU_S = 0.5;
 export const RAMPA_MAX_S = 2.2;
 const RAMPA_POR_RADIANO_S = 0.9;
 const RAMPA_POR_DECADA_S = 0.1;
+/**
+ * A VIRADA DA LUA (27/12): quando ela passa por trás do pai, o repouso pula
+ * de um lado do Sol para o outro (o cone de `direcaoDaLua`), e com o relógio
+ * correndo a vista dava um corte de até 140° por órbita. O passo do relógio
+ * que gira a vista mais do que isto, e mais de quatro vezes o que a lua andou,
+ * vira um giro com o tempo de atravessar o cone inteiro.
+ */
+const VIRADA_DA_LUA_RAD = 2 * GRAU;
+const VIRADA_DA_LUA_S = RAMPA_DO_DEGRAU_S + RAMPA_POR_RADIANO_S * 2 * MAX_SOLAR_DEVIATION_GRAUS * GRAU;
 
 // A VIAGEM ENTRE DOIS MUNDOS (27/12): ir da Lua a Júpiter pela reta entre os
 // dois tirava a Lua da tela no primeiro quadro, e Júpiter só entrava 36
@@ -1202,14 +1212,24 @@ export class AtlasRig {
    *
    * `chegar` avisa que a data SALTOU (e não que o relógio correu): quem
    * ainda está na pose da chegada chega de novo, com a luz do dia novo.
+   * `rampa` deixa a vista girar quando a lua vira (`VIRADA_DA_LUA_RAD`).
    */
   recompor(
     alvo: THREE.Vector3,
     raio: number,
     eixoDe: THREE.Vector3,
-    opcoes: { pai?: THREE.Vector3 | null; polo?: THREE.Vector3 | null; chegar?: boolean } = {}
+    opcoes: {
+      pai?: THREE.Vector3 | null;
+      polo?: THREE.Vector3 | null;
+      chegar?: boolean;
+      rampa?: boolean;
+    } = {}
   ) {
-    if (this.rampaT < 1 && !this.viajando) this.levarAPartida(_delta.copy(alvo).sub(this.alvo));
+    const podeVirar = opcoes.rampa === true && !opcoes.chegar && this.rampaT >= 1 && !!this.pai;
+    if (podeVirar) this.partirDoEstado();
+    if (podeVirar || (this.rampaT < 1 && !this.viajando)) {
+      this.levarAPartida(_delta.copy(alvo).sub(this.alvo));
+    }
     this.alvo.copy(alvo);
     this.raio = raio;
     this.eixoDe.copy(eixoDe);
@@ -1222,6 +1242,18 @@ export class AtlasRig {
     }
     this.polo.copy(opcoes.polo ?? POLO_ECLIPTICO);
     if (this.naChegada && opcoes.chegar) this.giroDaChegada(this.giro);
+    if (podeVirar && this.pai && this.virouALua(this.pai)) {
+      this.viajar();
+      this.rampaDuracaoS = VIRADA_DA_LUA_S;
+    }
+  }
+
+  /** neste passo do relógio, a vista pulou sem a lua andar? — ver `VIRADA_DA_LUA_RAD` */
+  private virouALua(pai: THREE.Vector3): boolean {
+    const p = this.partida;
+    const orbita = _dirA.copy(p.alvo).sub(p.pai).angleTo(_dirB.copy(this.alvo).sub(pai));
+    this.escreverPontas(this.fatorDeEnquadramento * this.raio);
+    return _quatPartida.angleTo(_quatDestino) > Math.max(VIRADA_DA_LUA_RAD, 4 * orbita);
   }
 
   /** leva a pose de partida da rampa: `passo` é o quanto o mundo dela andou */
