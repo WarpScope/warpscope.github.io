@@ -5600,8 +5600,10 @@ export class Director {
       camPos: cam.position,
       dtS: dt,
       // o clarão assenta sem rampa no salto e sob a cortina (o salto já
-      // foi publicado no quadro do palco, acima, e o tick o zerou)
-      salto: this.quadroDoPalco.salto,
+      // foi publicado no quadro do palco, acima, e o tick o zerou). A viagem
+      // do Atlas troca de alvo sem saltar: esquecer ali quem estava tapado
+      // acendia por um quadro a estrela de trás em cima do globo de partida
+      salto: this.quadroDoPalco.salto && !(this.phase === 'atlas' && this.atlas.animando),
       telaApagada: this.aberturaDoFilme !== null,
     });
     // O SOL OBEDECE AO CALENDÁRIO (item 5): a fase do ciclo sai da data
