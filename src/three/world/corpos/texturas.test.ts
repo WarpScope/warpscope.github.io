@@ -1749,11 +1749,46 @@ describe('a fila das cargas: o destino primeiro, a tela pelo tamanho, a vizinhan
     lua.avisarDoTerreno('quieto');
     await f.respirar();
     expect([f.pedidos.slice(2), deMarte]).toEqual([[mapa('earth')], 0]);
-    // o visitante vai a Marte com o terreno descendo: ele não espera ninguém
+    // o visitante vai a Marte com o terreno descendo: o teto dele não espera ninguém, e o avulso só o teto
     lua.avisarDoTerreno('descendo');
     marte.aoTick({ ...armado, foco: true }, 0, Infinity);
+    await f.respirar();
+    expect([f.pedidos.at(-1), deMarte]).toEqual([mapa('mars'), 0]);
+    await f.entregar('mars');
     await avulso;
     expect(deMarte).toBe(1);
+  });
+
+  it('no foco do Atlas o ar do corpo espera os tetos dele saírem da rede; no filme, ou com eles parados, não', async () => {
+    const chegada = async (seguram: Seguradores, comLua: boolean) => {
+      const f = bancadaDaFila();
+      const [terra, lua] = ['earth', 'moon'].map(f.casa);
+      const tick = (naLua: boolean, tS = 0) => {
+        lua.avisarDoTerreno(naLua ? 'descendo' : null);
+        terra.aoTick(naLua ? armado : seguram, tS, naLua ? 0 : Infinity, true);
+      };
+      tick(comLua);
+      await f.entregar('earth');
+      tick(comLua);
+      let doAr = 0;
+      const vestida = terra.foraDoLote(async () => { doAr += 1; });
+      await f.respirar();
+      tick(false);
+      await f.respirar();
+      expect(f.pedidos).toEqual([mapa('earth', '_1024'), mapa('earth')]);
+      return { doAr: () => doAr, vestida, f, tick };
+    };
+    for (const comLua of [true, false]) {
+      const foco = await chegada({ ...armado, foco: true }, comLua);
+      expect(foco.doAr()).toBe(0);
+      await foco.f.entregar('earth');
+      await foco.vestida;
+      const mudo = await chegada({ ...armado, foco: true }, comLua);
+      mudo.tick(false, 1);
+      mudo.tick(false, 1 + ESPERA_PELO_DESTINO_S);
+      await mudo.vestida;
+      expect((await chegada({ ...armado, filme: true }, comLua)).doAr()).toBe(1);
+    }
   });
 
   it('o lote que esperou a vez no fundo não mede a linha: o filme aberto depois a leria lenta', async () => {

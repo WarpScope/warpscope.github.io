@@ -1554,6 +1554,8 @@ export class FilaDeCargas {
     urgente: () => boolean;
     /** o menor primeiro; no empate, o que chegou antes */
     ordem: () => number;
+    /** nem urgente desce: os tetos do mesmo corpo vão na frente */
+    atras: () => boolean;
     conceder: (soltar: () => void) => void;
   }[] = [];
   private fundoOcupado = false;
@@ -1574,12 +1576,15 @@ export class FilaDeCargas {
   }
 
   /** a vez de um arquivo que só refina, com quem a devolve; null = desce já, sem vez */
-  vezNoFundo(urgente: () => boolean, sinal?: AbortSignal, ordem = () => 0): Promise<() => void> | null {
-    if (this.terreno === null || urgente()) return null;
+  vezNoFundo(
+    urgente: () => boolean, sinal?: AbortSignal, ordem = () => 0, atras = () => false,
+  ): Promise<() => void> | null {
+    if (!atras() && (this.terreno === null || urgente())) return null;
     return new Promise((resolver, rejeitar) => {
       const espera = {
         urgente,
         ordem,
+        atras,
         conceder: (soltar: () => void) => {
           sinal?.removeEventListener('abort', desistir);
           resolver(soltar);
@@ -1598,6 +1603,7 @@ export class FilaDeCargas {
 
   private atenderOFundo(): void {
     for (const espera of [...this.noFundo].sort((a, b) => a.ordem() - b.ordem())) {
+      if (espera.atras()) continue;
       const semVez = this.terreno === null || espera.urgente();
       if (!semVez && (this.terreno === 'descendo' || this.fundoOcupado)) continue;
       this.noFundo.splice(this.noFundo.indexOf(espera), 1);
@@ -1894,6 +1900,8 @@ export class TexturasDoCorpo {
   private degrauPedido = 0;
   /** o último tick o pediu como destino do Atlas ou do roteiro */
   private destino = false;
+  /** o último tick o tinha no foco do Atlas, sem filme */
+  private noFoco = false;
   /**
    * A PRIMEIRA CARGA POUSOU NO PISO e a tela pede mais: a subida sai no
    * tick seguinte, e até lá o corpo ainda está carregando — sem isto,
@@ -2002,10 +2010,17 @@ export class TexturasDoCorpo {
    * terreno de outro na tela espera a vez no fundo. Com este corpo no quadro vai
    * na frente dos tetos (muda o disco que se vê, eles quase nada); fora dele, por
    * último: é o que mais atrasa o ladrilho de quem arrasta enquanto ele desce.
+   *
+   * COM ESTE CORPO NO FOCO DO ATLAS (o clique, a entrada direta) espera os tetos
+   * dele saírem da rede (27/12): juntos dividiam a linha e o detalhe só acabava
+   * com o ar; um atrás do outro, o detalhe chega antes e o ar, quando já chegava.
    */
   async foraDoLote<T>(baixar: () => Promise<T>): Promise<T> {
     const soltar = await this.fila.vezNoFundo(
-      () => this.disposto || this.destino, undefined, () => (this.degrauPedido > PISO_DA_TELA_PX ? -1 : 1)
+      () => this.disposto || this.destino,
+      undefined,
+      () => (this.degrauPedido > PISO_DA_TELA_PX ? -1 : 1),
+      () => this.noFoco && this.destino && this.lugar !== null && !this.lugar.parado && !this.loteForaDaRede
     );
     try {
       return await baixar();
@@ -2122,6 +2137,7 @@ export class TexturasDoCorpo {
     this.degrauPreciso = this.degrauPara(tier, diametroPx, LIMIAR_DA_IMAGEM_PX);
     this.degrauPedido = degrauDaTela;
     this.destino = diametroPx === Number.POSITIVE_INFINITY;
+    this.noFoco = seguram.foco && !seguram.filme && prazo === null;
     const vezDaTela = this.destino ? VEZ_DO_DESTINO : VEZ_DA_TELA;
     // A PRIMEIRA CARGA É SEMPRE O PISO (medido em 08/12): o voo do clique
     // dura 1,2–1,7 s e não espera imagem, e a Terra no teto pousava 1 a
