@@ -8,11 +8,12 @@ import { GAL } from './baseGalactica';
 import { classeEmTexto, nomeDoCorpo, nomeNaLingua } from '../atlasConfig';
 import { foraDoAlcance } from '../core/profundidade';
 
-/** o marcador de casa ("SOL" / "SUN"): o nome do corpo na língua de agora,
- *  em caixa alta como sempre foi — o rótulo é produzido por quadro, então a
- *  troca de língua chega no quadro seguinte */
-export const nomeDoSolEmCaixaAlta = (): string =>
-  (nomeDoCorpo('sun') ?? 'Sol').toLocaleUpperCase('pt-BR');
+/** o marcador de casa: o nome do Sol na língua de agora — o rótulo é
+ *  produzido por quadro, então a troca de língua chega no quadro seguinte.
+ *  Quem põe a caixa alta do filme é o `LabelCanvas` */
+const nomeDoSol = (): string => nomeDoCorpo('sun') ?? 'Sol';
+/** e em caixa alta, para o assunto que o filme dirige */
+export const nomeDoSolEmCaixaAlta = (): string => nomeDoSol().toLocaleUpperCase('pt-BR');
 
 /** a caixa julgada pela disputa, em px CSS do canvas (ver `StarLabel`) */
 export interface CaixaDaDisputa {
@@ -590,6 +591,9 @@ export function sobreOAssunto(
  * sumir — e nenhuma das duas sozinha a produz.
  */
 export const ALFA_DO_TEXTO_SECUNDARIO = 0.35;
+/** o mesmo repouso no Atlas e no voo livre (27/12): em 0,35 o nome da
+ *  estrela e o da lua ficavam a 2,8:1 do céu preto; em 0,55 passam de 4,5 */
+export const ALFA_DO_NOME_DE_FUNDO = 0.55;
 export const ALFA_DO_TEXTO_PRIMARIO = 0.75;
 export const ALFA_DO_TEXTO_ESCONDIDO = 0.05;
 export const ALFA_DO_TEXTO_APONTADO = 1;
@@ -598,8 +602,10 @@ export const ALFA_DO_TEXTO_APONTADO = 1;
  * O ALVO DA CAMADA DE DENTRO — a tabela acima lida numa ordem só, para o
  * Atlas e para os filmes (E4c, combinado com o dono em 05/10). Escondido
  * (`--*FadeOut` 0,05) vence; depois o holofote (`--hoverOpacity` 1), que
- * é do nome APONTADO e do nome DIRIGIDO pelo roteiro; senão o repouso da
- * variante (0,75 no canal primário, 0,35 no resto).
+ * é do nome APONTADO, do ESCOLHIDO pelo visitante (27/12: o nome de quem
+ * ele visita era tão apagado quanto o das estrelas em volta) e do nome
+ * DIRIGIDO pelo roteiro; senão o repouso da variante (0,75 no canal
+ * primário; no resto, 0,55 no céu navegado e 0,35 no filme).
  *
  * O FILME LÊ A MESMA FUNÇÃO sem rampa: lá o assunto do beat é o
  * holofote, e o fundo fica com o repouso da classe — planeta e Sol
@@ -608,8 +614,11 @@ export const ALFA_DO_TEXTO_APONTADO = 1;
  */
 export function alvoDoCanalDeTexto(l: StarLabel, escondido: boolean): number {
   if (escondido) return ALFA_DO_TEXTO_ESCONDIDO;
-  if (l.apontado || l.dirigido) return ALFA_DO_TEXTO_APONTADO;
-  return l.canalPrimario ? ALFA_DO_TEXTO_PRIMARIO : ALFA_DO_TEXTO_SECUNDARIO;
+  const escolhido = (l.prioridade ?? 0) >= PRIORIDADE_DO_ROTULO.foco;
+  if (l.apontado || escolhido || l.dirigido) return ALFA_DO_TEXTO_APONTADO;
+  if (l.canalPrimario) return ALFA_DO_TEXTO_PRIMARIO;
+  // sem `prioridade` é o fundo do filme, que guarda a força de sempre
+  return l.prioridade === undefined ? ALFA_DO_TEXTO_SECUNDARIO : ALFA_DO_NOME_DE_FUNDO;
 }
 
 /**
@@ -797,8 +806,7 @@ export class RampasDeRotulo {
    * UM PASSO DA CAMADA DE DENTRO. O alvo é o do CSS deles, nesta ordem
    * de precedência: apontado (`--hoverOpacity` 1) vence, depois
    * escondido (`--*FadeOut` 0,05), senão o repouso da variante
-   * (`--primaryFadeIn` 0,75 no planeta e na estrela, `--secondaryFadeIn`
-   * 0,35 no resto).
+   * (`alvoDoCanalDeTexto`).
    *
    * O RÓTULO NASCE NO ALVO, não no zero: no navegador o `<div>` é
    * criado já com a regra aplicada e a transição não corre na primeira
@@ -1082,7 +1090,7 @@ export function projectLabels(
     const p = projectPoint(camera, { x: 0, y: 0, z: 0 });
     if (p) {
       out.push({
-        name: nomeDoSolEmCaixaAlta(),
+        name: nomeDoSol(),
         spect: 'G2V',
         distPc: dHome,
         x: p.x,
@@ -1137,7 +1145,7 @@ export function projectLabels(
     const p = projectPoint(camera, { x: 0, y: 0, z: 0 });
     if (p) {
       out.push({
-        name: nomeDoSolEmCaixaAlta(),
+        name: nomeDoSol(),
         spect: 'G2V',
         distPc: dHome,
         x: p.x,

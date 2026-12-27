@@ -126,12 +126,14 @@ function contextoFalso() {
   const preenchimentos = { conta: 0 };
   /** as pontas de traço pedidas ao contexto (na F5, nenhuma) */
   const riscos: { x: number; y: number }[] = [];
+  const contornadas: string[] = [];
   /** quantas vezes `measureText` foi chamado de verdade */
   const medicoes = { conta: 0 };
   const ctx = {
     pintadas,
     aneis,
     riscos,
+    contornadas,
     preenchimentos,
     medicoes,
     measureText: (t: string) => {
@@ -167,8 +169,12 @@ function contextoFalso() {
     fill: () => {
       preenchimentos.conta++;
     },
-    fillText: (texto: string, x: number, y: number) =>
-      pintadas.push({ texto, x, y, alfa: ctx.globalAlpha }),
+    // o recorte do contorno apaga tinta, não escreve: fora da lista
+    fillText: (texto: string, x: number, y: number) => {
+      if (ctx.globalCompositeOperation === 'source-over')
+        pintadas.push({ texto, x, y, alfa: ctx.globalAlpha });
+    },
+    strokeText: (texto: string) => contornadas.push(texto),
     font: '',
     fillStyle: '',
     strokeStyle: '',
@@ -179,6 +185,7 @@ function contextoFalso() {
     shadowColor: '',
     shadowBlur: 0,
     globalAlpha: 1,
+    globalCompositeOperation: 'source-over',
   };
   return ctx;
 }
@@ -619,6 +626,19 @@ describe('um lugar por nome — ou cabe ali, ou some', () => {
     expect(longo.caixaDaDisputa!.right).toBeLessThanOrEqual(375);
   });
 
+  it('no alto da tela o nome esmaece antes de sair cortado — e o do filme fica como era', () => {
+    const noAlto = (y: number, prioridade?: number) => {
+      const { rotulos, ctx } = bancada(1200, 1200);
+      const estrela = { ...rotulo('Genghe', 'Genghe', 0.3, y / 1200, prioridade), detalhe: '' };
+      rotulos.draw([estrela]);
+      return [estrela.desenhado, ctx.pintadas[0]?.alfa ?? 0];
+    };
+    expect(noAlto(6, 10)).toEqual([false, 0]);
+    expect(noAlto(12, 10)).toEqual([true, 0.95 / 2]);
+    expect(noAlto(16, 10)).toEqual([true, 0.95]);
+    expect(noAlto(6)).toEqual([true, 0.95]);
+  });
+
   it('E4c: o detalhe cede antes do nome — no meio de um celular sai só o nome, sem empurrão sobre o corpo', () => {
     // a folha de 07/10: SATURNO no meio dos 375 px, com o detalhe longo,
     // não cabia de lado nenhum e o empurrão o escrevia em cima do planeta
@@ -1044,7 +1064,7 @@ describe('a vaga tem lado, e o lado viaja no objeto (item 109)', () => {
   });
 });
 
-describe('os DOIS níveis tipográficos (item 125, F5 · T9/T10)', () => {
+describe('os níveis tipográficos do céu', () => {
   /** um rótulo com a CLASSE do corpo, que é o que escolhe o nível */
   const daClasse = (classe: string, prioridade: number): StarLabel => ({
     ...rotulo('corpo:x', 'X', 0.4, 0.4, prioridade),
@@ -1058,12 +1078,21 @@ describe('os DOIS níveis tipográficos (item 125, F5 · T9/T10)', () => {
     expect(pesoVisual(daClasse('lua', 25))).toBe(PESOS_DO_ROTULO.base);
     expect(pesoVisual(daClasse('planeta anão', 30))).toBe(PESOS_DO_ROTULO.base);
     expect(pesoVisual(daClasse('asteroide', 20))).toBe(PESOS_DO_ROTULO.base);
-    // a estrela do céu não tem canal primário: base, como o `Star` deles
-    expect(pesoVisual(rotulo('star:a', 'A', 0, 0, 10))).toBe(PESOS_DO_ROTULO.base);
-    expect(pesoVisual(rotulo('star:b', 'B', 0, 0, 5))).toBe(PESOS_DO_ROTULO.base);
     // e o FOCO não muda de nível: promover a 201 dá peso na disputa, não
     // um corpo tipográfico novo
     expect(pesoVisual(daClasse('lua', 201))).toBe(PESOS_DO_ROTULO.base);
+  });
+
+  it('mundo e lugar na serifa, estrela e sonda na letra do texto (27/12)', () => {
+    for (const chave of ['corpo:moon', 'cometa:halley', 'exoplaneta:proxima-b', 'lugar:m31', 'companheira:m32']) {
+      expect(pesoVisual(rotulo(chave, 'X', 0, 0, 25))).toBe(PESOS_DO_ROTULO.base);
+    }
+    for (const chave of ['Sirius', 'sonda:voyager-1']) {
+      expect(pesoVisual(rotulo(chave, 'X', 0, 0, 10))).toBe(PESOS_DO_ROTULO.estrela);
+    }
+    const { primario, sol, base, estrela } = PESOS_DO_ROTULO;
+    for (const peso of [primario, sol, base]) expect(peso.familia).toContain('Fraunces');
+    expect(estrela.familia).toContain('Inter');
   });
 
   it('o Sol veste o nível do Sol em qualquer língua e em foco (02/12)', () => {
@@ -1073,42 +1102,14 @@ describe('os DOIS níveis tipográficos (item 125, F5 · T9/T10)', () => {
     expect(pesoVisual({ ...sol, prioridade: 201 })).toBe(PESOS_DO_ROTULO.sol);
   });
 
-  it('o eixo da hierarquia NÃO é o tamanho da fonte', () => {
-    const { primario, base } = PESOS_DO_ROTULO;
-    // o mesmo tamanho nos dois níveis, nas duas telas
-    expect(primario.tamanho.grande).toBe(base.tamanho.grande);
-    expect(primario.tamanho.pequeno).toBe(base.tamanho.pequeno);
-    // o que os separa: caixa, peso, tracking e o tamanho do ícone
-    expect(primario.caixaAlta).toBe(true);
-    expect(base.caixaAlta).toBe(false);
-    expect(primario.pesoDoNome).toBe('600');
-    expect(base.pesoDoNome).toBe('400');
-    expect(primario.trackingEm).toBe(0.3);
-    expect(base.trackingEm).toBe(0);
-    expect(primario.raioDoIcone).toBeGreaterThan(base.raioDoIcone);
-  });
-
-  it('os literais da folha deles: 16/14 px, 18 no Sol; anéis 20 e 16 px', () => {
-    expect(PESOS_DO_ROTULO.primario.tamanho).toEqual({ grande: 16, pequeno: 14 });
-    expect(PESOS_DO_ROTULO.base.tamanho).toEqual({ grande: 16, pequeno: 14 });
-    expect(PESOS_DO_ROTULO.sol.tamanho).toEqual({ grande: 18, pequeno: 16 });
-    // o raio do TRAÇO CENTRAL: 20 px de quadro ⇒ r externo 10, traço 1,5
-    expect(PESOS_DO_ROTULO.primario.raioDoIcone).toBe(9.25);
-    // 16 px de quadro ⇒ r externo 8
-    expect(PESOS_DO_ROTULO.base.raioDoIcone).toBe(7.25);
-    // recuo do texto: `left: 18px` no planeta, 12 na base, 20 no Sol
-    expect(PESOS_DO_ROTULO.primario.recuoDoTexto).toBe(18);
-    expect(PESOS_DO_ROTULO.base.recuoDoTexto).toBe(12);
-    expect(PESOS_DO_ROTULO.sol.recuoDoTexto).toBe(20);
-  });
-
-  it('o Sol é a variante DIMENSIONAL do primário, não um terceiro nível', () => {
-    const { primario, sol } = PESOS_DO_ROTULO;
-    expect(sol.caixaAlta).toBe(primario.caixaAlta);
-    expect(sol.pesoDoNome).toBe(primario.pesoDoNome);
-    expect(sol.trackingEm).toBe(primario.trackingEm);
-    expect(sol.raioDoIcone).toBe(primario.raioDoIcone);
-    expect(sol.iconeBranco).toBe(primario.iconeBranco);
+  it('Sol > planeta > lua > estrela em toda tela, e nada abaixo de 11 px', () => {
+    const { primario, sol, base, estrela } = PESOS_DO_ROTULO;
+    for (const tela of ['grande', 'pequeno'] as const) {
+      const degraus = [sol, primario, base, estrela].map((p) => p.tamanho[tela]);
+      expect(degraus).toEqual([...new Set(degraus)].sort((a, b) => b - a));
+      expect(Math.min(...degraus)).toBeGreaterThanOrEqual(11);
+    }
+    for (const p of [sol, primario, base, estrela]) expect(p.tamanhoDoDetalhe).toBeGreaterThanOrEqual(11);
   });
 
   it('o anel colorido é do planeta; o pequeno é BRANCO (T4/T5)', () => {
@@ -1122,9 +1123,10 @@ describe('os DOIS níveis tipográficos (item 125, F5 · T9/T10)', () => {
     expect(doFilme).toBe(PESOS_DO_ROTULO.filme);
     expect(doFilme.tamanho.grande).toBe(12);
     expect(doFilme.tamanho.pequeno).toBe(12);
+    expect(doFilme.familia).toBe('"Segoe UI", Arial, sans-serif');
+    expect(doFilme.familiaDoDetalhe).toBe(doFilme.familia);
     expect(doFilme.pesoDoNome).toBe('500');
     expect(doFilme.caixaAlta).toBe(true);
-    expect(doFilme.trackingEm).toBe(0);
     expect(doFilme.recuoDoTexto).toBe(18);
     expect(doFilme.corDoNome).toBe('rgba(240, 244, 251, 0.96)');
     expect(doFilme.tamanhoDoDetalhe).toBe(9);
@@ -1146,22 +1148,29 @@ describe('os DOIS níveis tipográficos (item 125, F5 · T9/T10)', () => {
     expect(escritos[0].alfa).toBeCloseTo(0.95, 12);
   });
 
-  it('a CAIXA ALTA é do nível: planeta em maiúsculas, lua como veio', () => {
+  it('no Atlas o nome sai como veio; a caixa alta é só do filme', () => {
     const { ctx, rotulos } = bancada();
-    const planeta: StarLabel = {
-      ...rotulo('corpo:earth', 'Terra', 0.3, 0.4, 50),
-      detalhe: 'planeta',
-      canalPrimario: true,
-    };
-    const lua: StarLabel = {
-      ...rotulo('corpo:titan', 'Titã', 0.7, 0.6, 25),
-      detalhe: 'lua',
-    };
-    rotulos.draw([planeta, lua]);
-    const textos = ctx.pintadas.map((p) => p.texto);
-    expect(textos).toContain('TERRA');
-    expect(textos).toContain('Titã');
-    expect(textos).not.toContain('TITÃ');
+    rotulos.draw([{ ...rotulo('corpo:earth', 'Terra', 0.3, 0.4, 50), canalPrimario: true }]);
+    expect(ctx.pintadas.map((p) => p.texto)).toContain('Terra');
+    rotulos.draw([rotulo('corpo:earth', 'Terra', 0.3, 0.4)]);
+    expect(ctx.pintadas.map((p) => p.texto)).toContain('TERRA');
+  });
+
+  it('o céu navegado tem contorno na letra; o filme fica com a sombra', () => {
+    const { ctx, rotulos } = bancada();
+    rotulos.draw([rotulo('Vega', 'Vega', 0.3, 0.4, 10)]);
+    expect(ctx.contornadas).toContain('Vega');
+    ctx.contornadas.length = 0;
+    rotulos.draw([rotulo('Vega', 'Vega', 0.3, 0.4)]);
+    expect(ctx.contornadas).toEqual([]);
+  });
+
+  it('ξ Aquarii não se escreve pelo nome oficial, e o clique continua a achá-la por ele', () => {
+    const { ctx, rotulos } = bancada();
+    const estrela = rotulo('Bunda', 'Bunda', 0.3, 0.4, 10);
+    rotulos.draw([estrela]);
+    expect(ctx.pintadas.map((p) => p.texto)).toContain('ξ Aqr');
+    expect(estrela.name).toBe('Bunda');
   });
 });
 
@@ -1225,7 +1234,7 @@ describe('os DOIS canais, ícone e texto (item 125, F5 · T1/T2/T3/T5/T7/T12)', 
     const soTexto = bancada();
     soTexto.rotulos.draw([corpo('corpo:earth', 'Terra', 'planeta', 50)]);
     expect(soTexto.ctx.aneis.length).toBe(0);
-    expect(soTexto.ctx.pintadas.some((p) => p.texto === 'TERRA')).toBe(true);
+    expect(soTexto.ctx.pintadas.some((p) => p.texto === 'Terra')).toBe(true);
     expect(soTexto.ctx.riscos.length).toBe(0);
   });
 
@@ -1240,24 +1249,24 @@ describe('os DOIS canais, ícone e texto (item 125, F5 · T1/T2/T3/T5/T7/T12)', 
     ]);
     // 0,95 de fora × o alfa de dentro de cada canal
     expect(ctx.aneis[0].alfa).toBeCloseTo(0.95 * 0.75, 6);
-    const nome = ctx.pintadas.find((p) => p.texto === 'TERRA');
+    const nome = ctx.pintadas.find((p) => p.texto === 'Terra');
     expect(nome?.alfa).toBeCloseTo(0.95 * 0.2, 6);
   });
 
   it('T13: o pixel inteiro sai pela PARIDADE do lado da janela', () => {
     // 480,7 px de âncora nas duas janelas: lado ÍMPAR trunca (480), lado
-    // PAR arredonda (481). O texto da base começa 12 px à direita disso.
+    // PAR arredonda (481). O texto da estrela começa 12 px à direita disso.
     const impar = bancada(1201, 901);
     impar.rotulos.draw([rotulo('star:a', 'A', 480.7 / 1201, 360.4 / 901, 10)]);
     const naImpar = impar.ctx.pintadas.find((p) => p.texto === 'A');
     expect(naImpar?.x).toBe(480 + 12);
-    expect(naImpar?.y).toBe(360 - 4);
+    expect(naImpar?.y).toBe(360);
 
     const par = bancada(1200, 900);
     par.rotulos.draw([rotulo('star:a', 'A', 480.7 / 1200, 360.4 / 900, 10)]);
     const naPar = par.ctx.pintadas.find((p) => p.texto === 'A');
     expect(naPar?.x).toBe(481 + 12);
-    expect(naPar?.y).toBe(360 - 4);
+    expect(naPar?.y).toBe(360);
   });
 
   it('o HOVER escala o ícone em 1,2 (o `scale(1.2)` da folha deles)', () => {
@@ -1283,13 +1292,13 @@ describe('o detalhe "classe · distância" só no corpo focado (item 125, F5)', 
     const { ctx, rotulos } = bancada();
     rotulos.draw([comDistancia('corpo:earth', 'Terra', 0.3, 50)]);
     const comuns = ctx.pintadas.map((p) => p.texto).filter((t) => t !== '');
-    expect(comuns).toEqual(['TERRA']);
+    expect(comuns).toEqual(['Terra']);
 
     const outro = bancada();
     outro.rotulos.draw([comDistancia('corpo:earth', 'Terra', 0.3, 201)]);
     const focado = outro.ctx.pintadas.map((p) => p.texto).filter((t) => t !== '');
     expect(focado.length).toBe(2);
-    expect(focado[0]).toBe('TERRA');
+    expect(focado[0]).toBe('Terra');
     expect(focado[1]).toContain('planeta');
   });
 
