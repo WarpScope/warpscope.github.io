@@ -552,6 +552,7 @@ export class LuaResolvida {
     // do Atlas e roteiro do filme; o último a soltar abre a carência.
     this.seguram.tela = this.armado;
     this.seguram.foco = q.focoDoAtlas;
+    if (this.ladrilhos) this.ladrilhos.noFoco = q.focoDoAtlas;
     this.seguram.filme = q.pedidoDoRoteiro;
     const grande = diametroPx > (this.emLadrilhos ? GLOBO_ABAIXO_DE_PX : LADRILHOS_ACIMA_DE_PX);
     const vemAi = grande || q.vizinhoDoAtlas === true || q.focoDoAtlas || q.pedidoDoRoteiro;

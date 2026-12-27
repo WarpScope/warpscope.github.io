@@ -231,6 +231,21 @@ describe('ladrilhos sob demanda do corpo', () => {
     }
   });
 
+  it('o corpo que perde o foco solta a linha na hora, e no filme o pedido tem a carência de 30 quadros', () => {
+    for (const noFoco of [false, true]) {
+      const sinais: AbortSignal[] = [];
+      const b = bancada(8192, 'cinema', (_url, init) => { sinais.push(init.signal!); return new Promise(() => {}); });
+      b.sut.noFoco = noFoco;
+      atualizar(b, VISTA_PERTO, 1);
+      expect(sinais.length).toBeGreaterThan(0);
+      b.sut.noFoco = false;
+      atualizar(b, null, 2);
+      expect(sinais.every((s) => s.aborted)).toBe(noFoco);
+      atualizar(b, null, 31);
+      expect(sinais.every((s) => s.aborted)).toBe(true);
+    }
+  });
+
   it('mostra as malhas só com o programa ligado, sem segurar os pedidos, e ignora a espera de outra faixa', async () => {
     vi.useFakeTimers();
     const compilados: THREE.Material[] = [];

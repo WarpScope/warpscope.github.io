@@ -930,6 +930,7 @@ export class TerraResolvida {
         buscar: (url, opcoes) => fetch(url, opcoes),
         decodificar: (blob, opcoes) => createImageBitmap(blob, opcoes),
       });
+      this.ladrilhos.noFoco = this.seguram.foco;
     } else if (!this.portaDosLadrilhos) {
       this.ladrilhos?.descartar();
       this.ladrilhos = null;
@@ -1106,6 +1107,7 @@ export class TerraResolvida {
     // é reusado para evitar alocação por quadro.
     this.seguram.tela = this.armado;
     this.seguram.foco = q.focoDoAtlas;
+    if (this.ladrilhos) this.ladrilhos.noFoco = q.focoDoAtlas;
     this.seguram.filme = q.pedidoDoRoteiro;
     this.texturas.aoTick(
       this.seguram,
@@ -1168,7 +1170,6 @@ export class TerraResolvida {
     if (!emQuadro && this.ladrilhos) {
       if (vista) {
         this.ladrilhos.definirFaixa(this.faixaDosLadrilhos());
-        this.ladrilhos.noFoco = this.seguram.foco;
         this.ladrilhos.atualizar(vista, ++this.quadroDosLadrilhos, this.solPorVir);
       } else {
         this.ladrilhos.atualizar(null, ++this.quadroDosLadrilhos, this.matSuperficieFunda!.uniforms.uDirSolLocal.value);
@@ -1261,7 +1262,6 @@ export class TerraResolvida {
       const quadro = ++this.quadroDosLadrilhos;
       if (this.variante === 'profundidade' && eixo && meioAngulo !== undefined) {
         this.ladrilhos.definirFaixa(this.faixaDosLadrilhos());
-        this.ladrilhos.noFoco = this.seguram.foco;
         this.ladrilhos.atualizar(
           vistaDosLadrilhos(camLocal, eixo, this.vX, this.vY, this.vZ, meioAngulo, q.fovDeg, q.screenHPx, this.vTmp),
           quadro, solLocal

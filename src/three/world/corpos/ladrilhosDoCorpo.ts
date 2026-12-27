@@ -269,6 +269,8 @@ export class LadrilhosDoCorpo {
    * das imagens dos outros corpos. No filme pedem atrás do som (`pedacosDeSom.ts`).
    */
   noFoco = false;
+  /** foi o foco, e pode haver pedido daquela hora no ar: sem o foco, o que a vista não pede sai já da linha do destino */
+  private foiFoco = false;
   private cobertaPorLadrilhos = false;
   /** as chaves desenhadas no último quadro: o que a troca de nível tem para fundir */
   private desenhadas = new Set<string>();
@@ -517,6 +519,9 @@ export class LadrilhosDoCorpo {
     }
     const todos = new Map([...desejados, ...residentes, ...anel]);
     const agora = this.agora();
+    if (this.noFoco) this.foiFoco = true;
+    else if (this.pedidos.size === 0) this.foiFoco = false;
+    const largado = this.foiFoco && !this.noFoco;
     for (const [chave, pedido] of this.pedidos) {
       if (!pedido.respondeu && agora - pedido.desde >= (pedido.externo ? PRAZO_EXTERNO_MS : PRAZO_DO_SITE_MS)) {
         pedido.aborto.abort();
@@ -524,7 +529,7 @@ export class LadrilhosDoCorpo {
         this.preBusca.delete(chave);
         this.registrarFalha(chave, pedido.externo);
       } else if (todos.has(chave)) pedido.ultimoQuadro = quadro;
-      else if (quadro - pedido.ultimoQuadro >= 30) {
+      else if (quadro - pedido.ultimoQuadro >= 30 || (largado && !pedido.bitmap)) {
         pedido.aborto.abort();
         if (pedido.bitmap) {
           pedido.bitmap.close();
