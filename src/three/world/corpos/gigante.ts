@@ -802,8 +802,8 @@ class RingshineDoAnel {
  * O PERFIL VIVO, UMA VEZ POR SESSÃO. Não passa pelo pipeline de
  * `texturas.ts` de propósito: aquilo escolhe variante por tier e por
  * largura, e isto não é imagem — são 14 KB de MEDIDA, que não têm
- * versão de 1k nem se decodificam de sRGB. Nasce na primeira casca de
- * Saturno e não é descartado com o corpo: o corpo renasce, o dado não
+ * versão de 1k nem se decodificam de sRGB. É pedido junto da primeira
+ * imagem de Saturno e não é descartado com o corpo: o corpo renasce, o dado não
  * muda, e 8 KB não são dose de VRAM.
  */
 let perfilDoAnelVivo: {
@@ -884,7 +884,12 @@ export async function pedirPerfilDoAnel(base: string, sinal?: AbortSignal): Prom
     // pelo MESMO caminho de rede dos outros .bin da casa: `fetchBinary`
     // prefere o irmão .gz e descomprime no cliente (o Pages serve o cru
     // opaco); só o .gz é publicado
-    const bytes = new Uint8Array(await fetchBinary(`${base}${PERFIL_DO_ANEL.arquivo}`, sinal));
+    // os dois juntos: um atrás do outro o anel esperava duas voltas da rede
+    const [cru, brilho] = await Promise.all([
+      fetchBinary(`${base}${PERFIL_DO_ANEL.arquivo}`, sinal),
+      BRILHO_MEDIDO_DO_ANEL ? pedirBrilhoDoAnel(base, sinal) : null,
+    ]);
+    const bytes = new Uint8Array(cru);
     const esperado = PERFIL_DO_ANEL.caixas * 4;
     if (bytes.length !== esperado) {
       throw new Error(`perfil do anel: ${bytes.length} B, esperado ${esperado}`);
@@ -900,7 +905,6 @@ export async function pedirPerfilDoAnel(base: string, sinal?: AbortSignal): Prom
     textura.wrapS = THREE.ClampToEdgeWrapping;
     textura.wrapT = THREE.ClampToEdgeWrapping;
     textura.needsUpdate = true;
-    const brilho = BRILHO_MEDIDO_DO_ANEL ? await pedirBrilhoDoAnel(base, sinal) : null;
     perfilDoAnelVivo = { textura, bytes, brilho };
   })().catch((erro: unknown) => {
     perfilDoAnelPedido = null; // a falha (de rede) não fica guardada: o próximo pede de novo
@@ -1764,6 +1768,7 @@ export class GiganteResolvido {
   private armado = false;
   /** o pedido do perfil do anel falhou e espera para repetir, no relógio `novoPerfil` */
   private perfilFalhou = false;
+  private perfilPedido = false;
   private readonly novoPerfil = new RelogioDaNovaTentativa();
   private readonly sombra = criaSombraNaCena();
 
@@ -1960,8 +1965,16 @@ export class GiganteResolvido {
       q.vizinhoDoAtlas === true
     );
 
+    // O ANEL VEM JUNTO DO GLOBO (27/12): pedido só depois da primeira imagem
+    // pousar, Saturno ficava segundos sem anel numa linha lenta. São 13 KB,
+    // e só com alguém segurando o corpo, como as imagens dele
+    if (this.temAnel && !this.perfilPedido && this.texturas.segurando > 0) {
+      this.perfilPedido = true;
+      void this.ligarPerfilDoAnel();
+    }
+
     // O PERFIL DO ANEL QUE A REDE DERRUBOU: o único pedido era o do
-    // nascimento da casca, e a falha deixava Saturno sem anel até recarregar
+    // primeiro gatilho, e a falha deixava Saturno sem anel até recarregar
     // a página. Com o corpo na tela, pede de novo pela política das texturas
     // (`novaTentativa`), contada no relógio do quadro (o corpo não tem
     // relógio próprio). Fora da tela o relógio NÃO anda; na volta à tela
@@ -2357,7 +2370,7 @@ export class GiganteResolvido {
           centroPc: new THREE.Vector3(),
         };
         this.group.add(this.pedras.malha);
-        void this.ligarPerfilDoAnel();
+        this.vestirPerfilDoAnel();
       }
     }
   }
@@ -2380,6 +2393,11 @@ export class GiganteResolvido {
       return;
     }
     this.novoPerfil.zerar();
+    this.vestirPerfilDoAnel();
+  }
+
+  /** o que já chegou entra na casca que já nasceu: quem vier por último, o perfil ou ela, veste */
+  private vestirPerfilDoAnel(): void {
     if (this.disposto || !perfilDoAnelVivo) return;
     const { textura, bytes, brilho } = perfilDoAnelVivo;
     if (this.matAnel) {

@@ -1092,9 +1092,9 @@ describe('o perfil do anel que falha não fica guardado', () => {
     await flush();
     corpo.atualizar(quadro('saturn', 4, { tS: 100 }));
     await flush();
-    expect(pedidos()).toBe(1); // o do nascimento da casca, que falhou
+    expect(pedidos()).toBe(1); // o do primeiro gatilho, que falhou
     corpo.atualizar(quadro('saturn', 4, { tS: 101 }));
-    corpo.atualizar(quadro('saturn', 4, { tS: 105 }));
+    corpo.atualizar(quadro('saturn', 4, { tS: 104 }));
     await flush();
     expect(pedidos()).toBe(1); // antes da espera, nada
     corpo.atualizar(quadro('saturn', 4, { tS: 112 }));
