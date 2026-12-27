@@ -555,6 +555,11 @@ describe('a imagem confessa — quatro linhas com selo e o crédito sem selo (R3
       valor: 'foto em cor verdadeira, média medida — Mallama+2017',
       procedencia: 'medido',
     });
+    // Netuno: a média é a medida, as faixas são do tratamento do mapa
+    expect(linhaDe('neptune', 'cor')).toMatchObject({
+      procedencia: 'derivado',
+      valor: expect.stringContaining('só a cor média é medida'),
+    });
     expect(linhaDe('phoebe', 'cor').procedencia).toBe('artistico');
     expect(linhaDe('pluto', 'cor').procedencia).toBe('artistico');
     for (const id of ['hygiea', 'pallas', 'haumea', 'makemake', 'eris', 'quaoar']) {
@@ -912,10 +917,21 @@ describe('a ficha de ESTRELA — medida e derivada, nunca editorial', () => {
     }
     const pleiades = linhasDe(montarFichaDeEstrela('Taygeta', { ...taygeta, ag: 'pleiades' })!).get('distância')!;
     expect(pleiades.fonte).toContain('Plêiades');
-    // sem `ag`, o que era: medida, paralaxe Gaia DR3
+    // sem `ag`, medida: o catálogo mistura três fontes e o dado não diz qual
     const medida = linhasDe(montarFichaDeEstrela('Taygeta', taygeta)!).get('distância')!;
     expect(medida.procedencia).toBe('medido');
-    expect(medida.fonte).toBe('paralaxe Gaia DR3');
+    expect(medida.fonte).toBe('paralaxe do catálogo AT-HYG: Gaia, Hipparcos ou Gliese');
+  });
+
+  it('as Três Marias confessam a distância que a literatura rejeita, até o catálogo trazer a do grupo', () => {
+    for (const nome of ['Alnitak', 'Alnilam', 'Mintaka']) {
+      const estrela = starsMeta.named.find((s) => s.n === nome)!;
+      const fonteDe = (s: typeof estrela) => linhasDe(montarFichaDeEstrela(nome, s)!).get('distância')!.fonte;
+      // o catálogo regenerado traz `ag` aqui: apagar então a ressalva e este teste
+      expect(estrela.ag, nome).toBeUndefined();
+      expect(fonteDe(estrela), nome).toContain('≈ 1.250 anos-luz');
+      expect(fonteDe({ ...estrela, ag: 'orionOB1b' }), nome).toContain('do Cinturão de Órion');
+    }
   });
 
   it('a distância sai na escada da casa: anos-luz, nunca parsec', () => {

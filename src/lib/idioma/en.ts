@@ -685,6 +685,8 @@ export const EN: Record<keyof typeof PT, string> = {
   'ficha.relevo.semMapa': 'no relief map: what you see is the code-made mesh, not a measurement',
   'ficha.relevo.semDefeito': 'measured relief map; the workbench found no flaw',
   'ficha.cor.foto': 'true-color photo, measured mean — {fonte}',
+  'ficha.cor.faixasDoTratamento':
+    'only the mean color is measured; the tones of the bands come from the map’s processing, not from the planet — {fonte}',
   'ficha.cor.tinta': "the photo's pattern in gray, tinted with the measured color — {fonte}",
   'ficha.cor.esculpido': 'regolith-family color, no map — {fonte}',
   'ficha.cor.foraDaRegua':
@@ -969,7 +971,9 @@ export const EN: Record<keyof typeof PT, string> = {
   'ficha.parteDoSelo': '{tier} {porcento} %',
   'ficha.fonte.catalogoHyg': 'HYG/AT-HYG catalog',
   'ficha.fonte.bayerIau': 'Bayer, IAU abbreviation',
-  'ficha.fonte.paralaxe': 'Gaia DR3 parallax',
+  'ficha.fonte.paralaxe': 'parallax from the AT-HYG catalog: Gaia, Hipparcos or Gliese',
+  'ficha.fonte.paralaxeDasTresMarias':
+    'Hipparcos parallax, with a large error; the star group that Orion’s Belt belongs to is ≈ 1,250 light-years away (Oplištilová et al. 2023)',
   // the star with an imprecise parallax that took its cluster's distance
   'ficha.fonte.distanciaDoAglomerado': 'distance of the cluster ({aglomerado}), not of the star',
   'ficha.aglomerado.pleiades': 'Pleiades',

@@ -728,6 +728,8 @@ export const PT = {
   'ficha.relevo.semMapa': 'sem mapa de relevo: o que se vê é a malha feita por código, sem medida',
   'ficha.relevo.semDefeito': 'mapa de relevo medido; a bancada não achou defeito',
   'ficha.cor.foto': 'foto em cor verdadeira, média medida — {fonte}',
+  'ficha.cor.faixasDoTratamento':
+    'só a cor média é medida; os tons das faixas vêm do tratamento do mapa, não do planeta — {fonte}',
   'ficha.cor.tinta': 'desenho da foto em cinza, tingido com a cor medida — {fonte}',
   'ficha.cor.esculpido': 'cor da família de regolito, sem mapa — {fonte}',
   'ficha.cor.foraDaRegua':
@@ -1012,7 +1014,9 @@ export const PT = {
   'ficha.parteDoSelo': '{tier} {porcento} %',
   'ficha.fonte.catalogoHyg': 'catálogo HYG/AT-HYG',
   'ficha.fonte.bayerIau': 'Bayer, sigla IAU',
-  'ficha.fonte.paralaxe': 'paralaxe Gaia DR3',
+  'ficha.fonte.paralaxe': 'paralaxe do catálogo AT-HYG: Gaia, Hipparcos ou Gliese',
+  'ficha.fonte.paralaxeDasTresMarias':
+    'paralaxe do Hipparcos, de erro grande; o grupo de estrelas a que as Três Marias pertencem está a ≈ 1.250 anos-luz (Oplištilová et al. 2023)',
   // a estrela de paralaxe imprecisa que recebeu a distância do aglomerado
   'ficha.fonte.distanciaDoAglomerado': 'distância do aglomerado ({aglomerado}), não a da estrela',
   'ficha.aglomerado.pleiades': 'Plêiades',

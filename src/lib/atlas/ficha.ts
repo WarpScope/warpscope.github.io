@@ -742,7 +742,8 @@ function comPartes(
 
 /**
  * A POLÍTICA DA RÉGUA (`matiz`, reguaDosMapas.ts) na língua do selo: a foto
- * em cor verdadeira só tem a média movida para a medida; a tinta é o
+ * em cor verdadeira só tem a média movida para a medida (com
+ * `faixasDoTratamento`, só a média vale, e o selo cai); a tinta é o
  * desenho da foto em cinza tingido pela cor medida, um método declarado;
  * a família esculpida não tem mapa nenhum por baixo.
  */
@@ -857,8 +858,9 @@ function linhaDaCor(
       ? comPartes(linha(rotulo, nota.frase, nota.tier, t('ficha.fonte.bancada')), mapa?.partes)
       : linha(rotulo, t('ficha.cor.foraDaRegua'), null);
   }
-  const politica = TIER_DA_POLITICA[regua.matiz];
-  const daRegua = t(`ficha.cor.${regua.matiz}` as 'ficha.cor.foto', {
+  const politica = regua.faixasDoTratamento ? 'derivado' : TIER_DA_POLITICA[regua.matiz];
+  const metodo = regua.faixasDoTratamento ? 'faixasDoTratamento' : regua.matiz;
+  const daRegua = t(`ficha.cor.${metodo}` as 'ficha.cor.foto', {
     fonte: decimaisDoIdioma(regua.fonteDaCor),
   });
   if (!nota) return linha(rotulo, daRegua, politica);
@@ -1577,6 +1579,21 @@ function nomeDoAglomerado(id: string): string {
   return chave ? t(chave) : id;
 }
 
+/** Alnitak, Alnilam e Mintaka, com as companheiras que o catálogo nomeia. */
+const TRES_MARIAS = /^(Alnitak|Alnilam|Mintaka)( |$)/;
+
+/**
+ * DE QUEM É A PARALAXE. O AT-HYG usa o Gaia quando pode, o Hipparcos em quase
+ * todas as brilhantes (Sirius, Vega, Rigel) e o Gliese em algumas vizinhas, e
+ * `stars_meta.json` não guarda qual: a ficha diz os três, até o dado dizer. As
+ * Três Marias levam a ressalva enquanto o catálogo publicado as puser
+ * separadas; com `ag` no dado, a distância é a do grupo e isto não é lido.
+ */
+function fonteDaDistancia(nome: string): string {
+  if (ehAnfitriaAcrescentada(nome)) return ARQUIVO_DE_EXOPLANETAS();
+  return t(TRES_MARIAS.test(nome) ? 'ficha.fonte.paralaxeDasTresMarias' : 'ficha.fonte.paralaxe');
+}
+
 /**
  * A FICHA DE UMA ESTRELA (item 74; o cabeçalho na parte A, o conteúdo aqui).
  *
@@ -1640,7 +1657,7 @@ export function montarFichaDeEstrela(
             t('ficha.campo.distancia'),
             notaDeDistancia(estrela.d * UA_POR_PC, numeroDoIdioma),
             'medido',
-            t('ficha.fonte.paralaxe')
+            fonteDaDistancia(nome)
           ),
       linha(t('ficha.campo.magnitude'), comCasas(estrela.m, 2), 'medido', CATALOGO),
       piloto && tipoRepetido ? null : linha(t('ficha.campo.tipoEspectral'), estrela.s || null, 'medido', CATALOGO),
