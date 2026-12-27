@@ -75,6 +75,8 @@ const RAMPA_POR_DECADA_S = 0.1;
  */
 const VIRADA_DA_LUA_RAD = 2 * GRAU;
 const VIRADA_DA_LUA_S = RAMPA_DO_DEGRAU_S + RAMPA_POR_RADIANO_S * 2 * MAX_SOLAR_DEVIATION_GRAUS * GRAU;
+/** no meio de uma rampa, mais do que isto num quadro não é o dedo nem a órbita: é a lua trocando de lado */
+const VIRADA_NA_RAMPA_RAD = 15 * GRAU;
 
 // A VIAGEM ENTRE DOIS MUNDOS (27/12): ir da Lua a Júpiter pela reta entre os
 // dois tirava a Lua da tela no primeiro quadro, e Júpiter só entrava 36
@@ -210,18 +212,23 @@ export interface Viagem {
   /** da câmera ao foco, na partida e na chegada */
   readonly dA: number;
   readonly dB: number;
-  /** a distância entre os dois focos, na régua do recuo; 0 = o foco não anda */
+  /** a distância entre os dois focos, e ela na régua do recuo; 0 = o foco não anda */
+  readonly entre: number;
   readonly vao: number;
   /** as pontas na coordenada do caminho, em que cada unidade é um fator `e` de distância */
   readonly xA: number;
   readonly xB: number;
-  /** o tempo que cada parte pede, em s: o zoom, o giro do céu, o endireitar da inclinação e o desvio */
+  /** o tempo que cada parte pede, em s: o zoom, o giro do céu, o endireitar da
+   *  inclinação da partida, o desvio e o horizonte de quem pousa perto do chão */
   readonly zoomS: number;
   readonly giroS: number;
   readonly inclS: number;
   readonly desvioS: number;
+  readonly horizonteS: number;
   /** onde o desvio é inteiro, na coordenada do caminho */
   readonly xDesvio: number;
+  /** o raio médio do destino, para o horizonte; `null` = ele não tem um */
+  readonly raioMedio: number | null;
 }
 
 /** um ponto da viagem */
@@ -241,7 +248,8 @@ export interface PontoDaViagem {
  * MEDE A VIAGEM: `entre` é a distância entre os focos (0 = o mesmo corpo),
  * `fator` o `distância/raio` do enquadramento (dele sai a abertura útil da
  * tela), `giro` o ângulo entre as duas orientações, `incl` a inclinação da
- * partida e `desvio` a volta em torno do destino (`desviarDoDestino`).
+ * partida, `desvio` a volta em torno do destino (`desviarDoDestino`) e
+ * `raioMedio` o do destino em que se desce até o chão.
  */
 export function medirViagem(
   entre: number,
@@ -250,7 +258,8 @@ export function medirViagem(
   fator: number,
   giro: number,
   incl = 0,
-  desvio = { rad: 0, meio: 0 }
+  desvio = { rad: 0, meio: 0 },
+  raioMedio: number | null = null
 ): Viagem {
   const abertura = Math.sqrt(Math.max(fator * fator - MARGEM_DE_ENQUADRAMENTO ** 2, 0));
   const vao = (entre * RECUO_DA_VIAGEM * abertura) / (2 * MARGEM_DE_ENQUADRAMENTO);
@@ -260,20 +269,29 @@ export function medirViagem(
     xA = -Math.asinh((dB * dB - dA * dA + vao * vao) / (2 * dA * vao));
     xB = -Math.asinh((dB * dB - dA * dA - vao * vao) / (2 * dB * vao));
   }
+  const noChao = raioMedio !== null && vao > 0 && xB > 0 ? inclinacaoDoHorizonte(dB / raioMedio) : 0;
   return {
-    dA, dB, vao, xA, xB,
+    dA, dB, entre, vao, xA, xB, raioMedio,
     zoomS: (RAMPA_POR_DECADA_S * (xB - xA)) / Math.LN10,
     giroS: RAMPA_POR_RADIANO_S * giro,
     inclS: RAMPA_POR_RADIANO_S * incl,
     desvioS: RAMPA_POR_RADIANO_S * 2 * desvio.rad,
+    horizonteS: RAMPA_POR_RADIANO_S * noChao,
     xDesvio: xA + desvio.meio * (xB - xA),
   };
 }
 
-const tempoPedido = (v: Viagem) => v.zoomS + v.giroS + v.inclS + v.desvioS;
-/** a distância da câmera ao foco, e a fração do vão que o foco já andou, em `x` */
+const tempoPedido = (v: Viagem) => v.zoomS + v.giroS + v.inclS + v.desvioS + v.horizonteS;
+/** a distância da câmera ao foco, e as frações do vão que o foco já andou e que faltam, em `x` */
 const distanciaEm = (v: Viagem, x: number) => (v.dA * Math.cosh(v.xA)) / Math.cosh(x);
 const focoEm = (v: Viagem, x: number) => ((v.dA / v.vao) * Math.sinh(x - v.xA)) / Math.cosh(x);
+const faltaEm = (v: Viagem, x: number) => ((v.dB / v.vao) * Math.sinh(v.xB - x)) / Math.cosh(x);
+/** o tempo que o horizonte já gastou em `x`: ele só entra na descida, pela altura de cada ponto */
+const horizonteGasto = (v: Viagem, x: number) =>
+  v.horizonteS > 0 && v.raioMedio !== null && x > 0
+    ? RAMPA_POR_RADIANO_S *
+      inclinacaoDoHorizonte((distanciaEm(v, x) + v.entre * faltaEm(v, x)) / v.raioMedio)
+    : 0;
 /** o desvio cresce até `xDesvio` e se desfaz até o pouso */
 const desvioEm = (v: Viagem, x: number) =>
   v.desvioS > 0
@@ -307,14 +325,15 @@ export function pontoDaViagem(v: Viagem, k: number, out: PontoDaViagem): PontoDa
       const f = (m - v.xA) / passo;
       const idaEVolta = m < v.xDesvio ? desvioEm(v, m) / 2 : 1 - desvioEm(v, m) / 2;
       const gasto =
-        v.zoomS * f + v.giroS * focoEm(v, m) + v.inclS * (1 - inclEm(f)) + v.desvioS * idaEVolta;
+        v.zoomS * f + v.giroS * focoEm(v, m) + v.inclS * (1 - inclEm(f)) +
+        v.desvioS * idaEVolta + horizonteGasto(v, m);
       if (gasto < k * tempoPedido(v)) x = m;
       else ate = m;
     }
   }
   out.d = distanciaEm(v, x);
   out.daPartida = focoEm(v, x);
-  out.aoDestino = ((v.dB / v.vao) * Math.sinh(v.xB - x)) / Math.cosh(x);
+  out.aoDestino = faltaEm(v, x);
   out.giro = THREE.MathUtils.clamp(out.daPartida, 0, 1);
   out.incl = inclEm((x - v.xA) / passo);
   out.desvio = desvioEm(v, x);
@@ -810,6 +829,7 @@ export class AtlasRig {
   /** a vista do último quadro da rampa, sem a inclinação nem os giros do HUD,
    *  e quanto do giro já estava feito nela: é de onde o próximo quadro parte */
   private readonly vistaNaRampa = new THREE.Quaternion();
+  private readonly destinoNaRampa = new THREE.Quaternion();
   private giroNaRampa = 0;
   /** a volta desta viagem em torno do destino (`desviarDoDestino`); `rad` 0 = caminho livre */
   private readonly desvio = { eixo: new THREE.Vector3(), rad: 0, meio: 0 };
@@ -1369,14 +1389,18 @@ export class AtlasRig {
   /** mede a viagem entre as pontas dos rascunhos */
   private medirAViagem(): Viagem {
     const foco = this.focoDaPartida;
+    const entre = foco.distanceTo(this.alvo);
+    // entre dois mundos o horizonte do pouso tem o tempo dele, no fim do caminho
+    const noFim = entre > 0 ? this.incl - this.horizonteSeguido : this.incl;
     return medirViagem(
-      foco.distanceTo(this.alvo),
+      entre,
       Math.max(_posPartida.distanceTo(foco), 1e-30),
       Math.max(_posDestino.distanceTo(this.alvo), 1e-30),
       this.fatorDeEnquadramento,
       _quatPartida.angleTo(_quatDestino),
-      Math.abs(this.partida.incl - this.incl),
-      this.desvio
+      Math.abs(this.partida.incl - noFim),
+      this.desvio,
+      this.raioMedio
     );
   }
 
@@ -1450,7 +1474,9 @@ export class AtlasRig {
    * destino gira (uma lua dá a volta no pai), e medida da partida ela
    * trocaria de lado num quadro quando as duas pontas passassem de meia
    * volta. Parado o relógio, o arco é o mesmo. É ela que sai em `vista`; a da
-   * câmera, com o desvio por cima, sai em `quat`.
+   * câmera, com o desvio por cima, sai em `quat`. E ELA VAI COM O DESTINO, na
+   * parte do giro já feita: quem arrasta no fim da viagem gira o destino, e a
+   * vista que só o perseguisse chegaria atrasada e saltaria no pouso.
    */
   private poseDaRampa(pos: THREE.Vector3, vista: THREE.Quaternion, quat: THREE.Quaternion): number {
     const { d, daPartida, aoDestino, giro, incl, desvio } = _ponto;
@@ -1460,6 +1486,10 @@ export class AtlasRig {
     }
     const ja = this.giroNaRampa;
     vista.copy(ja > 0 ? this.vistaNaRampa : _quatPartida);
+    const antes = this.destinoNaRampa;
+    if (ja > 0 && antes.angleTo(_quatDestino) < VIRADA_NA_RAMPA_RAD) {
+      vista.premultiply(_inverso.copy(antes).invert()).premultiply(_inverso.copy(antes).slerp(_quatDestino, ja));
+    }
     if (giro > ja) vista.slerp(_quatDestino, (giro - ja) / (1 - ja));
     quat.copy(vista);
     if (!this.viajando) {
@@ -1483,9 +1513,8 @@ export class AtlasRig {
     // o horizonte é o da altura de AGORA, e não o do pouso: rodar para dentro
     // no meio da viagem não pode tirar do quadro um destino ainda longe. A
     // altura conta pelo foco, que quem só passa ao lado do destino não pousa
-    const fim = this.seguindoOHorizonte
-      ? Math.max(0, this.incl - this.horizonteSeguido + this.horizonteEm(d + _foco.distanceTo(this.alvo)))
-      : this.incl;
+    const horizonte = this.horizonteEm(d + _foco.distanceTo(this.alvo));
+    const fim = Math.max(0, this.incl - this.horizonteSeguido + horizonte);
     return fim + (this.partida.incl - fim) * incl;
   }
 
@@ -2404,6 +2433,7 @@ export class AtlasRig {
     const lente = a === this.kLente ? a : Math.exp((1 - k) * Math.log(a) + k * Math.log(this.kLente));
     const incl = this.poseDaRampa(camera.position, this.vistaNaRampa, camera.quaternion);
     this.giroNaRampa = _ponto.giro;
+    this.destinoNaRampa.copy(_quatDestino);
     this.olharPelaLente(
       camera, incl, this.enquadrarNaTela(camera, fatorUi, larguraPx, this.raio, extra, lente), lente
     );

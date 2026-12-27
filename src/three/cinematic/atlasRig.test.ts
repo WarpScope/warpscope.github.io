@@ -2254,6 +2254,32 @@ describe('a viagem entre dois mundos', () => {
     expect(maior).toBeLessThan(125);
   });
 
+  it.each([
+    ['arrastar no fim da viagem', SIRIUS, 0.85, (rig: AtlasRig) => rig.addOrbitDelta(12, 5)],
+    ['rodar para dentro no meio dela', TERRA, 0.3, (rig: AtlasRig) => rig.pinarDistancia(rig.distancia * 0.96)],
+  ])('%s: a vista vai com o dedo, sem tranco no pouso', (_nome, de, quando, gesto) => {
+    const camera = cam();
+    const rig = new AtlasRig();
+    focar(rig, de, false);
+    rig.apply(camera);
+    rig.focar(MARTE.alvo, MARTE.raio, MARTE.alvo, {
+      rampa: true, pisoRaio: MARTE.raio, kDoPiso: K_PISO_DO_CORPO, raioMedio: MARTE.raio,
+    });
+    const quadros = Math.ceil(rig.duracaoDaRampa * 60);
+    const antes = camera.quaternion.clone();
+    let maior = 0;
+    for (let i = 0; i < quadros + 30; i++) {
+      if (i >= quando * quadros) gesto(rig);
+      rig.apply(camera, 1, LARGURA_DE_MESA_PX, 1 / 60);
+      maior = Math.max(maior, antes.angleTo(camera.quaternion) / GRAU);
+      antes.copy(camera.quaternion);
+      // o destino, que já estava na tela, não sai dela enquanto ainda está longe
+      const longe = camera.position.distanceTo(MARTE.alvo) > 10 * MARTE.raio;
+      if (longe && i >= quando * quadros) expect(noQuadro(camera, MARTE.alvo), `quadro ${i}`).toBe(true);
+    }
+    expect(maior).toBeLessThan(4);
+  });
+
   it.each([['à mesma distância', 1.3], ['de volta ao enquadramento', null]])(
     'no mesmo mundo, %s, a inclinação da partida se desfaz aos poucos, sem tranco no fim',
     (_nome, raios) => {
