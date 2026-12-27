@@ -34,6 +34,10 @@ import {
   RAMPA_DO_DEGRAU_S,
   VIAGEM_MAX_S,
   CEDER_COMECA_GRAUS,
+  FASE_MINIMA_DA_CHEGADA_GRAUS,
+  SOLEIRA_DO_EQUINOCIO_RAD,
+  direcaoDaChegada,
+  direcaoDaChegadaNaLua,
   direcaoDaLua,
   direcaoDeRepouso,
   desvioDaOrientacao,
@@ -2012,6 +2016,90 @@ describe('a rampa entre degraus do rig (F2b/D7)', () => {
     rig.apply(camera, 1, LARGURA_DE_MESA_PX, 0); // dt = 0: nada pode andar
     const salto = antes.distanceTo(camera.position) / antes.distanceTo(terceiro);
     expect(salto).toBeLessThan(1e-9);
+  });
+});
+
+// ============================================================
+// A CHEGADA COM VOLUME (27/12) — o repouso fica a 30° do Sol, sempre do mesmo
+// lado: doze mundos com a mesma cara, e o relevo apagado. Quem PEDE um corpo
+// chega com a luz de lado.
+// ============================================================
+describe('a chegada com volume', () => {
+  const fase = (daCamera: THREE.Vector3, doSol: THREE.Vector3) =>
+    daCamera.angleTo(doSol.clone().negate()) / GRAU;
+  const poloDe = (id: string) =>
+    new THREE.Vector3(...baseCorpoEquatorial(IAU_ORIENTATIONS[id], EPOCA_JD_TDB).polo).normalize();
+  const base = new THREE.Vector3(1, 0, 0).cross(POLO_ECLIPTICO).normalize();
+  /** o corpo nesta longitude da órbita, no plano da eclíptica */
+  const em = (graus: number) =>
+    base.clone().applyAxisAngle(POLO_ECLIPTICO, graus * GRAU).multiplyScalar(AU_PARA_PC);
+  const daRoda = Array.from({ length: 24 }, (_, i) => em(i * 15));
+  const out = new THREE.Vector3();
+
+  it.each(['mercury', 'earth', 'mars', 'jupiter', 'uranus', 'neptune', 'pluto'])(
+    '%s: em toda a órbita o Sol fica entre 45° e 70° da câmera',
+    (id) => {
+      for (const p of daRoda) {
+        const f = fase(direcaoDaChegada(p, poloDe(id), null, out), p);
+        expect(f).toBeGreaterThanOrEqual(FASE_MINIMA_DA_CHEGADA_GRAUS - 1e-6);
+        expect(f).toBeLessThanOrEqual(MAX_SOLAR_DEVIATION_GRAUS + 1e-6);
+      }
+    }
+  );
+
+  it('Saturno: a mesma luz, e a câmera do lado do anel que o Sol acende', () => {
+    const polo = poloDe('saturn');
+    for (const p of daRoda) {
+      direcaoDaChegada(p, polo, polo, out);
+      expect(fase(out, p)).toBeGreaterThanOrEqual(FASE_MINIMA_DA_CHEGADA_GRAUS - 1e-6);
+      expect(fase(out, p)).toBeLessThanOrEqual(MAX_SOLAR_DEVIATION_GRAUS + 1e-6);
+      const doSol = -p.clone().normalize().dot(polo);
+      if (Math.abs(doSol) < Math.sin(SOLEIRA_DO_EQUINOCIO_RAD)) continue;
+      expect(Math.sign(out.dot(polo))).toBe(Math.sign(doSol));
+    }
+  });
+
+  it('a lua que já chega de lado não muda um bit; a de luz nas costas vai a 45° pelo mesmo rumo', () => {
+    const lua = em(0);
+    const sol = lua.clone().negate().normalize();
+    const lado = sol.clone().cross(POLO_ECLIPTICO).normalize();
+    const a = (graus: number) =>
+      sol.clone().multiplyScalar(Math.cos(graus * GRAU)).addScaledVector(lado, Math.sin(graus * GRAU));
+    expect(direcaoDaChegadaNaLua(lua, a(60), out).equals(a(60))).toBe(true);
+    direcaoDaChegadaNaLua(lua, a(8), out);
+    expect(out.angleTo(a(45)) / GRAU).toBeLessThan(1e-6);
+  });
+
+  it('a pose anda com o corpo enquanto o relógio corre, refaz-se num salto da data, e o gesto a solta', () => {
+    const camera = new THREE.PerspectiveCamera(ATLAS_FOV_GRAUS, 16 / 9, 1e-14, 1e7);
+    const rig = new AtlasRig();
+    const R = 6378 / 149_597_870.7 * AU_PARA_PC;
+    const polo = poloDe('mars');
+    const chegada = { anel: null };
+    const lado = () => camera.position.clone().sub(rig.alvo).normalize();
+    rig.focar(em(0), R, em(0), { polo, chegada });
+    rig.apply(camera);
+    const nascida = fase(lado(), em(0));
+    // meio dia do planeta em volta do Sol: a luz é a mesma, e o link não precisa da pose
+    rig.recompor(em(0.3), R, em(0.3), { polo });
+    rig.apply(camera);
+    expect(fase(lado(), em(0.3))).toBeCloseTo(nascida, 1);
+    expect(rig.poseDoLink).toBeNull();
+    // a data SALTA: é a chegada de quem vai direto para ela
+    rig.recompor(em(160), R, em(160), { polo, chegar: true });
+    rig.apply(camera);
+    const direto = new AtlasRig();
+    const outra = camera.clone();
+    direto.focar(em(160), R, em(160), { polo, chegada });
+    direto.apply(outra);
+    expect(camera.position.equals(outra.position)).toBe(true);
+    expect(camera.quaternion.equals(outra.quaternion)).toBe(true);
+    // depois do primeiro arrasto a pose é do visitante, e nenhuma data a refaz
+    rig.addOrbitDelta(80, 0);
+    for (let i = 0; i < 90; i++) rig.apply(camera, 1, LARGURA_DE_MESA_PX, 1 / 60);
+    const dele = rig.poseDoLink!;
+    rig.recompor(em(200), R, em(200), { polo, chegar: true });
+    expect(rig.poseDoLink).toEqual(dele);
   });
 });
 

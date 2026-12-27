@@ -73,6 +73,7 @@ import {
   AtlasRig,
   K_PISO_DO_CORPO,
   orbitaMaisExterna,
+  raioDaChegadaEstelar,
   raioDeEnquadramentoEstelar,
 } from '../cinematic/atlasRig';
 import { EX, EZ, GAL } from '../world/baseGalactica';
@@ -280,6 +281,9 @@ export class Escada {
    *  acompanha o material enquanto o relógio corre, não através de um salto */
   private escolhaDoAnel: EscolhaDoPontoDoAnel | null = null;
   private saltosDaEscolha = 0;
+  /** ...e a mesma contagem para a CHEGADA num corpo (`AtlasRig.recompor`):
+   *  a pose anda com o corpo, e só um salto da data a refaz */
+  private saltosDaChegada = 0;
   /** O MUNDO QUE A CÂMERA ESTÁ DEIXANDO (27/12/2026): o alvo anunciado antes
    *  deste, ou ele mesmo, com a câmera assentada. Numa viagem com o relógio
    *  correndo a partida anda com ele, senão ele some no primeiro quadro */
@@ -796,9 +800,10 @@ export class Escada {
           luneta: true,
         });
       } else {
-        this.atlas.focar(pos, centroGalactico ? RAIO_DO_CENTRO_GALACTICO_PC : raioEstelar, pos, {
+        const quadro = centroGalactico ? RAIO_DO_CENTRO_GALACTICO_PC : raioDaChegadaEstelar(pos.length());
+        this.atlas.focar(pos, quadro, pos, {
           rampa: this.rampaDaEscada(),
-          ...(centroGalactico ? { polo: GAL.NGP, pisoRaio: raioEstelar } : {}),
+          ...(centroGalactico ? { polo: GAL.NGP, pisoRaio: raioEstelar } : { regua: raioEstelar }),
           ...(piloto ? { pisoRaio: raioDaEstrelaPc(piloto), luneta: true } : {}),
         });
       }
@@ -1420,9 +1425,9 @@ export class Escada {
       rampa: this.rampaDaEscada(),
       // o eixo do PLANETA no alto da tela, não o da eclíptica (Onda 7)
       polo: this.poloDoCorpo(id),
-      // corpo com anel chega pela face que o Sol ilumina (12/11/2026); o
-      // anel mora no equador, então o polo dele é o do corpo
-      poloDoAnel: id in ANEIS_CITADOS ? this.poloDoCorpo(id) : null,
+      // chega com a luz de lado, e corpo com anel pela face que o Sol
+      // ilumina; o anel mora no equador, então o polo dele é o do corpo
+      chegada: { anel: id in ANEIS_CITADOS ? this.poloDoCorpo(id) : null },
       ...this.soloDe(id),
     });
     this.enquadrarAgora();
@@ -1879,7 +1884,9 @@ export class Escada {
    * do mesmo enquadramento, sessenta vezes por segundo.
    */
   recomporAlvo() {
-    const { jdVivo } = this.maquinaDoTempo;
+    const { saltos, jdVivo } = this.maquinaDoTempo;
+    const chegar = saltos !== this.saltosDaChegada;
+    this.saltosDaChegada = saltos;
     if (this.atlas.emViagem) {
       const antes = this.posicaoNoInstante(this.alvoDeixado, this.jdDoAlvo);
       const agora = this.posicaoNoInstante(this.alvoDeixado, jdVivo);
@@ -1890,7 +1897,7 @@ export class Escada {
     this.jdDoAlvo = jdVivo;
     const e = this.enquadreVivo();
     if (!e) return;
-    this.atlas.recompor(e.alvo, e.raio, e.eixoDe, { pai: e.pai, polo: e.polo });
+    this.atlas.recompor(e.alvo, e.raio, e.eixoDe, { pai: e.pai, polo: e.polo, chegar });
   }
 
   /** onde um alvo do sistema solar está num instante; `null` = não anda com o relógio */

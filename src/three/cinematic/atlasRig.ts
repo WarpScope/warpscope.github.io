@@ -23,6 +23,8 @@ import {
   POLO_ECLIPTICO,
   SUAVIZACAO_DO_GIRO,
   desvioDaOrientacao,
+  direcaoDaChegada,
+  direcaoDaChegadaNaLua,
   direcaoDaLua,
   direcaoDeRepouso,
   distanciaComNucleo,
@@ -484,14 +486,18 @@ const _eixoDaTela = new THREE.Vector3();
 const _passoDoGiro = new THREE.Quaternion();
 /** a MIRA da pose que está na tela (câmera→frente) no quadro do clique */
 const _miraNaTela = new THREE.Vector3();
-/** o polo do anel, o Sol visto do alvo, o repouso, a chegada e o alto dela
- *  (`chegarPeloLadoIluminado`) — rascunhos próprios, para não pisar nos
- *  da partida da rampa */
-const _nDoAnel = new THREE.Vector3();
-const _solDoAlvo = new THREE.Vector3();
-const _repousoDoAnel = new THREE.Vector3();
-const _chegadaDoAnel = new THREE.Vector3();
-const _upDoAnel = new THREE.Vector3();
+/** o repouso, a chegada, o alto dela e o giro que a produz (`giroDaChegada`)
+ *  — rascunhos próprios, para não pisar nos da partida da rampa */
+const _repousoDaChegada = new THREE.Vector3();
+const _chegada = new THREE.Vector3();
+const _upDaChegada = new THREE.Vector3();
+const _giroDeAgora = new THREE.Quaternion();
+/**
+ * QUANTO A CHEGADA PODE ENVELHECER com o relógio andando sem que o link
+ * precise carregar a pose (`poseDoLink`): menos de um grau não se vê, e
+ * ao vivo o céu leva dias para andar isso.
+ */
+const CHEGADA_VELHA_RAD = Math.PI / 180;
 
 /**
  * A POSE DO VISITANTE EM VOLTA DO ALVO, como o link a leva (`?cam=`,
@@ -506,12 +512,6 @@ export interface PoseDoLink {
   k: number;
 }
 
-/**
- * A SOLEIRA DO EQUINÓCIO (12/11/2026): com o Sol a menos de 1° do plano do
- * anel as duas faces estão quase igualmente no escuro, e a chegada fica no
- * lado de sempre.
- */
-export const SOLEIRA_DO_EQUINOCIO_RAD = Math.PI / 180;
 /** onde a rampa está, no quadro (`andarNaRampa`) */
 const _ponto: PontoDaViagem = { d: 0, daPartida: 0, aoDestino: 0, giro: 0, incl: 0 };
 const _foco = new THREE.Vector3();
@@ -616,14 +616,16 @@ export class AtlasRig {
   /** a inclinação pedida pelo dedo desde que a marca ligou, líquida (ver `INCLINAR_QUE_APAGA_A_CHEGADA_RAD`) */
   private inclPedidaNaChegada = 0;
   /**
-   * O POLO DO ANEL enquanto a chegada pela face iluminada ainda é a pose
-   * (ver `chegarPeloLadoIluminado`): o boot por `?ver=corpo` foca ANTES de o
-   * relógio chegar ao instante pedido, e o lado certo só se sabe com o Sol
-   * do instante vivo. O `recompor` refaz a chegada enquanto isto não for
-   * `null`; o primeiro gesto do visitante (ou outro alvo) o solta.
+   * A POSE AINDA É A DA CHEGADA? (ver `giroDaChegada`) — com o polo do anel
+   * de quem tem anel. O boot por `?ver=corpo` foca ANTES de o relógio chegar
+   * ao instante pedido, e o lado certo só se sabe com o Sol daquele
+   * instante: a chegada se refaz a cada SALTO de data (`recompor({ chegar })`)
+   * e fica parada em volta do corpo enquanto o relógio corre. O primeiro
+   * gesto do visitante, ou outro alvo, a solta.
    */
+  private naChegada = false;
   private anelDaChegada: THREE.Vector3 | null = null;
-  private readonly poloDaChegada = new THREE.Vector3();
+  private readonly poloDoAnel = new THREE.Vector3();
   /** a caixa de entrada e o filtro da inércia de θ — a lei do giro */
   private readonly entradaDaIncl = { caixa: 0, suav: 0 };
   /**
@@ -786,11 +788,12 @@ export class AtlasRig {
       /** o alvo aceita a luneta no piso (ver `LENTE_MINIMA_DA_LUNETA_GRAUS`) */
       luneta?: boolean;
       /**
-       * o polo do plano do ANEL, quando o alvo tem anel: a chegada vai
-       * para a face que o Sol ilumina (ver `chegarPeloLadoIluminado`).
-       * Ausente = a chegada de sempre, bit a bit.
+       * o alvo é um CORPO que alguém pediu para ver: a câmera chega com a
+       * luz de lado (`direcaoDaChegada`), e pela face acesa do anel quando
+       * há `anel` (o polo do plano dele). Ausente = a pose de repouso, bit a
+       * bit. Uma lua (`pai`) não precisa pedir: a chegada dela é outra.
        */
-      poloDoAnel?: THREE.Vector3 | null;
+      chegada?: { anel: THREE.Vector3 | null };
       /** a régua do `?d=`, em pc, quando não é `raio` (ver `regua`) */
       regua?: number | null;
       /** o núcleo do enquadramento (ver `distanciaComNucleo`) */
@@ -842,9 +845,11 @@ export class AtlasRig {
     }
     this.polo.copy(polo);
     this.guardarSolo(opcoes);
-    this.giro.identity();
-    this.anelDaChegada = opcoes.poloDoAnel ? this.poloDaChegada.copy(opcoes.poloDoAnel) : null;
-    if (this.anelDaChegada) this.chegarPeloLadoIluminado(this.anelDaChegada);
+    this.naChegada = opcoes.chegada !== undefined || pai !== null;
+    const anel = opcoes.chegada?.anel ?? null;
+    this.anelDaChegada = anel ? this.poloDoAnel.copy(anel).normalize() : null;
+    if (this.naChegada) this.giroDaChegada(this.giro);
+    else this.giro.identity();
     // alvo novo nasce olhando o alvo: a rampa (se houver) leva a
     // inclinação da partida a zero, junto com o resto da pose
     this.incl = 0;
@@ -982,7 +987,7 @@ export class AtlasRig {
     // 2. o referencial novo — e o gesto que trouxe a câmera até aqui
     //    acabou: a inércia não segue para o alvo escolhido
     this.esquecerOGiro();
-    this.anelDaChegada = null;
+    this.naChegada = false;
     this.pouso = null;
     this.viajando = false;
     const polo = opcoes.polo ?? POLO_ECLIPTICO;
@@ -1106,7 +1111,7 @@ export class AtlasRig {
     // 2. o referencial novo (o passo 1 do `selecionar` é o argumento) —
     //    a câmera vem do FILME, e nada do Atlas anterior a acompanha
     this.esquecerOGiro();
-    this.anelDaChegada = null;
+    this.naChegada = false;
     const polo = opcoes.polo ?? POLO_ECLIPTICO;
     this.alvo.copy(alvo);
     this.raio = raio;
@@ -1173,12 +1178,15 @@ export class AtlasRig {
    * 1,25e-8 pc do enquadramento dela) — uma guinada de dezenas de graus.
    * Na VIAGEM cada ponta anda com o mundo dela, e a da partida quem leva
    * é a escada (`levarAPartida`): ela sabe de quem a câmera saiu.
+   *
+   * `chegar` avisa que a data SALTOU (e não que o relógio correu): quem
+   * ainda está na pose da chegada chega de novo, com a luz do dia novo.
    */
   recompor(
     alvo: THREE.Vector3,
     raio: number,
     eixoDe: THREE.Vector3,
-    opcoes: { pai?: THREE.Vector3 | null; polo?: THREE.Vector3 | null } = {}
+    opcoes: { pai?: THREE.Vector3 | null; polo?: THREE.Vector3 | null; chegar?: boolean } = {}
   ) {
     if (this.rampaT < 1 && !this.viajando) this.levarAPartida(_delta.copy(alvo).sub(this.alvo));
     this.alvo.copy(alvo);
@@ -1192,10 +1200,7 @@ export class AtlasRig {
       this.pai = null;
     }
     this.polo.copy(opcoes.polo ?? POLO_ECLIPTICO);
-    if (this.anelDaChegada) {
-      this.giro.identity();
-      this.chegarPeloLadoIluminado(this.anelDaChegada);
-    }
+    if (this.naChegada && opcoes.chegar) this.giroDaChegada(this.giro);
   }
 
   /** leva a pose de partida da rampa: `passo` é o quanto o mundo dela andou */
@@ -1222,8 +1227,8 @@ export class AtlasRig {
   ) {
     this.repousoDe(this.eixoDe, this.alvo, this.pai, this.polo, _dirAgora);
     poseDoVisitante(_dirAgora, this.polo, this.giro, _dirAgora, _upAgora);
-    this.recompor(alvo, raio, eixoDe, opcoes);
-    if (this.anelDaChegada) return;
+    this.recompor(alvo, raio, eixoDe, { ...opcoes, chegar: true });
+    if (this.naChegada) return;
     this.repousoDe(this.eixoDe, this.alvo, this.pai, this.polo, _repouso);
     giroQueProduz(_dirAgora, _upAgora, _repouso, this.polo, this.giro);
   }
@@ -1564,12 +1569,14 @@ export class AtlasRig {
 
   /**
    * A POSE DO VISITANTE para o link (`?cam=`) — `null` quando ninguém
-   * mexeu: a chegada pela face iluminada ainda é a pose (ela se refaz
-   * sozinha no instante do link) ou o giro é o repouso, sem inclinação e
-   * com a lente da casa.
+   * mexeu: a pose é a que o link refaz sozinho no instante dele — a chegada
+   * (enquanto o relógio não a envelheceu, `CHEGADA_VELHA_RAD`) ou o giro de
+   * repouso —, sem inclinação e com a lente da casa.
    */
   get poseDoLink(): PoseDoLink | null {
-    const repouso = this.anelDaChegada !== null || this.anguloDoGiro < 1e-9;
+    const repouso = this.naChegada
+      ? this.giro.angleTo(this.giroDaChegada(_giroDeAgora)) < CHEGADA_VELHA_RAD
+      : this.anguloDoGiro < 1e-9;
     if (repouso && this.incl === 0 && this.kLente === 1) return null;
     const g = this.giro;
     // w ≥ 0: q e −q são a mesma rotação, e o link escreve uma só
@@ -1581,12 +1588,12 @@ export class AtlasRig {
    * APLICA A POSE DO LINK (`?cam=`) sobre o foco já feito — DEPOIS do
    * `?d=`, porque `pinarDistancia` devolve a lente à casa e o teto da
    * inclinação se mede na distância. Mexe só no estado de destino, então
-   * uma rampa em voo pousa nela. Solta a chegada pela face iluminada (o
-   * giro do link já é a pose inteira) e a inércia de qualquer gesto.
+   * uma rampa em voo pousa nela. Solta a chegada (o giro do link já é a
+   * pose inteira) e a inércia de qualquer gesto.
    */
   aplicarPoseDoLink(p: PoseDoLink) {
     this.esquecerOGiro();
-    this.anelDaChegada = null;
+    this.naChegada = false;
     this.giro.set(p.giro[0], p.giro[1], p.giro[2], p.giro[3]).normalize();
     this.incl = Math.max(0, p.incl);
     this.kLente = this.aceitaLuneta ? THREE.MathUtils.clamp(p.k, K_MIN_DA_LUNETA, 1) : 1;
@@ -1794,7 +1801,7 @@ export class AtlasRig {
    * `pointermove` o navegador entregou.
    */
   addOrbitDelta(dx: number, dy: number) {
-    this.anelDaChegada = null;
+    this.naChegada = false;
     if (Number.isFinite(dx)) this.entrada.volta += dx * ARRASTO_RAD_POR_PX;
     if (Number.isFinite(dy)) this.entrada.altura += dy * ARRASTO_RAD_POR_PX;
   }
@@ -1807,7 +1814,7 @@ export class AtlasRig {
    * sensibilidade e a mesma caixa de entrada filtrada do giro.
    */
   addTiltDelta(dy: number) {
-    this.anelDaChegada = null;
+    this.naChegada = false;
     if (Number.isFinite(dy)) this.entradaDaIncl.caixa -= dy * ARRASTO_RAD_POR_PX;
   }
 
@@ -1974,34 +1981,6 @@ export class AtlasRig {
    * O DEGRAU "LUA" tem lei própria (`direcaoDaLua`, a mistura que põe o
    * pai no quadro), e é só aqui que a diferença mora.
    */
-  /**
-   * A CHEGADA PELA FACE ILUMINADA DO ANEL (12/11/2026). O repouso sobe
-   * `PHASE_OFFSET_GRAUS` rumo ao polo do corpo, e desde o equinócio de 2025
-   * o Sol ilumina o SUL de Saturno: quem chegava via a face escura do anel,
-   * com o B preto por transmissão — física certa, primeira imagem errada.
-   * Quando o repouso e o Sol estão em lados OPOSTOS do plano do anel, a
-   * chegada é o repouso ESPELHADO no plano: a mesma elevação em módulo, o
-   * mesmo azimute, o mesmo polo no alto da tela. É só onde a câmera nasce —
-   * a luz não muda, e o visitante gira até a face escura quando quiser.
-   */
-  private chegarPeloLadoIluminado(poloDoAnel: THREE.Vector3) {
-    const n = _nDoAnel.copy(poloDoAnel);
-    if (n.lengthSq() === 0) return;
-    n.normalize();
-    // o Sol mora na origem: do alvo para ele é −(eixoDe − origem)
-    const sol = _solDoAlvo.copy(ORIGEM).sub(this.eixoDe);
-    if (sol.lengthSq() === 0) return;
-    sol.normalize();
-    const senSol = sol.dot(n);
-    if (Math.abs(senSol) < Math.sin(SOLEIRA_DO_EQUINOCIO_RAD)) return;
-    const repouso = this.repousoDe(this.eixoDe, this.alvo, this.pai, this.polo, _repousoDoAnel);
-    const senCam = repouso.dot(n);
-    if (senCam * senSol >= 0) return;
-    const chegada = _chegadaDoAnel.copy(repouso).addScaledVector(n, -2 * senCam);
-    upDoAtlas(chegada, this.polo, _upDoAnel);
-    giroQueProduz(chegada, _upDoAnel, repouso, this.polo, this.giro);
-  }
-
   private repousoDe(
     eixoDe: THREE.Vector3,
     alvo: THREE.Vector3,
@@ -2018,6 +1997,22 @@ export class AtlasRig {
       );
     }
     return direcaoDeRepouso(out.copy(eixoDe).sub(ORIGEM), polo, out);
+  }
+
+  /**
+   * O GIRO DA CHEGADA — o que leva o repouso deste enquadramento à pose em
+   * que se chega a ele: o corpo com a luz de lado, pela face acesa do anel
+   * (`direcaoDaChegada`), e a lua com o pai ao fundo e o mesmo piso de luz
+   * (`direcaoDaChegadaNaLua`). Só o lado de onde se olha muda: o alto da
+   * tela é o da casa naquela direção, e a luz é a do dia.
+   */
+  private giroDaChegada(out: THREE.Quaternion): THREE.Quaternion {
+    const repouso = this.repousoDe(this.eixoDe, this.alvo, this.pai, this.polo, _repousoDaChegada);
+    if (this.pai) direcaoDaChegadaNaLua(this.eixoDe, repouso, _chegada);
+    else direcaoDaChegada(this.eixoDe, this.polo, this.anelDaChegada, _chegada);
+    if (_chegada.equals(repouso)) return out.identity();
+    upDoAtlas(_chegada, this.polo, _upDaChegada);
+    return giroQueProduz(_chegada, _upDaChegada, repouso, this.polo, out);
   }
 
   /**

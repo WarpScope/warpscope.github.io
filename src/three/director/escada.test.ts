@@ -54,7 +54,7 @@ import { GAL } from '../world/baseGalactica';
 import { NOME_DE_SGR_A } from '../world/labels';
 import { ENTREGA_DO_BURACO_PC, kmParaPc } from '../escala';
 import { RS_SGR_A_PC } from '../../lib/buracoNegro';
-import { ATLAS_FOV_GRAUS, enquadrar, retanguloUtilDoAtlas } from '../cinematic/atlasRig';
+import { ATLAS_FOV_GRAUS, enquadrar, raioDeEnquadramentoEstelar, retanguloUtilDoAtlas } from '../cinematic/atlasRig';
 import { MARGEM_DE_ENQUADRAMENTO } from '../cinematic/enquadramento';
 import { orientacaoInercialDoAnelNaCena } from '../world/corpos/orientacaoNaCena';
 import { ID_DO_PONTO_DO_ANEL, PISO_KM, RAIO_DO_PONTO_KM } from '../world/pontoDoAnel';
@@ -571,6 +571,25 @@ describe('anões e asteroides: o degrau do globo (item 92)', () => {
     aplicar();
     expect(escada.escadaViva).toMatchObject({ degrau: 'orbita', alvo: { classe: 'corpo', id: 'eris' } });
     expect(noQuadro(camera, ERIS, RAIO_ERIS).raios).toBeGreaterThan(1e6);
+  });
+});
+
+describe('a visita a uma estrela para perto DELA (27/12)', () => {
+  it.each([
+    ['Alfa Centauri', new THREE.Vector3(-0.5, -0.4, -1.15)],
+    ['Sirius', new THREE.Vector3(-0.494, 2.474, -0.888)],
+    ['uma a 60 pc', new THREE.Vector3(60, 0, 0)],
+    ['uma a 1000 pc', new THREE.Vector3(0, 1000, 0)],
+  ])('%s: a câmera chega a um quarto do caminho de casa, ou menos, na régua de sempre', (nome, pos) => {
+    const { escada, atlas, camera, aplicar } = bancada();
+    camera.fov = ATLAS_FOV_GRAUS;
+    escada.irAte(pos.clone(), 0, nome);
+    aplicar();
+    const d = camera.position.distanceTo(pos);
+    expect(d).toBeLessThan(pos.length() * 0.3);
+    // o `?d=` de um link copiado antes conta os mesmos raios
+    expect(atlas.raioDoAlvo).toBe(raioDeEnquadramentoEstelar(pos.length()));
+    expect(atlas.distanciaEmRaios).toBeCloseTo(d / atlas.raioDoAlvo, 9);
   });
 });
 
@@ -1207,7 +1226,6 @@ describe('a porta `?cam=` — o lado de onde se olha', () => {
     expect(atlas.poseDoLink).toBeNull();
     escada.focarNoCorpo('jupiter', 'corpo');
     aplicar();
-    expect(atlas.anguloDoGiro).toBe(0);
     expect(atlas.poseDoLink).toBeNull();
     // o primeiro arrasto é o que a porta passa a levar
     atlas.addOrbitDelta(30, 0);
