@@ -2230,6 +2230,30 @@ describe('a viagem entre dois mundos', () => {
     expect(maior).toBeLessThan(5);
   });
 
+  it('de uma lua girada à mão, com o planeta nas costas da câmera, a volta não entra nele de ré', () => {
+    // Amalteia, a 2,5 raios de Júpiter: o recuo da partida passava por dentro
+    const AMALTEIA: Mundo = {
+      alvo: JUPITER.alvo.clone().add(new THREE.Vector3(pc(181_400), 0, 0)), raio: pc(84), pai: JUPITER.alvo,
+    };
+    const camera = cam();
+    const rig = new AtlasRig();
+    focar(rig, AMALTEIA, false);
+    rig.addOrbitDelta(Math.PI / ARRASTO_RAD_POR_PX, 0);
+    for (let i = 0; i < 90; i++) rig.apply(camera, 1, LARGURA_DE_MESA_PX, 1 / FPS);
+    rig.focar(JUPITER.alvo, JUPITER.raio, JUPITER.alvo, { rampa: true, pisoRaio: JUPITER.raio });
+    const antes = camera.quaternion.clone();
+    let perto = Infinity;
+    let maior = 0;
+    while (rig.animando) {
+      rig.apply(camera, 1, LARGURA_DE_MESA_PX, 1 / FPS);
+      perto = Math.min(perto, camera.position.distanceTo(JUPITER.alvo) / JUPITER.raio);
+      maior = Math.max(maior, (antes.angleTo(camera.quaternion) / GRAU) * FPS);
+      antes.copy(camera.quaternion);
+    }
+    expect(perto).toBeGreaterThan(1.5);
+    expect(maior).toBeLessThan(125);
+  });
+
   it.each([['à mesma distância', 1.3], ['de volta ao enquadramento', null]])(
     'no mesmo mundo, %s, a inclinação da partida se desfaz aos poucos, sem tranco no fim',
     (_nome, raios) => {
