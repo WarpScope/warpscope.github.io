@@ -61,6 +61,28 @@ describe('o véu de legibilidade', () => {
   });
 });
 
+describe('os recados do filme `luz` no telefone', () => {
+  const RECADO = ".hud-root[data-filme='luz'][data-fase='journey'] .filme-rodape .free-hint";
+  const RESPONSIVO = ler('06-responsivo.css');
+
+  // em cima da legenda o aviso do som e a dica da pausa cobriam a Terra (26/12);
+  // e a peça `fixed` é camada própria: nela a cópia escura vira placa cinza
+  it('deitado, têm um lugar só, sob o cartão, e sem a cópia escura', () => {
+    const recado = corpo(RESPONSIVO, RECADO);
+    expect(recado).toMatch(/position:\s*fixed/);
+    expect(recado).toMatch(/top:\s*var\(--recado-topo/);
+    expect(corpo(RESPONSIVO, `${RECADO} > .veu-sombra`)).toMatch(/display:\s*none/);
+    expect(RESPONSIVO).not.toMatch(/filme-aviso-do-som/);
+  });
+
+  it('em pé, com a letra grande, também sobem e largam a cópia escura', () => {
+    const recado = corpo(RESPONSIVO, `:root[data-texto-grande] ${RECADO}`);
+    expect(recado).toMatch(/position:\s*fixed/);
+    expect(recado).toMatch(/top:\s*calc\(6\.5vh/);
+    expect(corpo(RESPONSIVO, `:root[data-texto-grande] ${RECADO} > .veu-sombra`)).toMatch(/display:\s*none/);
+  });
+});
+
 describe('o véu do topo do filme', () => {
   // a barra de cima é camada própria (fixed, z-index, opacidade, máscara no
   // celular): a cópia muda é uma barra IRMÃ, e quebra calada se perder o
