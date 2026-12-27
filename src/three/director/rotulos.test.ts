@@ -558,7 +558,7 @@ describe('a rampa dos nomes: 250 ms para entrar, 750 ms para sair', () => {
 // ============================================================
 describe('os oclusores de rótulo são os corpos do quadro (item 115)', () => {
   /** o Atlas com a Terra na origem e uma estrela alinhada atrás dela */
-  function noAtlasComGlobo(raioDaTerra: number | null) {
+  function noAtlasComGlobo(raioDaTerra: number | null, raioDeCeres: number | null = null) {
     const rotulos = new Rotulos({
       onLabels: () => {},
       onDest: () => {},
@@ -566,8 +566,10 @@ describe('os oclusores de rótulo são os corpos do quadro (item 115)', () => {
       onLente: () => {},
       onCamera: () => {},
       beatDaViagem: () => ({}) as JourneyMeta,
-      raioFisicoDe: (id) => (id === 'earth' ? raioDaTerra : null),
+      raioFisicoDe: (id) => (id === 'earth' ? raioDaTerra : id === 'ceres' ? raioDeCeres : null),
     });
+    // o anão é escrito pelo palco, no centro onde o globo dele é desenhado
+    if (raioDeCeres !== null) rotulos.escreverPosicaoDeLua('ceres', new THREE.Vector3(0, 0, 0));
     const cam = new THREE.PerspectiveCamera(58, 1.6, 0.001, 1000);
     cam.position.set(0, 0, 5);
     cam.lookAt(0, 0, 0);
@@ -585,11 +587,17 @@ describe('os oclusores de rótulo são os corpos do quadro (item 115)', () => {
     ];
     rotulos.tique(1 / 60);
     rotulos.projetar(cam, {
-      fase: 'atlas', named, dHome: 5, planetas, foco: null,
+      fase: 'atlas', named, dHome: 5, planetas, foco: null, jd: 2461402,
       nomesEscondidos: false, iconesEscondidos: false, texto3d: false,
     });
     return rotulos.alvos.map((l) => l.key);
   }
+
+  it('um planeta anão também esconde a estrela atrás dele', () => {
+    const chaves = noAtlasComGlobo(null, 0.3);
+    expect(chaves).not.toContain('Atrás');
+    expect(chaves).toContain('AoLado');
+  });
 
   it('sem raio (nenhum globo) as duas estrelas nascem — é o estado de antes', () => {
     const chaves = noAtlasComGlobo(null);
