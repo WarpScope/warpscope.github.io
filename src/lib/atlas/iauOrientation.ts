@@ -1130,7 +1130,7 @@ export const BODY_AXES: Record<string, readonly [number, number, number]> = {
   // polo — não usar). Quaoar: R=543 km [Pereira23] × shapeScale
   // [1,18, 0,99, 0,86] em ordem de publicação (a,b,c) — c curto =
   // eixo de rotação (cicatriz herdada; a matriz aplica (a,c,b)).
-  // Haumea Jacobi ~1161×852×513 (Lockwood et al. / IAU); Makemake
+  // Haumea 1161×852×513 (Ortiz et al. 2017); Makemake
   // 715 e Éris 1163 esferas (ocultações; donor radiusKm).
   pluto: [1188.3, 1188.3, 1188.3],
   charon: [606, 606, 606],

@@ -72,6 +72,7 @@ import {
 } from './fisicaDoCorpo';
 import { geometriaNoCeu, quemTemGeometriaNoCeu } from './geometriaNoCeu';
 import { IAU_ORIENTATIONS } from './iauOrientation';
+import { EMENDAS } from './emendasDoEditorial';
 import { elementosDe, type PosicaoEcliptica } from './kepler';
 import { REGISTRO_ORBITAL } from './registroOrbital';
 import { designacaoDeBayer } from './constelacoes';
@@ -225,12 +226,24 @@ export interface CorpoNoJson {
 /**
  * A PROSA NA LÍNGUA DE AGORA, com o pt-BR de piso (item 130/F2). Chamada uma
  * vez por montagem de ficha, e o resultado atravessa as duas seções de prosa
- * — nenhuma delas pergunta a língua, que é o que as manteve puras.
+ * — nenhuma delas pergunta a língua, que é o que as manteve puras. As frases
+ * desmentidas saem trocadas daqui (`EMENDAS`).
  */
 function editorialDoIdioma(corpo: CorpoNoJson | null | undefined): EditorialDoCorpo | undefined {
-  const editorial = corpo?.editorial;
-  if (!editorial) return undefined;
-  return idiomaAtual() === 'en' ? (editorial.en ?? editorial.pt) : editorial.pt;
+  if (!corpo?.editorial) return undefined;
+  const { pt, en } = corpo.editorial;
+  const lingua = idiomaAtual() === 'en' && en ? 'en' : 'pt';
+  const cru = lingua === 'en' && en ? en : pt;
+  const emendas = EMENDAS.filter((e) => e.corpo === corpo.id);
+  const emendada = (frase: string) =>
+    emendas.reduce((f, e) => f.replace(e.de[lingua], e.para[lingua]), frase);
+  return {
+    ...cru,
+    description: cru.description && emendada(cru.description),
+    curiosity: cru.curiosity && emendada(cru.curiosity),
+    facts: cru.facts?.map(emendada),
+    records: cru.records?.map(emendada),
+  };
 }
 
 export interface CorposDoAtlas {
@@ -420,8 +433,42 @@ function secaoAgora(entrada: EntradaDaFicha): LinhaDaFicha[] {
   ].filter((l): l is LinhaDaFicha => l !== null);
 }
 
+/**
+ * OS RAIOS QUE NÃO SÃO O EQUADOR DO KERNEL (`BODY_AXES`). Nas irregulares a
+ * casa guarda o raio MÉDIO, porque a forma toda mora no mapa de altura; e o
+ * pck00011 não traz raio de Palas, de Hígia nem dos quatro transnetunianos,
+ * medidos por ocultação ou por imagem. O de Quaoar é conta: o raio médio de um
+ * artigo vezes a razão dos eixos do outro. O do Sol (`RAIO_SOL_KM`) é o medido,
+ * não os 695.700 km nominais da IAU.
+ */
+const JPL_SSD = 'JPL SSD, SAT415/SAT441';
+const RAIO_DE_OUTRA_FONTE: Readonly<Record<string, { fonte: string; medio?: true; derivado?: true }>> = {
+  sun: { fonte: 'Emilio et al. 2012' },
+  pan: { fonte: JPL_SSD, medio: true },
+  daphnis: { fonte: JPL_SSD, medio: true },
+  atlas: { fonte: JPL_SSD, medio: true },
+  prometheus: { fonte: JPL_SSD, medio: true },
+  pandora: { fonte: JPL_SSD, medio: true },
+  janus: { fonte: JPL_SSD, medio: true },
+  epimetheus: { fonte: JPL_SSD, medio: true },
+  hyperion: { fonte: JPL_SSD, medio: true },
+  phoebe: { fonte: JPL_SSD, medio: true },
+  pallas: { fonte: 'Marsset et al. 2020', medio: true },
+  hygiea: { fonte: 'Vernazza et al. 2020', medio: true },
+  haumea: { fonte: 'Ortiz et al. 2017' },
+  makemake: { fonte: 'Brown 2013' },
+  eris: { fonte: 'Sicardy et al. 2011' },
+  quaoar: { fonte: 'Pereira et al. 2023; Kiss et al. 2024', derivado: true },
+};
+
+/** Sem modelo de rotação no pck00011: o período veio da curva de luz. */
+const ROTACAO_PELA_CURVA_DE_LUZ: ReadonlySet<string> = new Set([
+  'haumea', 'makemake', 'eris', 'quaoar', 'hygiea',
+]);
+
 function secaoFisico(id: string): LinhaDaFicha[] {
   const raio = raioEquatorialKm(id);
+  const outraFonte = RAIO_DE_OUTRA_FONTE[id];
   const raioDaTerra = raioEquatorialKm('earth');
   const g = gravidadeSuperficie(id);
   const escape = velocidadeDeEscape(id);
@@ -430,10 +477,10 @@ function secaoFisico(id: string): LinhaDaFicha[] {
 
   return [
     linha(
-      t('ficha.campo.raio'),
+      t(outraFonte?.medio ? 'ficha.campo.raioMedio' : 'ficha.campo.raio'),
       raio === null ? null : `${numeroDoIdioma(Math.round(raio))} km`,
-      'medido',
-      'IAU/WGCCRE, kernel pck00011',
+      outraFonte?.derivado ? 'derivado' : 'medido',
+      outraFonte?.fonte ?? 'IAU/WGCCRE, kernel pck00011',
       eDaTerra ? undefined : selo(raio, raioDaTerra)
     ),
     linha(
@@ -557,7 +604,10 @@ function secaoOrbita(entrada: EntradaDaFicha): LinhaDaFicha[] {
   }
 
   const iau = IAU_ORIENTATIONS[id];
-  if (iau && iau.spinRateDegPerDay !== 0) {
+  if (id === 'hyperion') {
+    // a IAU não lhe dá modelo de rotação; a cena a gira travada, e diz
+    linhas.push(linha(t('ficha.campo.diaSideral'), t('ficha.valor.rotacaoCaotica'), 'artistico'));
+  } else if (iau && iau.spinRateDegPerDay !== 0) {
     const dia = formatarDuracao(Math.abs(360 / iau.spinRateDegPerDay));
     linhas.push(
       linha(
@@ -568,7 +618,7 @@ function secaoOrbita(entrada: EntradaDaFicha): LinhaDaFicha[] {
             ? t('ficha.valor.retrogrado', { dia })
             : dia,
         'derivado',
-        t('ficha.fonte.rotacaoIau')
+        t(ROTACAO_PELA_CURVA_DE_LUZ.has(id) ? 'ficha.fonte.curvaDeLuz' : 'ficha.fonte.rotacaoIau')
       )
     );
   }

@@ -653,6 +653,7 @@ export const PT = {
   'ficha.campo.velocidadeOrbital': 'velocidade orbital',
   'ficha.campo.iluminadoDaqui': 'iluminado daqui',
   'ficha.campo.raio': 'raio (equador)',
+  'ficha.campo.raioMedio': 'raio médio',
   'ficha.campo.gravidade': 'gravidade',
   'ficha.campo.escape': 'velocidade de escape',
   'ficha.campo.massa': 'massa',
@@ -677,6 +678,7 @@ export const PT = {
   // as DUAS PONTAS da órbita numa linha só, e o sentido do giro: os dois
   // eram literal em `ficha.ts` até a varredura do 130 os achar
   'ficha.valor.faixa': '{min} a {max}',
+  'ficha.valor.rotacaoCaotica': 'sem valor fixo, a rotação é caótica; na cena, uma volta por órbita',
   'ficha.valor.retrogrado': '{dia} (retrógrado)',
   'ficha.campo.modeloEValidade': 'modelo e validade',
   'ficha.campo.elongacao': 'elongação do Sol',
@@ -1005,6 +1007,7 @@ export const PT = {
   'ficha.fonte.dosElementos': 'dos elementos da casa',
   'ficha.fonte.minEMax': 'mín e máx da órbita',
   'ficha.fonte.rotacaoIau': 'do modelo IAU de rotação',
+  'ficha.fonte.curvaDeLuz': 'da curva de luz; a IAU não publica modelo',
   'ficha.fonte.geometrico': 'geométrico, de centro a centro',
   'ficha.fonte.editorial': 'texto editorial, sem fonte citada',
   'ficha.fonte.bancada': 'bancada de texturas',

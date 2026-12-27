@@ -20,6 +20,7 @@ import { SISTEMAS_PLANETARIOS, comAnfitrias, exoplanetaPorId, sistemaDaEstrela }
 import { LUGARES_DO_FILME } from '../lugaresDoFilme';
 import type { MetaEfemerides } from './efemerides';
 import { decodeEfemerides, MotorEfemerides } from './efemerides';
+import { EMENDAS } from './emendasDoEditorial';
 import { elementosDe } from './kepler';
 import type { StarsMeta } from '../../three/config';
 import type { EntradaDeTextura, ManifestDeTexturas } from '../../three/world/corpos/texturas';
@@ -236,6 +237,20 @@ describe('silêncio — campo ausente não vira linha', () => {
       expect(nota.procedencia, id).toBe('artistico');
       expect(nota.valor, id).toContain('nunca prevê a posição');
     }
+  });
+
+  it('raio e dia dizem de quem são: a IAU só assina o que está no kernel dela', () => {
+    const linhaDe = (id: string, rotulo: string) =>
+      todasAsLinhas(ficha(id)!).find((l) => l.rotulo === rotulo);
+    expect(linhaDe('earth', 'raio (equador)')!.fonte).toContain('pck00011');
+    expect(linhaDe('prometheus', 'raio médio')!.fonte).toContain('JPL');
+    expect(linhaDe('prometheus', 'raio (equador)')).toBeUndefined();
+    expect(linhaDe('haumea', 'raio (equador)')!.fonte).toBe('Ortiz et al. 2017');
+    expect(linhaDe('haumea', 'dia sideral')!.fonte).toContain('curva de luz');
+    // Hipérion é caótica: nenhum número de horas ou dias
+    const dia = linhaDe('hyperion', 'dia sideral')!;
+    expect(dia.procedencia).toBe('artistico');
+    expect(dia.valor).not.toMatch(/\d/);
   });
 
   it('sem pt-BR as duas seções de prosa somem, e a ficha continua útil', () => {
@@ -1470,6 +1485,19 @@ describe('a ficha nas duas línguas', () => {
     }
     expect(ALVOS.length).toBe(48);
     expect(divergentes).toEqual([]);
+  });
+
+  it('cada emenda troca uma frase que ainda está em corpos.json, nas duas línguas', () => {
+    for (const lingua of ['pt', 'en'] as const) {
+      definirIdioma(lingua === 'en' ? 'en' : 'pt-BR');
+      for (const { corpo, de, para } of EMENDAS) {
+        // corrigida a fonte e regenerado o arquivo, isto quebra: apagar a emenda
+        expect(JSON.stringify(porId.get(corpo)!.editorial![lingua]).replace(/\\"/g, '"'), corpo).toContain(de[lingua]);
+        const prosa = prosaDe(corpo).textos.join('|');
+        expect(prosa, corpo).toContain(para[lingua]);
+        expect(prosa, corpo).not.toContain(de[lingua]);
+      }
+    }
   });
 
   it('o TEXTO muda de língua — a ficha em inglês não é a portuguesa com outro rótulo', () => {
