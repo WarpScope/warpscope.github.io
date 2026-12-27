@@ -466,8 +466,15 @@ para ele. Os três são AAC estéreo a 48 kHz, com 299 s:
 | arquivo | o que é | sha256 |
 |---|---|---|
 | `src/assets/voz/guia-luz-en.m4a` | narração em inglês, **voz sintética**, só a voz | `f8983bfd136bf1c9138d6d31ef0f383cdf15ed45c89fb93cedcadad8cda8455f` |
-| `src/assets/musica/luz-inteira.m4a` | trilha instrumental, para o filme sem voz | `2483534c2055b6d4b73f31d1f7c9f9536047da417289b536efb692f9ca374730` |
-| `src/assets/musica/luz-com-voz.m4a` | a mesma trilha, mais baixa sob as falas | `b60229ae660732b20faaf62450fccba510870abee4feace69421ffe5b94cb15a` |
+| `src/assets/musica/luz-inteira.m4a` | trilha instrumental, para o filme sem voz | `c5da64717d76457110d9b891b8c3456b612a02d034c5b80056f4fc044e432861` |
+| `src/assets/musica/luz-com-voz.m4a` | a mesma trilha, mais baixa sob as falas | `55c2de7f88da6dca7a0265a254321e68ed19166a5fe87e2f8d8e7b75acf2e660` |
+
+**A cauda antes de Plutão (27/12/2026, escolha do dono ouvindo A e B):** a última nota
+do original entra aos 231,7 s e ressoa até 237; a mixagem a cortava aos 236. Só o volume
+dela mudou, de 231 a 237 s, nas duas trilhas; o resto é igual amostra por amostra. As
+versões anteriores estão no git, em `8733f338`. **Ao publicar:** trocar qualquer um destes
+arquivos muda o endereço dele, e quem estiver no meio do filme pode ficar sem música até
+recarregar; quem já visitou baixa a música de novo.
 
 **Crédito:** "Narração sintética e música geradas por IA com OpenAI Sound; edição e
 mixagem do projeto WarpScope". O app avisa "Voz sintética, em inglês" quando ela é
