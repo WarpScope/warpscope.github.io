@@ -1089,6 +1089,39 @@ describe('8. o terreno medido, em qualquer fase do app', () => {
     b.lua.dispose();
   });
 
+  it('cada giro no foco do Atlas segura o refino dos outros corpos até o terreno aquietar, ou por PASSAGEM_DO_TERRENO_S', async () => {
+    const foco = { focoDoAtlas: true };
+    const espiar = (b: ReturnType<typeof bancada>) =>
+      vi.spyOn((b.lua as unknown as { texturas: TexturasDoCorpo }).texturas, 'avisarDoTerreno');
+    const b = bancada('ha');
+    const aviso = espiar(b);
+    for (let t = 0; t < 8; t += 0.05) await b.tick(t, 1.5, foco);
+    expect(aviso).toHaveBeenLastCalledWith('quieto');
+    aviso.mockClear();
+    const { ladrilhos } = b.lua as unknown as { ladrilhos: { quietos: boolean } };
+    let parouEmS = 8;
+    let soltouEmS = Number.NaN;
+    for (let t = 8; t < 16; t += 0.05) {
+      await b.tick(t, 1.05, foco);
+      if (!ladrilhos.quietos) parouEmS = t;
+      if (aviso.mock.lastCall?.[0] === 'descendo') soltouEmS = t;
+    }
+    expect(aviso).toHaveBeenLastCalledWith('quieto');
+    // um gesto chama outro: o refino só volta com o terreno parado há 3 s
+    expect(soltouEmS - parouEmS).toBeCloseTo(3, 0);
+    await b.tick(16.1, 1.05);
+    expect(aviso).toHaveBeenLastCalledWith(null);
+    b.lua.dispose();
+    const parado = bancada('ha', false);
+    const doParado = espiar(parado);
+    await parado.tick(0, 1.5, foco);
+    await parado.tick(1, 1.5, foco);
+    expect(doParado).toHaveBeenLastCalledWith('descendo');
+    await parado.tick(PASSAGEM_DO_TERRENO_S, 1.5, foco);
+    expect(doParado).toHaveBeenLastCalledWith('quieto');
+    parado.lua.dispose();
+  });
+
   it('o filme que ainda vai mostrá-la pede os ladrilhos daquele quadro antes do corte', async () => {
     const b = bancada('ha');
     const c = centroPc(JD);

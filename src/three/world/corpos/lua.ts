@@ -130,7 +130,7 @@ import {
   noConeDaTela,
   diametroPedidoPelaTela,
 } from './texturas';
-import { vezDoCarregador, type MiraDaTela, type OpcoesDeTextura } from './texturas';
+import { vezDoCarregador, type MiraDaTela, type OpcoesDeTextura, type TerrenoDoFoco } from './texturas';
 import { orientacaoDoCorpoNaCena } from './orientacaoNaCena';
 import type { LadrilhosDoCorpo } from './ladrilhosDoCorpo';
 import type { VistaDosLadrilhos } from '../../../lib/atlas/gradeDeLadrilhos';
@@ -328,6 +328,8 @@ const GLOBO_ABAIXO_DE_PX = 32;
 export const ESPERA_DO_TERRENO_S = 3;
 /** quanto o terreno que falta segura as imagens grandes dos outros corpos (6 Mb/s: a tela do telefone pede ~10 MB) */
 export const PASSAGEM_DO_TERRENO_S = 20;
+/** quanto o terreno fica parado antes de o refino dos outros corpos (re)começar: um gesto costuma chamar outro */
+const REPOUSO_DO_TERRENO_S = 3;
 /** quanto a cortina de abertura, e o teto do globo, esperam uma tentativa do índice sem resposta (no relógio do quadro) */
 const ESPERA_DO_INDICE_S = 2;
 /**
@@ -398,6 +400,9 @@ export class LuaResolvida {
   private esperaDesdeS = Number.NaN;
   /** desde quando o terreno tem a passagem na rede (NaN: a Lua não enche a tela; Infinity: já assentou ou venceu) */
   private passagemDesdeS = Number.NaN;
+  /** a última vez que o terreno do foco esteve quieto, e a última em que descia */
+  private quietoEmS = 0;
+  private descendoEmS = 0;
   private readonly opcoes: OpcoesDaLua;
 
   // rascunhos reusados — zero alocação por quadro (M4 da casa)
@@ -575,6 +580,7 @@ export class LuaResolvida {
     const passa = this.terrenoPassa(q, diametroPx);
     this.texturas.primeiroNaFila = this.texturas.pronta ? this.sobCortina && diametroPx > q.screenHPx : passa;
     this.texturas.darPassagemAoTerreno(passa && (reserva || !this.texturas.pronta));
+    this.texturas.avisarDoTerreno(this.terrenoDoFoco(q, diametroPx));
     this.texturas.aoTick(
       this.seguram,
       q.tS,
@@ -656,8 +662,7 @@ export class LuaResolvida {
    * jogaria fora o que eles já baixaram.
    */
   private terrenoPassa(q: QuadroDaLua, diametroPx: number): boolean {
-    const enche = q.ligado && diametroPx > q.screenHPx / 2 && noConeDaTela(RAIO_LUA_PC, this.centro, q);
-    if (!enche || !this.indice || this.indice.estado === 'sem') {
+    if (!this.encheATela(q, diametroPx)) {
       this.passagemDesdeS = Number.NaN;
       return false;
     }
@@ -666,6 +671,27 @@ export class LuaResolvida {
       this.passagemDesdeS = Number.POSITIVE_INFINITY;
     }
     return this.passagemDesdeS !== Number.POSITIVE_INFINITY;
+  }
+
+  /**
+   * Para o refino dos outros corpos (`FilaDeCargas.avisarDoTerreno`): ao contrário da
+   * passagem vale a cada giro, porque só segura arquivo que não começou. O
+   * terreno que não aquieta em `PASSAGEM_DO_TERRENO_S` deixa de segurar.
+   */
+  private terrenoDoFoco(q: QuadroDaLua, diametroPx: number): TerrenoDoFoco {
+    const noFoco = q.focoDoAtlas && this.encheATela(q, diametroPx);
+    const quieto = this.emLadrilhos && this.ladrilhos?.quietos === true;
+    if (!noFoco || quieto) this.quietoEmS = q.tS;
+    if (!noFoco || !quieto) this.descendoEmS = q.tS;
+    if (!noFoco) return null;
+    return q.tS - this.descendoEmS >= REPOUSO_DO_TERRENO_S || q.tS - this.quietoEmS >= PASSAGEM_DO_TERRENO_S
+      ? 'quieto' : 'descendo';
+  }
+
+  /** a Lua toma meia altura da tela ou mais, e tem terreno a mostrar */
+  private encheATela(q: QuadroDaLua, diametroPx: number): boolean {
+    return q.ligado && diametroPx > q.screenHPx / 2 && noConeDaTela(RAIO_LUA_PC, this.centro, q) &&
+      this.indice !== null && this.indice.estado !== 'sem';
   }
 
   /** A vista local do quadro por vir (`TerraResolvida.vistaPorVir`), refeita só quando ele muda. */
@@ -794,6 +820,7 @@ export class LuaResolvida {
   dispose() {
     this.disposto = true;
     this.texturas.darPassagemAoTerreno(false);
+    this.texturas.avisarDoTerreno(null);
     this.group.clear();
     this.geometria?.dispose();
     this.matSuperficie?.dispose();

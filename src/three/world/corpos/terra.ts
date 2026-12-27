@@ -668,7 +668,7 @@ export class TerraResolvida {
     }
     this.estadoDoArTabelado = 'gerando';
     import('./arTabeladoDaTerra')
-      .then((m) => (this.disposto ? null : m.montarArTabeladoDaTerra(this.opcoes.base)))
+      .then((m) => this.texturas.foraDoLote(async () => (this.disposto ? null : m.montarArTabeladoDaTerra(this.opcoes.base))))
       .then((ar) => {
         if (!ar) return;
         // a Terra descartada na espera: nada se aplica e as texturas não ficam vivas.

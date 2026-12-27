@@ -266,6 +266,11 @@ export class LadrilhosDoCorpo {
     return this.assentadosNaVista;
   }
 
+  /** assentados, e nada mais a caminho: nem a Lua inteira grossa, nem o anel da pré-busca */
+  get quietos(): boolean {
+    return this.assentadosNaVista && this.pedidos.size === 0;
+  }
+
   /** a tela ainda vai trocar a imagem inteira pela leva: a cortina de abertura espera por isto, não pelas folhas */
   get levaPorVir(): boolean {
     return this.faltaNaLeva || this.fundindoALeva;

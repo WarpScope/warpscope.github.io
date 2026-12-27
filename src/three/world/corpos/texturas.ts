@@ -1439,6 +1439,9 @@ export type VezDaCarga = typeof VEZ_DO_DESTINO | typeof VEZ_DA_TELA | typeof VEZ
  */
 export const LOTES_DA_TELA_DE_UMA_VEZ = 2;
 
+/** O terreno do corpo em foco no Atlas, quando enche a tela: ainda desce, ou está todo aqui. */
+export type TerrenoDoFoco = 'descendo' | 'quieto' | null;
+
 /** Um lote na fila: esperando a vez, ou já descendo. A casa o monta. */
 export interface LugarNaFila {
   vez: VezDaCarga;
@@ -1492,6 +1495,70 @@ export class FilaDeCargas {
     return !l.descendo && (l.piso || !this.terrenoPassa);
   }
 
+  /** o terreno do foco do Atlas enche a tela (null: não há) */
+  private terreno: TerrenoDoFoco = null;
+  private readonly noFundo: {
+    urgente: () => boolean;
+    /** o menor primeiro; no empate, o que chegou antes */
+    ordem: () => number;
+    conceder: (soltar: () => void) => void;
+  }[] = [];
+  private fundoOcupado = false;
+
+  /**
+   * COM O TERRENO DO FOCO NA TELA (27/12), o que só refina os outros corpos (o
+   * teto deles, o ar da Terra) desce UM arquivo por vez, e nenhum começa com
+   * ladrilho por chegar; o piso, que os põe na tela, não espera. A prioridade
+   * do navegador não basta: o que o servidor já pôs na linha chega antes do
+   * ladrilho, e 14 MB da Terra juntos enchiam a linha do telefone (o arrasto da
+   * Lua afinava em 5 a 11 s, não 2).
+   */
+  avisarDoTerreno(terreno: TerrenoDoFoco): void {
+    // com alguém esperando relê a cada tick: a urgência dele muda sem aviso
+    if (this.terreno === terreno && this.noFundo.length === 0) return;
+    this.terreno = terreno;
+    this.agendar();
+  }
+
+  /** a vez de um arquivo que só refina, com quem a devolve; null = desce já, sem vez */
+  vezNoFundo(urgente: () => boolean, sinal?: AbortSignal, ordem = () => 0): Promise<() => void> | null {
+    if (this.terreno === null || urgente()) return null;
+    return new Promise((resolver, rejeitar) => {
+      const espera = {
+        urgente,
+        ordem,
+        conceder: (soltar: () => void) => {
+          sinal?.removeEventListener('abort', desistir);
+          resolver(soltar);
+        },
+      };
+      const desistir = () => {
+        const i = this.noFundo.indexOf(espera);
+        if (i >= 0) this.noFundo.splice(i, 1);
+        rejeitar(new Error('carga cancelada'));
+      };
+      this.noFundo.push(espera);
+      sinal?.addEventListener('abort', desistir, { once: true });
+      this.agendar();
+    });
+  }
+
+  private atenderOFundo(): void {
+    for (const espera of [...this.noFundo].sort((a, b) => a.ordem() - b.ordem())) {
+      const semVez = this.terreno === null || espera.urgente();
+      if (!semVez && (this.terreno === 'descendo' || this.fundoOcupado)) continue;
+      this.noFundo.splice(this.noFundo.indexOf(espera), 1);
+      let ocupa = !semVez;
+      this.fundoOcupado ||= ocupa;
+      espera.conceder(() => {
+        if (!ocupa) return;
+        ocupa = false;
+        this.fundoOcupado = false;
+        this.agendar();
+      });
+    }
+  }
+
   entrar(lugar: LugarNaFila): void {
     lugar.chegada = this.chegadas++;
     lugar.descendo = false;
@@ -1524,6 +1591,7 @@ export class FilaDeCargas {
     this.agendada = true;
     queueMicrotask(() => {
       this.agendada = false;
+      this.atenderOFundo();
       this.escoar();
     });
   }
@@ -1757,6 +1825,8 @@ export class TexturasDoCorpo {
   private degrauPreciso = 0;
   /** o degrau que a tela pediu no último tick (T com a margem) */
   private degrauPedido = 0;
+  /** o último tick o pediu como destino do Atlas ou do roteiro */
+  private destino = false;
   /**
    * A PRIMEIRA CARGA POUSOU NO PISO e a tela pede mais: a subida sai no
    * tick seguinte, e até lá o corpo ainda está carregando — sem isto,
@@ -1848,6 +1918,28 @@ export class TexturasDoCorpo {
   /** o terreno deste corpo enche a tela e ainda desce (`FilaDeCargas.darPassagemAoTerreno`) */
   darPassagemAoTerreno(passa: boolean): void {
     this.fila.darPassagemAoTerreno(passa);
+  }
+
+  /** o terreno deste corpo, em foco no Atlas, enche a tela (`FilaDeCargas.avisarDoTerreno`) */
+  avisarDoTerreno(terreno: TerrenoDoFoco): void {
+    this.fila.avisarDoTerreno(terreno);
+  }
+
+  /**
+   * Um arquivo do corpo que não é imagem do lote (o ar da Terra, 6,4 MB): com o
+   * terreno de outro na tela espera a vez no fundo. Com este corpo no quadro vai
+   * na frente dos tetos (muda o disco que se vê, eles quase nada); fora dele, por
+   * último: é o que mais atrasa o ladrilho de quem arrasta enquanto ele desce.
+   */
+  async foraDoLote<T>(baixar: () => Promise<T>): Promise<T> {
+    const soltar = await this.fila.vezNoFundo(
+      () => this.disposto || this.destino, undefined, () => (this.degrauPedido > PISO_DA_TELA_PX ? -1 : 1)
+    );
+    try {
+      return await baixar();
+    } finally {
+      soltar?.();
+    }
   }
 
   /** o lote no ar já deixou a rede livre: falta só decodificar e subir */
@@ -1952,7 +2044,8 @@ export class TexturasDoCorpo {
     const degrauDaTela = this.degrauPara(tier, diametroPx, LIMIAR_DA_IMAGEM_PX / MARGEM_DO_LIMIAR);
     this.degrauPreciso = this.degrauPara(tier, diametroPx, LIMIAR_DA_IMAGEM_PX);
     this.degrauPedido = degrauDaTela;
-    const vezDaTela = diametroPx === Number.POSITIVE_INFINITY ? VEZ_DO_DESTINO : VEZ_DA_TELA;
+    this.destino = diametroPx === Number.POSITIVE_INFINITY;
+    const vezDaTela = this.destino ? VEZ_DO_DESTINO : VEZ_DA_TELA;
     // A PRIMEIRA CARGA É SEMPRE O PISO (medido em 08/12): o voo do clique
     // dura 1,2–1,7 s e não espera imagem, e a Terra no teto pousava 1 a
     // 1,5 s DEPOIS de a câmera chegar — só o ponto de luz, e o globo
@@ -2265,12 +2358,30 @@ export class TexturasDoCorpo {
     this.vigia = vigia;
     const carregar = rede.carregarTextura ?? carregarPelaRede;
     const vigiado: CarregadorDeTextura = (url, sinal, _aoChegar, aVez) => {
+      const vez = this.fila.vezNoFundo(() => lugar.piso || lugar.vez === VEZ_DO_DESTINO, sinal);
+      if (!vez) return descer(url, sinal, aVez);
+      return vez.then((soltar) => descer(url, sinal, aVez, soltar).finally(soltar));
+    };
+    let descendo = 0;
+    const descer = (
+      url: string, sinal?: AbortSignal, aVez?: Parameters<CarregadorDeTextura>[3], soltar?: () => void,
+    ) => {
       vigia.noAr = true;
+      descendo += 1;
       // a vez é pedida com os bytes desta imagem já inteiros
       let desceu = false;
       const descida = () => {
-        if (!desceu) vigia.naRede -= 1;
+        if (desceu) return;
         desceu = true;
+        vigia.naRede -= 1;
+        descendo -= 1;
+        soltar?.();
+        // as que faltam esperam a vez delas no fundo: ninguém no ar, o relógio para
+        if (descendo === 0 && vigia.naRede > 0) {
+          vigia.noAr = false;
+          vigia.byteS = null;
+          vigia.pousoS = null;
+        }
       };
       return carregar(
         url,
