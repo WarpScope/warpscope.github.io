@@ -32,6 +32,11 @@
 @media (min-width: 1000px) and (min-aspect-ratio: 1/1) {
   .abertura .vista-capa { position: absolute; right: var(--margem); bottom: 18px; margin: 0; }
 }
+/* Monitor largo: a foto cresce com a janela, e o texto fica na faixa escura dela, à esquerda, onde
+   cai a 1440 px; centrado com o resto da página ele pousava nas nuvens acesas. */
+@media (min-width: 1441px) and (min-aspect-ratio: 1/1) {
+  .abertura .envelope { max-width: none; margin-inline: 100px; }
+}
 
 /* Em pé: o recorte guarda o Sol no alto à direita, a faixa da Via Láctea, o arco azul do ar e as
    nuvens acesas; a foto termina num escuro que vira o fundo da página, e o texto mora nesse pé.
@@ -191,7 +196,10 @@ a.botao.secundario::after, .topo .idioma::after {
 
 /* PT|EN: duas metades iguais e uma pílula que desliza para a língua escolhida. */
 .topo .idioma { display: inline-grid; grid-template-columns: 1fr 1fr; position: relative; isolation: isolate; overflow: visible; }
-.topo .idioma button { text-align: center; }
+.topo .idioma button { position: relative; text-align: center; }
+/* toque de 44 px em cada língua, para fora da pílula */
+.topo .idioma button::after { content: ''; position: absolute; inset: -7px 0 -7px -8px; }
+.topo .idioma button:last-child::after { inset: -7px -8px -7px 0; }
 .topo .idioma button[aria-pressed="true"] { background: none; }
 .topo .idioma .pilula {
   position: absolute; z-index: -1; top: 2px; bottom: 2px; left: 2px; width: calc(50% - 4px); border-radius: 6px;
