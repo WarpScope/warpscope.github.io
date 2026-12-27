@@ -68,7 +68,7 @@ import {
 } from './lua';
 import { eixosDoMesh } from './terra';
 import type { ManifestDeTexturas } from './terra';
-import { CARENCIA_DA_DESCARGA_S, type TexturasDoCorpo } from './texturas';
+import { CARENCIA_DA_DESCARGA_S, type OpcoesDeTextura, type TexturasDoCorpo } from './texturas';
 
 const DATA_DIR = fileURLToPath(new URL('../../../../public/data/atlas/', import.meta.url));
 const meta = JSON.parse(
@@ -895,7 +895,7 @@ describe('7. o relevo medido entra na LUZ, não na forma (item 140)', () => {
 
 describe('8. o terreno medido, em qualquer fase do app', () => {
   /** `indice`: o que a pasta dos ladrilhos responde; os ladrilhos só chegam com `entregar` */
-  function bancada(indice: 'ha' | 'nao-ha' | 'pendurado' | '503', entregar = true, origens?: string[]) {
+  function bancada(indice: 'ha' | 'nao-ha' | 'pendurado' | '503', entregar = true, origens?: string[], prazo?: OpcoesDeTextura['prazo']) {
     const pedidos: string[] = [];
     const mapas: string[] = [];
     const voltar = () => { indice = 'ha'; };
@@ -909,6 +909,7 @@ describe('8. o terreno medido, em qualquer fase do app', () => {
       maxTextureSize: 16384,
       base: '',
       buscarManifest: async () => MANIFEST,
+      prazo,
       carregarTextura: async (url, sinal) => {
         mapas.push(url);
         if (penduradas) {
@@ -968,6 +969,19 @@ describe('8. o terreno medido, em qualquer fase do app', () => {
     await b.correr(4, 5, 1.05);
     expect(b.mapas).toHaveLength(doPiso);
     b.lua.dispose();
+  });
+
+  it('o prazo do filme não cresce o globo que o terreno cobre: os 18 MB dele atrasavam a Terra do corte seguinte', async () => {
+    const parado = () => ({ faltaS: 0, tetoS: 0, fimS: Infinity });
+    const b = bancada('ha', true, undefined, parado);
+    await b.correr(0, 4);
+    expect(new Set(b.mapas).size).toBe(b.mapas.length);
+    expect(b.mapas.every((u) => u.includes('_1024'))).toBe(true);
+    b.lua.dispose();
+    const semTerreno = bancada('nao-ha', true, undefined, parado);
+    await semTerreno.correr(0, 4);
+    expect(semTerreno.mapas.some((u) => !u.includes('_1024'))).toBe(true);
+    semTerreno.lua.dispose();
   });
 
   it('com outro endereço configurado, o índice e todos os ladrilhos vêm dele', async () => {

@@ -578,6 +578,7 @@ export class LuaResolvida {
     // quadro desce antes do dos outros destinos do roteiro; o piso da Lua que
     // toma a tela, em qualquer fase: sem ele não há onde pôr o terreno
     const passa = this.terrenoPassa(q, diametroPx);
+    this.texturas.soDeReserva = reserva;
     this.texturas.primeiroNaFila = this.texturas.pronta ? this.sobCortina && diametroPx > q.screenHPx : passa;
     this.texturas.darPassagemAoTerreno(passa && (reserva || !this.texturas.pronta));
     this.texturas.avisarDoTerreno(this.terrenoDoFoco(q, diametroPx));

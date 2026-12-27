@@ -1984,6 +1984,9 @@ export class TexturasDoCorpo {
   /** o próximo lote desce antes dos outros destinos (`LugarNaFila.primeiro`) */
   primeiroNaFila = false;
 
+  /** outra coisa desenha o corpo (o terreno da Lua): estes mapas são a reserva, e o prazo do filme não os cresce */
+  soDeReserva = false;
+
   /** o terreno deste corpo enche a tela e ainda desce (`FilaDeCargas.darPassagemAoTerreno`) */
   darPassagemAoTerreno(passa: boolean): void {
     this.fila.darPassagemAoTerreno(passa);
@@ -2113,7 +2116,7 @@ export class TexturasDoCorpo {
     const { rede } = this.pedido;
     const tier = rede.tier();
     // o prazo do filme é pedido dele, como o de sempre, só que mais cedo
-    if (prazo) diametroPx = Number.POSITIVE_INFINITY;
+    if (prazo && !this.soDeReserva) diametroPx = Number.POSITIVE_INFINITY;
     let degrauDaTela = this.degrauPara(tier, diametroPx, LIMIAR_DA_IMAGEM_PX / MARGEM_DO_LIMIAR);
     if (prazo && !seguram.foco) degrauDaTela = this.degrauQueChega(tier, degrauDaTela, prazo);
     this.degrauPreciso = this.degrauPara(tier, diametroPx, LIMIAR_DA_IMAGEM_PX);
