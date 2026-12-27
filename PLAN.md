@@ -1,6 +1,48 @@
-WarpScope — A Lua passa a ser lida do site de dados, 26/12/2026
+WarpScope — Marco de qualidade: o filme em linha lenta, as legendas, o Atlas e a cauda da música, 27/12/2026
 
-## Estado — leia isto primeiro; abaixo vêm, inteiros, os relatos do som, do telefone, da Lua universal e o histórico
+## Marco de qualidade — leia isto primeiro; abaixo vem, inteiro, o estado da Lua e o histórico
+- **Onde:** `C:/Github Projects/WarpScope-Qualidade`, ramo `codex/qualidade`, só neste computador: nada publicado, nada enviado. Parte da `main` `8733f338`. Nenhum arquivo de `public/data` mudou.
+- **O defeito:** na primeira visita em linha lenta, os corpos dos cortes de 72, 85 e 100 s chegavam tarde ou borrados, e quem saltava para perto de Júpiter ouvia falar dele com a tela vazia por 10 s. O site entrega por ordem de chegada, e o app pedia de uma vez as imagens de tudo o que vinha pela frente.
+- **O conserto (`5073434a`, `2f924dba`, `0061a080`, `49806935`, `8de7ca5d`):** o motor já conhece o caminho da câmera e a posição de cada corpo na data da tomada; agora usa isso para saber quando cada um entra em cena. A imagem pequena desce cedo; as grandes, uma de cada vez, pela ordem de entrada. Se a linha não entrega a maior a tempo, vem a maior que chega, e ela não é trocada em quadro. A regra é uma só para todos os corpos e filmes; luz, relógio, câmera e cortina não mudaram.
+- **O que entrou junto:** legendas e recados do filme no telefone (`66de052c`, de `codex/qualidade-legendas`); a última nota dos anéis, mixagem B escolhida pelo dono, só o volume de 231 a 237 s (`8b04dd39`, de `codex/qualidade-audio`); no Atlas, o refino dos outros corpos espera o terreno da Lua (`d630082c`, de `codex/qualidade-atlas`). Um conflito, em `texturas.ts`: ficaram as duas contas, e o lote que esperou a vez não mede a linha.
+- **Medido, primeira visita com cache vazio, antes (`8733f338`) e depois:**
+
+| Linha | O que se vê no corte | No ar | Aqui |
+|---|---|---|---|
+| 3,2 Mb/s | Mercúrio, 72 s | 1024 a cena toda | 4096 no primeiro quadro |
+| 3,2 Mb/s | Terra, 85 s | ausente 1,7 s | 4096 no primeiro quadro |
+| 3,2 Mb/s | Júpiter, 100 s | 1024, troca aos 106 s | 8192 no primeiro quadro |
+| 6 Mb/s | Mercúrio, 72 s | 8192 aos 75 s | 8192 no primeiro quadro |
+| 6 Mb/s | Terra, 85 s | 1024 a cena toda | 8192 no primeiro quadro |
+| 6 Mb/s | Júpiter, 100 s | ausente 1,3 s, 8192 aos 104 s | 8192 no primeiro quadro |
+| telefone emulado, 3,2 Mb/s | Júpiter, 100 s | ausente 1,3 s, 4096 aos 106 s | 4096 no primeiro quadro |
+| salto de 5 para 95 s, 3,2 Mb/s | Júpiter, 100 s | ausente 10,3 s, nítido aos 116 s | presente no primeiro quadro, nítido aos 114 s |
+
+- **O filme inteiro** a 6 Mb/s (visto em `49806935`; o último conserto não muda essa linha na simulação) e a 3,2 (em `8de7ca5d`): nenhum corpo ausente nem trocado em quadro. Io, Europa, Encélado, Saturno e Plutão entram com 8192; a Terra do fecho, com 8192 e 4096. A espera até o botão Iniciar não mudou de forma clara (20,7 a 21,2 s a 6 Mb/s, contra 21,2; 31,9 a 35,5 s a 3,2, contra 32,9 a 34,1). Pico de memória das imagens: 1.123 MB a 6 Mb/s, 635 MB a 3,2, 545 MB no telefone (este até 118 s). Som fora do lugar em 1 de 2.660 leituras a 6 Mb/s e em nenhuma de 2.671 a 3,2.
+- **A previsão confere com o que se vê:** em cerca de 20 mil leituras do filme inteiro, nenhum corpo apareceu fora da janela prevista para a data e a pose da tomada. O mesmo no salto de 5 para 95 s e com pausa de 20 s aos 20 s de filme.
+- **Achados na revisão do conjunto, os dois consertados com teste que falha sem o conserto:** o filme pedia os 18 MB do globo da Lua que o terreno já cobre, e a Terra voltava a 4096 a 6 Mb/s (`49806935`); a última vista não tinha fim, e a Terra do fecho trocava de imagem 0,6 s depois do corte a 3,2 Mb/s (`8de7ca5d`).
+- **A gravação** (`filme/warpscope-filme-inteiro.mp4`, 299 s, 1280×720, 60 quadros por segundo, 10 intervalos acima de 25 ms, o pior 83 ms): voz e trilha ligadas, a 0,037 s constantes dos originais em 16 pontos; silêncio só na abertura, no corte para Plutão (236,6 a 238,7 s, dos originais) e no fim. Foi feita em `49806935`; o commit seguinte só muda a ordem de carga em linha lenta.
+- **Letra a 140%** no conjunto, em 390×844, 360×800 (inglês) e 844×390, dez pontos do filme: nenhuma peça se sobrepõe nem sai da tela.
+- **Atlas no conjunto** (telefone emulado, 6 Mb/s, uma visita de cada): a Lua fica nítida aos 35 s, contra 44 no ar; arrastando 4 s depois, o detalhe volta em 2,4 s, contra 10,6; o giro leva o mesmo (2,0 e 1,8 s). A Terra visitada em seguida termina aos 73 s, contra 70.
+- **Conferência:** `npm run done` em `8de7ca5d` (tipos, estilo, 4.481 testes passaram, 2 pulados, nenhuma falha), em três partes; `npm run build` limpo, igual arquivo por arquivo ao pacote ensaiado.
+- **Prévia:** `http://127.0.0.1:4282/?filme=luz`, só neste computador e enquanto a conversa que a serve estiver aberta. Para refazer: `node capturas/qualidade-v1/carga/ferramentas/previa.mjs 4282 dist`, depois de `npm run build`.
+- **O que continua valendo como limite:**
+  - A 3,2 Mb/s, Mercúrio e Terra entram com 4096, não 8192: a maior não cabe no tempo. Júpiter e Io entram inteiros.
+  - No salto a 3,2 Mb/s, Júpiter entra com a imagem pequena e troca pela nítida em quadro: a linha está ocupada pelo ar da Terra (6,4 MB), pedido logo depois do Iniciar. Largar esse arquivo no salto é o próximo passo possível; não foi feito.
+  - Pausar muda a conta da linha: a 6 Mb/s, com pausa de 20 s, a Terra entrou com 4096 numa versão intermediária e com 8192 na final (uma visita cada). Nas duas, sem troca em quadro.
+  - Uma imagem grande que emperra sem mandar bytes segura a seguinte por até 20 s (o prazo que o app já tinha).
+  - Memória das imagens maior em linha lenta: até 1.143 MB, contra 237 na versão no ar a 6 Mb/s, porque lá as grandes não chegavam a tempo; em linha rápida a versão no ar já chega a 1.002. No telefone, 545 contra 405.
+  - O ensaio de rede é local, com linha simulada; o do Atlas também. Nenhum dos dois foi visto em rede ou telefone de verdade.
+  - No Atlas, com a Lua em foco, a Terra termina de refinar de 5 a 8 s mais tarde; quem vai direto a ela a vê no detalhe final uns 4 s depois. O ar detalhado dela também fica para depois: se a pessoa vai à Terra logo após a Lua, a borda aparece por uns 20 s com o ar provisório, de tom um pouco mais amarelado.
+  - Legendas: em 360×640 e 480×320 com letra a 140% a fala de abertura ainda cobre a Terra; em inglês, também em 360×800.
+  - Já existiam e ficaram: o selo "Luz assistida" apagado sobre o Sol e Europa; em 480×320 o cartão da pausa encosta no botão do Atlas; em 844×390 a 140% a caixa da legenda passa 2 px sobre a barra.
+- **Ao publicar:** as duas trilhas mudam de endereço; quem estiver no meio do filme pode ficar sem música até recarregar.
+- **Provas:** `capturas/qualidade-v1/` (fora do git, só neste computador): `parecer/`, `carga/`, `legendas/`, `audio/`, `atlas/`, `filme/`. As ferramentas da bancada estão em `carga/ferramentas/`.
+- **Falta:** a revisão do Codex, a palavra do dono para publicar e um telefone de verdade.
+
+# WarpScope — A Lua passa a ser lida do site de dados, 26/12/2026
+
+## Estado da Lua; abaixo vêm, inteiros, os relatos do som, do telefone, da Lua universal e o histórico
 - **Onde:** `C:/Github Projects/WarpScope-Infra`. A `main` é `8733f338` (PR 11). Estas notas estão em `codex/lua-notas-pr11`, só neste computador.
 - **O mapa grande da Lua lisa espera o índice (no ar desde 26/12/2026, PR 10, `8da192b4`):** enquanto o índice é tentado de novo, os 11 MB não descem por até 6 s (ou enquanto a primeira tentativa não responde, como já era), e as novas tentativas saem espaçadas: na hora, 1 s, 2 s e depois o ritmo da casa. Se o índice volta logo depois do prazo, o mapa que mal começou é largado; se volta tarde, termina.
 - **O índice que falha é pedido de novo logo (no ar desde 26/12/2026, PR 9, `a5c3189c`):** se nenhum endereço serve e algum falhou por rede, valem duas recargas em seguida e depois o ritmo da casa (`novaTentativa`: 5 s no primeiro minuto, até 60 s), no relógio de parede, com prazo de 8 s em toda tentativa. Com a cópia no site nada muda: ela assume na primeira falha.
