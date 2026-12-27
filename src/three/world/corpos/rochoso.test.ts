@@ -1401,8 +1401,7 @@ describe('13. As seis pequenas de Saturno — a forma medida virada para Saturno
     for (const id of ['pan', ...SEIS]) {
       for (const jd of DATAS) expect(graus(paraSaturno(id, jd, direcaoLocalDeLonLat(0, 0))), `${id} JD ${jd}`).toBeLessThan(5);
     }
-    // Pã segue no número aprovado (W₀ = 180°); Epimeteu, que nasce 60° à frente na órbita, ganha os 60°
-    expect(IAU_ORIENTATIONS.pan!.primeMeridianDeg).toBe(180);
+    // Epimeteu, que nasce 60° à frente na órbita, ganha os 60°
     expect(IAU_ORIENTATIONS.epimetheus!.primeMeridianDeg).toBe(240);
   });
 

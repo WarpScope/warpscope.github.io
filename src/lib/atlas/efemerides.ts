@@ -530,7 +530,7 @@ export class MotorEfemerides {
       };
     }
 
-    // Kepler sem janela: luas de catálogo — nunca houve medição.
+    // Kepler sem janela: a fase é nominal, e a nota diz por quê.
     if (!registro.janela) {
       return {
         pt: `${registro.modelo}: ${registro.nota.pt}.`,
@@ -547,10 +547,10 @@ export class MotorEfemerides {
       // NUNCA citar a acurácia medida aqui — ela descreve a janela.
       return {
         pt:
-          `Fora de ${janelaPt}: elementos osculantes congelados em 2025-01-01 ` +
+          `Fora de ${janelaPt}: elementos congelados em 2025-01-01 ` +
           `extrapolados por Kepler de dois corpos — acurácia não caracterizada aqui.`,
         en:
-          `Outside ${janelaEn}: osculating elements frozen at 2025-01-01, ` +
+          `Outside ${janelaEn}: elements frozen at 2025-01-01, ` +
           `extrapolated by two-body Kepler — accuracy not characterized here.`,
       };
     }

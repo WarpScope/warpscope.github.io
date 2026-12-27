@@ -105,11 +105,10 @@ export interface IauOrientation {
  * A LUA SÍNCRONA AMARRADA À ÓRBITA DESTA CASA (17/10/2026, PLAN-LUAS-PEQUENAS.md,
  * E5) — a regra da IAU para as que giram travadas (o W anda com a órbita e
  * põe a longitude 0 de frente para o planeta) aplicada à órbita que o app
- * desenha, que não é efeméride (`elementosOrbitais.ts`: elementos médios em
- * J2000, dois corpos). Ẇ = n da órbita e W₀ = 180° + M₀ − n·(época − J2000):
- * com W₀ = M₀ = 0 o ponto sub-Saturno cai em 180°E (o nodo e o periastro da
- * órbita da casa estão no nodo Q do equador de Saturno, então o meridiano-primo
- * aponta para FORA dele); o M₀ = 60° de Epimeteu o levava a 240°E. Uma regra
+ * desenha (`elementosOrbitais.ts`: dois corpos no equador de Saturno).
+ * Ẇ = n da órbita e W₀ = 180° + M₀ − n·(época − J2000): o nodo e o periastro
+ * da órbita da casa estão no nodo Q do equador de Saturno, então sem os 180° o
+ * meridiano-primo apontaria para FORA dele. Uma regra
  * só, lida da órbita: quem mexer nos elementos não desalinha a forma medida.
  * Prova: `rochoso.test.ts`, a longitude 0 de frente para Saturno e o eixo
  * comprido do mapa na reta dele, a menos de 5°, em três datas.
@@ -1025,8 +1024,7 @@ export const IAU_ORIENTATIONS: Record<string, IauOrientation> = {
   },
   // ============================================================
   // S3 (item 134): AS NOVE PEQUENAS DE SATURNO — ORIENTAÇÃO MODELADA, NÃO
-  // MEDIDA. Nenhuma delas está no pck00011 desta casa, e o dono da régua
-  // manda dizê-lo: o polo é o de SATURNO (`saturn` acima, α₀ = 40,589°,
+  // MEDIDA: o polo é o de SATURNO (`saturn` acima, α₀ = 40,589°,
   // δ₀ = 83,537°) porque as sete internas orbitam no plano do equador
   // dele e giram travadas por maré; o Ẇ é a taxa ORBITAL do corpo
   // (360°/período de `elementosOrbitais.ts`), que é o que rotação síncrona
@@ -1058,15 +1056,11 @@ export const IAU_ORIENTATIONS: Record<string, IauOrientation> = {
   // solução. O síncrono aqui é a aproximação visível, e o caos fica por
   // contar na ficha, não no shader.
   //
-  // PÃ, O PILOTO (08/10/2026): a ponta mais comprida dela (20,3 km, a
-  // −0,6°E/+1,3°N) fica na longitude 0. A IAU (Archinal et al. 2018, WGCCRE
-  // 2015) dá W = 48,8° + 626,0440000°·d — a taxa da órbita DE VERDADE, e o
-  // W₀ casa com a fase DE VERDADE. A órbita desta casa NÃO é efeméride
-  // (M₀ = 0 em J2000 e n = 360/0,575 d = 626,0869565°/d), então o W da IAU,
-  // aqui, erraria Saturno em 131° em J2000 e escorregaria 0,043°/dia. O que
-  // vale é a REGRA da IAU — W anda com a órbita e põe a longitude 0 de
-  // frente para Saturno — aplicada à órbita desta casa: Pã dá W₀ = 180°, o
-  // número que ela tinha à mão, agora lido da regra.
+  // A REGRA, E NÃO O NÚMERO, DA IAU: o W do relatório, levado a 2025, erra o
+  // lado de Saturno em 16° (Pandora) a 166° (Pã) contra a órbita do JPL. O que
+  // vale é a REGRA — W anda com a órbita e põe a longitude 0 de frente para
+  // Saturno — aplicada à órbita desta casa, que segue o JPL em Pã, Atlas,
+  // Prometeu e Pandora e é nominal em Dafnis, Jano e Epimeteu.
   // ============================================================
   pan: sincronaNaOrbitaDaCasa('pan'),
   daphnis: sincronaNaOrbitaDaCasa('daphnis'),

@@ -20,6 +20,7 @@ import { SISTEMAS_PLANETARIOS, comAnfitrias, exoplanetaPorId, sistemaDaEstrela }
 import { LUGARES_DO_FILME } from '../lugaresDoFilme';
 import type { MetaEfemerides } from './efemerides';
 import { decodeEfemerides, MotorEfemerides } from './efemerides';
+import { elementosDe } from './kepler';
 import type { StarsMeta } from '../../three/config';
 import type { EntradaDeTextura, ManifestDeTexturas } from '../../three/world/corpos/texturas';
 import type { CorpoNoJson, CorposDoAtlas, EditorialDoCorpo, Ficha } from './ficha';
@@ -214,6 +215,27 @@ describe('silêncio — campo ausente não vira linha', () => {
     // sem `orbita` no JSON sobra só a rotação e a nota de validade
     const orbita = f.secoes.find((s) => s.id === 'orbita')!;
     expect(orbita.linhas.map((l) => l.rotulo)).not.toContain('período orbital');
+  });
+
+  it('período e distâncias saem dos elementos que o motor propaga, não do resumo gravado', () => {
+    const diasDe = (id: string) => 360 / elementosDe(id)!.nDegPerDay;
+    for (const id of ['haumea', 'phoebe', 'titan']) {
+      const orbita = ficha(id)!.secoes.find((s) => s.id === 'orbita')!;
+      const periodo = orbita.linhas.find((l) => l.rotulo === 'período orbital')!;
+      expect(periodo.valor, id).toBe(formatarDuracao(diasDe(id)));
+    }
+  });
+
+  it('a distância de agora é conta do modelo, e a fase nominal tem selo de escolha', () => {
+    const linhaDe = (id: string, secao: string, rotulo: string) =>
+      ficha(id)!.secoes.find((s) => s.id === secao)!.linhas.find((l) => l.rotulo === rotulo)!;
+    expect(linhaDe('mars', 'agora', 'distância do Sol').procedencia).toBe('derivado');
+    expect(linhaDe('pan', 'orbita', 'modelo e validade').procedencia).toBe('derivado');
+    for (const id of ['hyperion', 'janus', 'epimetheus', 'daphnis']) {
+      const nota = linhaDe(id, 'orbita', 'modelo e validade');
+      expect(nota.procedencia, id).toBe('artistico');
+      expect(nota.valor, id).toContain('nunca prevê a posição');
+    }
   });
 
   it('sem pt-BR as duas seções de prosa somem, e a ficha continua útil', () => {
@@ -1549,11 +1571,11 @@ describe('a ficha nas duas línguas', () => {
         expect(linha!.valor, `${id}: "${residuo}"`).not.toContain(residuo);
       }
     }
-    const hiperion = ficha('hyperion')!
+    const titan = ficha('titan')!
       .secoes.find((s) => s.id === 'orbita')!
       .linhas.find((l) => l.rotulo === ROTULO)!;
-    expect(hiperion.valor).toContain('valid');
-    expect(hiperion.valor).toContain('worst case');
+    expect(titan.valor).toContain('valid');
+    expect(titan.valor).toContain('worst case');
   });
 });
 

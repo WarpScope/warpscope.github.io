@@ -72,7 +72,7 @@ import {
 } from './fisicaDoCorpo';
 import { geometriaNoCeu, quemTemGeometriaNoCeu } from './geometriaNoCeu';
 import { IAU_ORIENTATIONS } from './iauOrientation';
-import type { PosicaoEcliptica } from './kepler';
+import { elementosDe, type PosicaoEcliptica } from './kepler';
 import { REGISTRO_ORBITAL } from './registroOrbital';
 import { designacaoDeBayer } from './constelacoes';
 import { temperatureFromBV } from './stellarPhysics';
@@ -401,7 +401,8 @@ function secaoAgora(entrada: EntradaDaFicha): LinhaDaFicha[] {
     linha(
       registro.centro === 'sun' ? t('ficha.cometa.doSol') : t('ficha.campo.distanciaDe', { pai }),
       distancia,
-      'medido',
+      // sai do modelo de órbita, como a velocidade: conta, não medição
+      'derivado',
       registro.modelo
     ),
     linha(
@@ -497,11 +498,23 @@ function secaoAneis(id: string): LinhaDaFicha[] {
   ].filter((l): l is LinhaDaFicha => l !== null);
 }
 
+/**
+ * A ÓRBITA DA FICHA É A QUE A TELA DESENHA: quem anda por elementos lê os
+ * elementos vivos; planeta, Plutão e Lua não os têm e leem o resumo do
+ * `corpos.json`, que o gerador tira da tabela da efeméride.
+ */
+function orbitaDaFicha(id: string, editorial: CorpoNoJson | null | undefined): CorpoNoJson['orbita'] {
+  const orbita = elementosDe(id);
+  if (!orbita) return editorial?.orbita;
+  const { aAU, e } = orbita.elements;
+  return { periodoDias: 360 / orbita.nDegPerDay, minUa: aAU * (1 - e), maxUa: aAU * (1 + e) };
+}
+
 function secaoOrbita(entrada: EntradaDaFicha): LinhaDaFicha[] {
   const { id, jd, fonte, editorial } = entrada;
   if (id === 'sun') return [];
   const registro = REGISTRO_ORBITAL[id];
-  const orbita = editorial?.orbita;
+  const orbita = orbitaDaFicha(id, editorial);
   const linhas: (LinhaDaFicha | null)[] = [];
 
   if (orbita) {
@@ -566,9 +579,9 @@ function secaoOrbita(entrada: EntradaDaFicha): LinhaDaFicha[] {
   // `registroOrbital`; aqui só se escolhe a língua de agora.
   if (fonte && jd !== null && jd !== undefined && Number.isFinite(jd)) {
     try {
-      linhas.push(
-        linha(t('ficha.campo.modeloEValidade'), noIdioma(fonte.notaDeValidade(id, jd)), 'medido')
-      );
+      // sem janela, a fase da órbita é uma escolha declarada da casa
+      const procedencia = registro?.janela ? 'derivado' : 'artistico';
+      linhas.push(linha(t('ficha.campo.modeloEValidade'), noIdioma(fonte.notaDeValidade(id, jd)), procedencia));
     } catch {
       // corpo fora do registro: sem nota, sem linha
     }

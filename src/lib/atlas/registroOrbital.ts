@@ -25,6 +25,9 @@
 //   - Asteroides 2000–2050: ~0,01° na época, ~1° extrapolado nas
 //     bordas; única âncora distante é ceres@1890 (7,4°).
 //
+// MEDIDOS NESTA CASA (27/12/2026): `LIMITES_MEDIDOS`, abaixo — as pequenas de
+// Saturno, Febe, Hipérion e os transnetunianos contra o JPL Horizons.
+//
 // ADAPTAÇÕES DECLARADAS:
 //   1. Janela de TABELA da casa: os planetas, Plutão e a Lua não rodam
 //      mais a teoria ao vivo — leem a tabela Hermite de
@@ -70,8 +73,8 @@ export interface RegistroCorpo {
   /** Id do corpo pai (centro do vetor posição). */
   centro: string;
   /**
-   * Janela de validade em anos civis, inclusiva. Ausente = INDEFINIDA
-   * (luas de catálogo com orientação fabricada — nunca houve medição).
+   * Janela de validade em anos civis, inclusiva. Ausente = a fase da órbita
+   * é NOMINAL: o desenho mostra a órbita e não prevê onde o corpo está.
    */
   janela?: JanelaAnos;
   /** Para fonte 'tabela': a janela da TEORIA que gerou a tabela. */
@@ -153,6 +156,8 @@ const NOTA_ASTEROID: TextoBilingue = {
 // Janelas por família, verbatim do doador.
 const JANELA_SATELITES: JanelaAnos = { anoInicio: 2020, anoFim: 2030 };
 const JANELA_ASTEROIDES: JanelaAnos = { anoInicio: 2000, anoFim: 2050 };
+/** Casa: os transnetunianos, medidos na janela inteira da tabela. */
+const JANELA_TRANSNETUNIANOS: JanelaAnos = JANELA_TABELA;
 const JANELA_VSOP: JanelaAnos = { anoInicio: -2000, anoFim: 6000 };
 const JANELA_PLUTO_MEEUS: JanelaAnos = { anoInicio: 1885, anoFim: 2099 };
 const JANELA_ELP: JanelaAnos = { anoInicio: -3000, anoFim: 3000 };
@@ -167,6 +172,87 @@ const FAMILIA_POR_PAI: Record<string, { modelo: string; nota: TextoBilingue }> =
   uranus: { modelo: 'UranianOsculating2Body', nota: NOTA_URANIAN },
   neptune: { modelo: 'NeptunianOsculating2Body', nota: NOTA_NEPTUNIAN },
   pluto: { modelo: 'PlutoSatOsculating2Body', nota: NOTA_PLUTOSAT },
+};
+
+/**
+ * A MAIOR DIFERENÇA MEDIDA entre `posicaoKepler` e o JPL Horizons na janela do
+ * corpo, arredondada para cima: a direção vista do corpo central (graus) e a
+ * distância a ele (%). É a fonte única das notas da ficha; `kepler.test.ts`
+ * a cobra contra a série do Horizons. Nas quatro internas o próprio JPL
+ * extrapola a Cassini de 2018 em diante: o acordo é com a efeméride dele, não
+ * com uma observação.
+ */
+export const LIMITES_MEDIDOS: Record<string, { graus: number; distanciaPct: number; janela: JanelaAnos }> = {
+  pan: { graus: 0.01, distanciaPct: 0.1, janela: JANELA_SATELITES },
+  atlas: { graus: 3.1, distanciaPct: 0.2, janela: JANELA_SATELITES },
+  prometheus: { graus: 0.8, distanciaPct: 0.3, janela: JANELA_SATELITES },
+  pandora: { graus: 3, distanciaPct: 0.5, janela: JANELA_SATELITES },
+  phoebe: { graus: 3.7, distanciaPct: 2.8, janela: JANELA_SATELITES },
+  hyperion: { graus: 32, distanciaPct: 21, janela: JANELA_SATELITES },
+  orcus: { graus: 0.4, distanciaPct: 0.5, janela: JANELA_TRANSNETUNIANOS },
+  quaoar: { graus: 0.2, distanciaPct: 0.3, janela: JANELA_TRANSNETUNIANOS },
+  haumea: { graus: 0.1, distanciaPct: 0.6, janela: JANELA_TRANSNETUNIANOS },
+  makemake: { graus: 0.3, distanciaPct: 0.5, janela: JANELA_TRANSNETUNIANOS },
+  eris: { graus: 0.1, distanciaPct: 0.3, janela: JANELA_TRANSNETUNIANOS },
+};
+
+/** O que cada nota diz do limite. */
+function limiteMedido(id: string): TextoBilingue {
+  const { graus, distanciaPct } = LIMITES_MEDIDOS[id]!;
+  return {
+    pt: `fica a até ${graus}° da efeméride do JPL (e a distância, a até ${distanciaPct}%)`,
+    en: `stays within ${graus}° of the JPL ephemeris (and within ${distanciaPct}% in distance)`,
+  };
+}
+
+const NOMINAL: TextoBilingue = {
+  pt: 'desenha a órbita, nunca prevê a posição',
+  en: 'it draws the orbit and never predicts the position',
+};
+const NOTA_COORBITAIS: TextoBilingue = {
+  pt: `órbita média com fase NOMINAL: Jano e Epimeteu trocam de órbita entre si a cada quatro anos, mais ou menos, e nenhuma elipse fixa os acompanha — ${NOMINAL.pt}`,
+  en: `mean orbit with a NOMINAL phase: Janus and Epimetheus swap orbits about every four years, and no fixed ellipse can follow them — ${NOMINAL.en}`,
+};
+
+/** Casa: as pequenas de Saturno, uma a uma (ver `elementosOrbitais.ts`). */
+const PEQUENAS_DE_SATURNO: Record<string, Pick<RegistroCorpo, 'modelo' | 'janela' | 'nota'>> = {
+  ...Object.fromEntries(
+    ['pan', 'atlas', 'prometheus', 'pandora'].map((id) => [
+      id,
+      {
+        modelo: 'SaturnianMean2Body',
+        janela: JANELA_SATELITES,
+        nota: {
+          pt: `órbita circular no equador de Saturno, com a fase e a taxa ajustadas à efeméride do JPL de 2020 a 2025; ${limiteMedido(id).pt}, ${SEM_VALIDACAO.pt}`,
+          en: `circular orbit in Saturn's equator, with phase and rate fitted to the JPL ephemeris from 2020 to 2025; ${limiteMedido(id).en}, ${SEM_VALIDACAO.en}`,
+        },
+      },
+    ])
+  ),
+  phoebe: {
+    modelo: 'SaturnianOsculating2Body',
+    janela: JANELA_SATELITES,
+    nota: {
+      pt: `${KEPLER_2025.pt}; ${limiteMedido('phoebe').pt} (o Sol perturba a órbita), ${SEM_VALIDACAO.pt}`,
+      en: `${KEPLER_2025.en}; ${limiteMedido('phoebe').en} (the Sun perturbs the orbit), ${SEM_VALIDACAO.en}`,
+    },
+  },
+  hyperion: {
+    modelo: 'Kepler',
+    nota: {
+      pt: `órbita média com fase NOMINAL: Titã perturba Hipérion demais para uma elipse fixa, que ${limiteMedido('hyperion').pt} entre 2020 e 2030 — ${NOMINAL.pt}`,
+      en: `mean orbit with a NOMINAL phase: Titan perturbs Hyperion too much for a fixed ellipse, which ${limiteMedido('hyperion').en} between 2020 and 2030 — ${NOMINAL.en}`,
+    },
+  },
+  janus: { modelo: 'Kepler', nota: NOTA_COORBITAIS },
+  epimetheus: { modelo: 'Kepler', nota: NOTA_COORBITAIS },
+  daphnis: {
+    modelo: 'Kepler',
+    nota: {
+      pt: `órbita média com fase NOMINAL: a efeméride do JPL para Dafnis acaba em janeiro de 2018, e a posição de hoje não tem com o que ser conferida — ${NOMINAL.pt}`,
+      en: `mean orbit with a NOMINAL phase: the JPL ephemeris for Daphnis ends in January 2018, so today's position has nothing to be checked against — ${NOMINAL.en}`,
+    },
+  },
 };
 
 function registroTabela(
@@ -208,7 +294,7 @@ export const REGISTRO_ORBITAL: Record<string, RegistroCorpo> = {
   pluto: registroTabela('Pluto-Meeus', 'sun', JANELA_PLUTO_MEEUS, NOTA_PLUTO),
   moon: registroTabela('ELP-MPP02-trunc', 'earth', JANELA_ELP, NOTA_ELP),
 
-  // 22 satélites analíticos (adaptação 3: parent vem do dado migrado).
+  // Os satélites analíticos (adaptação 3: parent vem do dado migrado).
   ...Object.fromEntries(
     Object.entries(SATELLITES).map(([id, { parent }]) => {
       const familia = FAMILIA_POR_PAI[parent];
@@ -225,6 +311,7 @@ export const REGISTRO_ORBITAL: Record<string, RegistroCorpo> = {
           centro: parent,
           janela: JANELA_SATELITES,
           nota: familia.nota,
+          ...(id in PEQUENAS_DE_SATURNO && { janela: undefined, ...PEQUENAS_DE_SATURNO[id] }),
         } satisfies RegistroCorpo,
       ];
     })
@@ -244,29 +331,42 @@ export const REGISTRO_ORBITAL: Record<string, RegistroCorpo> = {
     ])
   ),
 
-  // Luas de catálogo E seus pais TNO: sem janela (INDEFINIDA) — Ω/ω/M0
-  // fabricados, nunca houve fixture para medir (elementosOrbitais.ts
-  // declara). Os pais entraram pela revisão de olhos frescos: a
-  // composição heliocêntrica exige fechamento — todo centro citado por
-  // um corpo coberto precisa ser ele mesmo coberto.
+  // Os transnetunianos: a mesma receita dos asteroides, com o limite medido
+  // de cada um.
   ...Object.fromEntries(
-    Object.entries({ ...CATALOG_MOONS, ...CATALOG_TNOS }).map(
-      ([id, { parent }]) => [
-        id,
-        {
-          modelo: 'Kepler',
-          fonte: 'kepler',
-          centro: parent,
-          nota: {
-            pt:
-              'órbita de catálogo por Kepler; orientação do plano e fase FABRICADAS ' +
-              '(Ω/ω/M0 = 0) — desenha uma órbita plausível, nunca prevê uma posição',
-            en:
-              'catalog orbit by Kepler; plane orientation and phase FABRICATED ' +
-              '(Ω/ω/M0 = 0) — draws a plausible orbit, never predicts a position',
-          },
-        } satisfies RegistroCorpo,
-      ]
-    )
+    Object.keys(CATALOG_TNOS).map((id) => [
+      id,
+      {
+        modelo: 'TransneptunianOsculating',
+        fonte: 'kepler',
+        centro: 'sun',
+        janela: LIMITES_MEDIDOS[id]!.janela,
+        nota: {
+          pt: `${KEPLER_2025.pt}; ${limiteMedido(id).pt}, ${SEM_VALIDACAO.pt}`,
+          en: `${KEPLER_2025.en}; ${limiteMedido(id).en}, ${SEM_VALIDACAO.en}`,
+        },
+      } satisfies RegistroCorpo,
+    ])
+  ),
+
+  // Luas de catálogo: sem janela (INDEFINIDA) — Ω/ω/M0 fabricados, nunca
+  // houve fixture para medir (elementosOrbitais.ts declara).
+  ...Object.fromEntries(
+    Object.entries(CATALOG_MOONS).map(([id, { parent }]) => [
+      id,
+      {
+        modelo: 'Kepler',
+        fonte: 'kepler',
+        centro: parent,
+        nota: {
+          pt:
+            'órbita de catálogo por Kepler; orientação do plano e fase FABRICADAS ' +
+            '(Ω/ω/M0 = 0) — desenha uma órbita plausível, nunca prevê uma posição',
+          en:
+            'catalog orbit by Kepler; plane orientation and phase FABRICATED ' +
+            '(Ω/ω/M0 = 0) — draws a plausible orbit, never predicts a position',
+        },
+      } satisfies RegistroCorpo,
+    ])
   ),
 };
