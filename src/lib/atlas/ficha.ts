@@ -619,7 +619,14 @@ function secaoOrbita(entrada: EntradaDaFicha): LinhaDaFicha[] {
             ? t('ficha.valor.retrogrado', { dia })
             : dia,
         'derivado',
-        t(ROTACAO_PELA_CURVA_DE_LUZ.has(id) ? 'ficha.fonte.curvaDeLuz' : 'ficha.fonte.rotacaoIau')
+        // Dafnis não tem rotação medida: a casa a supõe travada, como as vizinhas
+        t(
+          ROTACAO_PELA_CURVA_DE_LUZ.has(id)
+            ? 'ficha.fonte.curvaDeLuz'
+            : id === 'daphnis'
+              ? 'ficha.fonte.rotacaoSuposta'
+              : 'ficha.fonte.rotacaoIau'
+        )
       )
     );
   }

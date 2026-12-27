@@ -965,6 +965,7 @@ export const EN: Record<keyof typeof PT, string> = {
   'ficha.fonte.minEMax': 'min and max of the orbit',
   'ficha.fonte.rotacaoIau': 'from the IAU rotation model',
   'ficha.fonte.curvaDeLuz': 'from the light curve; the IAU publishes no model',
+  'ficha.fonte.rotacaoSuposta': 'assumed equal to the orbital period; the IAU publishes no model',
   'ficha.fonte.geometrico': 'geometric, center to center',
   'ficha.fonte.editorial': 'editorial text, no source cited',
   'ficha.fonte.bancada': 'texture workbench',

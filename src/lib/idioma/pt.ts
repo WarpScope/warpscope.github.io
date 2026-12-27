@@ -1008,6 +1008,7 @@ export const PT = {
   'ficha.fonte.minEMax': 'mín e máx da órbita',
   'ficha.fonte.rotacaoIau': 'do modelo IAU de rotação',
   'ficha.fonte.curvaDeLuz': 'da curva de luz; a IAU não publica modelo',
+  'ficha.fonte.rotacaoSuposta': 'suposto igual ao período da órbita; a IAU não publica modelo',
   'ficha.fonte.geometrico': 'geométrico, de centro a centro',
   'ficha.fonte.editorial': 'texto editorial, sem fonte citada',
   'ficha.fonte.bancada': 'bancada de texturas',
