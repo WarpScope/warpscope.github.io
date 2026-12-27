@@ -32,15 +32,18 @@ it('a conta da janela: origem, casa, volta em ±180°, linha presa nos polos e t
   expect(nivelDaNuvemFina(4500, 5)).toBeNull();
 });
 
+// recorte das linhas 15 a 20: as linhas 21 e 22 da janela ficam fora dele
+const INDICE = {
+  contrato: { ladoPx: LADO_DO_LADRILHO_FINO, bordaPx: 2 },
+  cobertura: { 6: { linhas: [15, 20], colunas: [[78, 79], [0, 7]] } },
+  niveis: { 6: ['6/18/3'] },
+};
+const lat = Math.PI * 0.033, lon = 2 * Math.PI * 0.043;
+const CAMERA = new THREE.Vector3(-Math.cos(lat) * Math.cos(lon), Math.sin(lat), Math.cos(lat) * Math.sin(lon)).multiplyScalar(1.064);
+
 it('ladrilho ausente do índice dentro do recorte vira zero sem rede; fora do recorte não existe', async () => {
-  // recorte das linhas 15 a 20: as linhas 21 e 22 da janela ficam fora dele
-  const indice = {
-    contrato: { ladoPx: LADO_DO_LADRILHO_FINO, bordaPx: 2 },
-    cobertura: { 6: { linhas: [15, 20], colunas: [[78, 79], [0, 7]] } },
-    niveis: { 6: ['6/18/3'] },
-  };
   const buscar = vi.fn(async (url: string) => ({
-    ok: true, url, json: async () => indice, blob: async () => new Blob(),
+    ok: true, url, json: async () => INDICE, blob: async () => new Blob(),
   }) as unknown as Response);
   const subidas: { x: number; y: number; bytes: Uint8Array }[] = [];
   const quemSobe = {
@@ -54,10 +57,8 @@ it('ladrilho ausente do índice dentro do recorte vira zero sem rede; fora do re
     pasta: '/pacote', uniforms, quemSobe, buscar,
     decodificar: async () => new Uint8Array(LADO_DO_LADRILHO_FINO ** 2).fill(200), agora: () => 0,
   });
-  const lat = Math.PI * 0.033, lon = 2 * Math.PI * 0.043;
-  const camera = new THREE.Vector3(-Math.cos(lat) * Math.cos(lon), Math.sin(lat), Math.cos(lat) * Math.sin(lon)).multiplyScalar(1.064);
   for (let i = 0; i < 30; i++) {
-    nuvem.atualizar(camera);
+    nuvem.atualizar(CAMERA);
     await new Promise((fim) => setTimeout(fim, 0));
   }
   // só o índice e o único ladrilho com arquivo foram à rede
@@ -99,6 +100,18 @@ it.each([
   padrao.descartar();
   pelaPorta.descartar();
   aviso.mockRestore();
+});
+
+it.each([[true, 'auto'], [false, 'low']])('no foco do Atlas (%s) o ladrilho da nuvem é pedido com prioridade %s, como o do chão (27/12)', async (noFoco, prioridade) => {
+  const buscar = vi.fn<typeof fetch>(async () => ({ ok: true, json: async () => INDICE }) as unknown as Response);
+  const nuvem = new NuvemFinaDoCorpo({
+    pasta: '/pacote', uniforms: uniformsDaNuvemFina(), quemSobe: quemSobeSimples, buscar, decodificar: decodificarVazio,
+  });
+  await esperar();
+  nuvem.noFoco = noFoco;
+  nuvem.atualizar(CAMERA);
+  expect(buscar.mock.calls.slice(1).map(([, o]) => o?.priority)).toEqual([prioridade]);
+  nuvem.descartar();
 });
 
 it('JSON inválido de verdade avisa mesmo sem a porta', async () => {

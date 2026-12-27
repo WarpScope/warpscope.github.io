@@ -89,7 +89,7 @@ import {
   tabelaDoEspalhamentoMultiplo,
 } from '../../shaders/terraShaders';
 import { LADRILHO_FRAG, LADRILHO_VERT } from '../../shaders/terra/ladrilhoShaders';
-import { LadrilhosDoCorpo } from './ladrilhosDoCorpo';
+import { LadrilhosDoCorpo, sairPorCima } from './ladrilhosDoCorpo';
 import { bytesDoLadrilhoFino, NuvemFinaDoCorpo, uniformsDaNuvemFina } from './nuvemFinaDoCorpo';
 import { orientacaoDoCorpoNaCena } from './orientacaoNaCena';
 import type { OrientacaoNaCena } from './orientacaoNaCena';
@@ -330,7 +330,8 @@ export interface QuadroPorVir {
   meioConeDaTelaRad: number;
 }
 
-/** com este diâmetro o texel de nível 3 passa de um pixel: a tela já usa ladrilhos de verdade (nível 4 em diante) */
+/** com este diâmetro o texel de nível 3 passa de um pixel: a tela já usa ladrilhos de verdade (nível 4 em diante).
+ *  Em px por radiano do chão embaixo da câmera o mesmo número é o fim do nível 4: daí para perto o chão fica melhor até que o mapa de 8192. */
 const CHAO_DE_PERTO_ACIMA_DE_PX = 1630;
 
 /** a fusão do ar provisório com o tabelado: devagar, para a cor da Terra não saltar em cena */
@@ -643,10 +644,22 @@ export class TerraResolvida {
     if (ligado === this.querArTabelado) return;
     this.querArTabelado = ligado;
     this.encerrarFusaoDoAr();
-    // os ladrilhos copiam o ar da superfície ao nascer: renascem com o ar novo
-    this.ladrilhos?.descartar();
-    this.ladrilhos = null;
-    this.vestirVariante();
+    // o chão de perto troca de roupa junto do globo e fica com as imagens que
+    // já baixou (27/12: renascia, e pedia tudo de novo); com o ar ainda por
+    // vir ele já está com a certa
+    const mats = this.matsDoArTabelado;
+    const espera = mats && this.ladrilhos
+      ? this.ladrilhos.prepararRoupa(
+        ligado ? mats.superficie : this.matSuperficieFunda!, ligado ? this.arTabelado!.frags.ladrilho : LADRILHO_FRAG
+      )
+      : null;
+    const trocar = () => {
+      if (this.disposto || this.querArTabelado !== ligado) return;
+      this.ladrilhos?.vestirRoupa();
+      this.vestirVariante();
+    };
+    if (espera) void espera.then(trocar);
+    else trocar();
   }
 
   /** o ar tabelado EM USO de verdade: pedido, pronto e na `profundidade` */
@@ -685,8 +698,8 @@ export class TerraResolvida {
           volume: comAr(this.matNuvensFunda!, ar.frags.volume),
           atmosfera: comAr(this.matAtmosferaFunda!, ar.frags.atmosfera),
         };
-        // com a Terra na tela a troca funde; o chão de perto (ladrilhos) troca de uma vez
-        const saida = this.estado.emQuadro && !this.ladrilhos ? this.cascasQueSaem(ar.uniformes) : null;
+        // com a Terra na tela a troca funde, no globo e no chão de perto
+        const saida = this.estado.emQuadro ? this.cascasQueSaem(ar.uniformes) : null;
         // os programas novos compilam ANTES de vestir: até lá ficam os
         // materiais de antes (e `materiaisDoArTabelado` segue devolvendo null)
         const vestir = () => {
@@ -700,15 +713,16 @@ export class TerraResolvida {
           this.matsDoArTabelado = mats;
           // os ladrilhos copiam os uniformes da superfície ao nascer: vestem a
           // roupa que compilou, com as texturas que já têm, ou renascem
+          // (com a porta desligada na espera, seguem com a de antes)
           const emUso = this.querArTabelado && this.variante === 'profundidade';
-          if (!emUso || !this.ladrilhos?.vestirRoupa()) {
+          if (emUso ? !this.ladrilhos?.vestirRoupa() : this.variante !== 'profundidade') {
             this.ladrilhos?.descartar();
             this.ladrilhos = null;
           }
           this.estadoDoArTabelado = 'pronto';
           this.fusaoDoAr = saida;
           if (saida) this.group.add(...saida.malhas);
-          if (!emUso || !this.estado.emQuadro || this.ladrilhos) this.encerrarFusaoDoAr();
+          if (!emUso || !this.estado.emQuadro) this.encerrarFusaoDoAr();
           console.info(
             `[ar tabelado] pronto em ${ar.ms.toFixed(0)} ms (${ar.origem}); mínimo do espalhamento por canal ${ar.minimoDoEspalhamento.map((x) => x.toExponential(2)).join(' ')}`
           );
@@ -718,7 +732,7 @@ export class TerraResolvida {
           this.paraAquecer([...Object.values(mats), ...(saida?.malhas ?? []).map((m) => m.material)])
         );
         const comOChao = () => {
-          const chao = this.disposto ? null : this.ladrilhos?.prepararRoupa(mats.superficie, ar.frags.ladrilho);
+          const chao = this.disposto ? null : this.ladrilhos?.prepararRoupa(mats.superficie, ar.frags.ladrilho, saida !== null);
           return chao ? chao.then(vestir) : vestir();
         };
         return aquecendo ? aquecendo.then(comOChao) : comOChao();
@@ -750,15 +764,7 @@ export class TerraResolvida {
       return malha;
     };
     const chao = copia(this.superficie!, this.matSuperficieFunda!, 0.1, TERRA_PROFUNDIDADE_FRAG);
-    const m = chao.material;
-    m.blending = THREE.CustomBlending;
-    m.blendSrc = THREE.ConstantAlphaFactor;
-    m.blendDst = THREE.OneMinusConstantAlphaFactor;
-    m.blendAlpha = 1;
-    // puxado um passo de profundidade para vencer o novo sem cintilar, e sem gravá-la: gravada, taparia as nuvens de longe
-    m.depthWrite = false;
-    m.polygonOffset = true;
-    m.polygonOffsetFactor = m.polygonOffsetUnits = -1;
+    sairPorCima(chao.material);
     return {
       malhas: [
         chao,
@@ -783,6 +789,7 @@ export class TerraResolvida {
     }
     f.u.value = THREE.MathUtils.smoothstep(f.t, 0, 1);
     f.malhas[0].material.blendAlpha = 1 - f.u.value;
+    this.ladrilhos?.fundirRoupa(f.u.value);
   }
 
   private encerrarFusaoDoAr() {
@@ -790,6 +797,7 @@ export class TerraResolvida {
     if (!f) return;
     this.fusaoDoAr = null;
     f.u.value = 1;
+    this.ladrilhos?.fundirRoupa(1);
     this.group.remove(...f.malhas);
     for (const m of f.malhas) m.material.dispose();
   }
@@ -882,7 +890,8 @@ export class TerraResolvida {
     // a Terra já enchendo a tela: a 12 Mbps a tabela (6 MB) leva 30 s, e a
     // tomada inteira ficava no mapa de 1024 (medido em 22/12)
     const arPorVir = this.querArTabelado && this.estadoDoArTabelado === 'gerando';
-    if (funda && this.portaDosLadrilhos && this.texturas.pronta && !this.fusaoDoAr && (!arPorVir || this.chaoJa)) {
+    if (funda && this.portaDosLadrilhos && this.texturas.pronta &&
+        (this.ladrilhos || (!this.fusaoDoAr && (!arPorVir || this.chaoJa)))) {
       this.ladrilhos ??= new LadrilhosDoCorpo({
         grade: GRADE_GIBS_4326,
         faixa: this.faixaDosLadrilhos(),
@@ -1143,9 +1152,17 @@ export class TerraResolvida {
     // agora, com o grupo escondido (nada se desenha) — no corte já estão prontos
     const vista = !emQuadro && q.pedidoDoRoteiro && this.ladrilhosEmUso ? this.vistaPorVir(q) : null;
     const diametroDoChao = vista ? (2 * vista.pxPorRadiano) / Math.hypot(...vista.posicao) : emQuadro ? diametroPx : 0;
-    this.chaoJa = diametroDoChao > CHAO_DE_PERTO_ACIMA_DE_PX;
+    // fora do filme mede-se o chão que está embaixo (px por radiano do globo no
+    // ponto mais perto): o disco inteiro para de crescer ao chegar perto, e numa
+    // janela de 900 px nunca passava do limite (27/12, 103 s até o primeiro pedido)
+    const pxPorRadianoDoChao = emQuadro && !q.pedidoDoRoteiro
+      ? q.screenHPx / (2 * Math.tan(THREE.MathUtils.degToRad(q.fovDeg) / 2)) / Math.max(dPc / RAIO_EQ_TERRA_PC - 1, 1e-6)
+      : 0;
+    this.chaoJa = Math.max(diametroDoChao, pxPorRadianoDoChao) > CHAO_DE_PERTO_ACIMA_DE_PX;
     if (this.chaoJa && this.ladrilhosEmUso && !this.ladrilhos) this.vestirVariante();
     if (emQuadro) this.posicionar(q);
+    // o globo que sai some com o que entra, atrás dos ladrilhos
+    if (this.fusaoDoAr) this.fusaoDoAr.malhas[0].visible = this.superficie!.visible;
     // só depois de `posicionar`: é ele que julga a leva na vista de agora
     e.chaoPorVir = emQuadro && this.ladrilhosEmUso && (this.ladrilhos?.levaPorVir ?? true);
     if (!emQuadro && this.ladrilhos) {
@@ -1283,7 +1300,10 @@ export class TerraResolvida {
       cLy,
       cLx * sinD + cLz * cosD
     );
-    this.nuvemFina?.atualizar(this.matNuvensFunda!.uniforms.uCamNuvens.value as THREE.Vector3);
+    if (this.nuvemFina) {
+      this.nuvemFina.noFoco = this.seguram.foco;
+      this.nuvemFina.atualizar(this.matNuvensFunda!.uniforms.uCamNuvens.value as THREE.Vector3);
+    }
     const voltas = -derivaRad / (2 * Math.PI);
     this.matSuperficieFunda!.uniforms.uDeslocU.value = voltas - Math.floor(voltas);
 

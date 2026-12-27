@@ -206,6 +206,21 @@ function geometriaComSaia(lado: number): THREE.BufferGeometry {
     .setIndex(indices);
 }
 
+/**
+ * O CHÃO QUE SAI numa troca de roupa, desenhado por cima do novo e pesado pela
+ * constante da mistura. Puxado um passo de profundidade para vencer o novo sem
+ * cintilar, e sem gravá-la: gravada, taparia as nuvens de longe.
+ */
+export function sairPorCima(m: THREE.Material): void {
+  m.blending = THREE.CustomBlending;
+  m.blendSrc = THREE.ConstantAlphaFactor;
+  m.blendDst = THREE.OneMinusConstantAlphaFactor;
+  m.blendAlpha = 1;
+  m.depthWrite = false;
+  m.polygonOffset = true;
+  m.polygonOffsetFactor = m.polygonOffsetUnits = -1;
+}
+
 type MalhaDeLadrilho = THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>;
 
 function soltarMalhas(malhas: MalhaDeLadrilho[]): void {
@@ -224,7 +239,11 @@ export class LadrilhosDoCorpo {
   /** bytes de uma imagem da grade na placa, com mipmaps: a unidade das vagas */
   private readonly bytesPorLadrilho: number;
   private readonly malhas: MalhaDeLadrilho[] = [];
-  private roupa: { material: THREE.ShaderMaterial; fragmentShader: string; malhas: MalhaDeLadrilho[] } | null = null;
+  private roupa: {
+    material: THREE.ShaderMaterial; fragmentShader: string; malhas: MalhaDeLadrilho[]; saem: MalhaDeLadrilho[];
+  } | null = null;
+  /** as malhas da roupa de antes, por cima das de agora enquanto a troca funde (`fundirRoupa`) */
+  private readonly saindo: MalhaDeLadrilho[] = [];
   private readonly pedidos = new Map<string, Pedido>();
   private readonly prontas = new Map<string, THREE.Texture>();
   /** pedidos em voo que são só do anel fora da tela */
@@ -299,21 +318,26 @@ export class LadrilhosDoCorpo {
     this.aquecer();
   }
 
-  private criarMalhas(base: THREE.ShaderMaterial, fragmentShader: string): MalhaDeLadrilho[] {
+  /** com `gemeas`, cada malha lê o MESMO ladrilho da gêmea: os objetos de uniform são os dela */
+  private criarMalhas(
+    base: THREE.ShaderMaterial, fragmentShader: string, gemeas?: readonly MalhaDeLadrilho[]
+  ): MalhaDeLadrilho[] {
     const { superficie, vertexShader, canais } = this.opcoes;
-    return Array.from({ length: this.perfil.tetos[this.faixa!].malhas }, () => {
-      const uniforms: Record<string, THREE.IUniform> = {
-        ...base.uniforms, uJanelaGeografica: { value: new THREE.Vector4() },
+    return Array.from({ length: this.perfil.tetos[this.faixa!].malhas }, (_, i) => {
+      const uniforms: Record<string, THREE.IUniform> = { ...base.uniforms };
+      const proprio = (nome: string, value: unknown) => {
+        uniforms[nome] = gemeas?.[i]?.material.uniforms[nome] ?? { value };
       };
+      proprio('uJanelaGeografica', new THREE.Vector4());
       for (const canal of canais) {
-        uniforms[canal.janela] = { value: new THREE.Vector4() };
-        uniforms[canal.sampler] = { value: null };
-        uniforms[canal.peso] = { value: 0 };
-        if (canal.passo) uniforms[canal.passo] = { value: 0 };
+        proprio(canal.janela, new THREE.Vector4());
+        proprio(canal.sampler, null);
+        proprio(canal.peso, 0);
+        if (canal.passo) proprio(canal.passo, 0);
         if (canal.anterior) {
-          uniforms[canal.anterior.janela] = { value: new THREE.Vector4() };
-          uniforms[canal.anterior.sampler] = { value: null };
-          uniforms[canal.anterior.mistura] = { value: 1 };
+          proprio(canal.anterior.janela, new THREE.Vector4());
+          proprio(canal.anterior.sampler, null);
+          proprio(canal.anterior.mistura, 1);
         }
       }
       const material = new THREE.ShaderMaterial({
@@ -349,13 +373,23 @@ export class LadrilhosDoCorpo {
   /**
    * A TROCA DE MATERIAL SEM PERDER O CHÃO (o ar tabelado que chega com a
    * Terra já na tela): as malhas novas nascem escondidas e compilam; até
-   * `vestirRoupa` desenham as de antes, e as texturas são as mesmas.
+   * `vestirRoupa` desenham as de antes, e as texturas são as mesmas. Com
+   * `funde`, as de antes ganham uma cópia que sai por cima das novas
+   * (`fundirRoupa`): na troca de uma vez só o chão mudava de cor num quadro.
    */
-  prepararRoupa(material: THREE.ShaderMaterial, fragmentShader: string): Promise<void> | null {
+  prepararRoupa(material: THREE.ShaderMaterial, fragmentShader: string, funde = false): Promise<void> | null {
     this.largarRoupa();
     if (this.descartado) return null;
-    this.roupa = { material, fragmentShader, malhas: this.criarMalhas(material, fragmentShader) };
-    return aquecerProgramas(this.opcoes.quemSobe, this.roupa.malhas[0] ?? null);
+    const malhas = this.criarMalhas(material, fragmentShader);
+    const saem = funde ? this.criarMalhas(this.opcoes.material, this.opcoes.fragmentShader, malhas) : [];
+    for (const malha of saem) {
+      sairPorCima(malha.material);
+      malha.layers.set(0);
+      malha.renderOrder += 0.1;
+    }
+    this.roupa = { material, fragmentShader, malhas, saem };
+    const espera = [malhas, saem].map((m) => aquecerProgramas(this.opcoes.quemSobe, m[0] ?? null));
+    return espera.some((e) => e !== null) ? Promise.all(espera).then(() => undefined) : null;
   }
 
   /** veste o que `prepararRoupa` compilou; `false` se não há (a faixa mudou no meio) */
@@ -365,14 +399,22 @@ export class LadrilhosDoCorpo {
     this.roupa = null;
     soltarMalhas(this.malhas);
     this.malhas.push(...nova.malhas);
+    this.fundirRoupa(1);
+    this.saindo.push(...nova.saem);
     this.opcoes.material = nova.material;
     this.opcoes.fragmentShader = nova.fragmentShader;
     if (this.aquecendo) this.aquecer();
     return true;
   }
 
+  /** quanto da troca já andou: a roupa de antes sai com o que falta, e em 1 não há mais dela */
+  fundirRoupa(andou: number): void {
+    if (andou >= 1) soltarMalhas(this.saindo);
+    for (const malha of this.saindo) malha.material.blendAlpha = 1 - andou;
+  }
+
   private largarRoupa(): void {
-    if (this.roupa) soltarMalhas(this.roupa.malhas);
+    if (this.roupa) for (const malhas of [this.roupa.malhas, this.roupa.saem]) soltarMalhas(malhas);
     this.roupa = null;
   }
 
@@ -557,6 +599,7 @@ export class LadrilhosDoCorpo {
         if (canal.passo) u[canal.passo].value = reserva ? (360 / largura) / ladoEmGraus(grade, reserva.nivel) : 0;
       }
     }
+    for (const [i, malha] of this.saindo.entries()) malha.visible = this.malhas[i]!.visible;
     this.opcoes.superficie.visible = ativas.length === 0 || !mostraveis;
     // Vagas em BYTES, o mesmo livro-caixa do orçamento: uma altura em RG8 custa
     // menos que uma cor, e contá-la como vaga inteira fechava a trava com o teto
@@ -832,6 +875,7 @@ export class LadrilhosDoCorpo {
 
   private limparMalhasETexturas(): void {
     this.largarRoupa();
+    this.fundirRoupa(1);
     soltarMalhas(this.malhas);
     for (const [chave, textura] of this.prontas) {
       this.orcamento.soltar(chave);
