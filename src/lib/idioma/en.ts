@@ -1266,8 +1266,6 @@ export const EN: Record<keyof typeof PT, string> = {
     'two-body Kepler from the osculating elements of 2025-01-01; worst case 0.16° at +1 year from the epoch (one side only — there is no fixture before the epoch), no validation outside that range',
   'efemeride.nota.plutonianas':
     'two-body Kepler from the osculating elements of 2025-01-01; worst case 0.01° at +1 year from the epoch (one side only — there is no fixture before the epoch), no validation outside that range',
-  'efemeride.nota.asteroides':
-    'two-body Kepler from the osculating elements of 2025-01-01; ~0.01° near the epoch, extrapolated to ~1° at the 2000/2050 edges (the only check far from the epoch: 7.4° in 1890)',
   'efemeride.nota.luaDeCatalogo':
     'catalog orbit by Kepler; plane orientation and phase FABRICATED (Ω/ω/M0 = 0) — draws a plausible orbit, never predicts a position',
   'efemeride.anoAC':

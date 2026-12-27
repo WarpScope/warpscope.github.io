@@ -58,7 +58,7 @@ describe('os lugares do céu', () => {
 
   it('nenhum texto de lugar fala em parsec', () => {
     for (const l of LUGARES_DO_FILME) {
-      const textos = [l.oQueE, ...l.fatos].flatMap((x) => [x?.pt, x?.en]);
+      const textos = [l.oQueE, ...(l.fatos ?? [])].flatMap((x) => [x?.pt, x?.en]);
       for (const texto of textos) expect(texto ?? '', l.id).not.toMatch(/\bpc\b|parsec/);
     }
   });

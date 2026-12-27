@@ -1296,7 +1296,7 @@ export const PT = {
   // composta em `lib/atlas/efemerides`). A ficha do objeto imprime esta
   // frase inteira na linha "modelo e validade"; até o item 130/F4 ela era
   // o último parágrafo de tela que só falava português. Os NÚMEROS são a
-  // MEDIÇÃO herdada do doador (3.6°, 5.2°, 7.4°, as janelas) e não se
+  // MEDIÇÃO herdada do doador (3.6°, 5.2°, as janelas) e não se
   // tocam nem na vírgula decimal — quem muda de língua é a prosa. ------
   'efemeride.nota.origemDoSistema':
     'referência de origem do sistema solar',
@@ -1318,8 +1318,6 @@ export const PT = {
     'Kepler de dois corpos a partir dos elementos osculantes de 2025-01-01; pior caso 0.16° em +1 ano da época (um lado só — não há fixture antes da época), sem validação fora dessa faixa',
   'efemeride.nota.plutonianas':
     'Kepler de dois corpos a partir dos elementos osculantes de 2025-01-01; pior caso 0.01° em +1 ano da época (um lado só — não há fixture antes da época), sem validação fora dessa faixa',
-  'efemeride.nota.asteroides':
-    'Kepler de dois corpos a partir dos elementos osculantes de 2025-01-01; ~0.01° perto da época, extrapolado a ~1° nas bordas de 2000/2050 (única conferência longe da época: 7.4° em 1890)',
   'efemeride.nota.luaDeCatalogo':
     'órbita de catálogo por Kepler; orientação do plano e fase FABRICADAS (Ω/ω/M0 = 0) — desenha uma órbita plausível, nunca prevê uma posição',
   'efemeride.anoAC':

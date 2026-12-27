@@ -10,7 +10,7 @@
 // `notaDeValidade` não tinha leitor na tela, o inglês do doador era só
 // procedência guardada; desde a ficha do objeto (item 74) ela é IMPRESSA
 // inteira, ao lado do editorial em pt-BR. O que mudou foi a frase; os
-// NÚMEROS — 3.6°, 5.2°, 7.4°, as janelas — seguem verbatim, ponto decimal
+// NÚMEROS — 3.6°, 5.2°, as janelas — seguem verbatim, ponto decimal
 // incluído, porque são a medição e não a redação.
 //
 // CONSTANTES MEDIDAS HERDADAS (não recalibrar sem fixture novo):
@@ -22,11 +22,10 @@
 //     0,01° são unilaterais (sem fixture pré-época). Só 4 das 18
 //     mean motions são publicadas (pub: Phobos, Mimas, Tethys, Io);
 //     as outras 14 foram ajustadas in-sample — as notas dizem isso.
-//   - Asteroides 2000–2050: ~0,01° na época, ~1° extrapolado nas
-//     bordas; única âncora distante é ceres@1890 (7,4°).
 //
 // MEDIDOS NESTA CASA (27/12/2026): `LIMITES_MEDIDOS`, abaixo — as pequenas de
-// Saturno, Febe, Hipérion e os transnetunianos contra o JPL Horizons.
+// Saturno, Febe, Hipérion, os asteroides e os transnetunianos contra o JPL
+// Horizons.
 //
 // ADAPTAÇÕES DECLARADAS:
 //   1. Janela de TABELA da casa: os planetas, Plutão e a Lua não rodam
@@ -82,7 +81,7 @@ export interface RegistroCorpo {
   /**
    * Nota de acurácia MEDIDA, bilíngue na fonte (pt-BR e inglês, item 130).
    *
-   * O NÚMERO É VERBATIM do doador e não se toca: `3.6°`, `5.2°`, `7.4°`,
+   * O NÚMERO É VERBATIM do doador e não se toca: `3.6°`, `5.2°`,
    * `1885-2099` são a MEDIÇÃO, e reescrevê-los (nem que fosse só a vírgula
    * decimal) seria mexer no dado para arrumar a redação. A PROSA em volta
    * deles passou para pt-BR em 22/08, quando a ficha do objeto começou a
@@ -148,10 +147,6 @@ const NOTA_PLUTOSAT: TextoBilingue = {
   pt: `${KEPLER_2025.pt}; pior caso 0.01° em +1 ano da época (um lado só — não há fixture antes da época), ${SEM_VALIDACAO.pt}`,
   en: `${KEPLER_2025.en}; worst case 0.01° at +1 year from the epoch (one side only — there is no fixture before the epoch), ${SEM_VALIDACAO.en}`,
 };
-const NOTA_ASTEROID: TextoBilingue = {
-  pt: `${KEPLER_2025.pt}; ~0.01° perto da época, extrapolado a ~1° nas bordas de 2000/2050 (única conferência longe da época: 7.4° em 1890)`,
-  en: `${KEPLER_2025.en}; ~0.01° near the epoch, extrapolated to ~1° at the 2000/2050 edges (the only check far from the epoch: 7.4° in 1890)`,
-};
 
 // Janelas por família, verbatim do doador.
 const JANELA_SATELITES: JanelaAnos = { anoInicio: 2020, anoFim: 2030 };
@@ -183,6 +178,11 @@ const FAMILIA_POR_PAI: Record<string, { modelo: string; nota: TextoBilingue }> =
  * com uma observação.
  */
 export const LIMITES_MEDIDOS: Record<string, { graus: number; distanciaPct: number; janela: JanelaAnos }> = {
+  ceres: { graus: 1.4, distanciaPct: 0.6, janela: JANELA_ASTEROIDES },
+  pallas: { graus: 4, distanciaPct: 1.3, janela: JANELA_ASTEROIDES },
+  vesta: { graus: 1.9, distanciaPct: 0.5, janela: JANELA_ASTEROIDES },
+  // Hígia é a mais próxima de Júpiter das quatro, e a elipse fixa a perde antes
+  hygiea: { graus: 12.3, distanciaPct: 3.8, janela: JANELA_ASTEROIDES },
   pan: { graus: 0.01, distanciaPct: 0.1, janela: JANELA_SATELITES },
   atlas: { graus: 3.1, distanciaPct: 0.2, janela: JANELA_SATELITES },
   prometheus: { graus: 0.8, distanciaPct: 0.3, janela: JANELA_SATELITES },
@@ -326,7 +326,10 @@ export const REGISTRO_ORBITAL: Record<string, RegistroCorpo> = {
         fonte: 'kepler',
         centro: 'sun',
         janela: JANELA_ASTEROIDES,
-        nota: NOTA_ASTEROID,
+        nota: {
+          pt: `${KEPLER_2025.pt}; ~0.01° perto da época; na faixa inteira, ${limiteMedido(id).pt}, ${SEM_VALIDACAO.pt}`,
+          en: `${KEPLER_2025.en}; ~0.01° near the epoch; over the whole range it ${limiteMedido(id).en}, ${SEM_VALIDACAO.en}`,
+        },
       } satisfies RegistroCorpo,
     ])
   ),
