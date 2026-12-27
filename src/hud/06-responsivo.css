@@ -401,8 +401,16 @@
     bottom: 0.1rem;
     line-height: 1;
   }
+  /* ao lado do cartão sobram 10rem: "Luz real · exposição longa" quebra em duas
+     linhas, senão entra embaixo dele */
   :root[data-texto-grande] .hud-root[data-filme='luz'][data-fase='journey'] .atlas-selo {
     top: calc(6.5vh + 2.9rem);
+    max-width: 9.5rem;
+  }
+  :root[data-texto-grande] .hud-root[data-filme='luz'][data-fase='journey'] .atlas-selo-resumo-texto {
+    white-space: normal;
+    text-align: right;
+    text-wrap: balance;
   }
   :root[data-texto-grande] .hud-root[data-filme='luz'][data-fase='journey'] {
     --recado-topo: calc(6.5vh + 6.65rem);
@@ -425,6 +433,12 @@
   }
   .hud-root[data-filme='luz'][data-fase='journey'] .atlas-selo {
     top: calc(6.5vh + 2.9rem);
+    max-width: 9.5rem;
+  }
+  .hud-root[data-filme='luz'][data-fase='journey'] .atlas-selo-resumo-texto {
+    white-space: normal;
+    text-align: right;
+    text-wrap: balance;
   }
   .hud-root[data-filme='luz'][data-fase='journey'] {
     --recado-topo: calc(6.5vh + 6.65rem);

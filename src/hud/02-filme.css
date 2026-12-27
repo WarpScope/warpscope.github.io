@@ -234,6 +234,11 @@
 .hud-root[data-filme='luz'][data-fase='journey'] .atlas-selo-resumo {
   text-shadow: var(--contorno-macio);
 }
+/* o menu Mais abre sobre o cartão de transporte: na mesma camada (45), o cartão,
+   que no telefone fica no alto, tapava o primeiro filme da lista */
+.hud-root[data-filme='luz'][data-fase='journey'] .filme-mais {
+  z-index: 46;
+}
 .hud-root[data-filme='luz'][data-fase='journey'] .filme-rodape {
   left: 0;
   right: 0;
