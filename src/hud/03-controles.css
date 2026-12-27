@@ -70,7 +70,6 @@
   border-color: var(--borda-forte);
   color: var(--texto);
 }
-.controls-bar select.hud-btn,
 .filme-mais select.hud-btn {
   appearance: none;
   min-width: 9rem;
@@ -131,7 +130,7 @@
 .controls-bar {
   position: fixed;
   top: 8.5vh;
-  right: 3vw;
+  right: var(--margem-direita);
   z-index: 45;
   display: flex;
   flex-wrap: wrap;
@@ -141,15 +140,13 @@
   gap: 0.6rem;
   transition: opacity 0.45s ease;
 }
-/* CONSERTO 1 (Lote 4, 07/09, PLAN-UI.md §2 item 1): "topo + base <= 22%
-   da altura" na mesa do Atlas — 8,5vh sobrava agora que a tarja saiu e a
-   marca+contexto (`.atlas-topo-esquerda`) já ancora no mesmo `1,5rem`.
-   Só na mesa do Atlas (`data-fase="atlas"`, `min-width: 761px` — abaixo
-   disso o celular já responde com o próprio `top: 0,4vh`, 09-celular.css);
-   filme e voo livre continuam em 8,5vh, sem marcador de fase. */
+/* NA MESA DO ATLAS NÃO HÁ TARJA, e as portas sobem para a mesma linha do
+   nome do lugar (`.atlas-topo-esquerda`, 04-atlas.css). O pé do bloco é o
+   topo que a câmera desconta (`CONTEXTO_FRACAO`, `retanguloDoAtlas.ts`). O
+   filme e o voo livre, com a tarja de 6,5vh, ficam nos 8,5vh. */
 @media (min-width: 761px) {
   .hud-root[data-fase='atlas'] .controls-bar {
-    top: 1.5rem;
+    top: 2.2vh;
   }
 
   /* LOTE 8 (PLAN-UI.md §3.7, maquete M7): a barra do FILME ganha dois
@@ -164,32 +161,77 @@
   }
 }
 
-/* OS TRÊS GRUPOS DA BARRA DO ATLAS (Lote 4, item 2: "três grupos com
-   24 px de vão e um filete vertical de 1 px entre eles") — modos,
-   ferramentas, sistema. Cada grupo é um `<div>` com o gap PEQUENO de
-   sempre entre os próprios botões; o vão GRANDE e o filete só entram
-   ENTRE grupos (`margin-left`, nunca no primeiro — `:first-child` não
-   tem vizinho à esquerda para separar). Fora do Atlas (filme, voo
-   livre) o mesmo `<div>` aparece só como agrupador de portas
-   compartilhadas (Busca/Camadas na fase que as tem) — sem um segundo
-   grupo ao lado, o filete nunca desenha, e a barra fica como estava. */
+/* a fileira do filme: as saídas e o "Mais" */
 .atlas-barra-grupo {
   display: flex;
   align-items: center;
   gap: 0.6rem;
 }
-.atlas-barra-grupo + .atlas-barra-grupo {
-  position: relative;
-  margin-left: 1.5rem;
+
+/* AS PORTAS (Atlas · Voo livre · Filmes) — um bloco só, com o fundo da casa,
+   porque botão solto sobre a cena media 1,2:1 em cima de Saturno. O modo de
+   agora é âmbar com o filete de 2 px, o mesmo sinal da aba acesa da régua.
+   Quem não é o modo de agora usa a pele do `.hud-btn.small`, sem caixa. */
+.atlas-portas {
+  display: flex;
+  border: 1px solid var(--borda);
+  border-radius: var(--raio-painel);
+  background: var(--fundo-painel);
+  pointer-events: auto;
 }
-.atlas-barra-grupo + .atlas-barra-grupo::before {
+.atlas-portas > .hud-btn,
+.atlas-portas > [aria-current] {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: calc(0.4 * var(--sobra-para-o-desenho));
+  min-height: 2.625rem;
+  padding: 0 0.875rem;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--texto-2);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.atlas-portas > * > svg {
+  max-width: var(--sobra-para-o-desenho);
+}
+.atlas-portas > * + .hud-btn,
+.atlas-portas > * + [aria-current] {
+  border-left: 1px solid var(--borda);
+}
+.atlas-portas > :first-child {
+  border-radius: calc(var(--raio-painel) - 1px) 0 0 calc(var(--raio-painel) - 1px);
+}
+.atlas-portas > :last-child {
+  border-radius: 0 calc(var(--raio-painel) - 1px) calc(var(--raio-painel) - 1px) 0;
+}
+.atlas-portas > .hud-btn:focus-visible {
+  outline-offset: -2px;
+}
+/* no toque o hover GRUDA onde o dedo passou por último: ali, só acende o
+   modo de agora ou o menu aberto */
+@media (hover: none) {
+  .atlas-portas > .hud-btn:hover {
+    background: none;
+    color: var(--texto-2);
+  }
+}
+.atlas-portas > [aria-current],
+.atlas-portas > .hud-btn.filme-mais-gatilho[aria-expanded='true'] {
+  border-color: var(--borda);
+  background: var(--acento-fundo);
+  color: var(--acento);
+}
+.atlas-portas > [aria-current]::after {
   content: '';
   position: absolute;
-  left: -0.75rem;
-  top: 20%;
-  bottom: 20%;
-  width: 1px;
-  background: var(--borda);
+  inset: auto 0.75rem 0;
+  height: 2px;
+  background: var(--acento);
 }
 
 /* O menu é irmão da barra para escapar da máscara de rolagem no celular. */
@@ -199,18 +241,6 @@
 .hud-root[data-fase='journey'] .controls-bar .hud-btn {
   min-height: 2.75rem;
   padding-inline: 0.625rem;
-}
-.hud-root[data-fase='free'] .controls-bar {
-  gap: 0.4rem;
-}
-.hud-root[data-fase='free'] .controls-bar .atlas-barra-grupo {
-  gap: 0.4rem;
-}
-.hud-root[data-fase='free'] .controls-bar .atlas-barra-grupo + .atlas-barra-grupo {
-  margin-inline-start: 0.375rem;
-}
-.hud-root[data-fase='free'] .controls-bar .atlas-barra-grupo + .atlas-barra-grupo::before {
-  left: -0.375rem;
 }
 .hud-btn.filme-mais-gatilho[aria-expanded='true'] {
   background: var(--acento-fundo);
@@ -222,7 +252,7 @@
   position: fixed;
   z-index: 45;
   top: calc(var(--barra-fim) + 0.5rem);
-  right: 3vw;
+  right: var(--margem-direita);
   width: min(23rem, 90vw);
   max-height: calc(100dvh - var(--barra-fim) - 1rem);
   overflow-y: auto;
@@ -236,20 +266,19 @@
   background: var(--fundo-painel);
   box-shadow: 0 0.75rem 2.5rem rgb(0 0 0 / 45%);
 }
-@media (min-width: 761px) {
-  .hud-root[data-fase='atlas'] .filme-mais {
-    right: max(3vw, calc(var(--regua-largura, 0px) + 0.5rem));
-  }
-}
 @media (max-width: 760px) {
   .filme-mais {
     right: 5vw;
   }
-  .hud-root[data-fase='atlas'] .filme-mais {
+  /* sob as portas, com as mesmas margens delas, e acima das alças */
+  .hud-root:has(.atlas-alcas) .filme-mais {
+    left: 4vw;
+    right: 4vw;
+    width: auto;
     max-height: calc(100dvh - var(--barra-fim) - var(--selo-base) - 1rem);
   }
   /* O selo do Atlas usa a camada 47 no celular. */
-  .hud-root[data-fase='atlas'] .filme-mais:not(.saindo) {
+  .hud-root:has(.atlas-alcas) .filme-mais:not(.saindo) {
     z-index: 48;
   }
 }
@@ -458,29 +487,33 @@
   text-shadow: 0 0 10px rgba(0, 0, 0, 0.9);
 }
 
-/* --- distância viva do Sol (voo livre) — a prova do afastamento.
-   Mesmo traje da linha de rumo, um degrau abaixo e mais discreta:
-   é referência de posição, não chamada de destino. --- */
+/* --- distância viva do Sol (voo livre) — a prova do afastamento, na
+   mesma caixa do selo do Atlas e na linha de cima da tarja --- */
 .sol-line {
   position: fixed;
-  right: 6vw;
-  bottom: 7.6vh;
+  right: var(--margem-direita);
+  bottom: 8.5vh;
   z-index: 40;
+  display: flex;
+  align-items: center;
+  min-height: 2rem;
+  padding: 0 0.75rem;
+  border: 1px solid var(--borda);
+  border-radius: var(--raio-painel);
+  background: var(--fundo-painel);
   pointer-events: none;
-  color: rgba(255, 214, 150, 0.55);
-  font-size: 0.62rem;
-  font-weight: 400;
-  letter-spacing: 0.3em;
-  text-transform: uppercase;
-  text-shadow: 0 0 10px rgba(0, 0, 0, 0.9);
+  color: var(--texto);
+  font-size: 0.75rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
 }
 
 /* --- o indicador de fotografia (item 100): "LENTE 34° · SOL 412 UA".
-   Mesmo traje do sol-line, mas a 9,6vh: no FILME a vaga de 7,6vh cai
+   Mesmo traje da linha de rumo, a 9,6vh: no FILME a vaga de 7,6vh cai
    sobre a barra de progresso (7,4vh + carrapichos + halo de toque) —
    foi a queixa dele em 29/08. Aqui a linha ancora logo ACIMA da régua,
-   e o rumo flutua acima dela (11,6vh). A cor é a do sol-line
-   (referência, não chamada); o número da lente pulsando é o que
+   e o rumo flutua acima dela (11,6vh). A cor é mais apagada que a do
+   rumo (referência, não chamada); o número da lente pulsando é o que
    denuncia o zoom, sem animação extra. --- */
 .lente-line {
   position: fixed;
@@ -496,8 +529,7 @@
   text-shadow: 0 0 10px rgba(0, 0, 0, 0.9);
 }
 /* LOTE 8 (maquete M7): na pele B a lente vira eyebrow discreto — a
-   mesma régua 0,6875rem/0,12em de todo eyebrow da casa — só no FILME;
-   `sol-line`/`dest-line` do voo livre ficam como estão. O tom é o da
+   mesma régua 0,6875rem/0,12em de todo eyebrow da casa. O tom é o da
    dica de pausa (`--texto-2`), não o `--texto-3` dos eyebrows: no
    `--texto-3` a lente lia mais escura que a borda do Sol aos 15 s
    (escolha do dono pela prancha `capturas/ordem-06-10/`, 07/10). */
@@ -527,10 +559,36 @@
   transition: opacity 0.6s ease;
 }
 /* LOTE 8 (maquete M7): a dica do pausar-e-olhar cai para o tamanho de
-   dica fina da pele B (0,6875rem) só no FILME — a mesma classe segue
-   do jeito de sempre no Atlas e no voo livre. */
+   dica fina da pele B (0,6875rem) só no FILME, onde quem a separa da
+   cena é o véu da legenda. */
 .hud-root[data-fase='journey'] .free-hint {
   font-size: 0.6875rem;
+}
+/* NO ATLAS E NO VOO LIVRE ela tem fundo próprio: solta sobre a cena, a
+   dica media 1,3:1 em cima de Saturno. Uma linha continua com os 26 px de
+   antes, porque a altura do rodapé é reserva de câmera. */
+.hud-root:not([data-fase='journey']) .free-hint {
+  align-self: flex-start;
+  padding: 0.125rem 0.625rem;
+  border: 1px solid var(--borda);
+  border-radius: var(--raio-controle);
+  background: var(--fundo-painel);
+  color: var(--texto-2);
+  line-height: 1.5;
+  text-shadow: none;
+}
+/* no voo livre, as três linhas ficam na linha de cima da tarja e na margem
+   das portas */
+.hud-root[data-fase='free'] .filme-rodape {
+  left: 3vw;
+  bottom: 8.5vh;
+}
+.hud-root[data-fase='free'] .free-hint {
+  padding: 0.5rem 0.75rem;
+}
+/* a linha quebra entre um gesto e o outro, nunca no meio de um */
+.hud-root[data-fase='free'] .free-hint > [data-spot] {
+  white-space: nowrap;
 }
 
 /* A DICA DO ATLAS SOME DEPOIS DO PRIMEIRO ARRASTO — e some por
@@ -550,27 +608,30 @@
   /* U12 (C5, PLANO-MOTION-UI.md §12.5) — âncora do `.realce-anel` que
      confirma a captura ligando de verdade (App.tsx). */
   position: relative;
-  margin-top: 0.3rem;
-  padding: 0.18rem 0.6rem;
+  min-height: 2rem;
+  margin-top: 0.5rem;
+  padding: 0 0.75rem;
   pointer-events: auto;
-  border: 1px solid rgba(220, 230, 248, 0.28);
-  background: rgba(6, 9, 18, 0.5);
-  color: rgba(200, 214, 235, 0.75);
+  border: 1px solid var(--borda);
+  border-radius: var(--raio-controle);
+  background: none;
+  color: var(--texto);
   font: inherit;
-  font-size: 0.58rem;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
+  font-weight: 500;
   cursor: pointer;
-  transition: border-color 0.25s ease, color 0.25s ease;
+  transition: background var(--t-rapido) var(--curva), border-color var(--t-rapido) var(--curva);
 }
 .free-hint-captura:hover:not(:disabled) {
-  border-color: rgba(255, 214, 150, 0.6);
-  color: rgba(235, 240, 250, 0.95);
+  background: var(--hover);
+  border-color: var(--borda-forte);
+}
+.free-hint-captura:focus-visible {
+  outline: 2px solid var(--foco);
+  outline-offset: 2px;
 }
 .free-hint-captura:disabled {
   cursor: default;
-  border-color: rgba(220, 230, 248, 0.14);
-  color: rgba(200, 214, 235, 0.5);
+  color: var(--texto-2);
 }
 
 /* --- Spotlight e convite (F5) ---------------------------------------

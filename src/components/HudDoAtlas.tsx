@@ -629,10 +629,7 @@ export function Bussola({ estado, onEndireitar }: {
       aria-label={t('atlas.endireitar')}
       title={t('atlas.endireitar')}
     >
-      {/* O ÍCONE (Lote 4, item 3): `<Icone nome="bussola">` no lugar do
-          glifo `⌃` — mesmo comportamento, mesmo `aria-label`, só o
-          desenho troca (a régua de `Icone.tsx`, §4 do plano). */}
-      <Icone nome="bussola" tamanho={18} />
+      <Icone nome="horizonte" tamanho={18} />
     </button>
   );
 }

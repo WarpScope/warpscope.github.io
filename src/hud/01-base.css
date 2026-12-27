@@ -344,9 +344,8 @@
   top: calc(var(--barra-fim) + 1rem);
   /* `--regua-largura` só existe quando a régua de abas do Atlas de mesa
      está no ar (Lote 4½: `.hud-root:has(> .atlas-regua)`, 04-atlas.css)
-     — ali o painel encosta nela SEM gap. Nos outros três arranjos
-     (filme, voo livre, celular) a variável não existe e o `1rem` de
-     sempre volta pelo fallback. */
+     — ali o painel encosta nela SEM gap. No filme e no celular a
+     variável não existe e o `1rem` de sempre volta pelo fallback. */
   right: var(--regua-largura, 1rem);
   max-height: var(--teto-dialogo);
   overflow-y: auto;

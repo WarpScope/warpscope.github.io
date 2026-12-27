@@ -122,15 +122,14 @@ export const EN: Record<keyof typeof PT, string> = {
   // ---- the control bar -----------------------------------------------
   // GLYPHS ARE GONE (Lote 4, item 2): `<Icone>` (SVG) draws next to plain
   // text now, the same swap Lote 2b already made for Search/Layers/Time.
-  // Only the FILM's own buttons (`barra.reviver`, `barra.retomar`,
-  // `barra.pausar`) keep glyph+text — out of this lote's scope.
+  // Only the FILM's own buttons (`barra.retomar`, `barra.pausar`) keep
+  // glyph+text — out of this lote's scope.
   'barra.ajustes': 'Settings',
   'barra.ajustesAria': 'Rendering settings',
-  'barra.reviver': '↻ Replay',
   'barra.entrarNoAtlas': 'Enter the Atlas',
-  // FREE FLIGHT HAS A WAY BACK (item 2): a button beside ↻ Replay in the
-  // free-flight bar, calling the SAME `entrarNoAtlas` as the opening
-  // door and the pause-and-look "Enter the Atlas".
+  // THE THREE DOORS AT THE TOP (Atlas · Free flight · Films), the same in the
+  // Atlas and in free flight; this one calls the SAME `entrarNoAtlas` as the
+  // opening door and the pause-and-look "Enter the Atlas".
   'barra.atlas': 'Atlas',
   'barra.atlasAria': 'Back to the Atlas',
   // THE FILMS TO CHOOSE FROM ("More" and Atlas): the name comes from the
@@ -138,18 +137,12 @@ export const EN: Record<keyof typeof PT, string> = {
   // screen reader lives here.
   'barra.filmeAria': '{nome} — watch from the beginning',
   'barra.filmeTocandoAria': '{nome} — playing now',
-  'barra.explorarAtlas': 'Free flight',
   'barra.explorarAria': 'Leave for free flight',
   // "RESUME", not "Back to the film" anymore (item 2, mockup §3.2: "↩
-  // Resume"). The KEY stays — it names the DESTINATION, not the label. On
-  // mobile the mode buttons (the films, free flight and this one) are
-  // icon-only since 10-05 — the names clipped at 320 px inside the 44 px row
-  // of item 6 —: the full name goes in the `aria-label` and the `title`, so
-  // there is no SHORT key.
+  // Resume"). The KEY stays — it names the DESTINATION, not the label.
   'barra.voltarAoFilme': 'Resume',
-  // with no saved film the same button goes back to the title screen (the choice)
-  'barra.voltarAoInicio': 'Home',
-  'barra.voltarAoInicioAria': 'Back to the start screen',
+  // with no saved film, the Films menu offers the title screen (the choice)
+  'barra.voltarAoInicio': 'Back to the start screen',
   'barra.retomar': 'Resume',
   'barra.iniciar': 'Start',
   'barra.pausar': 'Pause',
@@ -177,8 +170,7 @@ export const EN: Record<keyof typeof PT, string> = {
   'barra.maisFerramentas': 'Tools',
   'barra.filmeTocando': 'Now playing',
   'barra.qualidadeAria': 'Graphics quality',
-  'barra.alcasAria': 'Atlas controls',
-  'barra.reguaAria': 'Atlas tools',
+  'barra.portasAria': 'Modes',
 
   // ---- the brand and the context line (Lote 4, item 2) ----------------
   // "WarpScope": the name is the same in both languages (as `app.titulo` already is).
@@ -210,7 +202,7 @@ export const EN: Record<keyof typeof PT, string> = {
     'Decides what happens to everything above 1. It changes chroma and dynamic range — a choice, not a measurement.',
   'ajustes.tom.aces': 'the previous tone; fades the highlights',
   'ajustes.tom.agx': 'keeps chroma, darkens',
-  'ajustes.tom.neutral': 'the default; keeps the bodies’ colour',
+  'ajustes.tom.neutral': 'the default; keeps the bodies’ color',
   'ajustes.tom.linear': 'no curve — clips, shows the raw frame',
   'ajustes.exposicao': 'Exposure',
   'ajustes.lente': 'Lens',
@@ -269,7 +261,7 @@ export const EN: Record<keyof typeof PT, string> = {
   // uses them, and the seal and the card say when they are in use.
   'ajustes.ladrilhosControle': 'Earth up close',
   'ajustes.ladrilhosNota':
-    'On, the Earth up close fetches from the network, in pieces, the fine ground detail and the night lights (NASA imagery) and the relief in 3D (heights measured by NOAA); the daytime colour stays that of the usual map. Only applies to the Earth with depth — on classic nothing changes. Without a network, the usual map stays. The seal and the Earth\'s card say when it is in use.',
+    'On, the Earth up close fetches from the network, in pieces, the fine ground detail and the night lights (NASA imagery) and the relief in 3D (heights measured by NOAA); the daytime color stays that of the usual map. Only applies to the Earth with depth — on classic nothing changes. Without a network, the usual map stays. The seal and the Earth\'s card say when it is in use.',
   'ajustes.ladrilhos.desligado': 'Off',
   'ajustes.ladrilhos.ligado': 'On',
   // THE EARTH'S AIR AND CLOUDS — right below the tiles, for the same
@@ -338,7 +330,7 @@ export const EN: Record<keyof typeof PT, string> = {
   'ajustes.lab.filtro.1': 'On',
   'ajustes.lab.filtro.0': 'Off',
   'ajustes.lab.filtroNota':
-    'A very light blur before the final colour: it halves the flicker in motion. Off, the galaxy is sharper and grainier.',
+    'A very light blur before the final color: it halves the flicker in motion. Off, the galaxy is sharper and grainier.',
   'ajustes.lab.lod': 'Detail from afar',
   'ajustes.lab.lodNota':
     'How many particles per pixel are enough when the galaxy is far away. Fewer is lighter and grainier; "All" always draws every particle. With 2 draws the difference only shows from far away, mostly with "All".',
@@ -556,7 +548,7 @@ export const EN: Record<keyof typeof PT, string> = {
   'ficha.aneisAria': "Rings: enter the layer of ice in {nome}'s rings",
   'ficha.relevoDaCor': '◐ Invented relief',
   'ficha.relevoDaCorAria':
-    "Turn on relief invented from the colour of {nome}'s photo — there is no relief map",
+    "Turn on relief invented from the color of {nome}'s photo — there is no relief map",
   // The "?" in the header (redesign, the owner's request: "apply the same
   // pattern to the fact sheet") — ≤40 words, plus the
   // sentence on the seal in parts (16/10/2026).
@@ -574,7 +566,7 @@ export const EN: Record<keyof typeof PT, string> = {
   'ficha.erroDados':
     "This object's card didn't load. It is still in the sky, with its image and orbit.",
   'ficha.erroTextura':
-    "This object's texture didn't load; it shows in its base colour. The data below still stands.",
+    "This object's texture didn't load; it shows in its base color. The data below still stands.",
   'ficha.tentarDeNovo': 'Try again',
 
   // ---- section titles and field labels -----------------------------
@@ -1232,17 +1224,17 @@ export const EN: Record<keyof typeof PT, string> = {
 
   // ---- the always-on gesture hint ----------------------------------
   'cena.aria': 'Three-dimensional simulation of the journey through the HYG catalog and the Milky Way',
-  'cena.sol': 'SUN · {nota}',
+  'cena.sol': 'Sun · {nota}',
   'cena.lente': 'LENS {graus}° · SUN {nota}',
   'dica.toque.olhar': 'touch and drag — look',
   'dica.toque.visitar': 'tap a name — visit',
   'dica.mouse.olhar': 'drag — look',
-  'dica.mouse.voar': 'wasd/qe — fly',
-  'dica.mouse.rolarEVelocidade': 'z/x — roll · wheel — speed',
+  'dica.mouse.voar': 'WASD/QE — fly',
+  'dica.mouse.rolarEVelocidade': 'Z/X — roll · wheel — speed',
   'dica.mouse.visitar': 'click a name — travel to the star',
-  'dica.captura.negada': 'this browser did not grant pointer capture',
-  'dica.captura.capturado': 'pointer captured — esc releases it',
-  'dica.captura.pedir': 'capture the pointer',
+  'dica.captura.negada': 'This browser did not grant pointer capture',
+  'dica.captura.capturado': 'Pointer captured — Esc releases it',
+  'dica.captura.pedir': 'Capture the pointer',
   'dica.pausado': 'drag — look around · space — resume the journey',
   'dica.porPartir': 'drag — look around · space — start the film',
 

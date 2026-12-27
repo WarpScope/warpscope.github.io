@@ -81,6 +81,7 @@ import sharp from 'sharp';
 import {
   abrirSessao, APP_PADRAO, dorme, esperarCapaSair, esperarPor,
   diferencaPorPixel, julgarTetoDoRuido, julgarDiferente, NAO_DETERMINISTICA, NAO_MEDE, SAIDA_NAO_MEDE,
+  trocarQualidade,
 } from './chrome.mjs';
 
 /**
@@ -1134,12 +1135,18 @@ async function principal() {
     //      navegação nenhuma (a marca na `window` sobrevive);
     //   4. e o Auto NÃO congela o tier no link: `?q=auto` num documento
     //      novo volta como Auto, não como o tier em que ele pousou.
-    // `atlas=1` e não a tela de título: a barra de controles — que é onde
-    // o seletor mora — só existe nas fases que a hospedam (`fases.ts`), e
+    // `atlas=1` e não a tela de título: o painel de Ajustes — que é onde
+    // o seletor mora — só existe nas fases que o hospedam (`fases.ts`), e
     // uma prova de HUD tirada onde o HUD não está não prova nada.
+    const abrirDesempenho = () => sessao.js(
+      `document.querySelector('[aria-controls="ajustes-painel-desempenho"][aria-expanded="false"]')?.click()`);
+    const TIER_ACESO = `document.querySelector('.ajustes-seg--qualidade [aria-pressed="true"]')
+      .textContent.trim().toLowerCase()`;
     await sessao.ir('atlas=1&ajustes=1&shot=1');
+    await abrirDesempenho();
     const estadosDoSeletor = JSON.parse(await sessao.js(`JSON.stringify(
-    [...document.querySelectorAll('.controls-bar select option')].map((o) => o.value))`));
+    [...document.querySelectorAll('.ajustes-seg--qualidade button')]
+      .map((b) => b.textContent.trim().toLowerCase()))`));
     conferir(
       estadosDoSeletor.join(',') === 'cinema,alta,performance,auto',
       `o seletor mostra os quatro estados (${estadosDoSeletor.join(' · ')})`
@@ -1147,11 +1154,12 @@ async function principal() {
     await sessao.js(`window.localStorage.setItem('viagem-prefs',
     JSON.stringify({ v: 1, tierQueRodou: 'performance' }))`);
     await sessao.ir('atlas=1&ajustes=1&shot=1');
+    await abrirDesempenho();
     const semQnaUrl = JSON.parse(await sessao.js(`JSON.stringify({
     url: location.search,
     tier: window.__director.captura.tier,
     mundo: window.__director.captura.tierDoMundo,
-    escolhido: document.querySelector('.controls-bar select').value })`));
+    escolhido: ${TIER_ACESO} })`));
     conferir(
       semQnaUrl.tier === 'cinema' && semQnaUrl.mundo === 'cinema'
         && semQnaUrl.escolhido === 'cinema' && !semQnaUrl.url.includes('q='),
@@ -1160,7 +1168,6 @@ async function principal() {
         + ` seletor '${semQnaUrl.escolhido}')`
     );
     await sessao.js("window.localStorage.removeItem('viagem-prefs')");
-    await sessao.js(`document.querySelector('[aria-controls="ajustes-painel-desempenho"]').click()`);
     await sessao.js('window.__marcaAuto = 1;'
       + ' window.__medicaoAntesDoAuto = window.__director.engine.medicao');
     await clicarTier('auto');
@@ -1188,7 +1195,7 @@ async function principal() {
     const noAuto = JSON.parse(await sessao.js(`JSON.stringify({
     url: location.search,
     marca: window.__marcaAuto,
-    escolhido: document.querySelector('.controls-bar select').value,
+    escolhido: ${TIER_ACESO},
     tier: window.__director.captura.tier,
     medicao: window.__director.engine.medicao,
     nota: ((document.querySelector('.ajustes-medida') || {}).textContent || '').trim() })`));
@@ -1225,11 +1232,12 @@ async function principal() {
     // continua dizendo qual dos dois casos aconteceu.
     const ESPERA_DO_MANUAL_MS = 10000;
     await sessao.ir('atlas=1&ajustes=1&shot=1&q=performance');
+    await abrirDesempenho();
     await dorme(ESPERA_DO_MANUAL_MS);
     const noManual = JSON.parse(await sessao.js(`JSON.stringify({
     tier: window.__director.captura.tier,
     mundo: window.__director.captura.tierDoMundo,
-    escolhido: document.querySelector('.controls-bar select').value,
+    escolhido: ${TIER_ACESO},
     medicao: window.__director.engine.medicao })`));
     conferir(
       noManual.tier === 'performance' && noManual.mundo === 'performance'
@@ -1239,8 +1247,9 @@ async function principal() {
         + ` ${noManual.medicao ? `em ${noManual.medicao.fps.toFixed(1)} q/s sugerindo '${noManual.medicao.sugestao}'` : 'ainda medindo'}`
     );
     await sessao.ir('q=auto&atlas=1&ajustes=1&shot=1');
+    await abrirDesempenho();
     const deLink = JSON.parse(await sessao.js(`JSON.stringify({
-    escolhido: document.querySelector('.controls-bar select').value,
+    escolhido: ${TIER_ACESO},
     tier: window.__director.captura.tier })`));
     conferir(
       deLink.escolhido === 'auto',
@@ -1414,11 +1423,8 @@ async function principal() {
     // texto do "copiar link". Nada de montar a query à mão — o que se
     // prova é o ESPELHO, não a nossa ideia dele.
     const espelhar = async () => {
-      await sessao.js(`(() => {
-      const sel = document.querySelector('.controls-bar select');
-      sel.value = sel.value === 'alta' ? 'cinema' : 'alta';
-      sel.dispatchEvent(new Event('change', { bubbles: true }));
-    })()`);
+      await trocarQualidade(sessao,
+        (await sessao.js('window.__director.captura.tier')) === 'alta' ? 'cinema' : 'alta');
       await sessao.assentar();
       return sessao.js('location.search');
     };

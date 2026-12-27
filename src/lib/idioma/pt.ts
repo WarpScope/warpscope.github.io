@@ -121,33 +121,27 @@ export const PT = {
   // OS GLIFOS SAÍRAM (Lote 4, item 2): as chaves abaixo hospedam texto
   // puro desde que `<Icone>` (SVG) assumiu o desenho ao lado — a mesma
   // troca que o Lote 2b já tinha feito em Busca/Camadas/Tempo. Ficam
-  // glifo+texto só os botões do FILME (`barra.reviver`, `barra.retomar`,
-  // `barra.pausar`), fora do escopo deste lote.
+  // glifo+texto só os botões do FILME (`barra.retomar`, `barra.pausar`),
+  // fora do escopo deste lote.
   'barra.ajustes': 'Ajustes',
   'barra.ajustesAria': 'Ajustes de renderização',
-  'barra.reviver': '↻ Reviver',
   'barra.entrarNoAtlas': 'Entrar no Atlas',
-  // O VOO LIVRE TEM VOLTA (item 2): botão que fica ao lado do ↻ Reviver
-  // na barra do voo livre e chama o MESMO `entrarNoAtlas` da porta da
-  // abertura e do "Entrar no Atlas" do pausar-e-olhar.
+  // AS TRÊS PORTAS DO ALTO (Atlas · Voo livre · Filmes), iguais no Atlas e no
+  // voo livre; esta chama o MESMO `entrarNoAtlas` da porta da abertura e do
+  // "Entrar no Atlas" do pausar-e-olhar.
   'barra.atlas': 'Atlas',
   'barra.atlasAria': 'Voltar ao Atlas',
   // OS FILMES DA ESCOLHA ("Mais" e Atlas): o nome vem do próprio filme
   // (`hud.filme.*.titulo`); aqui só o que o botão diz ao leitor de tela.
   'barra.filmeAria': '{nome} — ver desde o começo',
   'barra.filmeTocandoAria': '{nome} — tocando agora',
-  'barra.explorarAtlas': 'Voo livre',
   'barra.explorarAria': 'Sair para o voo livre',
   // "RETOMAR", não mais "Voltar ao filme" (item 2, mockup §3.2: "↩
   // Retomar"). A CHAVE fica — ela nomeia o DESTINO (o filme guardado),
-  // não o rótulo. No celular os botões de modo (os filmes, o voo livre e
-  // este) são só ícone desde 05/10 — os nomes cortavam a 320 px dentro da
-  // linha de 44 px do item 6 —: o nome inteiro vai no `aria-label` e no
-  // `title`, e por isso não há chave CURTA.
+  // não o rótulo.
   'barra.voltarAoFilme': 'Retomar',
-  // sem filme guardado o mesmo botão volta à tela de título (a escolha)
-  'barra.voltarAoInicio': 'Início',
-  'barra.voltarAoInicioAria': 'Voltar à tela inicial',
+  // sem filme guardado, o menu Filmes oferece a tela de título (a escolha)
+  'barra.voltarAoInicio': 'Voltar à tela inicial',
   'barra.retomar': 'Retomar',
   'barra.iniciar': 'Iniciar',
   'barra.pausar': 'Pausar',
@@ -175,8 +169,7 @@ export const PT = {
   'barra.maisFerramentas': 'Ferramentas',
   'barra.filmeTocando': 'Em exibição',
   'barra.qualidadeAria': 'Qualidade gráfica',
-  'barra.alcasAria': 'Controles do Atlas',
-  'barra.reguaAria': 'Ferramentas do Atlas',
+  'barra.portasAria': 'Modos',
 
   // ---- a marca e a linha de contexto (Lote 4, item 2) ----------------
   // "WarpScope" (o mesmo nome nas duas línguas) — chave nova: até aqui o nome só existia no
@@ -1282,17 +1275,17 @@ export const PT = {
 
   // ---- a dica de gestos, sempre na tela (`App.tsx`) -----------------
   'cena.aria': 'Simulação tridimensional da viagem pelo catálogo HYG e pela Via Láctea',
-  'cena.sol': 'SOL · {nota}',
+  'cena.sol': 'Sol · {nota}',
   'cena.lente': 'LENTE {graus}° · SOL {nota}',
   'dica.toque.olhar': 'toque e arraste — olhar',
   'dica.toque.visitar': 'toque num nome — visitar',
   'dica.mouse.olhar': 'arrastar — olhar',
-  'dica.mouse.voar': 'wasd/qe — voar',
-  'dica.mouse.rolarEVelocidade': 'z/x — rolar · roda — velocidade',
+  'dica.mouse.voar': 'WASD/QE — voar',
+  'dica.mouse.rolarEVelocidade': 'Z/X — rolar · roda — velocidade',
   'dica.mouse.visitar': 'clique num nome — viajar até a estrela',
-  'dica.captura.negada': 'este navegador não devolveu a captura do ponteiro',
-  'dica.captura.capturado': 'ponteiro capturado — esc devolve',
-  'dica.captura.pedir': 'capturar o ponteiro',
+  'dica.captura.negada': 'Este navegador não devolveu a captura do ponteiro',
+  'dica.captura.capturado': 'Ponteiro capturado — Esc devolve',
+  'dica.captura.pedir': 'Capturar o ponteiro',
   'dica.pausado': 'arraste — olhar ao redor · espaço — retomar a viagem',
   'dica.porPartir': 'arraste — olhar ao redor · espaço — iniciar o filme',
 

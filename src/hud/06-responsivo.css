@@ -18,7 +18,8 @@
      dos controles do celular. */
   .atlas-bussola {
     left: 4vw;
-    top: calc(var(--barra-fim) + 0.8rem);
+    /* abaixo da linha do nome do lugar e do selo (09-celular.css) */
+    top: calc(var(--barra-fim) + 3rem);
     transform: none;
     width: 2.75rem;
     height: 2.75rem;
@@ -75,15 +76,6 @@
     top: 6.5vh;
     right: 4vw;
     left: 4vw;
-  }
-
-  /* "Ver a galáxia" NÃO some no celular: é a única saída visível dos
-     ~48 s quase parados do Ato I, e a barra já quebra linha (flex-wrap).
-     Quem cede espaço é o seletor de qualidade — o rótulo do preset é
-     legível cortado, e escolher qualidade é raro; pular para o clímax não. */
-  .controls-bar select.hud-btn {
-    min-width: 0;
-    max-width: 5.6rem;
   }
 
   /* LOTE 8 (M7): o cartão de transporte do filme recalcula o `bottom`

@@ -1152,15 +1152,15 @@ async function julgarListbox(s) {
 }
 
 /**
- * AS DUAS FERRAMENTAS DO ATLAS, e a saída que só existe quando há para
- * onde voltar (item 61, 23/08).
+ * AS PORTAS DO ATLAS (Atlas · Voo livre · Filmes), e a saída que só existe
+ * quando há para onde voltar (item 61, 23/08).
  *
  * A frase do dono que virou código: *"o modo atlas na minha visão deveria
  * ser o modo único, a viagem na verdade para mim é só uma ferramenta do
  * modo atlas"*. Até aqui a barra do Atlas tinha UMA porta — "Partir" —, e
  * "Partir" sem filme atrás devolvia a TELA DE TÍTULO: o modo confessando
- * ser o secundário. Agora ele oferece ▶ Ver o filme e ↗ Voo livre, e a
- * saída ↩ Voltar ao filme só monta quando o portal guardou um instante.
+ * ser o secundário. Agora ele oferece Voo livre e Filmes, e a saída
+ * "Retomar" só monta quando o portal guardou um instante.
  *
  * O QUE SE COBRA: os rótulos, a ORDEM do Tab (a barra é o que ela lê), a
  * ausência da saída sem filme guardado e a presença dela com filme, e —
@@ -1186,6 +1186,13 @@ async function julgarFerramentasDoAtlas(s) {
     semFilme.includes('Filmes') && semFilme.includes('Voo livre')
       && !semFilme.some((t) => t.startsWith('Viagem')),
     `atlas: Filmes agrupa as viagens e Voo livre fica na barra (${semFilme.join(' · ')})`
+  );
+  const lugar = JSON.parse(await s.js(`JSON.stringify([
+    '.controls-bar [aria-current="page"]', '.atlas-topo-esquerda [aria-current="location"]',
+  ].map((sel) => (document.querySelector(sel) || {}).textContent || ''))`));
+  conferir(
+    lugar[0] === 'Atlas' && lugar[1] === 'Terra',
+    `atlas: o topo diz o modo e o lugar de agora ("${lugar.join('" em "')}")`
   );
   const gatilhoFilmes = '.controls-bar [aria-controls="barra-mais-ferramentas"]';
   await s.js(`document.querySelector('${gatilhoFilmes}').click()`);
@@ -2493,11 +2500,9 @@ async function medirCobertura(s, quando, cobra = true, fatorUi = 1) {
       // a paleta de busca — nenhum dos quatro está nesta lista. O
       // retângulo útil desconta área PERMANENTE do HUD, nunca painel que o
       // visitante abriu por um instante; medi-la aqui reprovaria uma
-      // declaração correta. A .atlas-contexto, que morava nesta lista,
-      // virou o cabeçalho dela e deixou de existir — quem dimensiona o
-      // topo hoje é a barra, que já era quem dimensionava antes.
+      // declaração correta. O topo é das portas e do cartão do lugar.
       // A área que a ficha ocupa tem prova PRÓPRIA: julgarAreaDaFicha.
-      '.controls-bar', '.atlas-selo', '.free-hint',
+      '.controls-bar', '.atlas-topo-esquerda', '.atlas-selo', '.free-hint',
       // a máquina do tempo entrou na base pela F4: sem esta linha o
       // juiz mediria um HUD que não é mais o que está na tela. Desde
       // 20/11 é o relógio do Atlas, FECHADO: a leitura e, quando pausado,

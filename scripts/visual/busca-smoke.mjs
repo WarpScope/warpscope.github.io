@@ -43,7 +43,7 @@
 // 10. O ATALHO DO TECLADO (item 8): "/" e Ctrl+K abrem a paleta; o "/"
 //     que abriu não vaza para o campo, e com ela aberta "/" é digitação.
 import { pathToFileURL } from 'node:url';
-import { abrirSessao, APP_PADRAO, LINGUA_DO_JUIZ, dorme, esperarPor } from './chrome.mjs';
+import { abrirSessao, APP_PADRAO, LINGUA_DO_JUIZ, dorme, esperarPor, trocarQualidade } from './chrome.mjs';
 
 const APP = process.env.APP_URL || APP_PADRAO;
 const JANELA = process.env.JANELA || '1200x900';
@@ -347,11 +347,7 @@ async function principal() {
     const escolhido = await contexto(sessao);
     conferir(escolhido === 'Sirius', `a paleta enquadra o que se escolhe ("${escolhido}")`);
 
-    await sessao.js(`(() => {
-      const sel = document.querySelector('.controls-bar select');
-      sel.value = 'alta';
-      sel.dispatchEvent(new Event('change', { bubbles: true }));
-    })()`);
+    await trocarQualidade(sessao, 'alta');
     await sessao.assentar();
     const urlDaVolta = await sessao.js('location.search');
     conferir(
@@ -639,7 +635,7 @@ async function principal() {
           .find((b) => b.innerText.toUpperCase().includes(${JSON.stringify(texto.toUpperCase())}))
           .click();
       })()`);
-    await clicar('Reviver');
+    await clicar('Atlas');
     await dorme(300);
     await clicar('Voo livre');
     // espera por ESTADO: a fase é o que o clique promete — era dorme(400)
@@ -734,11 +730,7 @@ async function principal() {
       `e a órbita dele é outra escala: ${distNetuno.toFixed(0)} UA contra ${distTerra.toFixed(1)}`
     );
     const urlDoCorpo = await sessao.js('location.search');
-    await sessao.js(`(() => {
-      const sel = document.querySelector('.controls-bar select');
-      sel.value = 'alta';
-      sel.dispatchEvent(new Event('change', { bubbles: true }));
-    })()`);
+    await trocarQualidade(sessao, 'alta');
     await sessao.assentar();
     const voltouNetuno = await contexto(sessao);
     conferir(
@@ -911,11 +903,7 @@ async function principal() {
     const emRaios = () =>
       sessao.js('window.__director.atlas.distancia / window.__director.atlas.raioDoAlvo');
     const raiosNaLua = await emRaios();
-    await sessao.js(`(() => {
-      const sel = document.querySelector('.controls-bar select');
-      sel.value = 'alta';
-      sel.dispatchEvent(new Event('change', { bubbles: true }));
-    })()`);
+    await trocarQualidade(sessao, 'alta');
     await sessao.assentar();
     const urlDaLua = await sessao.js('location.search');
     // e agora o link é ABERTO: o veredito é a vista que ele reproduz, não

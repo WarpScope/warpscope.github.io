@@ -70,10 +70,9 @@ const MEDIR_CELULAR = `(() => {
   // A BARRA DE CIMA, e não um botão pelo NOME (item 61, 23/08). Ela
   // guardava o literal 'Partir', e o que importa nunca foi o rótulo: é a
   // BARRA que tem de estar encostada no topo, porque é a altura dela que
-  // é o topo declarado do retângulo útil. Desde o item 61 ela pode
-  // ter três botões (contexto + chips Ver o filme · Voo livre · Retomar,
-  // Lote 4), e o último só existe com filme guardado — cobrar um nome
-  // era cobrar uma composição, e a composição mudou.
+  // é o topo declarado do retângulo útil. As portas são três (Atlas ·
+  // Voo livre · Filmes) e a quarta, "Retomar", só existe com filme
+  // guardado — cobrar um nome era cobrar uma composição.
   const barra = document.querySelector('.controls-bar');
   return {
     W, H,
