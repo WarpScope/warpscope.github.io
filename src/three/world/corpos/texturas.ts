@@ -540,7 +540,9 @@ export type CarregadorDeTextura = (
   url: string,
   sinal?: AbortSignal,
   aoChegar?: () => void,
-  aVez?: (aoAndar?: () => void) => Promise<void>
+  aVez?: (aoAndar?: () => void) => Promise<void>,
+  /** à frente dos tetos na rede: a primeira imagem de um corpo que o filme já vai mostrar */
+  urgente?: boolean
 ) => Promise<THREE.Texture>;
 
 /**
@@ -595,10 +597,27 @@ export interface OpcoesDeTextura {
    * promessa partilhada não pode cair porque um corpo só desistiu.
    */
   sinal?: AbortSignal;
+  /** o que falta para o filme mostrar o corpo (`PrazoDoFilme`), lido a cada tick; ausente ou null, não há prazo */
+  prazo?: (corpo: string) => PrazoDoFilme | null;
   /** injeção de teste do fetch do manifest. */
   buscarManifest?: BuscadorDeManifest;
   /** injeção de teste do loader de imagem. */
   carregarTextura?: CarregadorDeTextura;
+}
+
+/**
+ * O PRAZO DO FILME PARA UM CORPO (27/12): a câmera do filme é conhecida, então
+ * o motor sabe quando o corpo entra em cena e quando sai. Em linha lenta é por
+ * isto que a rede é repartida: quem aparece antes desce antes, e o teto que não
+ * chega a tempo dá lugar ao maior degrau que chega.
+ */
+export interface PrazoDoFilme {
+  /** segundos até o corpo entrar no quadro (0: já está nele) */
+  faltaS: number;
+  /** segundos até a troca do piso pelo teto se ver — o prazo do teto na fila */
+  tetoS: number;
+  /** segundos até o corpo sair de cena; infinito com o filme parado, que não corre contra ninguém */
+  fimS: number;
 }
 
 /** Um canal que o corpo quer, com o pouco que varia entre eles. */
@@ -746,9 +765,11 @@ const buscarPelaRede: BuscadorDeManifest = async (url, sinal) => {
  *
  * A prova de que o pixel não mudou é o `ab-identidade` nas 54 vistas.
  */
-export const carregarPelaRede: CarregadorDeTextura = async (url, sinal, aoChegar, aVez) => {
-  // atrás do som do filme (`pedacosDeSom.ts`)
-  const r = await fetch(url, { signal: sinal, priority: 'low' });
+export const carregarPelaRede: CarregadorDeTextura = async (url, sinal, aoChegar, aVez, urgente) => {
+  // atrás do som do filme (`pedacosDeSom.ts`); só o piso de quem já vai aparecer,
+  // que é pequeno, passa à frente: o site atende por ordem de chegada, e 53 KB de
+  // Júpiter esperavam 20 s atrás dos tetos dos outros
+  const r = await fetch(url, { signal: sinal, priority: urgente ? 'auto' : 'low' });
   if (!r.ok) throw new Error(`${url}: HTTP ${r.status}`);
   const bytes = await contandoOsBytes(r, aoChegar).blob();
   // os bytes comprimidos são pequenos; o que pesa é o bitmap — e ele só
@@ -1394,7 +1415,10 @@ function estadoAposFalha(
 // UMA FILA, TRÊS VEZES, e o lote é a unidade (os canais de um corpo
 // descem juntos, como sempre):
 //  - o DESTINO declarado (pedido infinito: o foco do Atlas desde o clique,
-//    o roteiro do filme) desce na hora, todos juntos, e não espera nada;
+//    o roteiro do filme) não espera as outras vezes. O PISO de quem já se vê
+//    ou vai aparecer (`PISO_URGENTE_S`) desce na hora; o resto, tetos e pisos
+//    distantes, um de cada vez, o de prazo mais curto primeiro (27/12): o
+//    site entrega por ordem de chegada, e com todos pedidos de uma vez o corpo do próximo corte esperava os 40 MB dos que vinham depois;
 //  - a TELA espera o destino e desce pelo diâmetro no quadro, o maior
 //    primeiro, `LOTES_DA_TELA_DE_UMA_VEZ` por vez;
 //  - a VIZINHANÇA (o armado do sistema do foco, já servido pela tela) só
@@ -1427,6 +1451,23 @@ export const ESPERA_PELO_DESTINO_S = 10;
  */
 export const PRAZO_SEM_BYTES_S = 20;
 
+/** Abaixo disto o lote não mede a linha: cabe num pedaço de rede só. */
+export const LOTE_QUE_MEDE_BYTES = 200_000;
+
+/** O teto do corpo que o filme vai mostrar espera faltar isto para a vista... */
+export const TETO_ANTES_DA_VISTA_S = 20;
+/**
+ * ...mais o tempo de a linha entregar isto, o teto da Terra e mais um: a mesma
+ * conta para todos, senão o corpo leve só entra na fila com o pesado já descendo.
+ */
+export const TETOS_NA_FRENTE_BYTES = 35e6;
+
+/** Do tempo até a vista, a parte com que um lote conta para descer inteiro. */
+export const FOLGA_DO_PRAZO = 0.8;
+
+/** O piso a menos disto de aparecer no filme passa à frente dos tetos na rede. */
+export const PISO_URGENTE_S = 10;
+
 /** A VEZ de um lote na fila — o menor desce primeiro. */
 export const VEZ_DO_DESTINO = 0;
 export const VEZ_DA_TELA = 1;
@@ -1448,6 +1489,10 @@ export interface LugarNaFila {
   primeiro: boolean;
   /** a primeira imagem do corpo: sem ela ele não existe na tela */
   piso: boolean;
+  /** entre os DESTINOS, quem desce antes: segundos até o filme precisar do lote (`PrazoDoFilme`); 0 sem filme */
+  prazoS: number;
+  /** descendo, com bytes ainda por chegar: o próximo teto espera; decodificar e subir não ocupam a rede */
+  naRede: boolean;
   /** a ordem de chegada (a fila escreve) — o desempate */
   chegada: number;
   /** a fila já mandou descer */
@@ -1471,6 +1516,14 @@ export interface LugarNaFila {
  * entra na fila mais adiante no MESMO tick.
  */
 export class FilaDeCargas {
+  /**
+   * O que a rede entregou no último lote de peso, em bytes por ms, do primeiro
+   * byte ao último (a espera pela resposta não é velocidade); 0 = não se sabe.
+   */
+  bytesPorMs = 0;
+  /** quando chegou o último byte de QUALQUER lote, no tempo do app (`TexturasDoCorpo.vigiar`) */
+  byteS = Number.NEGATIVE_INFINITY;
+
   private readonly lugares = new Set<LugarNaFila>();
   private chegadas = 0;
   private agendada = false;
@@ -1495,6 +1548,7 @@ export class FilaDeCargas {
   entrar(lugar: LugarNaFila): void {
     lugar.chegada = this.chegadas++;
     lugar.descendo = false;
+    lugar.naRede = false;
     lugar.parado = false;
     this.lugares.add(lugar);
     this.agendar();
@@ -1505,6 +1559,12 @@ export class FilaDeCargas {
     if (lugar.parado || !this.lugares.has(lugar)) return;
     lugar.parado = true;
     this.agendar();
+  }
+
+  /** os bytes do lote chegaram todos: a rede é do próximo */
+  saiuDaRede(lugar: LugarNaFila): void {
+    lugar.naRede = false;
+    if (this.lugares.has(lugar)) this.agendar();
   }
 
   /** a vez do lote mudou: o corpo virou destino, entrou na tela, cresceu nela */
@@ -1530,6 +1590,7 @@ export class FilaDeCargas {
 
   private comecar(lugar: LugarNaFila): void {
     lugar.descendo = true;
+    lugar.naRede = true;
     lugar.parado = false;
     lugar.comecar();
   }
@@ -1557,6 +1618,8 @@ export class FilaDeCargas {
     let tela = false;
     let telaDescendo = 0;
     let vizinhancaDescendo = false;
+    let destinoNaRede = false;
+    let teto: LugarNaFila | null = null;
     for (const l of this.lugares) {
       if (l.primeiro && !l.parado) {
         primeiro = true;
@@ -1571,14 +1634,18 @@ export class FilaDeCargas {
     }
     if (destino) {
       for (const l of this.lugares) {
-        if (l.vez === VEZ_DO_DESTINO && this.podeComecar(l)) {
-          if (l.primeiro || !(l.piso ? pisoDoPrimeiro : primeiro)) this.comecar(l);
-        }
-        else if (l.vez === VEZ_DA_VIZINHANCA && l.descendo) {
+        if (l.vez === VEZ_DO_DESTINO) {
+          if (this.podeComecar(l) && (l.primeiro || !(l.piso ? pisoDoPrimeiro : primeiro))) {
+            if ((l.piso && l.prazoS < PISO_URGENTE_S) || l.primeiro) this.comecar(l);
+            else if (!teto || l.prazoS < teto.prazoS) teto = l;
+          }
+          destinoNaRede ||= l.descendo && l.naRede;
+        } else if (l.vez === VEZ_DA_VIZINHANCA && l.descendo) {
           l.descendo = false;
           l.interromper();
         }
       }
+      if (teto && !destinoNaRede) this.comecar(teto);
       return;
     }
     if (tela) {
@@ -1765,6 +1832,8 @@ export class TexturasDoCorpo {
    * o que subir), então ele nunca fica preso.
    */
   private subindoDoPiso = false;
+  /** o prazo do filme no último tick (`OpcoesDeTextura.prazo`) */
+  private prazo: PrazoDoFilme | null = null;
   /** o manifest do carregador, guardado no primeiro lote: o pouso compara
    *  os arquivos do piso e do alvo por ele (`mesmosArquivos`) */
   private manifest: ManifestDeTexturas | null = null;
@@ -1914,9 +1983,11 @@ export class TexturasDoCorpo {
   ): void {
     if (this.disposto) return;
     this.subindoDoPiso = false;
-    const gatilho = seguram.tela || seguram.foco || seguram.filme;
+    const prazo = this.pedido.rede.prazo?.(this.pedido.corpo) ?? null;
+    this.prazo = prazo;
+    const gatilho = seguram.tela || seguram.foco || seguram.filme || prazo !== null;
     this.quantosSeguram =
-      (seguram.tela ? 1 : 0) + (seguram.foco ? 1 : 0) + (seguram.filme ? 1 : 0);
+      (seguram.tela ? 1 : 0) + (seguram.foco ? 1 : 0) + (seguram.filme || prazo ? 1 : 0);
     if (!gatilho) {
       this.ninguemSegurava = true;
       this.aoSoltar(tS);
@@ -1949,7 +2020,10 @@ export class TexturasDoCorpo {
     // o tier lido AGORA, na hora do pedido (pino de `atlasConfig.test.ts`)
     const { rede } = this.pedido;
     const tier = rede.tier();
-    const degrauDaTela = this.degrauPara(tier, diametroPx, LIMIAR_DA_IMAGEM_PX / MARGEM_DO_LIMIAR);
+    // o prazo do filme é pedido dele, como o de sempre, só que mais cedo
+    if (prazo) diametroPx = Number.POSITIVE_INFINITY;
+    let degrauDaTela = this.degrauPara(tier, diametroPx, LIMIAR_DA_IMAGEM_PX / MARGEM_DO_LIMIAR);
+    if (prazo && !seguram.foco) degrauDaTela = this.degrauQueChega(tier, degrauDaTela, prazo);
     this.degrauPreciso = this.degrauPara(tier, diametroPx, LIMIAR_DA_IMAGEM_PX);
     this.degrauPedido = degrauDaTela;
     const vezDaTela = diametroPx === Number.POSITIVE_INFINITY ? VEZ_DO_DESTINO : VEZ_DA_TELA;
@@ -1969,6 +2043,7 @@ export class TexturasDoCorpo {
       // piso); no ar, pousa antes de qualquer troca — e nos dois casos a
       // vez acompanha a tela
       if (!this.lugar) return;
+      this.lugar.prazoS = prazo?.faltaS ?? 0;
       if (!this.lugar.descendo) this.tierEmVoo = tier;
       this.fila.mudarVez(this.lugar, vezDaTela, diametroPx);
       return;
@@ -2000,6 +2075,7 @@ export class TexturasDoCorpo {
     }
     const recusado =
       !this.recusadoLiberado && tier === this.tierRecusado && degrau === this.degrauRecusado;
+    if (this.lugar) this.lugar.prazoS = this.prazoDoTeto(tier, this.degrauEmVoo);
     if (this.lugar && !this.lugar.descendo) {
       // NA FILA, nada desceu ainda: o lote segue o pedido de agora, ou sai
       if (nadaATrocar || recusado) {
@@ -2061,6 +2137,63 @@ export class TexturasDoCorpo {
   }
 
   /**
+   * O MAIOR DEGRAU QUE CHEGA A TEMPO de servir ao filme (27/12), pela
+   * velocidade que a fila mediu: pronto antes de o corpo se ver grande. Sem
+   * nenhum assim (um salto, por exemplo), o maior que chegue no primeiro quarto
+   * desse trecho, ou o menor que chegue até o meio; e se nem esse, o que já está
+   * na tela — os bytes ficam para o próximo corpo, em vez de serem
+   * cortados no corte. Com linha boa, linha por medir ou filme parado é o teto,
+   * como sempre.
+   */
+  private degrauQueChega(tier: QualityLevel, teto: number, prazo: PrazoDoFilme): number {
+    const v = this.fila.bytesPorMs * 1000;
+    const jaVem = Math.max(this.degrauVivo, PISO_DA_TELA_PX);
+    // longe da vista a memória fica só com o piso, até faltar o que a fila leva
+    // para descer: em linha boa, os 20 s de sempre
+    if (prazo.faltaS > TETO_ANTES_DA_VISTA_S && !(v && prazo.tetoS < TETO_ANTES_DA_VISTA_S + TETOS_NA_FRENTE_BYTES / v)) {
+      return jaVem;
+    }
+    if (!v || !this.manifest || prazo.fimS === Number.POSITIVE_INFINITY) return teto;
+    // o que ainda não se vê grande chega ANTES de se ver, com folga para o que
+    // passa à frente na linha (som, ladrilhos): a troca não acontece em quadro
+    const antesS = prazo.tetoS * FOLGA_DO_PRAZO;
+    const cedoS = prazo.tetoS + (prazo.fimS - prazo.tetoS) / 4;
+    const ateOMeioS = (prazo.tetoS + prazo.fimS) / 2;
+    let cedo = 0;
+    let menor = 0;
+    for (let d = teto; d > jaVem; d /= 2) {
+      const s = this.bytesDoLote(tier, d) / v;
+      if (s <= antesS) return d;
+      if (s <= cedoS) cedo ||= d;
+      if (s <= ateOMeioS) menor = d;
+    }
+    // só o piso se troca em quadro: quem entrou acima dele fica como entrou
+    return this.degrauVivo > PISO_DA_TELA_PX ? jaVem : cedo || menor || jaVem;
+  }
+
+  /**
+   * A ordem de um teto na fila: o prazo dele mais o que ele leva para descer, para
+   * que o leve (Calisto, 0,3 MB) não espere atrás de um pesado de prazo parecido.
+   */
+  private prazoDoTeto(tier: QualityLevel, degrau: number): number {
+    if (!this.prazo) return 0;
+    const v = this.fila.bytesPorMs * 1000;
+    return this.prazo.tetoS + (v ? this.bytesDoLote(tier, degrau) / v : 0);
+  }
+
+  /** os bytes de um lote deste corpo, pelo manifest em mãos (0 sem ele) */
+  private bytesDoLote(tier: QualityLevel, degrau: number): number {
+    const { corpo, canais, rede } = this.pedido;
+    let bytes = 0;
+    for (const c of canais) {
+      bytes += escolherVariante(
+        this.manifest?.entradas ?? [], corpo, c.canal, alvoDoLote(tier, c, rede.maxTextureSize, degrau)
+      )?.bytes ?? 0;
+    }
+    return bytes;
+  }
+
+  /**
    * O LOTE EM VOO PERDE O DONO — a geração nova o invalida (quem chegar
    * é descartado) e o aborto corta os bytes que ainda estão descendo.
    * As duas metades andam juntas: sem a geração, um lote abortado
@@ -2104,11 +2237,14 @@ export class TexturasDoCorpo {
     const v = this.vigia;
     const lugar = this.lugar;
     if (!v || !lugar || !v.noAr) return;
+    if (v.chegou || v.pousou) this.fila.byteS = tS;
     if (v.byteS === null || v.chegou || v.pousou) v.byteS = tS;
     if (v.pousoS === null || v.pousou) v.pousoS = tS;
     v.chegou = false;
     v.pousou = false;
-    if (tS - v.byteS >= PRAZO_SEM_BYTES_S) v.desistir();
+    // com bytes de outro lote descendo este não está mudo, espera a vez dele no
+    // site; derrubado, o piso de Júpiter voltava para o fim da linha (27/12)
+    if (tS - Math.max(v.byteS, this.fila.byteS) >= PRAZO_SEM_BYTES_S) v.desistir();
     else if (lugar.vez === VEZ_DO_DESTINO && tS - v.pousoS >= ESPERA_PELO_DESTINO_S) {
       this.fila.parou(lugar);
     }
@@ -2208,6 +2344,8 @@ export class TexturasDoCorpo {
       tamanhoPx,
       primeiro: this.primeiroNaFila,
       piso: this.estado === 'buscando',
+      prazoS: this.estado === 'buscando' ? this.prazo?.faltaS ?? 0 : this.prazoDoTeto(tier, degrau),
+      naRede: false,
       chegada: 0,
       descendo: false,
       parado: false,
@@ -2264,25 +2402,35 @@ export class TexturasDoCorpo {
     };
     this.vigia = vigia;
     const carregar = rede.carregarTextura ?? carregarPelaRede;
+    let primeiroByteMs = Number.NaN;
+    const urgente = daPrimeiraVez && this.prazo !== null && this.prazo.faltaS < PISO_URGENTE_S;
     const vigiado: CarregadorDeTextura = (url, sinal, _aoChegar, aVez) => {
       vigia.noAr = true;
       // a vez é pedida com os bytes desta imagem já inteiros
       let desceu = false;
       const descida = () => {
-        if (!desceu) vigia.naRede -= 1;
+        if (desceu) return;
         desceu = true;
+        vigia.naRede -= 1;
+        if (vigia.naRede > 0) return;
+        const bytes = this.bytesDoLote(tier, degrau);
+        const ms = performance.now() - primeiroByteMs;
+        if (bytes >= LOTE_QUE_MEDE_BYTES && ms > 0) this.fila.bytesPorMs = bytes / ms;
+        this.fila.saiuDaRede(lugar);
       };
       return carregar(
         url,
         sinal,
         () => {
           vigia.chegou = true;
+          if (Number.isNaN(primeiroByteMs)) primeiroByteMs = performance.now();
         },
         aVez &&
           ((aoAndar) => {
             descida();
             return aVez(aoAndar);
-          })
+          }),
+        urgente
       ).then((tex) => {
         descida();
         vigia.pousou = true;
@@ -2438,16 +2586,12 @@ export class TexturasDoCorpo {
   loteDoTeto(): { bytes: number; desdeMs: number } | null {
     const m = this.manifest;
     if (!m) return null;
-    const { corpo, canais, rede } = this.pedido;
-    const tier = rede.tier();
+    const tier = this.pedido.rede.tier();
     const teto = this.degrauPara(tier, Number.POSITIVE_INFINITY, 0);
     if (this.estado === 'pronta' && tier === this.tierVivo && this.mesmosArquivos(tier, this.degrauVivo, teto)) {
       return null;
     }
-    let bytes = 0;
-    for (const c of canais) {
-      bytes += escolherVariante(m.entradas, corpo, c.canal, alvoDoLote(tier, c, rede.maxTextureSize, teto))?.bytes ?? 0;
-    }
+    const bytes = this.bytesDoLote(tier, teto);
     const desce =
       this.lugar?.descendo === true && tier === this.tierEmVoo && this.mesmosArquivos(tier, this.degrauEmVoo, teto);
     return { bytes, desdeMs: desce ? this.desceDesdeMs : Number.NaN };

@@ -1,6 +1,7 @@
 // Recursos e pontos de conferência: dados do plano, nunca outro relógio.
 import type * as THREE from 'three';
 import { LIMIAR_DO_GATE_PX, diametroAparentePx } from '../world/corpos/corpos';
+import { PISO_DA_TELA_PX, type PrazoDoFilme } from '../world/corpos/texturas';
 import { booleano, erro, lista, numero, objeto, opcional, texto } from './dadosDoRoteiro';
 
 export interface ApoiosDoPlano {
@@ -66,8 +67,20 @@ const ALTURA_DE_REFERENCIA_PX = 2160;
  */
 export const ANTECEDENCIA_DA_VISTA_S = 20;
 
-/** por corpo, os trechos do filme em que ele aparece com tamanho de disco (o gate do palco) */
-function vistasDoPalco(palco: PalcoDoRoteiro): Map<string, [number, number][]> {
+/**
+ * Desde quando o motor fala do PRAZO das imagens de um corpo (27/12): o piso
+ * dele, que é pequeno, desce já; o teto começa conforme a linha
+ * (`TexturasDoCorpo.degrauQueChega`), e o resto do preparo espera a
+ * `ANTECEDENCIA_DA_VISTA_S`. Em 3,2 Mb/s os 16 MB de Mercúrio levam 40 s, e com
+ * 20 s de antecedência a rede ficava parada antes e entupida no corte.
+ */
+export const ANTECEDENCIA_DAS_IMAGENS_S = 90;
+
+/** o disco a partir do qual a troca do piso pelo teto se vê (`SUBINDO_ACIMA_DE_PX`, no palco) */
+const DISCO_QUE_PEDE_O_TETO_PX = PISO_DA_TELA_PX / Math.PI;
+
+/** por corpo, os trechos do filme em que o disco dele passa de `limiarPx` */
+function vistasDoPalco(palco: PalcoDoRoteiro, limiarPx = LIMIAR_DO_GATE_PX): Map<string, [number, number][]> {
   const corpos = [...palco.corpos];
   const vistas = new Map<string, [number, number][]>(corpos.map(([id]) => [id, []]));
   const aberta = new Map<string, number>();
@@ -77,7 +90,7 @@ function vistasDoPalco(palco: PalcoDoRoteiro): Map<string, [number, number][]> {
     const { pos, fov } = palco.camera(t);
     for (const [id, centro, raio] of corpos) {
       const emVista =
-        diametroAparentePx(raio, pos.distanceTo(centro), ALTURA_DE_REFERENCIA_PX, fov) >= LIMIAR_DO_GATE_PX;
+        diametroAparentePx(raio, pos.distanceTo(centro), ALTURA_DE_REFERENCIA_PX, fov) >= limiarPx;
       const desde = aberta.get(id);
       if (emVista && desde === undefined) aberta.set(id, t);
       else if (!emVista && desde !== undefined) {
@@ -120,6 +133,7 @@ export function montarApoiosDoRoteiro(
   /** por corpo, as janelas [de, até] em que o filme o segura */
   const janelas = new Map<string, [number, number][]>();
   const vistas = palco ? vistasDoPalco(palco) : new Map<string, [number, number][]>();
+  const deCheio = palco ? vistasDoPalco(palco, DISCO_QUE_PEDE_O_TETO_PX) : vistas;
   for (const [id, doPalco] of vistas) {
     const doCorpo = doPalco.map(([de, ate]): [number, number] => [de - ANTECEDENCIA_DA_VISTA_S, ate]);
     // o pedido do roteiro adianta a janela da próxima vez em que o corpo aparece
@@ -132,7 +146,21 @@ export function montarApoiosDoRoteiro(
   for (const [id, desde] of pedidos) {
     if (!janelas.has(id)) janelas.set(id, [[Math.min(...desde), Infinity]]);
   }
+  /** um por corpo, reescrito a cada pergunta: o palco pergunta por corpo e por quadro */
+  const prazos = new Map([...vistas.keys()].map((id): [string, PrazoDoFilme] => [id, { faltaS: 0, tetoS: 0, fimS: 0 }]));
   return {
+    /** quanto falta para o filme precisar das imagens do corpo; null se a próxima vista está longe ou não há */
+    prazoDasImagens(t: number, id: string): PrazoDoFilme | null {
+      const vista = vistas.get(id)?.find(([, ate]) => t <= ate);
+      const prazo = prazos.get(id);
+      if (!vista || !prazo || t < vista[0] - ANTECEDENCIA_DAS_IMAGENS_S) return null;
+      const cheio = deCheio.get(id)?.find(([, ate]) => t <= ate);
+      prazo.faltaS = Math.max(0, vista[0] - t);
+      // o disco que nunca fica grande passa atrás de quem fica: o prazo dele é o fim da vista
+      prazo.tetoS = cheio ? Math.max(0, cheio[0] - t) : vista[1] - t;
+      prazo.fimS = (cheio ?? vista)[1] - t;
+      return prazo;
+    },
     /** o laço é por índice porque o palco pergunta por corpo e por quadro */
     preAquecerCorpo(t: number, id: string): boolean {
       const doCorpo = janelas.get(id);

@@ -2,6 +2,7 @@
 import { LUAS_DO_SISTEMA } from '../atlasConfig';
 import type { ApoiosDoRoteiro } from '../cinematic/filme';
 import type { Phase } from '../fases';
+import type { PrazoDoFilme } from '../world/corpos/texturas';
 
 /**
  * No Atlas, só foco e pai de lua: os dois que o enquadramento declarou.
@@ -78,6 +79,29 @@ export function corpoPedidoPeloRoteiro(
   apoios: ApoiosDoRoteiro
 ): boolean {
   return (fase === 'journey' || fase === 'end') && apoios.preAquecerCorpo(t, id);
+}
+
+/**
+ * O prazo das imagens de um corpo no filme (`prazoDasImagens`), em segundos de
+ * relógio: a 2× ele cai à metade. PARADO (`ritmo` 0) o filme não corre contra
+ * ninguém: a ordem fica e o teto vem todo.
+ */
+export function prazoDoRoteiro(
+  fase: Phase,
+  t: number,
+  id: string,
+  apoios: ApoiosDoRoteiro,
+  ritmo: number
+): PrazoDoFilme | null {
+  if (fase !== 'journey' && fase !== 'end') return null;
+  const prazo = apoios.prazoDasImagens(t, id);
+  if (!prazo) return null;
+  if (ritmo > 0) {
+    prazo.faltaS /= ritmo;
+    prazo.tetoS /= ritmo;
+    prazo.fimS /= ritmo;
+  } else prazo.fimS = Number.POSITIVE_INFINITY;
+  return prazo;
 }
 
 /** quanto tempo de motor a tela de título fica à mostra antes de pedir a 1ª imagem dos filmes */

@@ -17,6 +17,7 @@ import {
   corpoPedidoPeloRoteiro,
   efemeridesPrecisamPreCarga,
   ESPERA_DO_CARTAZ_S,
+  prazoDoRoteiro,
   relogioDoCartaz,
   vizinhancaLiberada,
 } from './preAquecimento';
@@ -33,6 +34,16 @@ describe('o pedido do roteiro conta o fim do filme como filme', () => {
     expect(APOIOS_DO_FILME.preAquecerCorpo(T_BEM_DEPOIS_DO_FILME, 'earth')).toBe(true);
     expect(corpoPedidoPeloRoteiro('journey', T_BEM_DEPOIS_DO_FILME, 'earth', APOIOS_DO_FILME)).toBe(true);
     expect(corpoPedidoPeloRoteiro('end', T_BEM_DEPOIS_DO_FILME, 'earth', APOIOS_DO_FILME)).toBe(true);
+  });
+
+  it('o prazo das imagens só corre com o filme andando; parado, a ordem fica e o teto vem todo', () => {
+    const luz = filmeDe('luz').apoios;
+    const andando = { ...prazoDoRoteiro('journey', 60, 'mercury', luz, 1)! };
+    const parado = { ...prazoDoRoteiro('journey', 60, 'mercury', luz, 0)! };
+    expect(andando).toMatchObject({ faltaS: 12, fimS: 25 });
+    expect(parado).toEqual({ ...andando, fimS: Infinity });
+    expect(prazoDoRoteiro('journey', 60, 'mercury', luz, 2)).toMatchObject({ faltaS: 6, fimS: 12.5 });
+    expect(prazoDoRoteiro('atlas', 60, 'mercury', luz, 1)).toBeNull();
   });
 
   it('fora do filme (carregando, Atlas, voo livre) o pedido nunca segura, mesmo tarde', () => {
