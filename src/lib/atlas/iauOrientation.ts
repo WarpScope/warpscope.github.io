@@ -968,10 +968,9 @@ export const IAU_ORIENTATIONS: Record<string, IauOrientation> = {
   },
   // F6: Haumea/Makemake/Éris sem kernel. W da curva de luz: 3,9 h do doador;
   // Makemake 22,8266 h (Hromakina et al. 2019, com dois picos por volta; as
-  // 7,77 h do doador caíram); Éris 15,7859 d, travada com Disnômia (Szakáts et
+  // 7,77 h do doador caíram); Éris 15,7859 d, travada com Disnomia (Szakáts et
   // al. 2023; Bernstein et al. 2023; as 25,9 h do doador caíram). Superfície
-  // procedural. Makemake e Éris
-  // seguem com o polo equatorial norte declarado (não há IAU no pck — o
+  // procedural. Makemake e Éris seguem com o polo equatorial norte declarado (não há IAU no pck — o
   // polo só orienta o −3 inventado); o de Haumea é MEDIDO, logo abaixo.
   //
   // HAUMEA (01/10/2026): o polo é o do ANEL, não mais o norte celeste.

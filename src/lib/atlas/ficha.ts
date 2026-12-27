@@ -437,10 +437,10 @@ function secaoAgora(entrada: EntradaDaFicha): LinhaDaFicha[] {
  * OS RAIOS QUE NÃO SÃO O EQUADOR DO KERNEL (`BODY_AXES`). Nas irregulares a
  * casa guarda o raio MÉDIO, porque a forma toda mora no mapa de altura; e o
  * pck00011 não traz raio de Palas, de Hígia nem dos quatro transnetunianos,
- * medidos por ocultação ou por imagem. Dois são conta: o de Quaoar é o raio médio
- * de um artigo vezes a razão dos eixos do outro, e o de Makemake, a média dos
- * eixos de 717 e 711 km. O do Sol (`RAIO_SOL_KM`) é o medido,
- * não os 695.700 km nominais da IAU.
+ * medidos por ocultação ou por imagem. Dois são conta: o de Quaoar é o raio
+ * médio de um artigo vezes a razão dos eixos do outro, e o de Makemake, a média
+ * dos eixos de 717 e 711 km. O do Sol (`RAIO_SOL_KM`) é o medido, não os
+ * 695.700 km nominais da IAU.
  */
 const JPL_SSD = 'JPL SSD, Planetary Satellite Physical Parameters';
 const RAIO_DE_OUTRA_FONTE: Readonly<Record<string, { fonte: string; medio?: true; derivado?: true }>> = {

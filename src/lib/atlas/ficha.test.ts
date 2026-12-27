@@ -247,7 +247,7 @@ describe('silêncio — campo ausente não vira linha', () => {
     expect(linhaDe('prometheus', 'raio (equador)')).toBeUndefined();
     expect(linhaDe('haumea', 'raio (equador)')!.fonte).toBe('Ortiz et al. 2017');
     expect(linhaDe('haumea', 'dia sideral')!.fonte).toContain('curva de luz');
-    // travada com a lua dela, Disnômia, que dá a volta em 15,8 dias
+    // travada com a lua dela, Disnomia, que dá a volta em 15,8 dias
     expect(linhaDe('eris', 'dia sideral')!.valor).toBe('15,8 dias');
     // Hipérion é caótica: nenhum número de horas ou dias
     const dia = linhaDe('hyperion', 'dia sideral')!;
