@@ -1465,6 +1465,13 @@ export const TETOS_NA_FRENTE_BYTES = 35e6;
 /** Do tempo até a vista, a parte com que um lote conta para descer inteiro. */
 export const FOLGA_DO_PRAZO = 0.8;
 
+/**
+ * A imagem que o filme baixou cedo só abre e sobe à placa faltando isto para o corpo
+ * aparecer: até lá são os bytes comprimidos (16 MB na Terra, contra 660 MB de
+ * placa). A Terra, a mais pesada, abre e sobe em 3 a 4 s com o filme tocando.
+ */
+export const SUBIDA_ANTES_DA_VISTA_S = 8;
+
 /** O piso a menos disto de aparecer no filme passa à frente dos tetos na rede. */
 export const PISO_URGENTE_S = 10;
 
@@ -1919,6 +1926,8 @@ export class TexturasDoCorpo {
    * lembrar de limpar.
    */
   private soltoDesde: number | null = null;
+  /** as imagens do lote no ar já baixadas, à espera da hora de subir */
+  private esperamSubir: (() => void)[] = [];
   /** quantos seguram os texels AGORA — 0 é a carência correndo */
   private quantosSeguram = 0;
   /**
@@ -2091,6 +2100,7 @@ export class TexturasDoCorpo {
     // RESSURREIÇÃO: qualquer segurador que volte zera o relógio da
     // carência — é o `clearTimeout` do `acquire` deles.
     this.soltoDesde = null;
+    if (!this.cedoParaSubir()) this.abrirAsQueEsperam();
     // E 'falhou' TAMBÉM RESSUSCITA (item 225), por dois caminhos e nunca
     // a cada tick — martelar a rede a 60 Hz contra quem já disse não
     // três vezes é o mesmo defeito que a carência evita do outro lado:
@@ -2319,8 +2329,19 @@ export class TexturasDoCorpo {
   private interromper(): void {
     this.geracao += 1;
     this.abortoEmVoo?.abort();
+    this.abrirAsQueEsperam();
     this.abortoEmVoo = null;
     this.vigia = null;
+  }
+
+  /** o filme, tocando, ainda está longe de mostrar o corpo grande (parado, tudo sobe) */
+  private cedoParaSubir(): boolean {
+    const p = this.prazo;
+    return p !== null && p.fimS !== Number.POSITIVE_INFINITY && p.faltaS > SUBIDA_ANTES_DA_VISTA_S;
+  }
+
+  private abrirAsQueEsperam(): void {
+    for (const abrir of this.esperamSubir.splice(0)) abrir();
   }
 
   /**
@@ -2546,7 +2567,15 @@ export class TexturasDoCorpo {
         aVez &&
           ((aoAndar) => {
             descida();
-            return aVez(aoAndar);
+            // a primeira imagem é a pequena, que não espera
+            if (daPrimeiraVez || !this.cedoParaSubir()) return aVez(aoAndar);
+            // guardada, ela não está muda: o relógio do lote para com a rede dele
+            if (vigia.naRede <= 0) vigia.noAr = false;
+            return new Promise<void>((abrir) => this.esperamSubir.push(abrir)).then(() => {
+              vigia.noAr = true;
+              vigia.chegou = true;
+              return aVez(aoAndar);
+            });
           }),
         urgente
       ).then((tex) => {
