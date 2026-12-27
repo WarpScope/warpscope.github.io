@@ -31,6 +31,8 @@ import { ID_DO_PONTO_DO_ANEL, PLANETA_DO_PONTO_DO_ANEL } from '../three/world/po
 import { lerPortaAnel, lerPortaCam, lerPortaVer } from '../three/selo';
 import { ENTRADA_NA_TERRA, chegadaDaVisita, entradaPedida, partidaTocaOFilme } from '../three/director/abertura';
 import type { EstadoDaPoeira, VerDaEscada } from '../three/selo';
+import { RAIO_SOL_PC } from '../three/escala';
+import { FOV_DA_CASA } from '../three/luzDaCasa';
 
 /** os lugares do céu moram no lado three (`world/lugaresDoCeu.ts`): a
  *  geometria deles depende das constantes da galáxia */
@@ -118,6 +120,45 @@ export interface FiosDoDirector {
   fecharGavetas: () => void;
 }
 
+/** o voo livre começa no mínimo a esta distância do Sol: ele inteiro na tela
+ *  do telefone em pé (58° de lente, proporção 0,46), com folga */
+export const PERTO_DO_SOL_NO_VOO_PC = 5 * RAIO_SOL_PC;
+
+/** o voo livre não escreve a lente: herdaria a fechada do filme, que ali
+ *  ninguém troca (na saída do Atlas é o `soltarLuneta`). A mais aberta, que
+ *  no telefone em pé faz a galáxia caber, fica */
+function abrirALente({ engine: { camera } }: Director) {
+  if (camera.fov >= FOV_DA_CASA) return;
+  camera.fov = FOV_DA_CASA;
+  camera.updateProjectionMatrix();
+}
+
+/**
+ * SAIR PARA O VOO LIVRE sem perder o que se via.
+ *
+ * O filme passa rente ao Sol, e o voo começaria dentro dele ou com a
+ * superfície tapando a tela: ali a câmera recua, na mesma direção, e olha
+ * para ele.
+ *
+ * E a data da foto da chegada volta à época quando o Atlas acaba, com a
+ * câmera já solta: a Terra saltava para fora do quadro. A data volta ANTES,
+ * ainda no Atlas, onde a câmera acompanha o alvo; o quadro seguinte é o voo.
+ */
+export function sairParaOVoo(d: Director, naDataDaChegada: boolean) {
+  if (d.fase === 'atlas') {
+    if (!naDataDaChegada) return d.enterFreeRoam();
+    d.voltarAEpoca();
+    requestAnimationFrame(() => requestAnimationFrame(() => d.enterFreeRoam()));
+    return;
+  }
+  abrirALente(d);
+  const p = d.engine.camera.position;
+  const longe = p.length();
+  if (!(longe > 0) || longe >= PERTO_DO_SOL_NO_VOO_PC) return d.enterFreeRoam();
+  const k = PERTO_DO_SOL_NO_VOO_PC / longe;
+  d.placeCamera([p.x * k, p.y * k, p.z * k], [0, 0, 0]);
+}
+
 /** o instante do filme que o endereço pede (`?t=`); ausente, zero ou inválido, nenhum */
 function momentoDoEndereco(query: URLSearchParams): number | undefined {
   const time = Number.parseFloat(query.get('t') ?? '0');
@@ -135,8 +176,10 @@ function irAoVooLivre(d: Director, query: URLSearchParams): boolean {
     return v.length === 3 && v.every(Number.isFinite) ? (v as [number, number, number]) : null;
   };
   const pos = ponto(query.get('pos'));
-  if (pos) d.placeCamera(pos, ponto(query.get('look')) ?? undefined);
-  else if (query.get('pos')) console.warn('?pos= inválido:', query.get('pos'));
+  if (pos) {
+    abrirALente(d);
+    d.placeCamera(pos, ponto(query.get('look')) ?? undefined);
+  } else if (query.get('pos')) console.warn('?pos= inválido:', query.get('pos'));
   return pos !== null;
 }
 

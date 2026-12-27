@@ -58,7 +58,7 @@ import { LUGARES_DO_FILME } from './lib/lugaresDoFilme';
 import { sondaPorId } from './lib/sondas';
 import { cometaPorId } from './lib/cometas';
 import { exoplanetaPorId } from './lib/exoplanetas';
-import { useDirector, escolherAlvo, voltarAoLugar, LUGARES_DA_BUSCA } from './hooks/useDirector';
+import { useDirector, escolherAlvo, sairParaOVoo, voltarAoLugar, LUGARES_DA_BUSCA } from './hooks/useDirector';
 import { useAtalhos } from './hooks/useAtalhos';
 import { useChromeDoFilme } from './hooks/useChromeDoFilme';
 import { useEspelhoDaUrl } from './hooks/useEspelhoDaUrl';
@@ -956,7 +956,9 @@ export default function App() {
     espelharFilme();
   };
   const scrub = (fraction: number) => directorRef.current?.seekFraction(fraction);
-  const freeRoam = () => directorRef.current?.enterFreeRoam();
+  const freeRoam = () => {
+    if (directorRef.current) sairParaOVoo(directorRef.current, instanteDaFoto);
+  };
   const revealGalaxy = () => {
     setPaused(false);
     const d = directorRef.current;
