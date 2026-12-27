@@ -59,7 +59,7 @@ describe('a fiação de um posto do palco no Director (a da Lua)', () => {
     // custaria um `window` falso global no arquivo; o fato é de texto até
     // a peça ser alcançável sem o mundo junto.
     expect(CARREGAMENTO).toContain(
-      "new LuaResolvida({ tier, maxTextureSize, base, sinal, ladrilhos: ladrilhosDaLua }), 'moon'"
+      "new LuaResolvida({ tier, maxTextureSize, base, sinal, prazo, ladrilhos: ladrilhosDaLua }), 'moon'"
     );
     // COM ponto fotométrico desde 30/08 (item 108 — a cessão dela é
     // escrita como a das irmãs), SEM retrato congelado (sem efeméride

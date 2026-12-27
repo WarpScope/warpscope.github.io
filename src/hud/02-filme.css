@@ -217,6 +217,27 @@
    cima, fora do fluxo, e não empurram a legenda. */
 .hud-root[data-filme='luz'][data-fase='journey'] {
   --legenda-base: calc(7.4vh + 5.25rem);
+  /* o contorno em `em` cresce com a letra e tem a borda macia: duro, parecia
+     adesivo sobre Júpiter e Europa; a última é a sombra curta. O selo da luz
+     usa o mesmo: âmbar sobre o Sol e Europa, sem ele, não se lia */
+  --contorno-macio:
+    0.05em 0 0.05em rgba(0, 0, 0, 0.65),
+    -0.05em 0 0.05em rgba(0, 0, 0, 0.65),
+    0 0.05em 0.05em rgba(0, 0, 0, 0.65),
+    0 -0.05em 0.05em rgba(0, 0, 0, 0.65),
+    0.035em 0.035em 0.05em rgba(0, 0, 0, 0.65),
+    -0.035em 0.035em 0.05em rgba(0, 0, 0, 0.65),
+    0.035em -0.035em 0.05em rgba(0, 0, 0, 0.65),
+    -0.035em -0.035em 0.05em rgba(0, 0, 0, 0.65),
+    0 0.03em 0.22em rgba(0, 0, 0, 0.6);
+}
+.hud-root[data-filme='luz'][data-fase='journey'] .atlas-selo-resumo {
+  text-shadow: var(--contorno-macio);
+}
+/* o menu Mais abre sobre o cartão de transporte: na mesma camada (45), o cartão,
+   que no telefone fica no alto, tapava o primeiro filme da lista */
+.hud-root[data-filme='luz'][data-fase='journey'] .filme-mais {
+  z-index: 46;
 }
 .hud-root[data-filme='luz'][data-fase='journey'] .filme-rodape {
   left: 0;
@@ -273,17 +294,7 @@
   font-weight: 500;
   line-height: 1.28;
   text-align: center;
-  /* o contorno em `em` cresce com a letra; a última é a sombra curta */
-  text-shadow:
-    0.05em 0 0 rgba(0, 0, 0, 0.9),
-    -0.05em 0 0 rgba(0, 0, 0, 0.9),
-    0 0.05em 0 rgba(0, 0, 0, 0.9),
-    0 -0.05em 0 rgba(0, 0, 0, 0.9),
-    0.035em 0.035em 0 rgba(0, 0, 0, 0.9),
-    -0.035em 0.035em 0 rgba(0, 0, 0, 0.9),
-    0.035em -0.035em 0 rgba(0, 0, 0, 0.9),
-    -0.035em -0.035em 0 rgba(0, 0, 0, 0.9),
-    0 0.06em 0.2em rgba(0, 0, 0, 0.75);
+  text-shadow: var(--contorno-macio);
 }
 /* lente e rumo (03-controles.css) são `fixed` no 40: aqui viram
    `absolute` sem camada, como a coluna da legenda */

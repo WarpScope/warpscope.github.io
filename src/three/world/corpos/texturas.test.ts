@@ -13,7 +13,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as THREE from 'three';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   CANAL_HORIZONTE,
   CANAL_HORIZONTE2,
@@ -32,6 +32,7 @@ import {
   VezDaImagem,
   alvoDePixels,
   novaTentativa,
+  SUBIDA_ANTES_DA_VISTA_S,
   vezDoCarregador,
   buscarManifestUmaVez,
   carregarCanaisDoCorpo,
@@ -45,8 +46,11 @@ import type {
   CanalPedido,
   ManifestDeTexturas,
   OpcoesDeTextura,
+  PrazoDoFilme,
   Seguradores,
 } from './texturas';
+import { filmeDe } from '../../cinematic/filme';
+import { prazoDoRoteiro } from '../../director/preAquecimento';
 import type { QualityLevel } from '../../core/engine';
 
 const DATA_DIR = fileURLToPath(new URL('../../../../public/data/atlas/', import.meta.url));
@@ -1575,15 +1579,18 @@ function bancadaDaFila(mudos: string[] = []) {
   const pedidos: string[] = [];
   const abortados: string[] = [];
   const pendentes = new Map<string, () => void>();
+  const prazos = new Map<string, PrazoDoFilme>();
   const rede: OpcoesDeTextura = {
     tier: () => 'cinema',
     maxTextureSize: 16384,
     base: '',
     buscarManifest: async () => MANIFEST,
-    carregarTextura: (url, sinal) =>
+    prazo: (corpo) => prazos.get(corpo) ?? null,
+    carregarTextura: (url, sinal, aoChegar) =>
       new Promise((resolver, rejeitar) => {
         pedidos.push(url);
         if (mudos.some((c) => url.includes(`/${c}/`))) return;
+        aoChegar?.();
         sinal?.addEventListener('abort', () => {
           abortados.push(url);
           rejeitar(new Error('abortado'));
@@ -1603,6 +1610,7 @@ function bancadaDaFila(mudos: string[] = []) {
   return {
     pedidos,
     abortados,
+    prazos,
     casa,
     respirar: flush,
     /** entrega o que este corpo tem pendurado */
@@ -1707,6 +1715,104 @@ describe('a fila das cargas: o destino primeiro, a tela pelo tamanho, a vizinhan
     expect(f.pedidos.slice(2)).toEqual([mapa('earth'), mapa('mars')]);
   });
 
+  it('com o terreno do foco na tela, o refino dos outros desce um arquivo por vez, só com ele quieto, e o clique solta tudo', async () => {
+    const f = bancadaDaFila();
+    const [terra, lua, marte] = ['earth', 'moon', 'mars'].map(f.casa);
+    // a Terra no quadro, Marte fora dele: o teto dos dois é refino
+    const vizinhos = () => {
+      terra.aoTick(armado, 0, 22, true);
+      marte.aoTick(armado, 0, 0, true);
+    };
+    vizinhos();
+    await f.entregar('earth');
+    await f.entregar('mars');
+    lua.avisarDoTerreno('descendo');
+    vizinhos();
+    let chegarOAr = () => {};
+    let doAr = 0;
+    // o de Marte, fora do quadro, é o último, mesmo tendo chegado antes
+    let deMarte = 0;
+    const avulso = marte.foraDoLote(async () => { deMarte += 1; });
+    const ar = () => new Promise<void>((ok) => { doAr += 1; chegarOAr = ok; });
+    const vestida = terra.foraDoLote(ar);
+    await f.respirar();
+    expect([f.pedidos.length, doAr]).toEqual([2, 0]);
+    // quieto: o ar na frente do teto
+    lua.avisarDoTerreno('quieto');
+    await f.respirar();
+    expect([f.pedidos.length, doAr]).toEqual([2, 1]);
+    // o arrasto não corta o que já desce, e segura o seguinte
+    lua.avisarDoTerreno('descendo');
+    chegarOAr();
+    await vestida;
+    await f.respirar();
+    expect(f.pedidos).toHaveLength(2);
+    lua.avisarDoTerreno('quieto');
+    await f.respirar();
+    expect([f.pedidos.slice(2), deMarte]).toEqual([[mapa('earth')], 0]);
+    // o visitante vai a Marte com o terreno descendo: o teto dele não espera ninguém, e o avulso só o teto
+    lua.avisarDoTerreno('descendo');
+    marte.aoTick({ ...armado, foco: true }, 0, Infinity);
+    await f.respirar();
+    expect([f.pedidos.at(-1), deMarte]).toEqual([mapa('mars'), 0]);
+    await f.entregar('mars');
+    await avulso;
+    expect(deMarte).toBe(1);
+  });
+
+  it('no foco do Atlas o ar do corpo espera os tetos dele saírem da rede; no filme, ou com eles parados, não', async () => {
+    const chegada = async (seguram: Seguradores, comLua: boolean) => {
+      const f = bancadaDaFila();
+      const [terra, lua] = ['earth', 'moon'].map(f.casa);
+      const tick = (naLua: boolean, tS = 0) => {
+        lua.avisarDoTerreno(naLua ? 'descendo' : null);
+        terra.aoTick(naLua ? armado : seguram, tS, naLua ? 0 : Infinity, true);
+      };
+      tick(comLua);
+      await f.entregar('earth');
+      tick(comLua);
+      let doAr = 0;
+      const vestida = terra.foraDoLote(async () => { doAr += 1; });
+      await f.respirar();
+      tick(false);
+      await f.respirar();
+      expect(f.pedidos).toEqual([mapa('earth', '_1024'), mapa('earth')]);
+      return { doAr: () => doAr, vestida, f, tick };
+    };
+    for (const comLua of [true, false]) {
+      const foco = await chegada({ ...armado, foco: true }, comLua);
+      expect(foco.doAr()).toBe(0);
+      await foco.f.entregar('earth');
+      await foco.vestida;
+      const mudo = await chegada({ ...armado, foco: true }, comLua);
+      mudo.tick(false, 1);
+      mudo.tick(false, 1 + ESPERA_PELO_DESTINO_S);
+      await mudo.vestida;
+      expect((await chegada({ ...armado, filme: true }, comLua)).doAr()).toBe(1);
+    }
+  });
+
+  it('o lote que esperou a vez no fundo não mede a linha: o filme aberto depois a leria lenta', async () => {
+    const relogio = vi.spyOn(performance, 'now').mockReturnValue(0);
+    const medida = async (comTerreno: boolean) => {
+      const f = bancadaDaFila();
+      const [terra, lua] = ['earth', 'moon'].map(f.casa);
+      terra.aoTick(armado, 0, 2000, true);
+      await f.entregar('earth');
+      if (comTerreno) lua.avisarDoTerreno('quieto');
+      relogio.mockReturnValue(0);
+      terra.aoTick(armado, 0, 2000, true);
+      await f.respirar();
+      expect(f.pedidos.at(-1)).toBe(mapa('earth'));
+      relogio.mockReturnValue(1000);
+      await f.entregar('earth');
+      return (terra as unknown as { fila: { bytesPorMs: number } }).fila.bytesPorMs;
+    };
+    expect(await medida(false)).toBeGreaterThan(0);
+    expect(await medida(true)).toBe(0);
+    relogio.mockRestore();
+  });
+
   it('a vizinhança sobe ao teto com a fila quieta; o destino a interrompe, e o clique nela a herda', async () => {
     const f = bancadaDaFila();
     const [terra, lua, marte] = ['earth', 'moon', 'mars'].map(f.casa);
@@ -1741,6 +1847,216 @@ describe('a fila das cargas: o destino primeiro, a tela pelo tamanho, a vizinhan
     await f.entregar('moon');
     expect(lua.degrauNaTela).toBe(8192);
     expect(lua.carregando).toBe(false);
+  });
+
+  it('entre os destinos os pisos urgentes descem juntos, e os tetos um a um, o de prazo mais curto primeiro', async () => {
+    const f = bancadaDaFila();
+    const [terra, mercurio] = ['earth', 'mercury'].map(f.casa);
+    const ticks = () => {
+      terra.aoTick({ ...armado, filme: true }, 0, Infinity);
+      mercurio.aoTick({ ...armado, filme: true }, 0, Infinity);
+    };
+    f.prazos.set('earth', { faltaS: 9, tetoS: 15, fimS: 30 });
+    f.prazos.set('mercury', { faltaS: 2, tetoS: 2, fimS: 15 });
+    ticks();
+    await f.respirar();
+    expect(f.pedidos).toEqual([mapa('earth', '_1024'), mapa('mercury', '_1024')]);
+    await f.entregar('earth');
+    await f.entregar('mercury');
+    ticks();
+    await f.respirar();
+    expect(f.pedidos.slice(2)).toEqual([mapa('mercury')]);
+    await f.entregar('mercury');
+    expect(f.pedidos.slice(3)).toEqual([mapa('earth')]);
+  });
+
+  /**
+   * O filme `luz` até o corte dos 115 s na linha do site: um byte de cada vez,
+   * por ordem de chegada; o piso urgente passa à frente. Com `mexida`, aos
+   * `emS` de filme o visitante salta para `saltaPara` ou pausa por `pausaS`.
+   */
+  const assistirEmLinhaLenta = async (
+    bytesPorS: number, mexida?: { emS: number; saltaPara?: number; pausaS?: number }
+  ) => {
+    const { apoios } = filmeDe('luz');
+    const bytes = new Map(MANIFEST.entradas.map((e) => [e.arquivo, e.bytes]));
+    type Descida = { url: string; falta: number; urgente: boolean; chegou?: () => void; pronta: () => void };
+    const linha: Descida[] = [];
+    let cortados = 0;
+    let relogioS = 0;
+    let filmeS = 0;
+    let pausaS = 0;
+    let porMexer = mexida;
+    const agora = vi.spyOn(performance, 'now').mockImplementation(() => relogioS * 1000);
+    const rede: OpcoesDeTextura = {
+      tier: () => 'cinema',
+      maxTextureSize: 16384,
+      base: '',
+      buscarManifest: async () => MANIFEST,
+      prazo: (id) => prazoDoRoteiro('journey', filmeS, id, apoios, pausaS > 0 ? 0 : 1),
+      carregarTextura: (url, sinal, chegou, _vez, urgente = false) =>
+        new Promise((resolver, rejeitar) => {
+          const d = { url, falta: bytes.get(url)!, urgente, chegou, pronta: () => resolver(new THREE.Texture()) };
+          linha.push(d);
+          sinal?.addEventListener('abort', () => {
+            const i = linha.indexOf(d);
+            if (i < 0) return;
+            linha.splice(i, 1);
+            if (d.falta < bytes.get(url)!) cortados += 1;
+            rejeitar(new Error('abortado'));
+          });
+        }),
+    };
+    const cor = { canal: 'map', cor: true, repetirEmU: true };
+    const canaisDe = (id: string) =>
+      id === 'earth' ? ['map', 'clouds', 'night', 'normal', 'roughness', 'horizon', 'horizon2']
+        : id === 'mercury' || id === 'moon' ? ['map', 'normal'] : ['map'];
+    const ids = ['earth', 'moon', 'mercury', 'jupiter', 'io', 'europa', 'ganymede', 'callisto'];
+    const casas = ids.map((corpo) => [corpo, new TexturasDoCorpo({
+      corpo,
+      canais: canaisDe(corpo).map((canal) => ({ ...cor, canal, assunto: corpo === 'earth' && /clouds|normal/.test(canal) })),
+      rede,
+      oQueNaoNasce: 'nada',
+      publicar: () => {},
+      soltar: () => {},
+    })] as const);
+    const naEntrada = new Map<string, number>();
+    const PASSO_S = 0.25;
+    // 12 s de cortina antes de o filme andar
+    for (; filmeS < 115; relogioS += PASSO_S) {
+      if (pausaS > 0) pausaS -= PASSO_S;
+      else if (relogioS > 12) filmeS += PASSO_S;
+      if (porMexer && filmeS >= porMexer.emS) {
+        filmeS = porMexer.saltaPara ?? filmeS;
+        pausaS = porMexer.pausaS ?? 0;
+        porMexer = undefined;
+      }
+      for (const [id, casa] of casas) {
+        const filme = apoios.preAquecerCorpo(filmeS, id);
+        casa.aoTick({ tela: apoios.emVista(filmeS, id), foco: false, filme }, relogioS, filme ? Infinity : 0);
+        for (const corte of [72, 85, 100, 104]) if (filmeS === corte) naEntrada.set(`${id}@${corte}`, casa.degrauNaTela);
+      }
+      await flush();
+      for (let sobra = bytesPorS * PASSO_S; sobra > 0 && linha.length > 0;) {
+        const d = linha.find((x) => x.urgente) ?? linha[0];
+        const agoraDesce = Math.min(sobra, d.falta);
+        d.falta -= agoraDesce;
+        sobra -= agoraDesce;
+        d.chegou?.();
+        if (d.falta > 0) continue;
+        linha.splice(linha.indexOf(d), 1);
+        d.pronta();
+      }
+      await flush();
+    }
+    agora.mockRestore();
+    for (const [, casa] of casas) casa.dispose();
+    return { naEntrada, cortados };
+  };
+
+  // parado, o filme não corre contra ninguém: os mesmos cortes, com mais tempo
+  it.each([[0.37e6, 0], [0.72e6, 0], [0.37e6, 40], [0.72e6, 40]])(
+    'a %d B/s, com pausa de %d s, quem entra em cada corte já passou do piso, e nada é baixado para ser cortado',
+    async (bytesPorS, pausaS) => {
+      const { naEntrada, cortados } = await assistirEmLinhaLenta(bytesPorS, { emS: 20, pausaS });
+      expect(naEntrada.get('mercury@72')).toBeGreaterThan(PISO_DA_TELA_PX);
+      expect(naEntrada.get('earth@85')).toBeGreaterThan(PISO_DA_TELA_PX);
+      for (const id of ['jupiter', 'io', 'europa']) expect(naEntrada.get(`${id}@100`)).toBeGreaterThan(PISO_DA_TELA_PX);
+      // o disco que nunca fica grande não gasta a linha: o piso basta
+      for (const id of ['ganymede', 'callisto']) expect(naEntrada.get(`${id}@100`)).toBe(PISO_DA_TELA_PX);
+      expect(cortados).toBe(0);
+    }
+  );
+
+  it.each([0.37e6, 0.72e6])('a %d B/s, o salto para perto de Júpiter o põe nítido em até 4 s do corte', async (bytesPorS) => {
+    const { naEntrada } = await assistirEmLinhaLenta(bytesPorS, { emS: 5, saltaPara: 95 });
+    expect(naEntrada.get('jupiter@104')).toBe(8192);
+  });
+
+  it('a imagem grande que o filme baixou cedo só sobe à placa perto da cena; com o filme parado, sobe logo', async () => {
+    for (const mexer of ['chega perto', 'para'] as const) {
+      let prazo: PrazoDoFilme = { faltaS: 15, tetoS: 15, fimS: 35 };
+      const baixadas: string[] = [];
+      const abertas: string[] = [];
+      const carregarTextura: NonNullable<OpcoesDeTextura['carregarTextura']> = async (url, _sinal, aoChegar, vez) => {
+        aoChegar?.();
+        baixadas.push(url);
+        await vez?.(() => {});
+        abertas.push(url);
+        return new THREE.Texture();
+      };
+      const vez = vezDoCarregador(carregarTextura);
+      vez.ligar({ initTexture: () => {} });
+      const casa = new TexturasDoCorpo({
+        corpo: 'mercury',
+        canais: [CANAL_MAP],
+        rede: {
+          tier: () => 'cinema',
+          maxTextureSize: 16384,
+          base: '',
+          buscarManifest: async () => MANIFEST,
+          prazo: () => prazo,
+          carregarTextura,
+        },
+        oQueNaoNasce: 'nada',
+        publicar: () => {},
+        soltar: () => {},
+      });
+      const tick = async (tS: number) => {
+        casa.aoTick({ ...armado, filme: true }, tS, Infinity);
+        for (let quadro = 0; quadro < 4; quadro += 1) {
+          vez.aoQuadro(true);
+          await flush();
+        }
+      };
+      for (const tS of [0, 1]) await tick(tS);
+      expect(baixadas).toEqual([mapa('mercury', '_1024'), mapa('mercury')]);
+      expect(abertas).toEqual([mapa('mercury', '_1024')]);
+      prazo = mexer === 'para'
+        ? { ...prazo, fimS: Infinity }
+        : { faltaS: SUBIDA_ANTES_DA_VISTA_S, tetoS: SUBIDA_ANTES_DA_VISTA_S, fimS: 28 };
+      await tick(8);
+      await tick(9);
+      expect(abertas).toEqual(baixadas);
+      expect(casa.degrauNaTela).toBe(8192);
+      casa.dispose();
+    }
+  });
+
+  it('o piso sem byte espera, e não cai, enquanto outro lote desce; com a linha calada ele cai no prazo', async () => {
+    let bytesDaTerra = () => {};
+    const abortados: string[] = [];
+    const rede: OpcoesDeTextura = {
+      tier: () => 'cinema',
+      maxTextureSize: 16384,
+      base: '',
+      buscarManifest: async () => MANIFEST,
+      carregarTextura: (url, sinal, chegou) =>
+        new Promise((_, rejeitar) => {
+          if (url.includes('/earth/')) bytesDaTerra = () => chegou?.();
+          sinal?.addEventListener('abort', () => {
+            abortados.push(url);
+            rejeitar(new Error('abortado'));
+          });
+        }),
+    };
+    const casas = ['earth', 'jupiter'].map((corpo) => new TexturasDoCorpo({
+      corpo,
+      canais: [{ canal: 'map', cor: true, repetirEmU: true }],
+      rede,
+      oQueNaoNasce: 'nada',
+      publicar: () => {},
+      soltar: () => {},
+    }));
+    for (let tS = 0; tS < 90; tS += 1) {
+      if (tS < 40) bytesDaTerra();
+      for (const casa of casas) casa.aoTick({ ...armado, filme: true }, tS, Infinity);
+      await flush();
+      if (tS === 39 + PRAZO_SEM_BYTES_S - 1) expect(abortados).toEqual([]);
+      if (tS === 39 + PRAZO_SEM_BYTES_S + 1) break;
+    }
+    expect(abortados).toContain(mapa('jupiter', '_1024'));
+    for (const casa of casas) casa.dispose();
   });
 
   it('o destino mudo não segura a tela: ela desce depois da espera, e ele cai e rearma no prazo', async () => {

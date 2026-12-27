@@ -22,6 +22,7 @@ import { DUST_MAP_SIZE } from '../cartography/dustMap';
 import type { GalacticAssets } from '../cartography/galacticAssets';
 import { TerraResolvida } from '../world/corpos/terra';
 import { LuaResolvida } from '../world/corpos/lua';
+import type { OpcoesDeTextura } from '../world/corpos/texturas';
 import type { PortaDosLadrilhosDaLua } from '../world/corpos/ladrilhosDaLua';
 import { ROCHOSOS, RochosoResolvido } from '../world/corpos/rochoso';
 import { GIGANTES, GiganteResolvido } from '../world/corpos/gigante';
@@ -378,8 +379,10 @@ export function montarCorposDoPalco(opts: {
   pinos: () => ReadonlyMap<string, THREE.Vector3>;
   /** o que a Lua precisa para o terreno medido (`ladrilhosDaLua.ts`) */
   ladrilhosDaLua?: PortaDosLadrilhosDaLua;
+  /** o prazo do filme por corpo (`prazoDoRoteiro`) */
+  prazo: NonNullable<OpcoesDeTextura['prazo']>;
 }) {
-  const { tier, maxTextureSize, base, sinal, pinos, ladrilhosDaLua } = opts;
+  const { tier, maxTextureSize, base, sinal, pinos, ladrilhosDaLua, prazo } = opts;
   // OS PINOS SÃO DO FILME (E1 da viagem solar): no galáctico, a TERRA e
   // a LUA no instante das 16:00 (`TERRA_PC`/`LUA_PC`, journey.ts) — sem
   // eles a coda mira um globo a 1,7 milhão de km. A Lua
@@ -388,18 +391,18 @@ export function montarCorposDoPalco(opts: {
   // isso que o fallback frio precisa saber para não segurar a captura
   // para sempre. O par (temPonto true, temRetrato false) é também o que
   // manda o `palco.ts` publicar o centro DELA na camada de pontos.
-  const terra = corpoNoPalco(new TerraResolvida({ tier, maxTextureSize, base, sinal }), 'earth', {
+  const terra = corpoNoPalco(new TerraResolvida({ tier, maxTextureSize, base, sinal, prazo }), 'earth', {
     temPonto: true,
     temRetrato: true,
     rotuloDeLua: false,
   }, pinos);
-  const lua = corpoNoPalco(new LuaResolvida({ tier, maxTextureSize, base, sinal, ladrilhos: ladrilhosDaLua }), 'moon', {
+  const lua = corpoNoPalco(new LuaResolvida({ tier, maxTextureSize, base, sinal, prazo, ladrilhos: ladrilhosDaLua }), 'moon', {
     temPonto: true,
     temRetrato: false,
     rotuloDeLua: true,
   }, pinos);
   const rochosos = ROCHOSOS.map((config) => {
-    const corpo = new RochosoResolvido({ config, tier, maxTextureSize, base, sinal });
+    const corpo = new RochosoResolvido({ config, tier, maxTextureSize, base, sinal, prazo });
     return corpoNoPalco(corpo, corpo.id, {
       // planeta cai no retrato e tem ponto; lua rochosa (Fobos, Io…)
       // não tem nem um nem outro, e é ela que ganha rótulo próprio
@@ -409,7 +412,7 @@ export function montarCorposDoPalco(opts: {
     }, pinos);
   });
   const gigantes = GIGANTES.map(({ id }) =>
-    corpoNoPalco(new GiganteResolvido({ id, tier, maxTextureSize, base, sinal }), id, {
+    corpoNoPalco(new GiganteResolvido({ id, tier, maxTextureSize, base, sinal, prazo }), id, {
       temPonto: true,
       temRetrato: true,
       rotuloDeLua: false,

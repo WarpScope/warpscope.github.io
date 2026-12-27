@@ -1,15 +1,79 @@
-WarpScope — A Lua passa a ser lida do site de dados, 26/12/2026
+WarpScope — Marco de qualidade: o filme em linha lenta, as legendas, o Atlas e a cauda da música, 27/12/2026
 
-## Estado — leia isto primeiro; abaixo vêm, inteiros, os relatos do som, do telefone, da Lua universal e o histórico
-- **Onde:** `C:/Github Projects/WarpScope-Infra`. Ramo de agora: `codex/lua-retira-copia` (a retirada da cópia, só neste computador), sobre a `main` `8da192b4`.
+## Marco de qualidade — leia isto primeiro; abaixo vem, inteiro, o estado da Lua e o histórico
+- **Onde:** `C:/Github Projects/WarpScope-Qualidade`, ramo `codex/qualidade`, só neste computador: nada publicado, nada enviado. Parte da `main` `8733f338`. Nenhum arquivo de `public/data` mudou.
+- **O defeito:** na primeira visita em linha lenta, os corpos dos cortes de 72, 85 e 100 s chegavam tarde ou borrados, e quem saltava para perto de Júpiter ouvia falar dele com a tela vazia por 10 s. O site entrega por ordem de chegada, e o app pedia de uma vez as imagens de tudo o que vinha pela frente.
+- **O conserto (`5073434a`, `2f924dba`, `0061a080`, `49806935`, `8de7ca5d`):** o motor já conhece o caminho da câmera e a posição de cada corpo na data da tomada; agora usa isso para saber quando cada um entra em cena. A imagem pequena desce cedo; as grandes, uma de cada vez, pela ordem de entrada. Se a linha não entrega a maior a tempo, vem a maior que chega, e quem entrou com ela não troca mais em quadro. Só a imagem pequena pode ser trocada à vista, uma vez, quando a maior ainda chega na primeira metade da cena: é o que acontece depois de um salto. A regra é uma só para todos os corpos e filmes; luz, relógio, câmera e cortina não mudaram.
+- **O que entrou junto:** legendas e recados do filme no telefone (`66de052c`, de `codex/qualidade-legendas`); a última nota dos anéis, mixagem B, escolha artística do Codex (não do Felipe; a mensagem do commit `6bcd9f2b` diz "o dono" por engano), só o volume de 231 a 237 s (`8b04dd39`, de `codex/qualidade-audio`); no Atlas, o refino dos outros corpos espera o terreno da Lua (`d630082c`, de `codex/qualidade-atlas`). Um conflito, em `texturas.ts`: ficaram as duas contas, e o lote que esperou a vez não mede a linha.
+- **Última rodada, 27/12, sobre `5ca77234` (guardado na etiqueta local `qualidade-referencia-5ca77234`):** três junções, sem conflito.
+  - *Memória (`441d1373`):* a imagem grande continua descendo cedo, mas só abre e sobe à placa quando faltam 8 s para o corpo aparecer; antes ocupava a placa por 20 a 30 s à toa. Parado, saltando ou no Atlas, sobe na hora. A mesma regra para todos os corpos.
+  - *Atlas (`08e6b211`):* com o corpo no foco, os mapas dele descem antes do ar. Da Lua à Terra, a 6 Mb/s, o detalhe chega 9 s depois do clique (repetido no conjunto final: 8,8 e 9,2 s); eram 17 em `5ca77234` e 14 no ar, medidos no ramo do Atlas.
+  - *Telas pequenas (`49fdb361`):* com letra a 140% em pé, a abertura deixa a Terra livre; em 480×320 os botões não cobrem mais o Atlas; o selo da luz ganhou o contorno da legenda. Um teste passou a aceitar 550 px como segunda largura, só deitado.
+- **O que os números de memória contam:** as imagens dos globos que estão na placa de vídeo naquele instante (largura × altura × 4 bytes × 4/3). É um pico, não uma soma do que passou, e não conta terreno, galáxia nem as telas de trabalho. A cópia na memória comum é fechada logo depois de subir. A última coluna é o que o Windows atribui à placa para o navegador inteiro. Filme inteiro, uma visita de cada:
+
+| Linha | Versão | Imagens dos corpos, pico | Placa inteira, pico |
+|---|---|---|---|
+| computador, 200 Mb/s | no ar | 1.459 MB, em Plutão | 2.725 MB |
+| computador, 200 Mb/s | conjunto final | 983 MB, na Terra | 2.169 MB |
+| computador, 6 Mb/s | `5ca77234` | 1.123 MB, em Plutão | 2.372 MB |
+| computador, 6 Mb/s | conjunto final | 1.023 MB, na Terra | 2.164 MB |
+| telefone emulado, 6 Mb/s | `5ca77234` | 692 MB, em Saturno | 1.579 MB |
+| telefone emulado, 6 Mb/s | conjunto final | 511 MB, na Terra | 1.291 MB |
+
+  A 200 Mb/s, `5ca77234` só foi medido até os 118 s e tinha o mesmo pico do conjunto final (983 MB): a queda de 1.459 para 983 é do marco inteiro, não desta rodada.
+  Por plano, no computador a 6 Mb/s, `5ca77234` e a mudança sozinha: abertura 957 e 251; Mercúrio 1.023 e 940; Terra 1.063 e 1.023; Júpiter 929 e 809; Saturno 432 e 305; Plutão 1.123 e 459; fecho 825 e 825.
+- **Reviver** (segunda passada vista até os 105 s, 6 Mb/s, conjunto final): as imagens dos corpos repetem o pico da primeira, 1.023 MB no computador e 511 no telefone; parado no fim ficam só a Terra e a Lua (688 e 304 MB). As outras texturas, que não são dos corpos, sobem de 585 para 805 MB na mesma cena da Terra no computador e ficam em 805 a passada inteira: enche uma vez e para. Já era assim em `5ca77234`; a causa provável é a reserva de ladrilhos do terreno, que tem teto, mas isso não foi provado, nem uma terceira passada foi medida.
+- **Nitidez:** no conjunto final, filme inteiro a 6 Mb/s, computador e telefone, todos os corpos dos cortes entram com 8192 e 4096 no primeiro quadro. Com a mudança sozinha, no salto de 95 para 80 s e com pausa de 40 s, todos os corpos dos cortes entram com a mesma imagem de antes no primeiro quadro; som fora do lugar em nenhuma leitura. Vinte fotos nos mesmos instantes, em cada aparelho, com e sem a mudança: o mesmo detalhe em todas. As diferenças acima do grão, olhadas uma a uma, são de quadros vizinhos (Mercúrio deslocado 0,6 pixel; uma nuvem, estrelas e pedras do anel, um ou dois).
+- **Tentado e recusado:** soltar logo a imagem de quem saiu de cena, em vez de esperar 15 s, baixava mais o pico, mas no salto para trás a Terra e a Lua voltavam com a imagem pequena.
+- **Medido, primeira visita com cache vazio, antes (`8733f338`) e depois:**
+
+| Linha | O que se vê no corte | No ar | Aqui |
+|---|---|---|---|
+| 3,2 Mb/s | Mercúrio, 72 s | 1024 a cena toda | 4096 no primeiro quadro |
+| 3,2 Mb/s | Terra, 85 s | ausente 1,7 s | 4096 no primeiro quadro |
+| 3,2 Mb/s | Júpiter, 100 s | 1024, troca aos 106 s | 8192 no primeiro quadro |
+| 6 Mb/s | Mercúrio, 72 s | 8192 aos 75 s | 8192 no primeiro quadro |
+| 6 Mb/s | Terra, 85 s | 1024 a cena toda | 8192 no primeiro quadro |
+| 6 Mb/s | Júpiter, 100 s | ausente 1,3 s, 8192 aos 104 s | 8192 no primeiro quadro |
+| telefone emulado, 3,2 Mb/s | Júpiter, 100 s | ausente 1,3 s, 4096 aos 106 s | 4096 no primeiro quadro |
+| salto de 5 para 95 s, 3,2 Mb/s | Júpiter, 100 s | ausente 10,3 s, nítido aos 116 s | presente no primeiro quadro, nítido aos 114 s |
+
+- **O filme inteiro** a 6 Mb/s (visto em `49806935`; o último conserto não muda essa linha na simulação) e a 3,2 (em `8de7ca5d`): nenhum corpo dos cortes ausente nem trocado em quadro. Io, Europa, Encélado, Saturno e Plutão entram com 8192; a Terra do fecho, com 8192 e 4096 (à noite, lado a lado, não se distinguem: `carga/terra-fecho.jpg`). A espera até o botão Iniciar não mudou de forma clara (20,7 a 21,2 s a 6 Mb/s, contra 21,2; 31,9 a 35,5 s a 3,2, contra 32,9 a 34,1). Som fora do lugar em 1 de 2.660 leituras a 6 Mb/s e em nenhuma de 2.671 a 3,2.
+- **A previsão confere com o que se vê:** em cerca de 20 mil leituras do filme inteiro, nenhum corpo apareceu fora da janela prevista para a data e a pose da tomada. O mesmo no salto de 5 para 95 s e com pausa de 20 s aos 20 s de filme.
+- **Achados na revisão do conjunto, os dois consertados com teste que falha sem o conserto:** o filme pedia os 18 MB do globo da Lua que o terreno já cobre, e a Terra voltava a 4096 a 6 Mb/s (`49806935`); a última vista não tinha fim, e a Terra do fecho trocava de imagem 0,6 s depois do corte a 3,2 Mb/s (`8de7ca5d`).
+- **A gravação** (`filme/warpscope-filme-inteiro.mp4`, 299 s, 1280×720, 60 quadros por segundo, 10 intervalos acima de 25 ms, o pior 83 ms): voz e trilha ligadas, a 0,037 s constantes dos originais em 16 pontos; silêncio só na abertura, no corte para Plutão (236,6 a 238,7 s, dos originais) e no fim. Foi feita em `49806935`; não foi refeita, porque depois dela mudaram a hora de carregar e subir as imagens, as telas pequenas e o contorno do selo.
+- **Telas pequenas:** no ramo do Editorial, 19 tamanhos em português e inglês sem nada se tocando, e as 41 falas em seis deles; no conjunto final, cinco fotos de confirmação em 390×844, 844×390 e 480×320 (`memoria/telas-prancha.png`).
+- **Atlas no conjunto de `5ca77234`** (telefone emulado, 6 Mb/s, uma visita de cada): a Lua fica nítida aos 35 s, contra 44 no ar; arrastando 4 s depois, o detalhe volta em 2,4 s, contra 10,6; o giro leva o mesmo (2,0 e 1,8 s). A Terra visitada em seguida termina aos 73 s, contra 70.
+- **Conferência:** o que `npm run done` roda, em `4f12bbaf`, com os testes em duas metades: tipos, estilo, 4.485 testes passaram, 2 pulados, nenhuma falha. `npm run build` limpo, igual arquivo por arquivo ao pacote ensaiado.
+- **Prévia:** `http://127.0.0.1:4282/?filme=luz`, só neste computador e enquanto a conversa que a serve estiver aberta. Para refazer: `node capturas/qualidade-v1/carga/ferramentas/previa.mjs 4282 dist`, depois de `npm run build`.
+- **O que continua valendo como limite:**
+  - A 3,2 Mb/s, Mercúrio e Terra entram com 4096, não 8192: a maior não cabe no tempo. Júpiter e Io entram inteiros.
+  - No salto a 3,2 Mb/s, Júpiter entra com a imagem pequena e troca pela nítida em quadro: a linha está ocupada pelo ar da Terra (6,4 MB), pedido logo depois do Iniciar. Largar esse arquivo no salto é o próximo passo possível; não foi feito.
+  - Pausar muda a conta da linha: a 6 Mb/s, com pausa de 20 s, a Terra entrou com 4096 numa versão intermediária e com 8192 na final (uma visita cada). Nas duas, sem troca em quadro.
+  - Uma imagem grande que emperra sem mandar bytes segura a seguinte por até 20 s (o prazo que o app já tinha).
+  - Memória: em linha lenta o app agora ocupa mais que a versão no ar, porque lá as imagens grandes nem chegavam (237 MB a 6 Mb/s, até 118 s). O piso de hoje é a Terra logo depois de Mercúrio, uns 900 MB no computador; baixar disso pede imagem menor ou formato comprimido de placa.
+  - A folga da subida foi medida só neste computador: a Terra, a mais pesada, fica pronta 5,5 s antes do corte. Num aparelho umas três vezes mais lento a conta fica justa; se não couber, entra a imagem pequena e troca em quadro.
+  - Na abertura, a Terra pequena no céu da Lua (109 a 140 pixels) pode trocar da imagem pequena para a grande em quadro: visto uma vez no telefone e uma com pausa de 40 s. Vem da ordem de descida, que já existia. Pela conta a pequena já sobra nesse tamanho; não foi comparada em foto.
+  - O ensaio de rede é local, com linha simulada; o do Atlas também. Nenhum dos dois foi visto em rede ou telefone de verdade.
+  - No Atlas, da Lua à Terra, o ar definitivo ainda demora uns 19 s depois do clique (1 s no ar); até lá a Terra aparece nítida, um pouco mais amarelada. Encurtar isso pede um arquivo de ar menor, e isso muda dados.
+  - Legendas a 140%: em 480×320 a primeira fala ainda cobre 55% da altura da Terra; em 320×568, cerca de metade nas duas primeiras.
+  - Já existia e ficou: os traços da barra de progresso aparecem por cima do menu Mais.
+- **Ao publicar:** as duas trilhas mudam de endereço; quem estiver no meio do filme pode ficar sem música até recarregar.
+- **Provas:** `capturas/qualidade-v1/` (fora do git, só neste computador): `parecer/`, `carga/`, `legendas/`, `audio/`, `atlas/`, `filme/`, `memoria/` (`medidas.txt`). As ferramentas da bancada estão em `carga/ferramentas/` e `memoria/ferramentas/`.
+- **Falta:** a revisão do Codex, a palavra do dono para publicar e um telefone de verdade.
+
+# WarpScope — A Lua passa a ser lida do site de dados, 26/12/2026
+
+## Estado da Lua; abaixo vêm, inteiros, os relatos do som, do telefone, da Lua universal e o histórico
+- **Onde:** `C:/Github Projects/WarpScope-Infra`. A `main` é `8733f338` (PR 11). Estas notas estão em `codex/lua-notas-pr11`, só neste computador.
 - **O mapa grande da Lua lisa espera o índice (no ar desde 26/12/2026, PR 10, `8da192b4`):** enquanto o índice é tentado de novo, os 11 MB não descem por até 6 s (ou enquanto a primeira tentativa não responde, como já era), e as novas tentativas saem espaçadas: na hora, 1 s, 2 s e depois o ritmo da casa. Se o índice volta logo depois do prazo, o mapa que mal começou é largado; se volta tarde, termina.
 - **O índice que falha é pedido de novo logo (no ar desde 26/12/2026, PR 9, `a5c3189c`):** se nenhum endereço serve e algum falhou por rede, valem duas recargas em seguida e depois o ritmo da casa (`novaTentativa`: 5 s no primeiro minuto, até 60 s), no relógio de parede, com prazo de 8 s em toda tentativa. Com a cópia no site nada muda: ela assume na primeira falha.
-- **A primeira virada, no ar desde 26/12/2026 (PR 8, `ef1c8cc8`):** o build publicado pede a Lua em `/terreno/lua/v2` sem parâmetro nenhum. A cópia dentro do site continua inteira e vira reserva: assume sozinha se o endereço novo não serve o índice. Só mudam o `deploy.yml` e este arquivo.
+- **A primeira virada, no ar desde 26/12/2026 (PR 8, `ef1c8cc8`):** o build publicado pede a Lua em `/terreno/lua/v2` sem parâmetro nenhum. A cópia dentro do site ficou de reserva até o PR 11. Só mudam o `deploy.yml` e este arquivo.
 - **A base** foi ao ar em 25/12/2026 (PR 6, `98199c3e`). **O som** está no ar e aprovado pela coordenação (PR 7, `1ea70aac`): ver o relato logo abaixo.
-- **A segunda virada, retirar a cópia:** pronta no ramo `codex/lua-retira-copia`, à espera da palavra do dono. Substitui `codex/lua-sem-copia`, que partia da `main` antiga; a volta ensaiada continua em `codex/lua-volta-da-copia`.
+- **A segunda virada, no ar desde 26/12/2026 (PR 11, `8733f338`):** o site não leva mais a cópia da Lua. Foi de 969,8 para 759.838.406 bytes. A volta ensaiada continua em `codex/lua-volta-da-copia` e em "Viradas".
 - **A junção:** com o telefone, conflito só neste arquivo e no `director.ts`; com o som, só neste arquivo. A ordem de pedido do som (`noFoco`, `priority`) vale igual para o endereço novo. O `montarCorposDoPalco` fica onde o telefone o pôs, antes da galáxia, com as `origens` daqui: a carga adiantada da Lua já sai do endereço escolhido.
 - **O que o app ganhou:** a Lua lê uma lista de endereços e usa o primeiro cujo `indice.json` serve (`IndiceDaLua`, em `ladrilhosDaLua.ts`). O último é sempre `data/lua/ladrilhos`, a reserva. Sem configuração (é o caso de quem roda o projeto no computador) a lista só tem ele.
-- **Como se configura:** `VITE_TERRENO_DA_LUA` no build (caminho do site ou `https://…`), ou a porta `?terrenoDaLua=/terreno/lua/v2` (só caminho do próprio site), para provar um endereço no ar antes de adotá-lo. `?terrenoDaLua=/data/lua/ladrilhos` força a cópia do site.
+- **Como se configura:** `VITE_TERRENO_DA_LUA` no build (caminho do site ou `https://…`), ou a porta `?terrenoDaLua=/terreno/lua/v2` (só caminho do próprio site), para provar um endereço no ar antes de adotá-lo.
 - **Repositório de dados, no ar desde 25/12/2026:** <https://github.com/WarpScope/terreno> (ramo `dados`, cópia local em `C:/Github Projects/WarpScope-Terreno`), servido em <https://warpscope.github.io/terreno/>. É um projeto próprio, com documentação, procedência e licença (CC BY 4.0 só sobre o que é nosso). O pacote é anexo da release `lua-v2` de lá; publicar é acionar à mão "Publish the data". `scripts/terreno/confere.mjs` compara cada arquivo servido com a pasta montada.
 
 ## Decisões
@@ -57,17 +121,20 @@ WarpScope — A Lua passa a ser lida do site de dados, 26/12/2026
   - Três 503 lentos (1,9 s cada): 24,7 s, nítida aos 12,8 s de filme. Outra visita abriu em 35,8 s, nítida aos 19,7 s: a rede atrasou 10 s o primeiro pedido da Lua. 503 sempre e sem a cópia (o que sobra depois da retirada): 27,2 s, com a Terra e a Lua lisa até o fim da visita.
   - Atlas: 39 s com os três 503 lentos; 58 s com 20 s de 503.
   - Pacote no ar igual ao testado (1.163 arquivos); cópia e site de dados, 3.393 cada, zero diferenças. Um 503 espontâneo em 8 mil pedidos, sozinho. A internet deste computador estava perto de 6,5 Mb/s, quase sem folga.
+- **Sem a cópia, no site publicado** (26/12, PR 11, `infra-k1` a `k4` e `infra-pr11-*`; mesmas condições, endereço público puro): filme em 23,7, 24,7, 24,9, 25,3 e 26,5 s, nítido na foto da abertura, com a Terra (na de 23,7 s o terreno ainda assentava quando a cortina abriu); três 503, 24,5 s, nítido; site de dados fora do ar, 27,0 s, com a Terra e a Lua lisa. Passagem completa de 299 s sem erro de rede. Atlas nítido em 27 s com a Lua inteira e 33 s de perto; com o site de dados fora do ar, abre em 25 s com a Lua lisa. Toda a Lua veio de `/terreno/lua/v2`.
+  - O filme inteiro baixa 160 MB; a abertura, 42 MB.
+  - Visto e não mexido: no Atlas de perto e com a data do dia, a Lua leva 8 a 11 s para afinar depois do arrasto (2,6 s com a data fixa da bancada). Cerca de 14 MB de mapas da Terra (`horizon`, `horizon2`, `normal_4096`, `ar-da-terra`) descem ao mesmo tempo.
 - Não provado: iPhone de verdade.
 
 ## Viradas
 1. **Primeira, feita (PR 8).** Antes de construir, a publicação confere o índice do endereço novo; se ele não serve o certo, nada é publicado, nem mudança que não seja da Lua. **Voltar:** reverter o PR 8 (ensaiado: devolve a árvore de antes); a cópia nunca saiu.
-2. **Segunda, por decidir:** a Lua sai do site principal, que libera 210 MB (969,8 → 759,8 MB; a trava é 980). É o commit `7cf8e5e8` (só o `deploy.yml`), em `codex/lua-retira-copia`; o código do app não muda. A nova tentativa (PR 9) e a espera do mapa grande (PR 10) já estão no ar. A partir daí a reserva é o globo liso.
+2. **Segunda, feita (PR 11):** a Lua saiu do site principal, o que liberou 210 MB (969,8 → 759,8 MB; a trava é 980). É o commit `7cf8e5e8` (só o `deploy.yml`), em `codex/lua-retira-copia`; o código do app não mudou. A nova tentativa (PR 9) e a espera do mapa grande (PR 10) já estão no ar. A partir daí a reserva é o globo liso.
    - **Voltar com o site de dados no ar:** `git revert` do commit do `deploy.yml`, num PR normal. Ensaiado em 26/12 com os passos da receita: 969.814.287 bytes, e a única diferença para o site sem a cópia é a pasta da Lua, 3.393 arquivos.
    - **Voltar com o site de dados FORA do ar:** reverter só a retirada não basta: a conferência do índice continua no `deploy.yml` e reprova (ensaiado: 503 insiste por 75 s e sai com erro). Primeiro, tentar pôr o site de dados de volta ("Publish the data", no repositório `terreno`). Se não der, UM PR normal com as duas voltas juntas, a retirada e o PR 8: o `deploy.yml` volta a ser o de `1ea70aac` (`git checkout 1ea70aac -- .github/workflows/deploy.yml`, se ninguém mais mexeu nele). Reverter o PR 8 pelo botão dá conflito neste arquivo. A conferência do endereço sai porque o app deixa de usá-lo; as outras ficam (lint, dados, testes, sha256, tamanho). A nova tentativa do índice fica. Depois, republicar o PR 8 quando o site de dados voltar.
    - **Ensaiado** (`codex/lua-volta-da-copia`): build sem o endereço, pacote com o sha256 certo, 969.813.769 bytes, e com o site de dados em 503 o filme e o Atlas vêm inteiros da cópia.
    - **Ensaiado de novo sobre `8da192b4`:** a receita de `1ea70aac` com o app de agora passa inteira (969.814.276 bytes) sem tocar no site de dados. O sha256 do pacote nas duas releases foi conferido no GitHub.
    - **De que a volta depende:** da release `lua-ladrilhos-v1` (não é imutável; o mesmo pacote está em `lua-v2` do `terreno`) e de 210 MB livres: depois da retirada o site não pode passar de 770 MB, ou a cópia não cabe de volta.
-3. Antes da segunda: `bash monta.sh <pasta>` no repositório de dados e `node scripts/terreno/confere.mjs <pasta>/lua/v2 https://warpscope.github.io/terreno/lua/v2` (3.393 arquivos); um 503 solto se repete à mão.
+3. **Capacidade:** faltam só 10 MB para os 770 em que a volta deixa de caber. Dado grande e novo vai para um repositório de dados. O próximo candidato a sair são as duas camadas da Terra (340 MB): o site iria a cerca de 420 MB e o `terreno`, a cerca de 550.
 4. Falta olhar num iPhone: <https://warpscope.github.io/?atlas=1&foco=lua&ver=corpo>.
 
 ---

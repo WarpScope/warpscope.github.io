@@ -105,6 +105,24 @@ describe('apoios do roteiro — item 75', () => {
     expect([vista('longe', [0, 100]), vista('mars', [10, 1e6])]).toEqual([[false, false], [false, false]]);
   });
 
+  it('o prazo das imagens: 90 s antes da vista, contado até o disco ficar grande e até o corpo sair', () => {
+    // a câmera chega em linha reta ao corpo, de 200 pc a 0,1 pc dele, a 1 pc/s, e o filme acaba ali
+    const apoios = montarApoiosDoRoteiro([{ dur: 200 }], [0], {
+      duracao: 200,
+      camera: (t) => ({ pos: new THREE.Vector3(200.1 - t, 0, 0), fov: 40 }),
+      corpos: [['a', new THREE.Vector3(), 0.01], ['longe', new THREE.Vector3(0, 1e6, 0), 0.01]],
+    });
+    let entra = 0;
+    while (!apoios.emVista(entra, 'a')) entra += 0.25;
+    expect(apoios.prazoDasImagens(entra - 91, 'a')).toBeNull();
+    const antes = { ...apoios.prazoDasImagens(entra - 89, 'a')! };
+    expect(antes.faltaS).toBe(89);
+    // o piso serve até o disco crescer: o prazo do teto vem depois do da entrada
+    expect(antes.tetoS).toBeGreaterThan(89 + 10);
+    expect(apoios.prazoDasImagens(entra + 1, 'a')).toMatchObject({ faltaS: 0, tetoS: antes.tetoS - 90, fimS: 200 - (entra + 1) });
+    expect(apoios.prazoDasImagens(199, 'longe')).toBeNull();
+  });
+
   it('mudar o JSON muda a preparação no Director e os tempos reais de captura', async () => {
     vi.resetModules();
     vi.stubGlobal('window', { location: { search: '' } });

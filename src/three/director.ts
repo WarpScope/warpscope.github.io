@@ -192,6 +192,7 @@ import {
   corpoNoFocoDoAtlas,
   corpoPedidoPeloCartaz,
   corpoPedidoPeloRoteiro,
+  prazoDoRoteiro,
   efemeridesPrecisamPreCarga,
   relogioDoCartaz,
   vizinhancaLiberada,
@@ -2699,6 +2700,8 @@ export class Director {
       // perfil do anel, partilhados por todos os corpos (auditoria R3, B8)
       sinal: this.abortController.signal,
       pinos: () => this.filme.pinos,
+      // sob a cortina o relógio não anda, mas já vai andar: só a pausa solta o prazo
+      prazo: (id) => prazoDoRoteiro(this.phase, this.journeyT, id, this.filme.apoios, this.freezeJourney ? 0 : this.playbackRate),
       // o terreno medido da Lua: do app inteiro; porta de URL e filme não o ligam nem desligam
       ladrilhosDaLua: {
         quemSobe: this.engine.renderer, telefone: this.telefone, origens: this.terrenoDaLua ? [this.terrenoDaLua] : [],
