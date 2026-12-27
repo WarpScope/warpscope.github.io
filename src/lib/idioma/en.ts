@@ -281,7 +281,7 @@ export const EN: Record<keyof typeof PT, string> = {
   // the Gaia-measured block, in three brightnesses.
   'ajustes.poeira': 'Dust near home',
   'ajustes.poeiraNota':
-    "Soft, Medium and Strong: the Gaia-measured block (Edenhofer 2024) to 1.2 kpc, in three brightnesses; Today is the current invented gas, for comparison",
+    "Soft, Medium and Strong: the Gaia-measured block (Edenhofer 2024) to 3,900 light-years, in three brightnesses; Today is the current invented gas, for comparison",
   'ajustes.poeira.hoje': 'Today',
   'ajustes.poeira.suave': 'Soft',
   'ajustes.poeira.media': 'Medium',
@@ -309,7 +309,7 @@ export const EN: Record<keyof typeof PT, string> = {
   'ajustes.galaxia.classica': 'Classic',
   'ajustes.lab.titulo': 'Galaxy lab',
   'ajustes.lab.grupo.webgpu': 'WebGPU engine · the galaxy seen from outside',
-  'ajustes.lab.grupo.webgl': 'WebGL particles · inside the disc and on the way out',
+  'ajustes.lab.grupo.webgl': 'WebGL particles · inside the disk and on the way out',
   'ajustes.lab.bloqueio.classica': 'Off: the Classic galaxy is not made of particles.',
   'ajustes.lab.bloqueio.semWebgpu': 'Off: WebGL is drawing now. To use these, choose WebGPU under Galaxy.',
   'ajustes.lab.bloqueio.teto':
@@ -320,12 +320,12 @@ export const EN: Record<keyof typeof PT, string> = {
   'ajustes.lab.milhoes': '{n} million',
   'ajustes.lab.filhas': 'Children per particle',
   'ajustes.lab.filhasNota':
-    'Each particle becomes several fainter neighbours carrying the same total light: the galaxy looks smoother and fuller, and the frame gets heavier.',
+    'Each particle becomes several fainter neighbors carrying the same total light: the galaxy looks smoother and fuller, and the frame gets heavier.',
   'ajustes.lab.borrifo': 'Point drawing',
   'ajustes.lab.borrifo.0': 'Tent',
   'ajustes.lab.borrifo.1': 'Spray',
   'ajustes.lab.borrifoNota':
-    'Tent shares each point\'s light among neighbouring pixels: the picture stays calm while the camera moves. Spray drops each point on one random pixel: lighter and sharper when still, but the galaxy "boils" in motion.',
+    'Tent shares each point\'s light among neighboring pixels: the picture stays calm while the camera moves. Spray drops each point on one random pixel: lighter and sharper when still, but the galaxy "boils" in motion.',
   'ajustes.lab.filtro': 'Grain filter',
   'ajustes.lab.filtro.1': 'On',
   'ajustes.lab.filtro.0': 'Off',
@@ -345,7 +345,7 @@ export const EN: Record<keyof typeof PT, string> = {
     'How many points per pixel WebGL tries to put on screen. More is smoother and heavier. With each quality\'s point ceiling the ceiling decides: on Cinema the image does not change, on High and Performance it changes a little. With a higher Point ceiling it acts fully.',
   'ajustes.lab.lodk': 'Most children',
   'ajustes.lab.lodkNota':
-    'Up to how many neighbours each particle can become when the camera gets close. 1 turns children off: loose points up close. It only shows with a higher Point ceiling (with each quality\'s own, children go first).',
+    'Up to how many neighbors each particle can become when the camera gets close. 1 turns children off: loose points up close. It only shows with a higher Point ceiling (with each quality\'s own, children go first).',
   'ajustes.lab.lodmax': 'Point ceiling',
   'ajustes.lab.lodmaxNota':
     'The most points per frame, in millions. Above it the children go first and the grain grows. Higher is sharper and heavier.',
@@ -491,7 +491,7 @@ export const EN: Record<keyof typeof PT, string> = {
   'busca.destinosAria': 'Suggested destinations',
   'busca.limpar': 'Clear search',
   'busca.destino.earth': 'Where we start',
-  'busca.destino.moon': 'Our nearest neighbour',
+  'busca.destino.moon': 'Our nearest neighbor',
   'busca.destino.mars': 'The red planet, up close',
   'busca.destino.jupiter': 'The giant and its four moons',
   'busca.destino.saturn': 'The rings, up close',
@@ -506,9 +506,9 @@ export const EN: Record<keyof typeof PT, string> = {
   // NO film promise (item 129/F5 still holds): the click here does the
   // SAME thing the "place" search entry already does — frames the
   // galactic centre in the Atlas, does not start the film.
-  'busca.destino.sagittarius-a': 'The black hole at the centre of the galaxy',
+  'busca.destino.sagittarius-a': 'The black hole at the center of the galaxy',
   'busca.destino.via-lactea': 'The whole galaxy, from outside',
-  'busca.destino.nosso-lugar': 'Where the Sun sits in the disc',
+  'busca.destino.nosso-lugar': 'Where the Sun sits in the disk',
   'busca.destino.pleiades': 'The Seven Sisters, up close',
   'busca.destino.hyades': 'The open cluster nearest the Sun',
   'busca.destino.nebulosa-de-orion': 'A stellar nursery, lit from within',
@@ -1076,7 +1076,7 @@ export const EN: Record<keyof typeof PT, string> = {
   'familia.Estrelas': 'Stars',
   'familia.Sistema solar': 'Solar system',
   'camada.nogal': 'Galaxy (everything)',
-  'camada.nodisc': 'Disc slices',
+  'camada.nodisc': 'Disk slices',
   'camada.nogdust': 'Extinction per particle',
   'camada.noglow': 'Bulge glow',
   'camada.nocart': 'Observed cartography',
@@ -1100,31 +1100,31 @@ export const EN: Record<keyof typeof PT, string> = {
   // factual sentence under the "?", derived from what the flag actually
   // switches off in `director.ts` and the worlds it hides.
   'camada.nogal.nota':
-    'Turns off the whole galaxy — every disc particle, the bulge and the Sun marker, in the outside view.',
+    'Turns off the whole galaxy — every disk particle, the bulge and the Sun marker, in the outside view.',
   'camada.nodisc.nota':
-    'Hides the volumetric disc slices of the galaxy, leaving only the star particles visible.',
+    'Hides the volumetric disk slices of the galaxy, leaving only the star particles visible.',
   'camada.nogdust.nota':
     "Turns off the dimming of each galaxy particle by interstellar dust along the light's path to it.",
   'camada.noglow.nota':
     "Turns off the diffuse glow of the galactic bulge — the soft halo of light at the galaxy's center.",
   'camada.nocart.nota':
-    "Turns off the galaxy's observed cartography: real molecular clouds drawn as 3D billboards in the disc.",
+    "Turns off the galaxy's observed cartography: real molecular clouds drawn as 3D billboards in the disk.",
   'camada.noco.nota':
-    'Turns off only the measured carbon-monoxide clouds — the real dark rifts of the Milky Way in the disc.',
+    'Turns off only the measured carbon-monoxide clouds — the real dark rifts of the Milky Way in the disk.',
   'camada.noforge.nota':
-    "Turns off the stellar forges — mapped star-forming regions, visible in the galaxy's disc.",
+    "Turns off the stellar forges — mapped star-forming regions, visible in the galaxy's disk.",
   'camada.nonebula.nota':
-    "Turns off the nebula's volumetric gas, visible up close inside the galaxy's disc.",
+    "Turns off the nebula's volumetric gas, visible up close inside the galaxy's disk.",
   'camada.nowrap.nota':
-    'Turns off the procedural star field that fills the sky around the camera beyond the real catalogue.',
+    'Turns off the procedural star field that fills the sky around the camera beyond the real catalog.',
   'camada.nodust.nota':
-    "Turns off the interstellar dust with parallax near the camera, visible while crossing the galaxy's disc.",
+    "Turns off the interstellar dust with parallax near the camera, visible while crossing the galaxy's disk.",
   'camada.nobh.nota':
     "Turns off the Sagittarius A* black hole, visible only up close, at the galaxy's center.",
   'camada.noorbitass.nota':
-    "Turns off the lines of the measured orbits of the stars circling Sgr A✱, visible near the galaxy's centre.",
+    "Turns off the lines of the measured orbits of the stars circling Sgr A✱, visible near the galaxy's center.",
   'camada.nocat.nota':
-    'Turns off the real star catalogue points (HYG), visible near the solar system.',
+    'Turns off the real star catalog points (HYG), visible near the solar system.',
   'camada.nonomes.nota':
     'Turns off the names written over stars and bodies, across the whole scene.',
   'camada.noclarao.nota':
@@ -1142,7 +1142,7 @@ export const EN: Record<keyof typeof PT, string> = {
     "Turns off the solar system's orbit lines around the Sun.",
   'camada.nosondas': 'Spacecraft trajectories',
   'camada.nosondas.nota':
-    'Turns off the path of the chosen spacecraft: travelled so far, solid; the rest until 2040, faint.',
+    'Turns off the path of the chosen spacecraft: traveled so far, solid; the rest until 2040, faint.',
   'camada.nocometas': 'Comet orbits',
   'camada.nocometas.nota': 'Turns off the orbit of the chosen comet.',
   'camada.nocaudas': 'Comet tails',

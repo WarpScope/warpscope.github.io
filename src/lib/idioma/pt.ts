@@ -287,7 +287,7 @@ export const PT = {
   // bloco medido pelo Gaia, em três brilhos.
   'ajustes.poeira': 'Poeira perto de casa',
   'ajustes.poeiraNota':
-    "Suave, Média e Forte: o bloco medido pelo Gaia (Edenhofer 2024) até 1,2 kpc, em três brilhos; Hoje é o gás inventado atual, para comparar",
+    "Suave, Média e Forte: o bloco medido pelo Gaia (Edenhofer 2024) até 3.900 anos-luz, em três brilhos; Hoje é o gás inventado atual, para comparar",
   'ajustes.poeira.hoje': 'Hoje',
   'ajustes.poeira.suave': 'Suave',
   'ajustes.poeira.media': 'Média',
