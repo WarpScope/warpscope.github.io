@@ -66,20 +66,15 @@ describe('os recados do filme `luz` no telefone', () => {
   const RESPONSIVO = ler('06-responsivo.css');
 
   // em cima da legenda o aviso do som e a dica da pausa cobriam a Terra (26/12);
-  // e a peça `fixed` é camada própria: nela a cópia escura vira placa cinza
-  it('deitado, têm um lugar só, sob o cartão, e sem a cópia escura', () => {
-    const recado = corpo(RESPONSIVO, RECADO);
-    expect(recado).toMatch(/position:\s*fixed/);
-    expect(recado).toMatch(/top:\s*var\(--recado-topo/);
-    expect(corpo(RESPONSIVO, `${RECADO} > .veu-sombra`)).toMatch(/display:\s*none/);
+  // e, `fixed` ou com `z-index`, a cópia escura deles vira placa cinza
+  it.each([
+    ['deitado, sob o cartão', RECADO],
+    ['em pé com a letra grande, sob o selo', `:root[data-texto-grande] ${RECADO}`],
+  ])('%s: longe da legenda e sem virar camada própria', (_, seletor) => {
+    const recado = corpo(RESPONSIVO, seletor);
+    expect(recado).toMatch(/bottom:\s*calc\(100dvh - var\(--legenda-base\) - var\(--recado-topo\)/);
+    expect(recado).not.toMatch(/position:|z-index:|opacity:|transform:/);
     expect(RESPONSIVO).not.toMatch(/filme-aviso-do-som/);
-  });
-
-  it('em pé, com a letra grande, também sobem e largam a cópia escura', () => {
-    const recado = corpo(RESPONSIVO, `:root[data-texto-grande] ${RECADO}`);
-    expect(recado).toMatch(/position:\s*fixed/);
-    expect(recado).toMatch(/top:\s*calc\(6\.5vh/);
-    expect(corpo(RESPONSIVO, `:root[data-texto-grande] ${RECADO} > .veu-sombra`)).toMatch(/display:\s*none/);
   });
 });
 
