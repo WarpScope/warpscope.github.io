@@ -229,7 +229,7 @@ async function principal() {
     // a primeira conta de `stellarPhysics` a chegar à TELA.
     const daEstrela = JSON.parse(await sessao.js(`JSON.stringify(
       [...document.querySelectorAll('.atlas-ficha-linha')].map((d) => ({
-        rotulo: d.querySelector('dt').textContent,
+        rotulo: d.querySelector('dt').textContent.toLowerCase(),
         valor: d.querySelector('.atlas-ficha-valor').textContent,
         proc: (d.querySelector('.atlas-ficha-proc') || {}).textContent || '',
       })))`));

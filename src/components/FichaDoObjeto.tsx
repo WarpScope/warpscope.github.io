@@ -640,7 +640,7 @@ export function FichaDoObjeto({
             >
               <dl className="atlas-ficha-intro" id="ficha-introducao">
                 <dt>
-                  <Glossario texto={introducao.rotulo} />
+                  <Glossario texto={comMaiuscula(introducao.rotulo)} />
                 </dt>
                 <dd>
                   <p className={introducaoAberta ? undefined : 'atlas-ficha-intro-recorte'}>
@@ -763,7 +763,7 @@ export function FichaDoObjeto({
                           key={`${l.rotulo}-${i}`}
                         >
                           <dt>
-                            <Glossario texto={l.rotulo} />
+                            <Glossario texto={comMaiuscula(l.rotulo)} />
                           </dt>
                           <dd>
                             <span className="atlas-ficha-valor-linha">
@@ -817,6 +817,14 @@ export function FichaDoObjeto({
       )}
     </div>
   );
+}
+
+/** O dicionário guarda o rótulo da linha em minúsculas ("distância — Sol"),
+ *  e na ficha ele começa por maiúscula. Por aqui, e não por
+ *  `::first-letter`: o termo do glossário é um `<button>`, e a regra de fora
+ *  não alcança a letra dentro dele ("magnitude aparente"). */
+function comMaiuscula(rotulo: string): string {
+  return rotulo.charAt(0).toUpperCase() + rotulo.slice(1);
 }
 
 function ProcedenciaDaLinha({ linha }: { linha: LinhaDaFicha }) {

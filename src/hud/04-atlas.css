@@ -471,17 +471,6 @@
   white-space: nowrap;
 }
 
-/* O RÓTULO DA LINHA NASCE MINÚSCULO DO DICIONÁRIO ("distância — Sol",
-   "gravidade"…) — a pele B pede caixa normal com a PRIMEIRA letra
-   maiúscula (Lote 5, PLAN-UI.md item 2), e resolver por `::first-letter`
-   aqui poupa reescrever as ~30 chaves de `ficha.campo.*` nos dois
-   dicionários. `text-transform: capitalize` (a palavra inteira) faria a
-   mesma coisa errado em rótulos de duas palavras ("Velocidade Orbital"),
-   por isso é só a primeira letra. */
-.atlas-ficha dt::first-letter {
-  text-transform: uppercase;
-}
-
 .atlas-ficha-intro-bloco {
   padding: 0.2rem 0 0.45rem;
 }
