@@ -1861,9 +1861,9 @@ describe('a fila das cargas: o destino primeiro, a tela pelo tamanho, a vizinhan
       const { naEntrada, cortados } = await assistirEmLinhaLenta(bytesPorS, { emS: 20, pausaS });
       expect(naEntrada.get('mercury@72')).toBeGreaterThan(PISO_DA_TELA_PX);
       expect(naEntrada.get('earth@85')).toBeGreaterThan(PISO_DA_TELA_PX);
-      for (const id of ['jupiter', 'io', 'europa', 'ganymede', 'callisto']) {
-        expect(naEntrada.get(`${id}@100`)).toBeGreaterThan(PISO_DA_TELA_PX);
-      }
+      for (const id of ['jupiter', 'io', 'europa']) expect(naEntrada.get(`${id}@100`)).toBeGreaterThan(PISO_DA_TELA_PX);
+      // o disco que nunca fica grande não gasta a linha: o piso basta
+      for (const id of ['ganymede', 'callisto']) expect(naEntrada.get(`${id}@100`)).toBe(PISO_DA_TELA_PX);
       expect(cortados).toBe(0);
     }
   );

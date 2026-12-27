@@ -614,7 +614,7 @@ export interface OpcoesDeTextura {
 export interface PrazoDoFilme {
   /** segundos até o corpo entrar no quadro (0: já está nele) */
   faltaS: number;
-  /** segundos até a troca do piso pelo teto se ver — o prazo do teto na fila */
+  /** segundos até o piso já não bastar — o prazo do teto na fila; infinito, ele basta */
   tetoS: number;
   /** segundos até o corpo sair de cena; infinito com o filme parado, que não corre contra ninguém */
   fimS: number;
@@ -2148,9 +2148,9 @@ export class TexturasDoCorpo {
   private degrauQueChega(tier: QualityLevel, teto: number, prazo: PrazoDoFilme): number {
     const v = this.fila.bytesPorMs * 1000;
     const jaVem = Math.max(this.degrauVivo, PISO_DA_TELA_PX);
-    // longe da vista a memória fica só com o piso, até faltar o que a fila leva
-    // para descer: em linha boa, os 20 s de sempre
-    if (prazo.faltaS > TETO_ANTES_DA_VISTA_S && !(v && prazo.tetoS < TETO_ANTES_DA_VISTA_S + TETOS_NA_FRENTE_BYTES / v)) {
+    // longe de se ver grande a memória fica só com o piso, até faltar o que a
+    // fila leva para descer: em linha boa, os 20 s de sempre
+    if (prazo.tetoS > TETO_ANTES_DA_VISTA_S && !(v && prazo.tetoS < TETO_ANTES_DA_VISTA_S + TETOS_NA_FRENTE_BYTES / v)) {
       return jaVem;
     }
     if (!v || !this.manifest || prazo.fimS === Number.POSITIVE_INFINITY) return teto;

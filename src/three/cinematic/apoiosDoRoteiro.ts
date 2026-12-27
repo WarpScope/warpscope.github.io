@@ -76,8 +76,13 @@ export const ANTECEDENCIA_DA_VISTA_S = 20;
  */
 export const ANTECEDENCIA_DAS_IMAGENS_S = 90;
 
-/** o disco a partir do qual a troca do piso pelo teto se vê (`SUBINDO_ACIMA_DE_PX`, no palco) */
-const DISCO_QUE_PEDE_O_TETO_PX = PISO_DA_TELA_PX / Math.PI;
+/**
+ * O disco a partir do qual o piso já não basta (um texel por pixel), contado
+ * para tela com o dobro da altura de referência. Abaixo dele o teto não se vê,
+ * e os 18 MB da Lua, que no corte dos 85 s nem entra no quadro, seguravam na
+ * rede os ladrilhos da Terra (27/12).
+ */
+const DISCO_QUE_PEDE_O_TETO_PX = PISO_DA_TELA_PX / Math.PI / 2;
 
 /** por corpo, os trechos do filme em que o disco dele passa de `limiarPx` */
 function vistasDoPalco(palco: PalcoDoRoteiro, limiarPx = LIMIAR_DO_GATE_PX): Map<string, [number, number][]> {
@@ -156,8 +161,8 @@ export function montarApoiosDoRoteiro(
       if (!vista || !prazo || t < vista[0] - ANTECEDENCIA_DAS_IMAGENS_S) return null;
       const cheio = deCheio.get(id)?.find(([, ate]) => t <= ate);
       prazo.faltaS = Math.max(0, vista[0] - t);
-      // o disco que nunca fica grande passa atrás de quem fica: o prazo dele é o fim da vista
-      prazo.tetoS = cheio ? Math.max(0, cheio[0] - t) : vista[1] - t;
+      // o disco que não vai ficar grande fica com o piso
+      prazo.tetoS = cheio ? Math.max(0, cheio[0] - t) : Infinity;
       prazo.fimS = (cheio ?? vista)[1] - t;
       return prazo;
     },
