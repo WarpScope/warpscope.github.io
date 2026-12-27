@@ -107,8 +107,9 @@
     gap: 0;
     padding: 0 0.625rem;
   }
+  /* (na linha de baixo, sozinho, o selo tem lugar para a seta) */
   .hud-root:has(.atlas-alcas) .atlas-selo-seta {
-    max-width: var(--sobra-para-a-seta);
+    max-width: max(var(--sobra-para-a-seta), var(--selo-desce));
     overflow: hidden;
   }
   .hud-root:has(.atlas-alcas) .atlas-selo-seta > svg {
@@ -173,12 +174,12 @@
     visibility: hidden;
   }
 
-  /* NO VOO LIVRE a distância do Sol ocupa a vaga do selo, e a dica dos
-     gestos senta em cima da fileira. */
+  /* NO VOO LIVRE a distância do Sol ocupa a vaga do nome do lugar, e a dica
+     dos gestos senta em cima da fileira. */
   .sol-line {
     top: calc(var(--barra-fim) + 0.5rem);
-    right: 4vw;
-    bottom: auto;
+    left: 4vw;
+    min-height: 2rem;
   }
   .hud-root[data-fase='free'] .filme-rodape {
     left: 4vw;
@@ -639,9 +640,10 @@
     margin-bottom: 0.4rem;
     border-bottom: 0;
   }
+  /* (o traço é o mesmo das outras folhas; quem enche a linha é a margem) */
   .atlas-ficha[data-ficha-estado='compacta'] .hud-alca {
-    flex: 0 0 100%;
-    margin-bottom: 0.4rem;
+    flex: none;
+    margin: 0 calc(50% - 1.125rem) 0.4rem;
   }
   /* NEM O FILETE DO CORPO: o `.hud-cabecalho-corpo` traz o dele de
      `01-base.css` (respiro de 0,7rem + borda) — pela mesma razão do

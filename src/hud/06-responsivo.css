@@ -99,10 +99,10 @@
     right: 5vw;
     /* ACIMA DA LINHA DE RUMO, e não em cima dela. Aqui a coluna tem as
        DUAS bordas, então ela passa por baixo do canto de baixo à
-       direita, onde moram a linha de rumo (9,6vh) e a distância do Sol
-       (7,6vh) — e a 10vh a última linha da dica era escrita EM CIMA do
-       destino ("arraste — olhar ao redor" e "→ Sagittarius A✱" no mesmo
-       pixel, medido a 500 e 600 px). O termo em `rem` é a altura da
+       direita, onde mora a linha de rumo (9,6vh) — e a 10vh a última
+       linha da dica era escrita EM CIMA do destino ("arraste — olhar ao
+       redor" e "→ Sagittarius A✱" no mesmo pixel, medido a 500 e
+       600 px). O termo em `rem` é a altura da
        linha de rumo: a folga acompanha `?ui=`, que é onde o atropelo
        piorava. Em tela de mesa a coluna é só à esquerda e nada disto
        existe — os 11vh de sempre continuam lá. */
@@ -630,6 +630,7 @@
   .atlas-ficha-detalhes {
     display: inline-flex;
     align-items: center;
+    justify-content: center;
     gap: 0.3rem;
     min-height: 2.75rem;
     min-width: 2.75rem;

@@ -14,19 +14,20 @@
    filme). A LARGURA para antes das portas em qualquer tela e tamanho de
    texto (`--portas-largura`, três ou quatro portas): a 820 px com a letra
    em 140% o nome entrava embaixo de "Voo livre".
-   `--margem-direita` é uma linha só para as portas, o menu dos filmes, o
-   selo e a distância do Sol: ao lado da régua onde ela existe, 3vw onde
-   não. */
+   `--margem-direita` é uma linha só para as portas, o menu dos filmes e o
+   selo: ao lado da régua onde ela existe, 3vw onde não. */
 .hud-root {
   --margem-direita: max(3vw, calc(var(--regua-largura, 0px) + 0.5rem));
   --portas-largura: 18rem;
   --sobra-para-o-desenho: 1rem;
-  /* O PÉ DA TELA: o relógio à esquerda e a linha do selo à direita. Onde a
-     linha inteira não cabe, o "Escala real" dela sai inteiro e fica "Luz
-     assistida": a 820 px com a letra em 140% lia-se "Escala real · Lu…". */
-  --relogio-largura: 20.5rem;
-  --selo-linha: 11.9rem;
-  --sobra-para-a-escala: max(0px, calc((94vw - var(--margem-direita) - var(--relogio-largura) - var(--selo-linha)) * 99));
+  /* O PÉ DA TELA: o relógio à esquerda, que para antes da ficha aberta (no
+     tablet em pé, com a letra em 140%, o canto dele cobria a quina dela), e
+     a linha do selo à direita. Onde a linha inteira não cabe, o "Escala
+     real" dela sai inteiro e fica "Luz assistida": a 820 px com a letra em
+     140% lia-se "Escala real · Lu…". */
+  --relogio-largura: min(20.5rem, calc(97vw - var(--regua-largura, 0px) - min(25rem, 34vw) - 0.5rem));
+  --selo-inteiro: 11.9rem;
+  --sobra-para-a-escala: max(0px, calc((94vw - var(--margem-direita) - var(--relogio-largura) - var(--selo-inteiro)) * 99));
 }
 /* quatro portas (com filme guardado) e a letra grande no telefone deitado:
    saem os desenhos e ficam os nomes, senão o lugar vira "Siste…" */
@@ -35,7 +36,7 @@
   --portas-largura: calc(18.9rem + 5.6 * var(--sobra-para-o-desenho));
 }
 .hud-root:has(.atlas-selo-resumo-texto > :nth-child(5)) {
-  --selo-linha: 15rem;
+  --selo-inteiro: 15rem;
 }
 /* na paisagem baixa o relógio é uma fileira, com o "Voltar ao presente" ao
    lado; com a letra grande ele quebra em duas linhas, na mesma altura */
@@ -383,9 +384,11 @@
   line-height: 1.06;
 }
 
+/* o nome quebra, nunca corta: o recorte só comia a perna do "g" */
 .atlas-ficha :is(.hud-cabecalho-titulo--nome, .atlas-ficha-nome, .atlas-ficha-nome > span) {
   white-space: normal;
   overflow-wrap: anywhere;
+  overflow: visible;
 }
 
 .atlas-ficha-nome > span,
@@ -505,11 +508,22 @@
   overflow-wrap: anywhere;
 }
 
+/* recolhido são três linhas, e o fim da terceira se apaga: as reticências
+   do navegador cortavam a palavra ("is land consistin…"). Com até duas
+   linhas o véu cai fora da caixa. */
 .atlas-ficha-intro-recorte {
-  display: -webkit-box;
-  -webkit-line-clamp: 3;
-  -webkit-box-orient: vertical;
+  position: relative;
+  max-height: 4.35em;
   overflow: hidden;
+}
+.atlas-ficha-intro-recorte::after {
+  content: '';
+  position: absolute;
+  top: 2.9em;
+  right: 0;
+  width: 6em;
+  height: 1.45em;
+  background: linear-gradient(90deg, transparent, var(--fundo-painel));
 }
 
 .atlas-ficha-lermais {
@@ -733,7 +747,9 @@
 
 .atlas-ficha-linha {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+  /* o nome nunca quebra no meio da palavra: com a letra grande no tablet
+     lia-se "Velocidad / e orbital" */
+  grid-template-columns: minmax(min-content, 1fr) minmax(0, 1.25fr);
   gap: 0.25rem 0.85rem;
   align-items: baseline;
   padding: 0.45rem 0;
@@ -747,7 +763,6 @@
   color: var(--texto-2);
   font-size: 0.8125rem;
   font-weight: 500;
-  overflow-wrap: anywhere;
 }
 
 .atlas-ficha-linha dd {
@@ -919,6 +934,7 @@
   opacity: 0.42;
 }
 .atlas-selo-seta {
+  display: flex;
   flex-shrink: 0;
   opacity: 0.55;
   letter-spacing: 0;
@@ -945,7 +961,7 @@
    que a reserva da câmera (`retanguloDoAtlas.ts`) desconta. */
 .atlas-rodape .atlas-selo-resumo {
   min-height: 2rem;
-  padding: 0 0.75rem;
+  padding: 0.25rem 0.75rem;
   border: 1px solid var(--borda);
   border-radius: var(--raio-painel);
   background: var(--fundo-painel);
@@ -971,9 +987,11 @@
 }
 .atlas-rodape .atlas-selo-resumo-texto {
   display: flex;
+  flex-wrap: wrap;
   white-space: pre;
 }
-/* só o que está no normal pode sair da linha: "Fora de escala" fica */
+/* só o que está no normal pode sair da linha: "Fora de escala" fica, e onde
+   os dois não cabem lado a lado a luz desce para a linha de baixo */
 .atlas-rodape .atlas-selo-resumo-texto > :first-child:not(.desvio),
 .atlas-rodape .atlas-selo-resumo-texto > :first-child:not(.desvio) + .atlas-selo-meio {
   flex: none;
@@ -1220,6 +1238,7 @@
   /* a coluna é `pointer-events: none` (não rouba o arrasto); o relógio
      é controle inteiro */
   pointer-events: auto;
+  width: var(--relogio-largura);
 }
 .relogio {
   width: 20.5rem;
@@ -1771,7 +1790,7 @@
 /* O CABEÇALHO da gaveta (Camadas e Tempo) é `CabecalhoDoPainel` (Lote
    2a/2b) — `.atlas-gaveta-topo` e o topo antigo do tempo (as peças próprias
    de antes) saíram com ele. */
-.atlas-camadas .atlas-gaveta-familia {
+.atlas-camadas .atlas-gaveta-familia + .atlas-gaveta-familia {
   border-top: 1px solid var(--borda);
 }
 .atlas-gaveta-titulo {

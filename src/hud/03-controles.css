@@ -277,10 +277,12 @@
     width: auto;
     max-height: calc(100dvh - var(--barra-fim) - var(--selo-base) - 1rem);
   }
-  /* O selo do Atlas usa a camada 47 no celular. */
-  .hud-root:has(.atlas-alcas) .filme-mais:not(.saindo) {
-    z-index: 48;
-  }
+}
+/* Aberto, o menu passa por cima do rodapé do Atlas (47) e da linha do tempo
+   do filme (60): com o telefone deitado, os dois riscavam os últimos filmes
+   da lista e ficavam com o toque deles. */
+.filme-mais:not(.saindo) {
+  z-index: 61;
 }
 .filme-mais[hidden] {
   display: none;
@@ -487,16 +489,16 @@
   text-shadow: 0 0 10px rgba(0, 0, 0, 0.9);
 }
 
-/* --- distância viva do Sol (voo livre) — a prova do afastamento, na
-   mesma caixa do selo do Atlas e na linha de cima da tarja --- */
+/* --- distância viva do Sol (voo livre) — a prova do afastamento, no canto
+   em que o Atlas escreve o nome do lugar e na linha das portas --- */
 .sol-line {
   position: fixed;
-  right: var(--margem-direita);
-  bottom: 8.5vh;
+  left: 3vw;
+  top: 8.5vh;
   z-index: 40;
   display: flex;
   align-items: center;
-  min-height: 2rem;
+  min-height: 2.75rem;
   padding: 0 0.75rem;
   border: 1px solid var(--borda);
   border-radius: var(--raio-painel);
