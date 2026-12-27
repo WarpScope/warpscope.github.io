@@ -32,7 +32,9 @@ import {
   QUADROS_DE_ESPERA_DA_SONDA,
   RAZAO_DE_TROCA,
   SOL_BV,
+  candidataNoQuadro,
   deslocamentoDaCessao,
+  lerPortaClaraoNovo,
   criarSlots,
   fatiaDoCampo,
   haloDaLuz,
@@ -287,6 +289,21 @@ describe('2. a elegibilidade pela lei — a identidade "as 16" emerge, não se d
     expect(presencaNaFronteira(2, 2)).toBe(0);
     expect(presencaNaFronteira(4, 2)).toBe(1);
     expect(presencaNaFronteira(2.0001, 2)).toBeLessThan(1e-3);
+  });
+
+  it('a bancada ?claraoNovo=: desligada por padrão, e a vaga só se disputa entre as do quadro', () => {
+    expect(lerPortaClaraoNovo(null)).toBe(0);
+    expect(lerPortaClaraoNovo('3')).toBe(0);
+    expect(lerPortaClaraoNovo('2')).toBe(2);
+    expect(lerPortaClaraoNovo(' 1 ')).toBe(1);
+    // no quadro e na margem da lente, sim; atrás da câmera ou além da margem, não
+    const a = 16 / 9;
+    expect(candidataNoQuadro(0, 0, true, a)).toBe(true);
+    expect(candidataNoQuadro(0, 0, false, a)).toBe(false);
+    expect(candidataNoQuadro(0, 1 + MARGEM_DO_VEU, true, a)).toBe(true);
+    expect(candidataNoQuadro(0, 1 + 2 * MARGEM_DO_VEU, true, a)).toBe(false);
+    expect(candidataNoQuadro(-1 - MARGEM_DO_VEU / a, 0, true, a)).toBe(true);
+    expect(candidataNoQuadro(-1 - (4 * MARGEM_DO_VEU) / a, 0, true, a)).toBe(false);
   });
 
   it('numa dupla, nada se desloca sem a forte acima do teto, entre iguais, ou para a forte', () => {

@@ -1096,6 +1096,7 @@ export const REGISTRO: readonly CaminhoDoSelo[] = [
   // precisar saber qual dos dois.
   porta('bemis', 'compressão na emissão do ponto alterada por URL'),
   porta('solquadro', 'janela do filtro solar alterada por URL (hoje: régua de px de antes; a,b: outra fração do quadro)'),
+  porta('claraoNovo', 'clarão das estrelas na bancada da Opção A (2: vaga só no quadro e gatilho na régua fixa; 1: e a arte sem curvatura)'),
   // (?bbloom e ?bombro morreram no M2 — regra iv do §4: o bloom passou a
   // ser governado pela lei (ombro fixo + pirâmide derivada da asa), e o
   // lado A vive nas capturas versionadas. ?dom/?nodom morreram com a

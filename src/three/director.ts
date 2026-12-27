@@ -71,7 +71,12 @@ import type { OclusorDeRotulo, StarLabel } from './world/labels';
 // O CLARÃO DE ASAS (M2) e a LUZ ÚNICA (13/11): a camada única da óptica de
 // toda estrela forte, por orçamento de fluxo. Quem o alimenta por quadro é
 // o módulo do Sol (director/solNoQuadro.ts).
-import { ClaraoDeAsas, veuDaLenteNaTela, type LuzDaLenteNoQuadro } from './world/clarao';
+import {
+  ClaraoDeAsas,
+  lerPortaClaraoNovo,
+  veuDaLenteNaTela,
+  type LuzDaLenteNoQuadro,
+} from './world/clarao';
 import { SondaDaLente } from './lente/sondaDaLente';
 import { amplitudeDaLente, G_DA_LENTE, multiplicadorDaForca } from './lente/passeDaLente';
 import { Galaxy, GAL, camadaWebgpuQuerida, dentroDoDisco, destinoDaCamadaWebgpu } from './world/galaxy';
@@ -2420,7 +2425,11 @@ export class Director {
     // migração: o clarão é LENTE — soma óptica por cima do ponto, do
     // raio do sprite para fora, e não pede cessão a ninguém. Quem
     // decide quem o tem é o fluxo, por quadro, com histerese (§5.21).
-    this.clarao = new ClaraoDeAsas(this.meta.named, { camadaDoCampo: CAMADA_DO_CAMPO });
+    this.clarao = new ClaraoDeAsas(this.meta.named, {
+      camadaDoCampo: CAMADA_DO_CAMPO,
+      claraoNovo: lerPortaClaraoNovo(this.debug.get('claraoNovo')),
+      camera: this.engine.camera,
+    });
     this.sondaDaLente = new SondaDaLente();
     // (o `SunStar` morreu no M1 da Lei da Estrela: o Sol de longe é o
     // ponto fotométrico da camada dos dez, em toda distância — a mesma

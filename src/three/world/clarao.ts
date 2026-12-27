@@ -757,13 +757,55 @@ export function veuDaLenteNaTela(ndcX: number, ndcY: number, naFrente: boolean, 
 }
 
 /** o piso de arte da meia-extensão (px, na régua de `screenH`) — pura */
-export function meiaDaArtePx(m: number, screenH: number): number {
+export function meiaDaArtePx(
+  m: number,
+  screenH: number,
+  curvatura: number = CURVATURA_DA_ARTE
+): number {
   const dm = m - MAGNITUDE_DO_TETO_DA_ARTE;
   return (
     OCUPACAO_MAXIMA_DA_TELA *
     screenH *
-    Math.pow(10, -INCLINACAO_DA_ARTE * dm - CURVATURA_DA_ARTE * Math.max(0, dm) ** 2)
+    Math.pow(10, -INCLINACAO_DA_ARTE * dm - curvatura * Math.max(0, dm) ** 2)
   );
+}
+
+/**
+ * A BANCADA DA OPÇÃO A, `?claraoNovo=` (18/12/2026; o estudo está em
+ * `capturas/cinema-1812/reescrita/brilho-das-estrelas.md`). Desligada por
+ * padrão: ausente ou ilegível ⇒ 0, o clarão de hoje, sem diferença
+ * nenhuma; `2` ⇒ só os dois defeitos do motor — a vaga só se disputa entre
+ * as estrelas do quadro (`candidataNoQuadro`) e o gatilho de entrada é
+ * julgado na régua fixa (`ALTURA_DO_GATILHO_NOVO_PX`), não na altura da
+ * janela; `1` ⇒ os dois e a curva da arte sem curvatura (a âncora de gosto
+ * de 13/11 fica como está: a bancada é para o dono escolher por foto).
+ */
+export type ModoDoClaraoNovo = 0 | 1 | 2;
+
+export function lerPortaClaraoNovo(bruto: string | null | undefined): ModoDoClaraoNovo {
+  const v = bruto?.trim();
+  return v === '1' ? 1 : v === '2' ? 2 : 0;
+}
+
+/**
+ * A régua do gatilho na bancada, em px de CSS: 720, a altura em que o
+ * estudo fez as contas e a foto de conferência (`T1b-sol35`) — o pico = 1
+ * cai em m 2,74, e as Três Marias entram (Alnilam 0,70, Mintaka 0,33). Em
+ * 1080 (a calibração do σ) o cinturão nunca acenderia; em 900 Mintaka fica
+ * em zero.
+ */
+export const ALTURA_DO_GATILHO_NOVO_PX = 720;
+
+/** Na bancada, disputa vaga só quem está no quadro ou a `MARGEM_DO_VEU`
+ *  (0,15 da altura) dela — a margem da lente, maior que o teto do clarão
+ *  (0,07): ele não nasce de estalo na borda. Pura. */
+export function candidataNoQuadro(
+  ndcX: number,
+  ndcY: number,
+  naFrente: boolean,
+  aspecto: number
+): boolean {
+  return veuDaLenteNaTela(ndcX, ndcY, naFrente, aspecto) > 0;
 }
 
 // ─── OS ANÉIS NO CAMINHO — o anel que tapa o ponto tapa o clarão ─────────
@@ -965,6 +1007,13 @@ export class ClaraoDeAsas {
   private readonly cedidaALente: Float64Array;
   /** o último `atualizar` deixou rampa andando ou entrante sem vaga */
   private pendente = false;
+  /** a bancada `?claraoNovo=` (`lerPortaClaraoNovo`): a curvatura da arte,
+   *  a régua do gatilho (null = a altura da tela, hoje) e a câmera do
+   *  teste do quadro (null = o céu inteiro disputa, hoje) */
+  private readonly curvaturaDaArte: number;
+  private readonly alturaDoGatilho: number | null;
+  private readonly cameraDoQuadro: THREE.PerspectiveCamera | null;
+  private readonly vQuadro = new THREE.Vector3();
 
   // o cadastro de candidatos: 0 = Sol (na origem), 1.. = as nomeadas.
   // mBase = m − 5·log10(d_casa): a MESMA lei de recálculo do campo,
@@ -987,8 +1036,16 @@ export class ClaraoDeAsas {
     named: readonly NamedStar[],
     opcoes: {
       camadaDoCampo?: number;
+      /** `?claraoNovo=` lido por `lerPortaClaraoNovo`; ausente = 0, hoje */
+      claraoNovo?: ModoDoClaraoNovo;
+      /** a câmera do quadro, só lida com `claraoNovo` ≠ 0 */
+      camera?: THREE.PerspectiveCamera;
     } = {}
   ) {
+    const novo = opcoes.claraoNovo ?? 0;
+    this.curvaturaDaArte = novo === 1 ? 0 : CURVATURA_DA_ARTE;
+    this.alturaDoGatilho = novo === 0 ? null : ALTURA_DO_GATILHO_NOVO_PX;
+    this.cameraDoQuadro = novo === 0 ? null : (opcoes.camera ?? null);
     this.slots = criarSlots();
     this.oculta = new Uint8Array(this.slots.length);
     this.visibilidade = new Float64Array(this.slots.length).fill(1);
@@ -1131,7 +1188,26 @@ export class ClaraoDeAsas {
   private meiaDaLei(pico: number, sigma: number, screenH: number, m: number): number {
     const asa = Math.max(raioVisivelDaAsaPx(pico, sigma), alcanceDoEspinhoPx(pico, sigma));
     const teto = Math.min(OCUPACAO_MAXIMA_DA_TELA * screenH, TETO_DO_BILLBOARD_PX);
-    return Math.min(FATOR_DE_ENCHIMENTO_DO_SOL * Math.max(asa, meiaDaArtePx(m, screenH)), teto);
+    return Math.min(
+      FATOR_DE_ENCHIMENTO_DO_SOL * Math.max(asa, meiaDaArtePx(m, screenH, this.curvaturaDaArte)),
+      teto
+    );
+  }
+
+  /** o pico que o GATILHO de entrada julga: o da tela (hoje) ou, na
+   *  bancada, o da régua fixa — o pico vai com 1/H² (`picoDaPsf`) */
+  private picoDoGatilho(pico: number, cssH: number): number {
+    const h = this.alturaDoGatilho;
+    return h === null ? pico : pico * (cssH / h) ** 2;
+  }
+
+  /** na bancada: o candidato está no quadro (ou na margem dele)? */
+  private estaNoQuadro(i: number, camera: THREE.PerspectiveCamera): boolean {
+    const v = this.vQuadro.set(this.pos[i * 3], this.pos[i * 3 + 1], this.pos[i * 3 + 2]);
+    v.applyMatrix4(camera.matrixWorldInverse);
+    const naFrente = v.z < 0;
+    v.applyMatrix4(camera.projectionMatrix);
+    return candidataNoQuadro(v.x, v.y, naFrente, camera.aspect);
   }
 
   /** um candidato do quadro: mede e, se a óptica alcança além do sprite,
@@ -1146,6 +1222,9 @@ export class ClaraoDeAsas {
     const dz = this.pos[i * 3 + 2] - q.camPos.z;
     const d2 = dx * dx + dy * dy + dz * dz;
     if (!(d2 > 0)) return;
+    // na bancada, a vaga só se disputa entre as do quadro
+    const camera = this.cameraDoQuadro;
+    if (camera && !this.estaNoQuadro(i, camera)) return;
     const m = this.mBase[i] + 2.5 * Math.log10(d2);
     // pré-filtro barato: acima de m 6 nem a asa nasce (excesso ≤ 1)
     if (!(m < 6)) return;
@@ -1155,7 +1234,7 @@ export class ClaraoDeAsas {
     // quem não passa do gatilho de entrada (pico ≤ 1, o
     // `ganhoDeEntradaDoFlare` zerado) nunca desenharia: sai antes do resto
     // da conta — é o que deixa as 1.726 nomeadas baratas por quadro
-    if (!(pico > 1)) return;
+    if (!(this.picoDoGatilho(pico, cssH) > 1)) return;
     // elegível quando a óptica alcança além do que o sprite já desenha
     const nucleo = psfPointSizePx(m, q.expoM0, q.sigmaPx, cssH);
     if (!(2 * this.meiaDaLei(pico, sigma, cssH, m) * soltura > nucleo)) return;
@@ -1297,7 +1376,7 @@ export class ClaraoDeAsas {
       const pico = picoDaPsf(m, q.expoM0, q.sigmaPx, cssH);
       const nucleoPx = psfPointSizePx(m, q.expoM0, q.sigmaPx, cssH) * soltura;
       const fronteira = corte > 0 ? presencaNaFronteira(pico, corte) : 1;
-      const entrada = ganhoDeEntradaDoFlare(pico) * fronteira * soltura;
+      const entrada = ganhoDeEntradaDoFlare(this.picoDoGatilho(pico, cssH)) * fronteira * soltura;
       // a soltura veste o TAMANHO por fora do teto de ocupação: o clarão
       // desabrocha DO teto estacionado (o espelho do brief do dono —
       // "chega no máximo rapidamente e estaciona"), nunca além dele
@@ -1448,7 +1527,7 @@ export class ClaraoDeAsas {
       const m = this.mDaVaga[k] + desloc;
       const pico = picoDaPsf(m, q.expoM0, q.sigmaPx, cssH);
       const meiaPx = this.meiaDaLei(pico, sigma, cssH, m) * this.soltura[i] * pr;
-      const ganho = this.restoDaVaga[k] * ganhoDeEntradaDoFlare(pico);
+      const ganho = this.restoDaVaga[k] * ganhoDeEntradaDoFlare(this.picoDoGatilho(pico, cssH));
       const visivel = meiaPx > 0 && ganho > 0;
       this.meshes[k].visible = visivel;
       const u = this.mats[k].uniforms;
