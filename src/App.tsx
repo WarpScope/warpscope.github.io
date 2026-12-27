@@ -58,10 +58,11 @@ import { LUGARES_DO_FILME } from './lib/lugaresDoFilme';
 import { sondaPorId } from './lib/sondas';
 import { cometaPorId } from './lib/cometas';
 import { exoplanetaPorId } from './lib/exoplanetas';
-import { useDirector, escolherAlvo, LUGARES_DA_BUSCA } from './hooks/useDirector';
+import { useDirector, escolherAlvo, voltarAoLugar, LUGARES_DA_BUSCA } from './hooks/useDirector';
 import { useAtalhos } from './hooks/useAtalhos';
 import { useChromeDoFilme } from './hooks/useChromeDoFilme';
 import { useEspelhoDaUrl } from './hooks/useEspelhoDaUrl';
+import { useHistorico } from './hooks/useHistorico';
 import { useGavetas, semMovimento } from './hooks/useGavetas';
 import type { Gaveta } from './hooks/useGavetas';
 import { useCelular } from './hooks/useCelular';
@@ -510,8 +511,10 @@ export default function App() {
     return () => window.clearTimeout(id);
   }, [dicaDaChegada]);
   // o sobrevoo da chegada começa com a capa se dissolvendo: o 1º quadro visto já anda
+  // — menos para quem já mexeu nesta câmera e recarregou (`d`, `urlDoLugar`)
   useEffect(() => {
-    if (chegadaQuieta === 'atlas' && carga === 'saindo') directorRef.current?.iniciarSobrevoo();
+    if (chegadaQuieta !== 'atlas' || carga !== 'saindo') return;
+    if (!new URLSearchParams(window.location.search).has('d')) directorRef.current?.iniciarSobrevoo();
   }, [chegadaQuieta, carga]);
   // o relógio parado no instante da foto da chegada não é pausa: o rótulo é outro
   const instanteDaFoto =
@@ -1061,6 +1064,7 @@ export default function App() {
     escondidas,
     escalaUi,
     urlComMomento,
+    urlDoLugar,
     urlDoRecomeco,
     changeQuality,
     trocarAmostras,
@@ -1090,6 +1094,31 @@ export default function App() {
     alternarCamada,
     espelharFilme,
   } = useEspelhoDaUrl({ directorRef, phase, alvo: escada.alvo, indice, quality });
+
+  // O VOLTAR DO NAVEGADOR (`useHistorico`): a capa, cada filme, o voo livre e
+  // cada alvo do Atlas num degrau são um lugar. A tela final é do filme dela
+  useHistorico({
+    chave:
+      phase === 'loading'
+        ? null
+        : phase === 'atlas'
+          ? `atlas|${escada.alvo ? chaveDoAlvo(escada.alvo) : ''}|${escada.degrau}`
+          : phase === 'journey' || phase === 'end'
+            ? `filme|${filme}`
+            : phase,
+    urlDoLugar,
+    voltarPara: (search) => {
+      const d = directorRef.current;
+      if (!d) return;
+      fecharTodas();
+      setMaisAberto(false);
+      voltarAoLugar(d, search);
+      setPaused(d.pausado);
+      if (d.fase === 'journey') setRate(1); // o `play` recomeça em 1×
+      setFilme(d.filmeEscolhido);
+      setTicks(d.progressTicks);
+    },
+  });
 
   // O "TENTAR NOVAMENTE" DEPOIS DA PLACA DESISTIR (19/11) recomeça um
   // degrau abaixo, no mesmo filme e instante; o endereço é o espelho da

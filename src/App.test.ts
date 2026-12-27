@@ -10,7 +10,7 @@ import { describe, expect, it } from 'vitest';
 
 // a cadeia do filme (abertura.ts) lê a URL da página no escopo do módulo
 (globalThis as unknown as { window?: object }).window ??= { location: { search: '' } };
-const { enderecoDaEntrada, entradaPedida } = await import('./three/director/abertura');
+const { ENTRADA_NA_TERRA, enderecoDaEntrada, entradaPedida } = await import('./three/director/abertura');
 
 // o urlComMomento mudou de casa no corte 6 da onda da arquitetura — o
 // pino do "copiar link" segue a função para o hook do espelho da URL
@@ -37,8 +37,12 @@ describe('o endereço do recomeço leva o lugar (M11)', () => {
     'lente',
     ESPELHO.slice(inicioDoMomento, fimDoMomento) + '    return url;\n  }; return urlComMomento;'
   );
-  const inicio = ESPELHO.indexOf('  const urlDoRecomeco = () => {');
-  const corpo = ESPELHO.slice(inicio, ESPELHO.indexOf('};', inicio) + 5);
+  // a localização, o endereço do F5 e do Voltar e o do recomeço são vizinhos
+  const inicio = ESPELHO.indexOf('  const escreverALocalizacao = (');
+  const corpo = ESPELHO.slice(
+    inicio,
+    ESPELHO.indexOf('\n  };', ESPELHO.indexOf('  const urlDoRecomeco = () => {')) + 5
+  ).replace('(url: URL, d: Director)', '(url, d)');
   const monta = new Function(
     'urlComMomento',
     'directorRef',
@@ -46,7 +50,9 @@ describe('o endereço do recomeço leva o lugar (M11)', () => {
     'chegadaDaVisita',
     'naChegada',
     'enderecoDaEntrada',
-    corpo + ' return urlDoRecomeco;'
+    'ENTRADA_NA_TERRA',
+    'window',
+    corpo + ' return { urlDoRecomeco, urlDoLugar };'
   );
   const camera = {
     position: { x: 1.5, y: 2.25, z: -3, clone: () => ({}) },
@@ -67,7 +73,7 @@ describe('o endereço do recomeço leva o lugar (M11)', () => {
     const directorRef = { current: d };
     const momento = urlComMomento(pagina, directorRef, phase, null, null, null, 'galactico');
     const chegada = () => ({ comLugarDoRecomeco });
-    return (monta(momento, directorRef, phase, chegada) as () => URL)().searchParams;
+    return (monta(momento, directorRef, phase, chegada).urlDoRecomeco as () => URL)().searchParams;
   };
 
   it('o espelho preserva a porta experimental das nuvens no link copiado', () => {
@@ -132,7 +138,7 @@ describe('o endereço do recomeço leva o lugar (M11)', () => {
     const recomecar = (naChegada: boolean) => {
       const momento = urlComMomento(lugar, directorRef, 'atlas', null, null, null, 'galactico', naChegada, null);
       const chegada = () => ({ comLugarDoRecomeco: false });
-      return (monta(momento, directorRef, 'atlas', chegada, naChegada, enderecoDaEntrada) as () => URL)();
+      return (monta(momento, directorRef, 'atlas', chegada, naChegada, enderecoDaEntrada).urlDoRecomeco as () => URL)();
     };
     const naChegada = recomecar(true);
     expect(entradaPedida(naChegada.search)).toBe('terra');
@@ -141,6 +147,43 @@ describe('o endereço do recomeço leva o lugar (M11)', () => {
     expect(fora.searchParams.get('atlas')).toBe('1');
     expect(fora.searchParams.has('entrada')).toBe(false);
     expect(fora.searchParams.has('lente')).toBe(false);
+  });
+
+  // o endereço do F5 e do Voltar (27/12, `useHistorico`)
+  const lugarDe = (phase: string, resto: object, naChegada = false, mais = '') => {
+    const directorRef = { current: diretor(resto) };
+    const janela = { location: { href: naTerra.location.href + mais, search: mais } };
+    const momento = urlComMomento(janela, directorRef, phase, null, null, null, 'galactico', naChegada, null);
+    const portas = monta(momento, directorRef, phase, null, naChegada, enderecoDaEntrada, ENTRADA_NA_TERRA, janela);
+    const url = (portas.urlDoLugar as () => URL)();
+    return url.searchParams;
+  };
+  const relogioDoAtlas = (jd: number, aoVivo = false) => ({ tempo: { naEpoca: false, jd, aoVivo, sentido: 0 } });
+
+  it('o voo livre reabre onde estava, sem a marca do recomeço', () => {
+    const livre = lugarDe('free', {});
+    expect(livre.get('pos')).toBe('1.5,2.25,-3');
+    expect(livre.has('recomeco')).toBe(false);
+  });
+
+  it('na capa não fica a data que o filme deixou, só a que o endereço trouxe', () => {
+    expect(lugarDe('intro', relogioDoAtlas(2461051)).has('jd')).toBe(false);
+    expect(lugarDe('intro', relogioDoAtlas(2461051), false, '&jd=2465000').get('jd')).toBe('2465000');
+  });
+
+  it('no Atlas a data escolhida fica; ao vivo não é data — salvo com um filme guardado, que reabriria na época', () => {
+    expect(lugarDe('atlas', relogioDoAtlas(2465000)).get('jd')).toBe('2465000');
+    expect(lugarDe('atlas', relogioDoAtlas(2461400, true)).has('jd')).toBe(false);
+    expect(lugarDe('atlas', { ...relogioDoAtlas(2461400, true), momentoGuardado: 90 }).get('jd')).toBe('2461400');
+  });
+
+  it('a chegada mexida reabre pela porta da entrada com a câmera do visitante; noutra data, no lugar explícito', () => {
+    const daTerra = { verDaEscada: 'corpo', camDoLink: null };
+    const naFoto = lugarDe('atlas', { ...relogioDoAtlas(ENTRADA_NA_TERRA.jd), ...daTerra }, true);
+    expect(entradaPedida(`?${naFoto}`)).toBe('terra');
+    const noutra = lugarDe('atlas', { ...relogioDoAtlas(2465000), ...daTerra }, true);
+    expect(entradaPedida(`?${noutra}`)).toBe(null);
+    expect(noutra.get('jd')).toBe('2465000');
   });
 });
 

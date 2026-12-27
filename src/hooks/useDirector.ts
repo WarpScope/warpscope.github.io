@@ -118,6 +118,131 @@ export interface FiosDoDirector {
   fecharGavetas: () => void;
 }
 
+/** o instante do filme que o endereço pede (`?t=`); ausente, zero ou inválido, nenhum */
+function momentoDoEndereco(query: URLSearchParams): number | undefined {
+  const time = Number.parseFloat(query.get('t') ?? '0');
+  return Number.isFinite(time) && time > 0 ? time : undefined;
+}
+
+/**
+ * `?pos=x,y,z[&look=x,y,z]` — câmera livre determinística em qualquer ponto
+ * da galáxia (screenshots, inspeção, o F5 e o Voltar do voo livre). Responde
+ * se havia uma posição válida.
+ */
+function irAoVooLivre(d: Director, query: URLSearchParams): boolean {
+  const ponto = (s: string | null) => {
+    const v = (s ?? '').split(',').map(Number);
+    return v.length === 3 && v.every(Number.isFinite) ? (v as [number, number, number]) : null;
+  };
+  const pos = ponto(query.get('pos'));
+  if (pos) d.placeCamera(pos, ponto(query.get('look')) ?? undefined);
+  else if (query.get('pos')) console.warn('?pos= inválido:', query.get('pos'));
+  return pos !== null;
+}
+
+/**
+ * O LUGAR DO ATLAS que o endereço descreve: o alvo, o degrau, a distância e o
+ * lado. Quem vem de fora entra no modo (com a data `jd`, se houver); quem já
+ * está nele troca só o lugar, e o relógio segue como está. O foco vem depois
+ * da entrada porque enquadra a partir da vista de abertura, pelo mesmo
+ * caminho do clique num nome.
+ */
+function irAoAtlas(d: Director, query: URLSearchParams, jd?: number) {
+  // já no Atlas a entrada é no-op, e escolher de novo o corpo em foco desceria
+  // um degrau: partir da vista de abertura serve aos dois
+  if (d.fase === 'atlas') d.focarNoSistema();
+  d.entrarNoAtlas({ instantaneo: true, momento: momentoDoEndereco(query), jd });
+  const foco = query.get('foco');
+  if (foco) {
+    // o índice local não duplica o da paleta: no boot aquele nasce num
+    // `useMemo` que ainda não rodou (o estado das nomeadas está sendo
+    // publicado naquele mesmo tick), e este morre na linha seguinte. A
+    // conta é uma passada nas 1.726.
+    //
+    // O LINK JÁ ENTREGUE `?foco=aneis-de-saturno` (15/11) é atalho
+    // para `?foco=saturn&ver=aneis`: o anel não é um lugar, é Saturno
+    const atalhoDosAneis = foco === ID_DO_PONTO_DO_ANEL;
+    const achado = resolverFoco(
+      atalhoDosAneis ? PLANETA_DO_PONTO_DO_ANEL : foco,
+      construirIndice(d.nomeadas, d.corpos, LUGARES_DA_BUSCA)
+    );
+    // `?ver=corpo` (F2b/D7) desce ao degrau do corpo — a lei
+    // única da porta (`lerPortaVer`); inválido cai no default
+    // `orbita`, a semântica de sempre do `?foco=`
+    if (achado) {
+      const ver = atalhoDosAneis ? 'aneis' : (lerPortaVer(query.get('ver')) ?? 'orbita');
+      escolherAlvo(achado.entrada, d, ver);
+      // `?anel=` — o ponto da vista dos anéis (08/12), antes do
+      // `?d=`: o alvo do pino é esse ponto
+      const anel = lerPortaAnel(query.get('anel'));
+      if (ver === 'aneis' && anel !== null) d.aplicarAnelDoLink(anel);
+      else if (query.get('anel')) console.warn('?anel= inválido:', query.get('anel'));
+    }
+    // sem palpite: a linha de contexto vai mostrar o sistema, que
+    // é o que ficou de fato em quadro (precedente do `?pos=`)
+    else console.warn('?foco= não encontrou alvo:', foco);
+  }
+  // `?d=` — A DISTÂNCIA AO ALVO, em raios dele (item 73). Vem
+  // DEPOIS do `?foco=`/`?ver=` porque é sobre o alvo deles que
+  // ela se mede: a régua é o raio de enquadramento do alvo vivo,
+  // e trocar o alvo depois de pinar apagaria o pino por lei
+  // (alvo novo nasce no enquadramento). Ausente = a conta de
+  // sempre, bit a bit — é o que faz todo link já copiado
+  // reproduzir a vista sem mudar um pixel.
+  const raios = Number(query.get('d'));
+  if (query.has('d') && Number.isFinite(raios) && raios > 0) {
+    d.pinarEmRaios(raios);
+  } else if (query.get('d')) console.warn('?d= inválido:', query.get('d'));
+  // `?cam=` — DE QUE LADO se olha o alvo (08/12): o giro, a
+  // inclinação e a lente do visitante, sobre o foco e a distância
+  // já feitos (a lente e o teto da inclinação dependem do pino).
+  // Ausente = o repouso de sempre, bit a bit.
+  const cam = lerPortaCam(query.get('cam'));
+  if (cam) d.aplicarCamDoLink(cam);
+  else if (query.get('cam')) console.warn('?cam= inválido:', query.get('cam'));
+}
+
+/** O FILME ESCOLHIDO, no instante que o endereço diz. */
+function irAoFilme(d: Director, query: URLSearchParams) {
+  d.play();
+  const momento = momentoDoEndereco(query);
+  if (momento !== undefined) d.seek(momento);
+  // ?t= sozinho continua CONGELANDO, e o filme fora do cartaz sem
+  // `play` também abre parado (contrato das capturas: o
+  // harness usa ?t=…&shot=2, sem play). Com &play=1 o mesmo ?t= vira
+  // retomada viva — é assim que a troca de qualidade e o link
+  // compartilhado devolvem o espectador ao momento em que estava.
+  d.freezeJourney = !query.has('play') || query.has('freeze');
+}
+
+/**
+ * O VOLTAR DO NAVEGADOR (`useHistorico`): leva o Director vivo ao lugar que
+ * um endereço desta visita descreve, sem recarregar, pelas mesmas três portas
+ * do boot e na mesma precedência. Endereço sem lugar nenhum é a capa.
+ */
+export function voltarAoLugar(d: Director, search: string) {
+  const query = new URLSearchParams(search);
+  d.escolherFilme(query.get('filme'));
+  const naTerra = entradaPedida(search) !== null;
+  if (naTerra) {
+    query.set('foco', ENTRADA_NA_TERRA.portas.foco);
+    query.set('ver', ENTRADA_NA_TERRA.portas.ver);
+  }
+  if (irAoVooLivre(d, query)) return;
+  if (query.has('atlas') || query.get('foco')) {
+    const jd = naTerra ? ENTRADA_NA_TERRA.jd : Number(query.get('jd') ?? NaN);
+    // direto do filme, o Atlas pousaria onde ele estava e o guardaria para a volta
+    if (d.fase !== 'atlas') d.enterFreeRoam();
+    irAoAtlas(d, query, Number.isFinite(jd) ? jd : undefined);
+  } else if (partidaTocaOFilme(search, search)) irAoFilme(d, query);
+  else if (d.fase !== 'intro') {
+    // o Director só chega à capa partindo de um Atlas sem filme guardado
+    d.enterFreeRoam();
+    d.entrarNoAtlas({ instantaneo: true });
+    d.partirDoAtlas();
+  }
+}
+
 export function useDirector(fios: FiosDoDirector) {
   const {
     canvasRef,
@@ -267,7 +392,12 @@ export function useDirector(fios: FiosDoDirector) {
         // (fatia 4) — antes da lente, logo abaixo, que é a primeira a lê-la
         if (entrada) {
           const pose = d.escolherPoseDaEntrada();
-          for (const [chave, valor] of Object.entries(pose)) query.set(chave, valor);
+          // o `d` no endereço é de quem já tinha mexido na câmera da chegada
+          // (`urlDoLugar`): a distância e o giro dele ficam
+          const daVisita = query.has('d');
+          for (const [chave, valor] of Object.entries(pose)) {
+            if (!daVisita || (chave !== 'd' && chave !== 'cam')) query.set(chave, valor);
+          }
         }
 
         // ?tone= e ?exp= — os ajustes de gosto também são URL, para que uma
@@ -284,28 +414,9 @@ export function useDirector(fios: FiosDoDirector) {
         // lib/beta.ts, fora do selo por doutrina dele)
         if (lerPortaRotulos3d(query)) d.setRotulos3d(true);
 
-        // ?pos=x,y,z[&look=x,y,z][&fov=graus] — câmera livre determinística
-        // em qualquer ponto da galáxia (screenshots/inspeção; o fov só faz
-        // sentido aqui — na viagem o roteiro comanda a lente).
-        const parse = (s: string | null) => {
-          const v = (s ?? '').split(',').map(Number);
-          return v.length === 3 && v.every(Number.isFinite)
-            ? (v as [number, number, number])
-            : null;
-        };
         // o lugar vem do endereço COMO CHEGOU: o do recomeço já saiu da
         // barra na primeira linha deste efeito (`chegadaDaVisita`)
-        const lugar = new URLSearchParams(chegada.search);
-        const pos = parse(lugar.get('pos'));
-        if (pos) {
-          d.placeCamera(pos, parse(lugar.get('look')) ?? undefined);
-          const fov = Number(query.get('fov'));
-          if (Number.isFinite(fov) && fov >= 15 && fov <= 140) {
-            d.engine.camera.fov = fov;
-            d.engine.camera.updateProjectionMatrix();
-          }
-        } else if (lugar.get('pos')) console.warn('?pos= inválido:', lugar.get('pos'));
-
+        //
         // PRECEDÊNCIA DECLARADA: `?pos=` > `?atlas=1`/`?foco=` > `?t=`/`?play=`.
         // `?pos=` é a régua das capturas e não cede a ninguém; `?atlas=1`
         // ganha do instante porque o Atlas é MODO, e o instante que
@@ -314,74 +425,18 @@ export function useDirector(fios: FiosDoDirector) {
         //
         // `?foco=` ENTRA NO ATLAS SOZINHA (F3), e é decisão: focar é
         // coisa que só existe no Atlas — um link de foco que caísse no
-        // meio do filme não teria onde pousar. Ela vem depois da entrada
-        // porque enquadra a partir da vista de abertura, pelo mesmo
-        // caminho do clique num nome.
-        const time = Number.parseFloat(query.get('t') ?? '0');
-        const momento = Number.isFinite(time) && time > 0 ? time : undefined;
-        const foco = query.get('foco');
-        if (!pos && (query.has('atlas') || foco)) {
-          d.entrarNoAtlas({
-            instantaneo: true,
-            momento,
-            jd: entrada ? ENTRADA_NA_TERRA.jd : undefined,
-          });
-          if (foco) {
-            // o índice local não duplica o da paleta: aquele nasce num
-            // `useMemo` que ainda não rodou (o estado das nomeadas está
-            // sendo publicado neste mesmo tick), e este morre na linha
-            // seguinte. A conta é uma passada nas 1.726.
-            //
-            // O LINK JÁ ENTREGUE `?foco=aneis-de-saturno` (15/11) é atalho
-            // para `?foco=saturn&ver=aneis`: o anel não é um lugar, é Saturno
-            const atalhoDosAneis = foco === ID_DO_PONTO_DO_ANEL;
-            const achado = resolverFoco(
-              atalhoDosAneis ? PLANETA_DO_PONTO_DO_ANEL : foco,
-              construirIndice(d.nomeadas, d.corpos, LUGARES_DA_BUSCA)
-            );
-            // `?ver=corpo` (F2b/D7) desce ao degrau do corpo — a lei
-            // única da porta (`lerPortaVer`); inválido cai no default
-            // `orbita`, a semântica de sempre do `?foco=`
-            if (achado) {
-              const ver = atalhoDosAneis ? 'aneis' : (lerPortaVer(query.get('ver')) ?? 'orbita');
-              escolherAlvo(achado.entrada, d, ver);
-              // `?anel=` — o ponto da vista dos anéis (08/12), antes do
-              // `?d=`: o alvo do pino é esse ponto
-              const anel = lerPortaAnel(query.get('anel'));
-              if (ver === 'aneis' && anel !== null) d.aplicarAnelDoLink(anel);
-              else if (query.get('anel')) console.warn('?anel= inválido:', query.get('anel'));
-            }
-            // sem palpite: a linha de contexto vai mostrar o sistema, que
-            // é o que ficou de fato em quadro (precedente do `?pos=`)
-            else console.warn('?foco= não encontrou alvo:', foco);
+        // meio do filme não teria onde pousar.
+        if (irAoVooLivre(d, new URLSearchParams(chegada.search))) {
+          // o fov só faz sentido aqui — na viagem o roteiro comanda a lente
+          const fov = Number(query.get('fov'));
+          if (Number.isFinite(fov) && fov >= 15 && fov <= 140) {
+            d.engine.camera.fov = fov;
+            d.engine.camera.updateProjectionMatrix();
           }
-          // `?d=` — A DISTÂNCIA AO ALVO, em raios dele (item 73). Vem
-          // DEPOIS do `?foco=`/`?ver=` porque é sobre o alvo deles que
-          // ela se mede: a régua é o raio de enquadramento do alvo vivo,
-          // e trocar o alvo depois de pinar apagaria o pino por lei
-          // (alvo novo nasce no enquadramento). Ausente = a conta de
-          // sempre, bit a bit — é o que faz todo link já copiado
-          // reproduzir a vista sem mudar um pixel.
-          const raios = Number(query.get('d'));
-          if (query.has('d') && Number.isFinite(raios) && raios > 0) {
-            d.pinarEmRaios(raios);
-          } else if (query.get('d')) console.warn('?d= inválido:', query.get('d'));
-          // `?cam=` — DE QUE LADO se olha o alvo (08/12): o giro, a
-          // inclinação e a lente do visitante, sobre o foco e a distância
-          // já feitos (a lente e o teto da inclinação dependem do pino).
-          // Ausente = o repouso de sempre, bit a bit.
-          const cam = lerPortaCam(query.get('cam'));
-          if (cam) d.aplicarCamDoLink(cam);
-          else if (query.get('cam')) console.warn('?cam= inválido:', query.get('cam'));
+        } else if (query.has('atlas') || query.get('foco')) {
+          irAoAtlas(d, query, entrada ? ENTRADA_NA_TERRA.jd : undefined);
         } else if (partidaTocaOFilme(query.toString(), chegada.search)) {
-          d.play();
-          if (momento !== undefined) d.seek(momento);
-          // ?t= sozinho continua CONGELANDO, e o filme fora do cartaz sem
-          // `play` também abre parado (contrato das capturas: o
-          // harness usa ?t=…&shot=2, sem play). Com &play=1 o mesmo ?t= vira
-          // retomada viva — é assim que a troca de qualidade e o link
-          // compartilhado devolvem o espectador ao momento em que estava.
-          d.freezeJourney = !query.has('play') || query.has('freeze');
+          irAoFilme(d, query);
         }
       })
       .catch((error: unknown) => {
