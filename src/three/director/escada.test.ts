@@ -36,7 +36,7 @@ import type { Rotulos } from './rotulos';
 import { CORPOS_DO_SISTEMA, LUAS_DO_SISTEMA, HELIO_SEM_PONTO, nomeDoCorpo } from '../atlasConfig';
 import { posicaoKepler } from '../../lib/atlas/kepler';
 import type { RochosoResolvido } from '../world/corpos/rochoso';
-import { IAU_ORIENTATIONS } from '../../lib/atlas/iauOrientation';
+import { BODY_AXES, IAU_ORIENTATIONS } from '../../lib/atlas/iauOrientation';
 import { baseCorpoEquatorial } from '../../lib/atlas/orientacao';
 import { raiosDoRochosoPc } from '../world/corpos/rochoso';
 import { AU_PARA_PC, eclipticaParaEquatorial } from '../../lib/atlas/frameGalactico';
@@ -54,7 +54,13 @@ import { GAL } from '../world/baseGalactica';
 import { NOME_DE_SGR_A } from '../world/labels';
 import { ENTREGA_DO_BURACO_PC, kmParaPc } from '../escala';
 import { RS_SGR_A_PC } from '../../lib/buracoNegro';
-import { ATLAS_FOV_GRAUS, enquadrar, raioDeEnquadramentoEstelar, retanguloUtilDoAtlas } from '../cinematic/atlasRig';
+import {
+  ATLAS_FOV_GRAUS,
+  enquadrar,
+  inclinacaoDoHorizonte,
+  raioDeEnquadramentoEstelar,
+  retanguloUtilDoAtlas,
+} from '../cinematic/atlasRig';
 import { MARGEM_DE_ENQUADRAMENTO } from '../cinematic/enquadramento';
 import { orientacaoInercialDoAnelNaCena } from '../world/corpos/orientacaoNaCena';
 import { ID_DO_PONTO_DO_ANEL, PISO_KM, RAIO_DO_PONTO_KM } from '../world/pontoDoAnel';
@@ -620,6 +626,18 @@ describe('o piso da câmera é o SOLO REAL de cada corpo (07/10, "câmera mais l
     // 2018) em raios de 135 km — o número da linha de RELEVO_DA_LUA
     expect(pisoDe('hyperion') / a).toBeGreaterThan(1.367691);
     expect(pisoDe('hyperion') / a).toBeCloseTo(K_PISO_DO_CORPO * 1.367691, 5);
+  });
+
+  it('nenhum corpo é enquadrado já na faixa do horizonte — o primeiro estalo não pula (27/12)', () => {
+    const alvo = new THREE.Vector3(1e-5, 0, 0);
+    for (const id of Object.keys(BODY_AXES)) {
+      const { atlas, camera } = bancada();
+      camera.aspect = 16 / 9;
+      const solo = soloDoCorpo(id, 2.2546e-8);
+      atlas.focar(alvo, quadroDePerto(id, raiosDoRochosoPc(id).a).raio, alvo, solo);
+      atlas.apply(camera, 1, 1600, 0);
+      expect(inclinacaoDoHorizonte(atlas.distancia / solo.raioMedio!), id).toBe(0);
+    }
   });
 
   it('as luas esculpidas: o piso fica acima do vértice mais alto da malha', () => {

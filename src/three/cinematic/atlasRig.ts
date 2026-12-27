@@ -380,6 +380,23 @@ function lenteDoFator(k: number): number {
 export const CEU_ALEM_DO_HORIZONTE_RAD = 10 * GRAU;
 
 /**
+ * O HORIZONTE PERTO DO CHÃO (27/12) — a inclinação que a ALTURA pede sozinha,
+ * em radianos, com `raios` = distância ao centro em raios MÉDIOS do corpo:
+ * nada de 3 raios para cima (o globo inteiro centrado, a vista de sempre),
+ * 20° a 2, 42° a 1,3 e 61° a 1,07. É o limbo menos 8°: o horizonte cai um
+ * pouco acima do meio do quadro, chão embaixo e céu em cima. Sem isto a roda
+ * acabava num tapete de terreno visto de cima. É função só da distância:
+ * rodar para dentro e para fora passa pelos mesmos quadros. O raio é o médio
+ * porque num corpo irregular o limbo fica bem abaixo do pico, e a vista
+ * perderia o corpo.
+ */
+export function inclinacaoDoHorizonte(raios: number): number {
+  if (!(raios > 0 && raios < 3)) return 0;
+  const doLimbo = Math.asin(Math.min(1, 1 / raios)) - 8 * GRAU;
+  return doLimbo * (1 - THREE.MathUtils.smoothstep(raios, 1.8, 3));
+}
+
+/**
  * A FOLGA DA INCLINAÇÃO HERDADA (15/12) — ver `cedenciaDaChegada`: a
  * inclinação da pose de chegada acaba em zero quando a câmera está esta
  * fração mais longe do que a distância em que o limbo toca a borda da área
@@ -398,7 +415,8 @@ export const INICIO_DA_INCLINACAO_HERDADA = 0.5;
 /**
  * QUANTO O VISITANTE TEM DE INCLINAR para a vista deixar de ser a da
  * chegada: a soma LÍQUIDA dos pedidos desde que a marca ligou. O tremor
- * vertical dos dois dedos numa pinça vai e volta e não chega lá.
+ * vertical dos dois dedos numa pinça vai e volta e não chega lá. É também a
+ * folga com que uma vista ainda acompanha o horizonte (`seguirOHorizonte`).
  */
 export const INCLINAR_QUE_APAGA_A_CHEGADA_RAD = 4 * GRAU;
 
@@ -512,6 +530,24 @@ export interface PoseDoLink {
   k: number;
 }
 
+/** O SOLO DE UM ALVO, como quem foca o conhece (`soloDoCorpo`, `escada.ts`) */
+export interface SoloDoAlvo {
+  /**
+   * o raio MÁXIMO REAL do corpo alvo (o Sol: o físico), em pc — a régua do
+   * piso do zoom. Ausente = o raio de enquadramento.
+   */
+  pisoRaio?: number | null;
+  /** quantos `pisoRaio` dá o piso; ausente = `K_MIN_RAIOS` */
+  kDoPiso?: number;
+  /** o alvo aceita a luneta no piso (ver `LENTE_MINIMA_DA_LUNETA_GRAUS`) */
+  luneta?: boolean;
+  /**
+   * o raio MÉDIO do corpo, em pc — a régua do horizonte
+   * (`inclinacaoDoHorizonte`). Ausente = alvo sem chão, sem horizonte.
+   */
+  raioMedio?: number;
+}
+
 /** onde a rampa está, no quadro (`andarNaRampa`) */
 const _ponto: PontoDaViagem = { d: 0, daPartida: 0, aoDestino: 0, giro: 0, incl: 0 };
 const _foco = new THREE.Vector3();
@@ -599,16 +635,19 @@ export class AtlasRig {
    * centro do corpo e sobe para o horizonte, como no Google Earth. Zero é
    * a lei de sempre (a mira no alvo), bit a bit. Mora FORA do giro: o
    * giro diz ONDE a câmera está em volta do alvo, θ diz para onde ela
-   * olha dali — e por isso a órbita guarda θ. Grampeada a cada quadro em
-   * `[0, tetoDaInclinacao]`; trocar de alvo a devolve a zero pela rampa.
+   * olha dali — e por isso a órbita guarda θ. Perto do chão ela sobe sozinha
+   * com o horizonte (`seguirOHorizonte`). Grampeada a cada quadro em
+   * `[0, tetoDaInclinacao]`; trocar de alvo a devolve à dele pela rampa.
    */
   private incl = 0;
+  /** a inclinação que a altura pedia quando `incl` foi escrita (`horizonteEm`) */
+  private horizonteSeguido = 0;
   /**
    * A INCLINAÇÃO É HERDADA DA CHEGADA? (15/12) — ligada quando a pose
    * aplicada é a da entrada pela Terra (`herdarInclinacaoDaChegada`);
    * com ela o teto cede até zero conforme o globo passa a caber na área
    * útil (`cedenciaDaChegada`). Apaga ao inclinar de propósito, ao trocar
-   * de alvo, quando um filme pousa ou quando θ chega a zero.
+   * de alvo, quando um filme pousa ou quando θ encontra a do horizonte.
    */
   private inclHerdada = false;
   /** a pose da chegada que liga a marca — a mesma que a escada reaplica com a efeméride tardia */
@@ -698,6 +737,8 @@ export class AtlasRig {
   private pisoRaio: number | null = null;
   /** quantos `pisoRaio` dá o piso — `K_PISO_DO_CORPO` num corpo, `K_MIN_RAIOS` no resto */
   private kDoPiso = K_MIN_RAIOS;
+  /** a régua do horizonte (ver `SoloDoAlvo.raioMedio`); `null` = alvo sem chão */
+  private raioMedio: number | null = null;
   /**
    * A LUNETA (ver `LENTE_MINIMA_DA_LUNETA_GRAUS`): se este alvo a aceita
    * (opção explícita de quem focou), e o fator da lente de DESTINO,
@@ -773,20 +814,11 @@ export class AtlasRig {
     alvo: THREE.Vector3,
     raio: number,
     eixoDe: THREE.Vector3 = alvo,
-    opcoes: {
+    opcoes: SoloDoAlvo & {
       rampa?: boolean;
       pai?: THREE.Vector3 | null;
       /** o polo que fica no alto; ausente = o da eclíptica (ver `polo`) */
       polo?: THREE.Vector3 | null;
-      /**
-       * o raio MÁXIMO REAL do corpo alvo (o Sol: o físico), em pc — a
-       * régua do piso do zoom. Ausente = o raio de enquadramento.
-       */
-      pisoRaio?: number | null;
-      /** quantos `pisoRaio` dá o piso; ausente = `K_MIN_RAIOS` */
-      kDoPiso?: number;
-      /** o alvo aceita a luneta no piso (ver `LENTE_MINIMA_DA_LUNETA_GRAUS`) */
-      luneta?: boolean;
       /**
        * o alvo é um CORPO que alguém pediu para ver: a câmera chega com a
        * luz de lado (`direcaoDaChegada`), e pela face acesa do anel quando
@@ -850,9 +882,6 @@ export class AtlasRig {
     this.anelDaChegada = anel ? this.poloDoAnel.copy(anel).normalize() : null;
     if (this.naChegada) this.giroDaChegada(this.giro);
     else this.giro.identity();
-    // alvo novo nasce olhando o alvo: a rampa (se houver) leva a
-    // inclinação da partida a zero, junto com o resto da pose
-    this.incl = 0;
     // a marca da chegada cai com o foco; a escada a religa se reaplicar a
     // MESMA pose da chegada (a efeméride que chega tarde refaz o foco)
     this.inclHerdada = false;
@@ -865,6 +894,9 @@ export class AtlasRig {
     // escada funcionar como PRESET — o botão, o Esc, o `?ver=` e a busca
     // devolvem o enquadramento, e a roda mexe nele a partir dali.
     this.distanciaPinada = null;
+    // alvo novo nasce olhando o alvo: a rampa (se houver) leva a
+    // inclinação da partida a zero, junto com o resto da pose
+    this.inclinarPara(0);
     if (opcoes.rampa) this.viajar(opcoes.pouso);
   }
 
@@ -893,8 +925,8 @@ export class AtlasRig {
 
   /**
    * DESFAZ O ZOOM: a câmera volta ao enquadramento do alvo em que já está, do
-   * lado em que está — o primeiro Esc. Com `rampa` ela recua; sem, é o corte
-   * seco das capturas.
+   * lado em que está e olhando para ele — o primeiro Esc. Com `rampa` ela
+   * recua; sem, é o corte seco das capturas.
    */
   desfazerOZoom(rampa: boolean) {
     if (rampa) {
@@ -902,6 +934,7 @@ export class AtlasRig {
       else this.partirDoEstado();
     }
     this.pinarDistancia(null);
+    this.inclinarPara(0);
     if (rampa) this.viajar();
   }
 
@@ -950,13 +983,7 @@ export class AtlasRig {
     alvo: THREE.Vector3,
     raio: number,
     eixoDe: THREE.Vector3 = alvo,
-    opcoes: {
-      polo?: THREE.Vector3 | null;
-      pisoRaio?: number | null;
-      kDoPiso?: number;
-      luneta?: boolean;
-      rampa?: boolean;
-    } = {}
+    opcoes: SoloDoAlvo & { polo?: THREE.Vector3 | null; rampa?: boolean } = {}
   ) {
     // 1. a pose de agora, no mundo — a direção E o alto da tela, porque
     //    desde o giro livre a pose tem TRÊS graus de liberdade e
@@ -977,13 +1004,6 @@ export class AtlasRig {
       // assentada, a mira da tela é o próprio alvo — arfada pela inclinação
       inclinarMira(_miraNaTela.copy(this.alvo).sub(_posPartida), _upAgora, this.incl);
     }
-    // o PAN da re-mira: o ângulo entre a mira de agora e o alvo novo
-    // vistos da câmera parada — é exatamente o quanto a vista vai girar
-    _dirB.copy(alvo).sub(_posPartida);
-    const pan =
-      _miraNaTela.lengthSq() > 0 && _dirB.lengthSq() > 0
-        ? _miraNaTela.angleTo(_dirB)
-        : 0;
     // 2. o referencial novo — e o gesto que trouxe a câmera até aqui
     //    acabou: a inércia não segue para o alvo escolhido
     this.esquecerOGiro();
@@ -999,9 +1019,6 @@ export class AtlasRig {
     this.pai = null;
     this.polo.copy(polo);
     this.guardarSolo(opcoes);
-    // a câmera não sai do LUGAR, mas volta a olhar o alvo: a inclinação
-    // da partida desliza a zero pela mesma rampa da re-mira
-    this.incl = 0;
     this.esquecerAChegada();
     // 3. a MESMA pose, escrita no referencial novo
     _dirB.copy(_posPartida).sub(this.alvo);
@@ -1011,6 +1028,7 @@ export class AtlasRig {
       // e o enquadramento é a única resposta honesta
       this.giro.identity();
       this.distanciaPinada = null;
+      this.inclinarPara(0);
       this.rampaT = 1;
       return;
     }
@@ -1032,6 +1050,13 @@ export class AtlasRig {
     if (this.aceitaLuneta && Math.abs(this.distanciaPinada - piso) <= piso * 1e-9) {
       this.kLente = this.partida.lente;
     }
+    // a câmera não sai do LUGAR, mas volta a olhar o alvo, com a inclinação
+    // que a altura pede: a da partida desliza até ela pela rampa da re-mira
+    this.inclinarPara(this.horizonteEm(this.distanciaPinada));
+    // o PAN da re-mira: o ângulo entre a mira de agora e a que fica, vistas
+    // da câmera parada — é exatamente o quanto a vista vai girar
+    inclinarMira(_dirB.negate(), _upAgora, this.incl);
+    const pan = _miraNaTela.lengthSq() > 0 ? _miraNaTela.angleTo(_dirB) : 0;
     // 5. a re-mira DESLIZA quando há o que ver (item 110): pan da vista
     //    e décadas do grampo somam a duração; sem mudança perceptível a
     //    seleção segue seca — idempotente como sempre foi. Com rampa em
@@ -1101,12 +1126,7 @@ export class AtlasRig {
     alvo: THREE.Vector3,
     raio: number,
     eixoDe: THREE.Vector3,
-    opcoes: {
-      polo?: THREE.Vector3 | null;
-      pisoRaio?: number | null;
-      kDoPiso?: number;
-      luneta?: boolean;
-    } = {}
+    opcoes: SoloDoAlvo & { polo?: THREE.Vector3 | null } = {}
   ) {
     // 2. o referencial novo (o passo 1 do `selecionar` é o argumento) —
     //    a câmera vem do FILME, e nada do Atlas anterior a acompanha
@@ -1121,7 +1141,6 @@ export class AtlasRig {
     this.pai = null;
     this.polo.copy(polo);
     this.guardarSolo(opcoes);
-    this.incl = 0;
     this.esquecerAChegada();
     this.rampaT = 1;
     this.pouso = null;
@@ -1134,6 +1153,7 @@ export class AtlasRig {
       // `selecionar`)
       this.giro.identity();
       this.distanciaPinada = null;
+      this.inclinarPara(0);
       return;
     }
     // com o eixo nulo `direcaoDeRepouso` cairia no ramo degenerado:
@@ -1152,6 +1172,7 @@ export class AtlasRig {
     giroQueProduz(_dirB, _upAgora, _repouso, this.polo, this.giro);
     // 4. a distância vira PINO, sem grampo — ver a docstring
     this.distanciaPinada = distancia;
+    this.inclinarPara(0);
   }
 
   /**
@@ -1362,7 +1383,12 @@ export class AtlasRig {
     if (daPartida < 0.5) _foco.copy(foco).lerp(this.alvo, daPartida);
     else _foco.copy(this.alvo).lerp(foco, aoDestino);
     pos.copy(_foco).addScaledVector(_dir, -d);
-    return this.incl + (this.partida.incl - this.incl) * incl;
+    // o horizonte é o da altura de AGORA, e não o do pouso: rodar para dentro
+    // no meio da viagem não pode tirar do quadro um destino ainda longe
+    const fim = this.seguindoOHorizonte
+      ? Math.max(0, this.incl - this.horizonteSeguido + this.horizonteEm(pos.distanceTo(this.alvo)))
+      : this.incl;
+    return fim + (this.partida.incl - fim) * incl;
   }
 
   /** a PARTIDA de uma rampa nova é o enquadramento assentado, tal como está */
@@ -1499,13 +1525,14 @@ export class AtlasRig {
    * a luneta. A lente de destino volta aos 58°: a luneta é de UM alvo, e
    * quem a leva até lá é a rampa (ver `apply`), nunca um quadro só.
    */
-  private guardarSolo(opcoes: { pisoRaio?: number | null; kDoPiso?: number; luneta?: boolean }) {
+  private guardarSolo(opcoes: SoloDoAlvo) {
     this.pisoRaio =
       opcoes.pisoRaio !== undefined && opcoes.pisoRaio !== null && opcoes.pisoRaio > 0
         ? opcoes.pisoRaio
         : null;
     this.kDoPiso = opcoes.kDoPiso !== undefined && opcoes.kDoPiso > 0 ? opcoes.kDoPiso : K_MIN_RAIOS;
     this.aceitaLuneta = opcoes.luneta === true;
+    this.raioMedio = opcoes.raioMedio ?? null;
     this.kLente = 1;
   }
 
@@ -1571,13 +1598,13 @@ export class AtlasRig {
    * A POSE DO VISITANTE para o link (`?cam=`) — `null` quando ninguém
    * mexeu: a pose é a que o link refaz sozinho no instante dele — a chegada
    * (enquanto o relógio não a envelheceu, `CHEGADA_VELHA_RAD`) ou o giro de
-   * repouso —, sem inclinação e com a lente da casa.
+   * repouso —, com a inclinação que a altura pede e a lente da casa.
    */
   get poseDoLink(): PoseDoLink | null {
     const repouso = this.naChegada
       ? this.giro.angleTo(this.giroDaChegada(_giroDeAgora)) < CHEGADA_VELHA_RAD
       : this.anguloDoGiro < 1e-9;
-    if (repouso && this.incl === 0 && this.kLente === 1) return null;
+    if (repouso && this.incl === this.horizonteSeguido && this.kLente === 1) return null;
     const g = this.giro;
     // w ≥ 0: q e −q são a mesma rotação, e o link escreve uma só
     const s = g.w < 0 ? -1 : 1;
@@ -1595,7 +1622,7 @@ export class AtlasRig {
     this.esquecerOGiro();
     this.naChegada = false;
     this.giro.set(p.giro[0], p.giro[1], p.giro[2], p.giro[3]).normalize();
-    this.incl = Math.max(0, p.incl);
+    this.inclinarPara(Math.max(0, p.incl));
     this.kLente = this.aceitaLuneta ? THREE.MathUtils.clamp(p.k, K_MIN_DA_LUNETA, 1) : 1;
     // só a pose da chegada liga a marca; qualquer outra (a passagem do giro
     // da tela na chegada) a deixa como está
@@ -1603,6 +1630,47 @@ export class AtlasRig {
       this.inclHerdada = this.incl > 0;
       this.inclPedidaNaChegada = 0;
     }
+  }
+
+  /**
+   * A INCLINAÇÃO QUE A ALTURA PEDE a `d` pc do alvo — ver
+   * `inclinacaoDoHorizonte`. Só num corpo em que se desce até o chão, e só
+   * com o zoom do visitante: `null` é o enquadramento, que olha o alvo.
+   */
+  private horizonteEm(d: number | null): number {
+    return d !== null && this.raioMedio !== null ? inclinacaoDoHorizonte(d / this.raioMedio) : 0;
+  }
+
+  /** A VISTA PASSA A TER ESTA INCLINAÇÃO, exata, na distância em que já está */
+  private inclinarPara(incl: number) {
+    this.incl = incl;
+    this.horizonteSeguido = this.horizonteEm(this.distanciaPinada);
+  }
+
+  /** a vista está perto o bastante da inclinação do horizonte para andar com ela? */
+  private get seguindoOHorizonte(): boolean {
+    return (
+      !this.inclHerdada &&
+      Math.abs(this.incl - this.horizonteSeguido) <= INCLINAR_QUE_APAGA_A_CHEGADA_RAD
+    );
+  }
+
+  /**
+   * O ZOOM ANDOU, E O HORIZONTE COM ELE: a vista que está nele o acompanha, e
+   * o pouco que o dedo somou some pelo caminho — a mão inteira escorrega numa
+   * pinça, e a soma disso não pode acabar no tapete de terreno. A vista que o
+   * visitante inclinou de propósito fica como ele a deixou, até o horizonte
+   * passar por ela.
+   */
+  private seguirOHorizonte(horizonte: number) {
+    const sobra = this.incl - this.horizonteSeguido;
+    const passouPorEla = !this.inclHerdada && sobra * (this.incl - horizonte) < 0;
+    if (this.seguindoOHorizonte || passouPorEla) {
+      const folga = INCLINAR_QUE_APAGA_A_CHEGADA_RAD;
+      const resta = Math.exp(-Math.abs(horizonte - this.horizonteSeguido) / (15 * GRAU));
+      this.incl = horizonte + THREE.MathUtils.clamp(sobra, -folga, folga) * resta;
+    }
+    this.horizonteSeguido = horizonte;
   }
 
   /**
@@ -1823,8 +1891,8 @@ export class AtlasRig {
    * `consumirOGiro`, sem o freio do solo: arfar não varre chão), e o
    * GRAMPO em `[0, tetoDaInclinacao]` a cada quadro. É o grampo de todo
    * quadro, e não só do gesto, que faz o afastar da roda baixar θ sozinho
-   * e contínuo (o teto desce com a distância). Com θ = 0 e caixa vazia
-   * nada se escreve — a pose de sempre, bit a bit.
+   * e contínuo (o teto desce com a distância). Longe do chão, com θ = 0 e
+   * caixa vazia, nada se escreve — a pose de sempre, bit a bit.
    */
   private consumirAInclinacao(dt: number) {
     const e = this.entradaDaIncl;
@@ -1849,6 +1917,8 @@ export class AtlasRig {
       passo = entrada + e.suav;
       e.suav = 0;
     }
+    const horizonte = this.horizonteEm(this.distanciaPinada);
+    if (horizonte !== this.horizonteSeguido) this.seguirOHorizonte(horizonte);
     if (passo === 0 && this.incl === 0) {
       if (this.inclHerdada) this.esquecerAChegada();
       return;
@@ -1861,7 +1931,11 @@ export class AtlasRig {
     // na parede a inércia morre — senão a primeira volta do dedo seria
     // gasta desfazendo embalo contra o grampo
     if (this.incl === 0 || this.incl === teto) e.suav = 0;
-    if (this.incl === 0 && this.inclHerdada) this.esquecerAChegada();
+    // ...e cedeu até a do horizonte: dali em diante é ela que manda
+    if (this.inclHerdada && this.incl <= horizonte) {
+      this.incl = horizonte;
+      this.esquecerAChegada();
+    }
   }
 
   /**

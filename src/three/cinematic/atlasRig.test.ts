@@ -46,6 +46,7 @@ import {
   enquadrar,
   orbitaMaisExterna,
   giroQueProduz,
+  inclinacaoDoHorizonte,
   raioDeEnquadramentoEstelar,
   retanguloUtilDoAtlas,
   FRACAO_DA_EMENDA,
@@ -2990,7 +2991,7 @@ describe('a inclinação θ (07/10) — o olhar sai do centro do corpo e sobe ao
   const alvo = new THREE.Vector3(4.8e-6, 2e-7, 1e-7);
   const camera = () => new THREE.PerspectiveCamera(ATLAS_FOV_GRAUS, 16 / 9, 1e-14, 1);
   const noCorpo = (rig: AtlasRig) =>
-    rig.focar(alvo, R, alvo, { pisoRaio: R, kDoPiso: K_PISO_DO_CORPO });
+    rig.focar(alvo, R, alvo, { pisoRaio: R, kDoPiso: K_PISO_DO_CORPO, raioMedio: R });
   const tetoEm = (d: number) => Math.asin(Math.min(1, R / d)) + CEU_ALEM_DO_HORIZONTE_RAD;
   /** o ângulo da rotação que leva `a` a `b`, por atan2 (ver `anguloDoGiro`) */
   const angulo = (a: THREE.Quaternion, b: THREE.Quaternion) => {
@@ -3005,7 +3006,9 @@ describe('a inclinação θ (07/10) — o olhar sai do centro do corpo e sobe ao
     rig.apply(cam, 1, LARGURA_DE_MESA_PX, QUADRO);
     // pedir METADE do piso: o grampo para a câmera nele
     rig.pinarDistancia(0.5 * rig.pisoDeZoom);
-    rig.apply(cam, 1, LARGURA_DE_MESA_PX, QUADRO);
+    // ...e um arrasto enorme para baixo tira o horizonte que subiu sozinho
+    rig.addTiltDelta(1e6);
+    rig.apply(cam, 1, LARGURA_DE_MESA_PX, 0);
     const pos = cam.position.clone();
     const reto = cam.quaternion.clone();
     rig.addTiltDelta(-1e6);
@@ -3045,7 +3048,7 @@ describe('a inclinação θ (07/10) — o olhar sai do centro do corpo e sobe ao
     expect(angulo(reto, cam.quaternion)).toBeLessThan(1e-9);
   });
 
-  it('afastar baixa θ sozinho e contínuo; aproximar de novo não o levanta', () => {
+  it('afastar baixa θ sozinho e contínuo; aproximar de novo o devolve ao horizonte', () => {
     const { cam, rig } = inclinadoNoPiso();
     let antes = rig.inclinacao;
     let tetoAntes = rig.tetoDaInclinacao;
@@ -3064,10 +3067,9 @@ describe('a inclinação θ (07/10) — o olhar sai do centro do corpo e sobe ao
     }
     // de longe sobra o céu de 10° e um fio do limbo
     expect(rig.inclinacao).toBeLessThan(CEU_ALEM_DO_HORIZONTE_RAD + 0.05);
-    const longe = rig.inclinacao;
     rig.pinarDistancia(rig.pisoDeZoom);
     rig.apply(cam, 1, LARGURA_DE_MESA_PX, QUADRO);
-    expect(rig.inclinacao).toBe(longe);
+    expect(rig.inclinacao).toBeCloseTo(inclinacaoDoHorizonte(K_PISO_DO_CORPO), 2);
   });
 
   it('a órbita guarda θ — girar em volta não endireita a vista', () => {
@@ -3119,13 +3121,13 @@ describe('a inclinação herdada da chegada (15/12) — afastar devolve o globo 
     { nome: '390×844', largura: 390, aspecto: 390 / 844 },
     { nome: '844×390', largura: 844, aspecto: 844 / 390 },
   ];
-  const chegada = (marca: boolean, largura = 390, aspecto = 390 / 844) => {
+  const chegada = (marca: boolean, largura = 390, aspecto = 390 / 844, incl = 1.144129) => {
     const cam = new THREE.PerspectiveCamera(ATLAS_FOV_GRAUS, aspecto, 1e-14, 1);
     const rig = new AtlasRig();
-    rig.focar(alvo, R, alvo, { pisoRaio: R, kDoPiso: 1.01 });
+    rig.focar(alvo, R, alvo, { pisoRaio: R, kDoPiso: 1.01, raioMedio: R });
     rig.apply(cam, 1, largura, QUADRO);
     rig.pinarDistancia(1.064 * R);
-    const pose = { giro: [q.x, q.y, q.z, q.w] as [number, number, number, number], incl: 1.144129, k: 1 };
+    const pose = { giro: [q.x, q.y, q.z, q.w] as [number, number, number, number], incl, k: 1 };
     if (marca) rig.herdarInclinacaoDaChegada(pose);
     rig.aplicarPoseDoLink(pose);
     rig.apply(cam, 1, largura, QUADRO);
@@ -3188,8 +3190,8 @@ describe('a inclinação herdada da chegada (15/12) — afastar devolve o globo 
     }
   });
 
-  it('sem a marca, o mesmo afastamento guarda o teto de hoje — sobram os 10° de céu', () => {
-    const { cam, rig } = chegada(false);
+  it('o link de quem inclinou mais que o horizonte guarda o teto de hoje — sobram os 10° de céu', () => {
+    const { cam, rig } = chegada(false, 390, 390 / 844, 1.25);
     afastar(rig, cam, 390, 6);
     expect(rig.inclinacao).toBeCloseTo(tetoEm(rig.distancia), 12);
     expect(rig.inclinacao).toBeGreaterThan(CEU_ALEM_DO_HORIZONTE_RAD);
@@ -3213,7 +3215,7 @@ describe('a inclinação herdada da chegada (15/12) — afastar devolve o globo 
       tremido.rig.apply(tremido.cam, 1, 390, 0);
     }
     afastar(tremido.rig, tremido.cam, 390, 6);
-    expect(tremido.rig.inclinacao).toBe(0);
+    expect(tremido.rig.inclinacao).toBeLessThan(1e-2);
     // a mesma deriva toda para um lado só: é inclinar de propósito
     const inclinado = chegada(true);
     for (let i = 0; i < 2; i++) {
@@ -3224,18 +3226,201 @@ describe('a inclinação herdada da chegada (15/12) — afastar devolve o globo 
     expect(inclinado.rig.inclinacao).toBeCloseTo(tetoEm(inclinado.rig.distancia), 12);
   });
 
-  it('reaproximar depois de afastar não levanta θ', () => {
+  it('reaproximar depois de afastar ergue o horizonte de novo, sem salto', () => {
     // no meio da cessão e depois de ela acabar
     for (const ate of [4.2, 6]) {
       const { cam, rig } = chegada(true);
       afastar(rig, cam, 390, ate);
-      const longe = rig.inclinacao;
       while (rig.distancia > 1.064 * R) {
+        const antes = rig.inclinacao;
         rig.pinarDistancia(Math.max(1.064 * R, rig.distancia / 1.005));
         rig.apply(cam, 1, 390, QUADRO);
-        expect(rig.inclinacao, String(ate)).toBe(longe);
+        expect(Math.abs(rig.inclinacao - antes), String(ate)).toBeLessThan(0.03);
+      }
+      expect(rig.inclinacao, String(ate)).toBeCloseTo(inclinacaoDoHorizonte(1.064), 2);
+    }
+  });
+});
+
+// ============================================================
+// O HORIZONTE PERTO DO CHÃO (27/12) — a roda acabava num tapete de terreno
+// visto de cima. Abaixo de 3 raios a vista sobe sozinha para o horizonte, só
+// pela altura, e quem inclina à mão manda.
+// ============================================================
+describe('o horizonte perto do chão (27/12)', () => {
+  const QUADRO = 1 / 60;
+  const R = 2e-10;
+  const alvo = new THREE.Vector3(4.8e-6, 2e-7, 1e-7);
+  const SOLO = { pisoRaio: R, kDoPiso: 1.064, raioMedio: R };
+  const TELAS = [
+    { nome: 'mesa', largura: 1600, aspecto: 1600 / 900, extra: { base: 0, direita: 0.26 } },
+    { nome: 'telefone', largura: 390, aspecto: 390 / 844, extra: { base: 0.3, direita: 0 } },
+  ];
+  const angulo = (a: THREE.Quaternion, b: THREE.Quaternion) => {
+    const q = a.clone().invert().multiply(b);
+    return 2 * Math.atan2(Math.hypot(q.x, q.y, q.z), Math.abs(q.w));
+  };
+  /** o corpo enquadrado com a ficha aberta; `ir` leva a câmera a uma altura num quadro */
+  const noCorpo = (tela = TELAS[0]) => {
+    const cam = new THREE.PerspectiveCamera(ATLAS_FOV_GRAUS, tela.aspecto, 1e-14, 1);
+    const rig = new AtlasRig();
+    const quadro = (dt = QUADRO) => rig.apply(cam, 1, tela.largura, dt, tela.extra);
+    rig.focar(alvo, R, alvo, { ...SOLO, chegada: { anel: null } });
+    quadro();
+    const ir = (raios: number) => {
+      rig.pinarDistancia(raios * R);
+      quadro();
+    };
+    return { cam, rig, quadro, ir };
+  };
+  /** onde o horizonte cai na vertical da tela, em NDC: o limbo no rumo do alto dela */
+  const horizonteNaTela = (cam: THREE.PerspectiveCamera) => {
+    cam.updateMatrixWorld(true);
+    const u = cam.position.clone().sub(alvo);
+    const d = u.length();
+    u.normalize();
+    const alto = new THREE.Vector3(0, 1, 0).applyQuaternion(cam.quaternion);
+    alto.addScaledVector(u, -alto.dot(u)).normalize();
+    const sen = R / d;
+    return alvo
+      .clone()
+      .addScaledVector(u, R * sen)
+      .addScaledVector(alto, R * Math.sqrt(1 - sen * sen))
+      .project(cam).y;
+  };
+
+  it('abaixo de 1,3 raio há horizonte e céu no quadro, e a volta passa pelos mesmos quadros', () => {
+    for (const tela of TELAS) {
+      const { cam, rig, ir } = noCorpo(tela);
+      const ret = retanguloUtilDoAtlas(1, tela.largura, tela.extra);
+      const alturas = Array.from({ length: 140 }, (_, i) => 4 * 0.99 ** i).filter((r) => r >= 1.064);
+      const naIda = alturas.map((r) => {
+        const antes = cam.quaternion.clone();
+        ir(r);
+        // sem tranco: 1% de zoom gira a vista menos de 1,5°
+        expect(angulo(antes, cam.quaternion), `${tela.nome} a ${r}`).toBeLessThan(0.026);
+        if (r >= 3) expect(rig.inclinacao, tela.nome).toBe(0);
+        if (r <= 1.3) {
+          // chão do meio da área livre para baixo, céu no alto dela
+          const y = horizonteNaTela(cam);
+          const meio = ret.base - ret.topo;
+          const altura = 2 * (1 - ret.base - ret.topo);
+          expect(y, `${tela.nome} a ${r}`).toBeGreaterThan(meio);
+          expect(y, `${tela.nome} a ${r}`).toBeLessThan(meio + altura / 3);
+        }
+        return cam.quaternion.clone();
+      });
+      for (let i = alturas.length - 1; i >= 0; i--) {
+        ir(alturas[i]);
+        expect(angulo(naIda[i], cam.quaternion), `${tela.nome} volta ${alturas[i]}`).toBeLessThan(1e-9);
       }
     }
+  });
+
+  it('quem não tem chão não tem horizonte: a estrela segue centrada até o piso dela', () => {
+    const cam = new THREE.PerspectiveCamera(ATLAS_FOV_GRAUS, 16 / 9, 1e-14, 1);
+    const rig = new AtlasRig();
+    rig.focar(alvo, R, alvo, { pisoRaio: R });
+    rig.apply(cam, 1, 1600, QUADRO);
+    rig.pinarDistancia(rig.pisoDeZoom);
+    rig.apply(cam, 1, 1600, QUADRO);
+    expect(rig.inclinacao).toBe(0);
+  });
+
+  it('quem inclina à mão manda, até o horizonte passar pela vista', () => {
+    const { rig, quadro, ir } = noCorpo();
+    ir(1.1);
+    // olhar reto para o chão: a roda perto dele não ergue a vista de volta
+    rig.addTiltDelta(1e6);
+    quadro(0);
+    for (const r of [1.07, 1.3, 1.6, 1.07]) {
+      ir(r);
+      expect(rig.inclinacao, String(r)).toBe(0);
+    }
+    // afastou até onde o mundo cabe inteiro: a próxima descida é nova
+    for (let r = 1.1; r < 3.5; r *= 1.02) ir(r);
+    for (let r = 3.5; r > 1.1; r /= 1.02) ir(r);
+    expect(rig.inclinacao).toBeCloseTo(inclinacaoDoHorizonte(rig.distancia / R), 2);
+  });
+
+  it('a mão que escorrega na pinça não desliga o horizonte', () => {
+    for (const rumo of [1, -1]) {
+      const { cam, rig, quadro } = noCorpo(TELAS[1]);
+      // 60 quadros de pinça, de 4 raios ao chão, com 90 px de deriva vertical
+      for (let i = 0; i <= 60; i++) {
+        rig.addTiltDelta(rumo * 1.5);
+        rig.pinarDistancia(4 * R * (1.07 / 4) ** (i / 60));
+        quadro();
+      }
+      const y = horizonteNaTela(cam);
+      const ret = retanguloUtilDoAtlas(1, 390, TELAS[1].extra);
+      expect(y, String(rumo)).toBeGreaterThan(ret.base - ret.topo);
+      expect(y, String(rumo)).toBeLessThan(0.9);
+    }
+  });
+
+  it('a pose do link e a do filme entram exatas; a vista em repouso não precisa de link', () => {
+    const { cam, rig, quadro, ir } = noCorpo();
+    ir(1.2);
+    expect(rig.inclinacao).toBeGreaterThan(0.7);
+    expect(rig.poseDoLink).toBeNull();
+    // uma inclinação igual, perto e longe da que a altura pede
+    for (const incl of [0, 0.4, rig.inclinacao + 0.03, 1.1]) {
+      rig.aplicarPoseDoLink({ giro: [0, 0, 0, 1], incl, k: 1 });
+      quadro();
+      expect(rig.inclinacao).toBe(incl);
+    }
+    // o filme entrega a câmera a 1,2 raio olhando o centro do mundo
+    const posicao = cam.position.clone();
+    rig.pousar(posicao, alvo, R, alvo, SOLO);
+    quadro();
+    expect(rig.inclinacao).toBe(0);
+    expect(cam.position.distanceTo(posicao) / R).toBeLessThan(1e-9);
+  });
+
+  it('re-escolher o mundo sobrevoado não mexe a vista', () => {
+    const { cam, rig, quadro, ir } = noCorpo();
+    ir(1.1);
+    const antes = cam.quaternion.clone();
+    rig.selecionar(alvo, R, alvo, { ...SOLO, rampa: true });
+    expect(rig.animando).toBe(false);
+    quadro();
+    expect(angulo(antes, cam.quaternion)).toBeLessThan(1e-9);
+  });
+
+  it('o Esc sobe do chão sem tranco até o mundo inteiro no centro', () => {
+    const { cam, rig, quadro, ir } = noCorpo();
+    ir(1.07);
+    rig.desfazerOZoom(true);
+    let antes = cam.quaternion.clone();
+    for (let i = 0; i < 400 && rig.animando; i++) {
+      quadro();
+      expect(angulo(antes, cam.quaternion)).toBeLessThan(0.1);
+      antes = cam.quaternion.clone();
+    }
+    expect(rig.animando).toBe(false);
+    expect(rig.inclinacao).toBe(0);
+    const ret = retanguloUtilDoAtlas(1, TELAS[0].largura, TELAS[0].extra);
+    cam.updateMatrixWorld(true);
+    expect(alvo.clone().project(cam).x).toBeCloseTo(ret.esquerda - ret.direita, 3);
+    expect(alvo.clone().project(cam).y).toBeCloseTo(ret.base - ret.topo, 3);
+  });
+
+  it('rodar até o chão no meio da viagem não tira o destino do quadro', () => {
+    const { cam, rig, quadro } = noCorpo();
+    const outro = alvo.clone().add(new THREE.Vector3(0, 60 * R, 10 * R));
+    rig.focar(outro, R, outro, { ...SOLO, chegada: { anel: null }, rampa: true });
+    let visto = false;
+    for (let i = 0; i < 400 && rig.animando; i++) {
+      if (i === 40) rig.pinarDistancia(1.07 * R);
+      quadro();
+      const dentro = noQuadro(cam, outro);
+      // o centro só sai pela base da tela quando o chão já é a tela
+      if (visto && cam.position.distanceTo(outro) > 2 * R) expect(dentro, String(i)).toBe(true);
+      visto ||= dentro;
+    }
+    expect(visto).toBe(true);
+    expect(rig.inclinacao).toBeCloseTo(inclinacaoDoHorizonte(1.07), 6);
   });
 });
 

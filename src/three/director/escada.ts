@@ -68,7 +68,7 @@ import type { MaquinaDoTempo } from './maquinaDoTempo';
 import type { MotorEfemerides } from '../../lib/atlas/efemerides';
 import { meioConeDaTela } from '../world/corpos/texturas';
 import type { Rotulos } from './rotulos';
-import type { PoseDoLink } from '../cinematic/atlasRig';
+import type { PoseDoLink, SoloDoAlvo } from '../cinematic/atlasRig';
 import {
   AtlasRig,
   K_PISO_DO_CORPO,
@@ -143,16 +143,17 @@ function paraPc(p: { x: number; y: number; z: number }): THREE.Vector3 {
  *    a lente (`LENTE_MINIMA_DA_LUNETA_GRAUS`);
  *  · fora de `BODY_AXES`, nenhum solo — o rig cai no raio de
  *    enquadramento, como sempre.
+ * O raio MÉDIO vai junto: é ele que diz onde o horizonte cai
+ * (`inclinacaoDoHorizonte`).
  */
-export function soloDoCorpo(
-  id: string,
-  solRaioPc: number
-): { pisoRaio: number | null; kDoPiso?: number; luneta?: boolean } {
+export function soloDoCorpo(id: string, solRaioPc: number): SoloDoAlvo {
   if (id === 'sun') return { pisoRaio: solRaioPc, luneta: true };
   if (!BODY_AXES[id]) return { pisoRaio: null };
+  const { a, b, c } = raiosDoRochosoPc(id);
   return {
-    pisoRaio: raiosDoRochosoPc(id).a * fatorDoRaioMaximo(id),
+    pisoRaio: a * fatorDoRaioMaximo(id),
     kDoPiso: id === 'earth' ? K_PISO_DA_TERRA : K_PISO_DO_CORPO,
+    raioMedio: Math.cbrt(a * b * c),
   };
 }
 
@@ -500,13 +501,10 @@ export class Escada {
    * `null` quer dizer "ainda não dá para enquadrar" (lua ou anão sem
    * efeméride carregada), e quem chama pede a fonte.
    */
-  private receitaDoCorpo(id: string): {
+  private receitaDoCorpo(id: string): SoloDoAlvo & {
     alvo: THREE.Vector3;
     raio: number;
     eixoDe: THREE.Vector3;
-    pisoRaio: number | null;
-    kDoPiso?: number;
-    luneta?: boolean;
     ver: VerDaEscada;
   } | null {
     if (id === 'sun') {
@@ -557,6 +555,7 @@ export class Escada {
       pisoRaio: r.pisoRaio,
       kDoPiso: r.kDoPiso,
       luneta: r.luneta,
+      raioMedio: r.raioMedio,
       // a re-mira desliza (item 110) — mesma guarda das trocas de degrau
       rampa: this.rampaDaEscada(),
     });
@@ -1326,7 +1325,7 @@ export class Escada {
    * eclíptica — que é o que o Atlas sempre fez.
    */
   /** o solo da câmera deste corpo — ver `soloDoCorpo` */
-  private soloDe(id: string): { pisoRaio: number | null; kDoPiso?: number; luneta?: boolean } {
+  private soloDe(id: string): SoloDoAlvo {
     return soloDoCorpo(id, this.solRaioPc);
   }
 
@@ -2344,6 +2343,7 @@ export class Escada {
       pisoRaio: p.pisoRaio,
       kDoPiso: p.kDoPiso,
       luneta: p.luneta,
+      raioMedio: p.raioMedio,
     });
     this.enquadrarAgora();
     this.focoCorpoId = p.corpoId;
@@ -2356,16 +2356,13 @@ export class Escada {
   }
 
   /** os três degraus do pouso — ver `pousarDoFilme` */
-  private alvoDoPouso(posicao: THREE.Vector3): {
+  private alvoDoPouso(posicao: THREE.Vector3): SoloDoAlvo & {
     degrau: 'corpo' | 'sistema' | 'ceu';
     alvo: THREE.Vector3;
     raio: number;
     eixoDe: THREE.Vector3;
     corpoId: string | null;
     polo: THREE.Vector3 | null;
-    pisoRaio: number | null;
-    kDoPiso?: number;
-    luneta?: boolean;
   } {
     const distancia = posicao.length();
     // A FRONTEIRA: a esfera do sistema. Fora dela nem o corpo nem o
@@ -2429,15 +2426,12 @@ export class Escada {
    * projetados DENTRO do Atlas (`projectCorpos`), e quem pergunta aqui
    * ainda está no filme.
    */
-  private corpoMaisPerto(posicao: THREE.Vector3): {
+  private corpoMaisPerto(posicao: THREE.Vector3): SoloDoAlvo & {
     alvo: THREE.Vector3;
     raio: number;
     eixoDe: THREE.Vector3;
     corpoId: string;
     polo: THREE.Vector3 | null;
-    pisoRaio: number | null;
-    kDoPiso?: number;
-    luneta?: boolean;
   } | null {
     const aoSol = posicao.length();
     let melhor: { id: string; centro: THREE.Vector3; d: number } | null = null;
