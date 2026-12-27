@@ -966,8 +966,11 @@ export const IAU_ORIENTATIONS: Record<string, IauOrientation> = {
     primeMeridianDeg: 0,
     spinRateDegPerDay: 488.6877828,
   },
-  // F6: Haumea/Makemake/Éris sem kernel. W da rotação publicada do doador
-  // (3,9 h / 7,77 h / 25,9 h); superfície procedural. Makemake e Éris
+  // F6: Haumea/Makemake/Éris sem kernel. W da curva de luz: 3,9 h do doador;
+  // Makemake 22,8266 h (Hromakina et al. 2019, com dois picos por volta; as
+  // 7,77 h do doador caíram); Éris 15,7859 d, travada com Disnômia (Szakáts et
+  // al. 2023; Bernstein et al. 2023; as 25,9 h do doador caíram). Superfície
+  // procedural. Makemake e Éris
   // seguem com o polo equatorial norte declarado (não há IAU no pck — o
   // polo só orienta o −3 inventado); o de Haumea é MEDIDO, logo abaixo.
   //
@@ -993,13 +996,13 @@ export const IAU_ORIENTATIONS: Record<string, IauOrientation> = {
     poleRaDeg: 0,
     poleDecDeg: 90,
     primeMeridianDeg: 0,
-    spinRateDegPerDay: 1111.9691117,
+    spinRateDegPerDay: 378.5057783,
   },
   eris: {
     poleRaDeg: 0,
     poleDecDeg: 90,
     primeMeridianDeg: 0,
-    spinRateDegPerDay: 333.5907336,
+    spinRateDegPerDay: 22.8051615,
   },
   // F7: Vesta/Palas pck00011 BODY2000004/2000002. Hígia sem
   // kernel — polo equatorial norte declarado; W de 13,8 h

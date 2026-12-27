@@ -437,15 +437,16 @@ function secaoAgora(entrada: EntradaDaFicha): LinhaDaFicha[] {
  * OS RAIOS QUE NÃO SÃO O EQUADOR DO KERNEL (`BODY_AXES`). Nas irregulares a
  * casa guarda o raio MÉDIO, porque a forma toda mora no mapa de altura; e o
  * pck00011 não traz raio de Palas, de Hígia nem dos quatro transnetunianos,
- * medidos por ocultação ou por imagem. O de Quaoar é conta: o raio médio de um
- * artigo vezes a razão dos eixos do outro. O do Sol (`RAIO_SOL_KM`) é o medido,
+ * medidos por ocultação ou por imagem. Dois são conta: o de Quaoar é o raio médio
+ * de um artigo vezes a razão dos eixos do outro, e o de Makemake, a média dos
+ * eixos de 717 e 711 km. O do Sol (`RAIO_SOL_KM`) é o medido,
  * não os 695.700 km nominais da IAU.
  */
-const JPL_SSD = 'JPL SSD, SAT415/SAT441';
+const JPL_SSD = 'JPL SSD, Planetary Satellite Physical Parameters';
 const RAIO_DE_OUTRA_FONTE: Readonly<Record<string, { fonte: string; medio?: true; derivado?: true }>> = {
   sun: { fonte: 'Emilio et al. 2012' },
   pan: { fonte: JPL_SSD, medio: true },
-  daphnis: { fonte: JPL_SSD, medio: true },
+  daphnis: { fonte: 'IAU/WGCCRE, kernel pck00011', medio: true },
   atlas: { fonte: JPL_SSD, medio: true },
   prometheus: { fonte: JPL_SSD, medio: true },
   pandora: { fonte: JPL_SSD, medio: true },
@@ -456,7 +457,7 @@ const RAIO_DE_OUTRA_FONTE: Readonly<Record<string, { fonte: string; medio?: true
   pallas: { fonte: 'Marsset et al. 2020', medio: true },
   hygiea: { fonte: 'Vernazza et al. 2020', medio: true },
   haumea: { fonte: 'Ortiz et al. 2017' },
-  makemake: { fonte: 'Brown 2013' },
+  makemake: { fonte: 'Brown 2013', medio: true, derivado: true },
   eris: { fonte: 'Sicardy et al. 2011' },
   quaoar: { fonte: 'Pereira et al. 2023; Kiss et al. 2024', derivado: true },
 };

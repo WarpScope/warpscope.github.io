@@ -193,7 +193,7 @@ describe('silêncio — campo ausente não vira linha', () => {
     const f = ficha('makemake')!;
     const fisico = f.secoes.find((s) => s.id === 'fisico')!;
     const rotulos = fisico.linhas.map((l) => l.rotulo);
-    expect(rotulos).toContain('raio (equador)');
+    expect(rotulos).toContain('raio médio');
     expect(rotulos).not.toContain('massa');
     expect(rotulos).not.toContain('gravidade');
     expect(rotulos).not.toContain('velocidade de escape');
@@ -247,6 +247,8 @@ describe('silêncio — campo ausente não vira linha', () => {
     expect(linhaDe('prometheus', 'raio (equador)')).toBeUndefined();
     expect(linhaDe('haumea', 'raio (equador)')!.fonte).toBe('Ortiz et al. 2017');
     expect(linhaDe('haumea', 'dia sideral')!.fonte).toContain('curva de luz');
+    // travada com a lua dela, Disnômia, que dá a volta em 15,8 dias
+    expect(linhaDe('eris', 'dia sideral')!.valor).toBe('15,8 dias');
     // Hipérion é caótica: nenhum número de horas ou dias
     const dia = linhaDe('hyperion', 'dia sideral')!;
     expect(dia.procedencia).toBe('artistico');
@@ -388,7 +390,7 @@ describe('a língua — o texto é pt-BR e a tela não tem inglês (item 74, par
     expect(ids).toContain('curiosidades');
     expect(ids).toContain('orbita');
     expect(f.secoes.find((s) => s.id === 'fisico')!.linhas.map((l) => l.rotulo)).toEqual([
-      'raio (equador)',
+      'raio médio',
     ]);
   });
 

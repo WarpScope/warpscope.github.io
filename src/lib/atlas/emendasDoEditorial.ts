@@ -34,6 +34,25 @@ export const EMENDAS: readonly Emenda[] = [
     de: { pt: 'Único TNO com anéis', en: 'Only TNO with rings' },
     para: { pt: 'Primeiro anel achado além de Netuno', en: 'First ring found beyond Neptune' },
   },
+  // a ocultação de 2017 mostrou o contorno, que não fecha com um elipsoide de
+  // Jacobi homogêneo (Ortiz et al. 2017)
+  {
+    corpo: 'haumea',
+    de: {
+      pt: 'Embora a forma dele não tenha sido observada diretamente, o cálculo a partir da curva de luz é compatível com um elipsoide de Jacobi (a forma que ele teria se fosse um planeta anão), com os eixos maiores duas vezes mais longos que os menores.',
+      en: 'Although its shape has not been directly observed, calculations from its light curve are consistent with it being a Jacobi ellipsoid (the shape it would be if it were a dwarf planet), with major axes twice as long as its minor axes.',
+    },
+    para: {
+      pt: 'Em 2017, a passagem dele na frente de uma estrela mostrou o contorno e, com a curva de luz, confirmou a forma alongada: o eixo maior tem mais de duas vezes o comprimento do menor.',
+      en: 'In 2017, its passage in front of a star showed its outline and, together with its light curve, confirmed its elongated shape: the longest axis is more than twice the length of the shortest.',
+    },
+  },
+  // o período osculante da mesma ficha é de 561,8 anos, e muda com a época
+  {
+    corpo: 'eris',
+    de: { pt: 'Ele leva 558 anos terrestres', en: 'It takes 558 Earth years' },
+    para: { pt: 'Ele leva cerca de 560 anos terrestres', en: 'It takes about 560 Earth years' },
+  },
   // o título é de Caronte, que orbita um planeta anão
   {
     corpo: 'moon',
