@@ -499,7 +499,7 @@
 .atlas-ficha-intro p {
   color: var(--texto);
   font-family: var(--fonte-display);
-  font-size: 1.0625rem;
+  font-size: 1rem;
   font-weight: 400;
   line-height: 1.45;
   overflow-wrap: anywhere;
@@ -640,10 +640,10 @@
   /* o `h3` traz tamanho e peso do navegador; os dois são zerados aqui, e o
      tamanho em `rem` porque o HUD inteiro reage ao `?ui=` (uiScale.test.ts
      cobra que nenhuma declaração de `font-size` fuja da raiz) */
-  font-size: 0.6rem;
+  font-size: 0.6875rem;
   font-weight: 300;
 }
-/* O TÍTULO DE SEÇÃO ("Agora", "Físico"…) — Fraunces 400, 17 px, CAIXA
+/* O TÍTULO DE SEÇÃO ("Agora", "Físico"…) — Fraunces 400, 18 px, CAIXA
    NORMAL (Lote 2b, PLAN-UI.md item 3): serifado como o nome e o título
    dos painéis, não mais eyebrow em caixa alta. O chevron É UM SVG SÓ
    (`chevronDireita`) que GIRA 0→90° por CSS (C3c, reaudit) — até aqui
@@ -666,7 +666,7 @@
   font-weight: 400;
   letter-spacing: 0;
   text-transform: none;
-  font-size: 1.0625rem;
+  font-size: 1.125rem;
   color: var(--texto);
   transition: color var(--t-rapido) var(--curva);
 }
@@ -765,7 +765,7 @@
 
 .atlas-ficha-valor {
   color: var(--texto);
-  font-size: 0.9375rem;
+  font-size: 0.875rem;
   font-variant-numeric: tabular-nums;
 }
 
@@ -800,7 +800,7 @@
 
 .atlas-ficha-linha-destaque .atlas-ficha-valor {
   font-family: var(--fonte-display);
-  font-size: 1.65rem;
+  font-size: 1.5rem;
   font-weight: 300;
   line-height: 1.1;
 }
@@ -928,7 +928,7 @@
    Só no filme: no Atlas a linha é um controle e se lê sempre. */
 @media (min-width: 761px) {
   .atlas-selo-resumo {
-    font-size: 0.62rem;
+    font-size: 0.6875rem;
     opacity: 0.7;
     border-left-color: transparent;
     transition: opacity var(--t-rapido) var(--curva), border-color var(--t-rapido) var(--curva);
@@ -1280,13 +1280,13 @@
   gap: 0.5rem;
   flex-wrap: wrap;
   color: var(--texto-2);
-  font-size: 0.8rem;
+  font-size: 0.8125rem;
   margin-bottom: 0.13rem;
 }
 .relogio-estado {
   gap: 0.36rem;
   color: var(--acento);
-  font-size: 0.73rem;
+  font-size: 0.75rem;
   letter-spacing: 0.075em;
   line-height: 1.4;
   font-weight: 650;
@@ -1329,28 +1329,28 @@
 }
 .relogio-hora time {
   font-variant-numeric: tabular-nums;
-  font-size: 1.65rem;
+  font-size: 1.5rem;
   font-weight: 500;
   letter-spacing: -0.05em;
   line-height: 1.15;
 }
 .relogio-hora time small {
-  font-size: 0.78em;
+  font-size: 0.75em;
   color: var(--texto-2);
   letter-spacing: -0.05em;
 }
 .relogio-hora abbr {
-  font-size: 0.73rem;
+  font-size: 0.75rem;
   color: var(--texto-2);
   letter-spacing: 0.06em;
   text-decoration: none;
 }
 .relogio-hora .relogio-dia {
-  font-size: 1.35rem;
+  font-size: 1.25rem;
   letter-spacing: -0.035em;
 }
 .relogio-taxa-curta {
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   color: var(--acento);
   font-variant-numeric: tabular-nums;
 }
@@ -1416,7 +1416,7 @@
   margin: 0;
   color: var(--acento);
   padding: 0.3rem 1rem 0.65rem;
-  font-size: 0.78rem;
+  font-size: 0.8125rem;
 }
 /* sempre montada (é a região viva); vazia não ocupa altura — nunca
    `display: none`, que a tiraria da árvore de acessibilidade */
@@ -1510,7 +1510,7 @@
     margin-bottom: 0;
   }
   .atlas-rodape .relogio-hora time {
-    font-size: 1.2rem;
+    font-size: 1.25rem;
     line-height: 1.1;
   }
   .atlas-rodape .relogio:has(.relogio-extras > .relogio-agora) {
@@ -1549,21 +1549,21 @@
   gap: 0.5rem;
 }
 .relogio-titulo label {
-  font: 400 1.15rem var(--fonte-display);
+  font: 400 1.125rem var(--fonte-display);
   color: var(--texto);
 }
 .relogio-titulo span {
   color: var(--acento);
-  font-size: 0.73rem;
+  font-size: 0.75rem;
   font-variant-numeric: tabular-nums;
 }
 .relogio-equivalencia {
   margin: 0.75rem 0 0.1rem;
   color: var(--texto-2);
-  font-size: 0.78rem;
+  font-size: 0.8125rem;
 }
 .relogio-equivalencia b {
-  font-size: 1.1rem;
+  font-size: 1.125rem;
   color: var(--texto);
   font-variant-numeric: tabular-nums;
   font-weight: 500;
@@ -1660,7 +1660,7 @@
 .relogio-extremos {
   margin-top: -0.22rem;
   color: var(--texto-2);
-  font-size: 0.68rem;
+  font-size: 0.6875rem;
   font-variant-numeric: tabular-nums;
 }
 .relogio-sentido {
@@ -1673,7 +1673,7 @@
 }
 .relogio-sentido button {
   border-radius: 0;
-  font-size: 0.83rem;
+  font-size: 0.8125rem;
 }
 .relogio-sentido button + button {
   border-left: 1px solid var(--borda-forte);
@@ -1701,7 +1701,7 @@
   width: auto;
   margin: 0;
   padding: 0 0.15rem;
-  font-size: 0.76rem;
+  font-size: 0.75rem;
   justify-content: center !important;
 }
 /* NA FOLHA DO TELEFONE o relógio perde a moldura (a folha já é o painel),
@@ -1738,7 +1738,7 @@
   font-size: 2rem;
 }
 .atlas-gaveta .relogio-hora .relogio-dia {
-  font-size: 1.55rem;
+  font-size: 1.5rem;
 }
 @media (prefers-reduced-motion: reduce) {
   .relogio-segundeiro {
@@ -1799,7 +1799,7 @@
 .atlas-camadas-resumo {
   display: grid;
   gap: 0.15rem;
-  font: 400 1.15rem/1.18 var(--fonte-display);
+  font: 400 1.125rem/1.2 var(--fonte-display);
 }
 .atlas-camadas-estado {
   color: var(--texto-2);
@@ -2043,7 +2043,7 @@
   gap: 0.12rem;
 }
 .atlas-busca-nome {
-  font-size: 0.9375rem;
+  font-size: 1rem;
   font-weight: 500;
   color: var(--texto);
   overflow-wrap: anywhere;
@@ -2133,7 +2133,7 @@
   overflow-wrap: anywhere;
 }
 .atlas-destino-nome {
-  font: 400 1.15rem/1.2 var(--fonte-display);
+  font: 400 1.125rem/1.2 var(--fonte-display);
 }
 .atlas-destino-convite {
   align-self: start;

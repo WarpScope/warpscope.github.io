@@ -480,7 +480,7 @@
   z-index: 40;
   pointer-events: none;
   color: rgba(255, 214, 150, 0.78);
-  font-size: 0.62rem;
+  font-size: 0.6875rem;
   font-weight: 400;
   letter-spacing: 0.3em;
   text-transform: uppercase;
@@ -522,7 +522,7 @@
   z-index: 40;
   pointer-events: none;
   color: rgba(255, 214, 150, 0.55);
-  font-size: 0.62rem;
+  font-size: 0.6875rem;
   font-weight: 400;
   letter-spacing: 0.3em;
   text-transform: uppercase;

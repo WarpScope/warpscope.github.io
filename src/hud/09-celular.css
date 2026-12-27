@@ -468,10 +468,9 @@
     --teto-dialogo-tela: 48svh;
   }
 
-  /* O NOME DA FICHA (com `eyebrow`) encolhe de 24 para 22 px no celular
-     — a régua da ficha, §3.5 ("24 px mesa / 22 px celular"). */
+  /* O NOME DA FICHA no celular: 20 px, como o nome do lugar no alto. */
   .hud-cabecalho-titulo--nome {
-    font-size: 1.375rem;
+    font-size: 1.25rem;
   }
 
   .hud-dialogo {
@@ -549,7 +548,7 @@
     overflow-y: auto;
   }
   .atlas-ficha[data-ficha-estado='expandida'] .hud-cabecalho-titulo--nome {
-    font-size: 1.625rem;
+    font-size: 1.5rem;
   }
   /* O DEDO MANDA NA ALTURA (C4 do plano de motion): enquanto um arrasto
      está na tela (`data-arrasto`, `useGavetas.ts`), a ficha troca de

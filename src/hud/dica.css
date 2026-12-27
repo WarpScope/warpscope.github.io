@@ -75,7 +75,7 @@
      a família e o espaçamento da interface entram aqui à mão. */
   font-family: var(--fonte-ui);
   letter-spacing: normal;
-  font-size: 0.8rem;
+  font-size: 0.8125rem;
   line-height: 1.45;
   text-align: left;
   color: var(--texto);
@@ -157,7 +157,7 @@
    títulos de painel (`.hud-cabecalho-titulo`, 01-base.css) */
 .hud-dica-titulo {
   font-family: var(--fonte-display);
-  font-size: 1.05em;
+  font-size: 0.875rem;
 }
 @media (prefers-reduced-motion: reduce) {
   .hud-termo {
