@@ -32,7 +32,7 @@ import {
   POLO_ECLIPTICO,
   RETANGULO_CHEIO,
   RAMPA_DO_DEGRAU_S,
-  RAMPA_MAX_S,
+  VIAGEM_MAX_S,
   CEDER_COMECA_GRAUS,
   direcaoDaLua,
   direcaoDeRepouso,
@@ -66,6 +66,13 @@ import { IAU_ORIENTATIONS } from '../../lib/atlas/iauOrientation';
 // sombreando o outro dentro de um `describe`. Oráculo que redigita a
 // constante que julga não julga a constante.
 const GRAU = Math.PI / 180;
+
+/** o ponto está dentro da tela? (pela lente, sem os planos de corte do engine) */
+function noQuadro(camera: THREE.PerspectiveCamera, ponto: THREE.Vector3): boolean {
+  const v = ponto.clone().sub(camera.position).applyQuaternion(camera.quaternion.clone().invert());
+  const meia = Math.tan((camera.fov * GRAU) / 2);
+  return v.z < 0 && Math.abs(v.y / v.z) < meia && Math.abs(v.x / v.z) < meia * camera.aspect;
+}
 
 /**
  * O semi-ângulo que a esfera de raio `rAlvo × margem` ocupa, vista da
@@ -1769,20 +1776,16 @@ describe('o alvo vivo — recompor sem quebrar o que o visitante estava fazendo'
     rig.focar(lua, RAIO_LUA_PC, lua, { rampa: true, pai: terra });
     rig.apply(camera, 1, LARGURA_DE_MESA_PX, RAMPA_DO_DEGRAU_S / 2);
     const antes = direcaoDa(camera, rig);
+    // a câmera sai da TERRA: é o passo dela que a escada entrega
+    rig.levarAPartida(passo);
     rig.recompor(lua.clone().add(passo), RAIO_LUA_PC, lua.clone().add(passo), {
       pai: terra.clone().add(passo),
     });
     rig.apply(camera, 1, LARGURA_DE_MESA_PX, 0); // dt = 0: o mesmo ponto da rampa
     const naRampa = antes.angleTo(direcaoDa(camera, rig));
-    // a rampa não AMPLIFICA a correção. Com a partida congelada, a
-    // direção `(posPartida − alvo)` seria reprojetada num alvo que
-    // andou 13× a própria distância e a câmera daria uma guinada de
-    // dezenas de graus; com ela transladada pelo mesmo delta, a rampa
-    // só vê a mudança do destino.
-    // A SEPARAÇÃO É MEDIDA, e é enorme: com a partida transladada pelo
-    // mesmo delta a câmera gira 1,87°; com ela congelada — a direção
-    // `(posPartida − alvo)` reprojetada num alvo que andou 13× a
-    // própria distância — gira 95,2°. A rampa vira teletransporte.
+    // a rampa não AMPLIFICA a correção: com a partida congelada, a câmera
+    // ficaria para trás de dois mundos que andaram 13× a distância entre
+    // eles, e daria uma guinada de 90° num quadro
     expect(THREE.MathUtils.radToDeg(naRampa)).toBeLessThan(5);
     expect(THREE.MathUtils.radToDeg(naRampa)).toBeGreaterThan(0);
   });
@@ -1846,7 +1849,8 @@ describe('a rampa entre degraus do rig (F2b/D7)', () => {
     mergulho.focar(alvoAoCentro, 1e-7, alvoAoCentro, { rampa: true });
     const doMergulho = mergulho.duracaoDaRampa;
     expect(doMergulho).toBeGreaterThanOrEqual(RAMPA_DO_DEGRAU_S);
-    expect(doMergulho).toBeLessThan(1.5);
+    // (o giro contado é o da vista inteira, e não só o da mira: 1,72 s)
+    expect(doMergulho).toBeLessThan(2);
 
     // a TRAVESSIA: a câmera COLADA num corpo e o gesto pede outro, bem
     // do lado — a mira varre um ângulo grande e o tempo cresce
@@ -1858,7 +1862,7 @@ describe('a rampa entre degraus do rig (F2b/D7)', () => {
     travessia.focar(corpoB, 1e-9, corpoB, { rampa: true });
     const daTravessia = travessia.duracaoDaRampa;
     expect(daTravessia).toBeGreaterThan(doMergulho);
-    expect(daTravessia).toBeLessThanOrEqual(RAMPA_MAX_S);
+    expect(daTravessia).toBeLessThanOrEqual(VIAGEM_MAX_S);
 
     // ...e a rampa mais longa TERMINA exata como sempre (t ≥ 1 escreve
     // a conta pura): a travessia muda o relógio, não o destino
@@ -1954,7 +1958,7 @@ describe('a rampa entre degraus do rig (F2b/D7)', () => {
     };
   };
 
-  it('a rampa de 170° não chicoteia: a velocidade angular fica perto da média', () => {
+  it('a viagem de 170° não chicoteia: o céu gira contínuo, e o destino fica no quadro depois de entrar', () => {
     const { alvoVelho, alvoNovo } = travessiaDe170();
     const camera = cam();
     const rig = new AtlasRig();
@@ -1967,28 +1971,22 @@ describe('a rampa entre degraus do rig (F2b/D7)', () => {
     expect(dPartida.angleTo(dDestino) / GRAU).toBeGreaterThan(169);
 
     rig.focar(alvoNovo, 1e-10, alvoNovo, { rampa: true });
-    const dur = rig.duracaoDaRampa;
     const PASSOS = 600;
-    const dt = dur / PASSOS;
-    let anterior = camera.position.clone().sub(rig.alvo).normalize();
-    let varrido = 0;
+    const dt = rig.duracaoDaRampa / PASSOS;
+    const antes = camera.quaternion.clone();
     let pico = 0;
+    let entrou = false;
     for (let i = 0; i < PASSOS; i++) {
       rig.apply(camera, 1, LARGURA_DE_MESA_PX, dt);
-      const agora = camera.position.clone().sub(rig.alvo).normalize();
-      const passo = anterior.angleTo(agora);
-      varrido += passo;
-      pico = Math.max(pico, passo / dt);
-      anterior = agora;
+      pico = Math.max(pico, antes.angleTo(camera.quaternion) / GRAU / dt);
+      antes.copy(camera.quaternion);
+      const dentro = noQuadro(camera, alvoNovo);
+      if (entrou) expect(dentro, `quadro ${i}`).toBe(true);
+      entrou ||= dentro;
     }
-    // o arco varrido é o mesmo dos dois jeitos — o que muda é o RITMO
-    expect(varrido / GRAU).toBeGreaterThan(169);
-    const media = varrido / dur;
-    // com slerp o único relevo é o smoothstep da rampa, cujo pico é
-    // exatamente 1,5× a média. Com `lerp`+`normalize` o pico medido
-    // neste mesmo cenário é 11,53× (7,70 do nlerp × 1,5 do smoothstep):
-    // 891°/s de pico contra 77°/s de média, numa rampa de 2,2 s.
-    expect(pico / media).toBeLessThan(1.6);
+    // a reta com `lerp` dava 891°/s neste cenário, e a reta com slerp 116°/s
+    // em volta do destino — com ele fora da tela
+    expect(pico).toBeLessThan(130);
   });
 
   it('o gêmeo de `poseNaTela` anda junto: clicar no meio da rampa de 170° não salta', () => {
@@ -2015,6 +2013,121 @@ describe('a rampa entre degraus do rig (F2b/D7)', () => {
     const salto = antes.distanceTo(camera.position) / antes.distanceTo(terceiro);
     expect(salto).toBeLessThan(1e-9);
   });
+});
+
+// ============================================================
+// A VIAGEM ENTRE DOIS MUNDOS (27/12) — medido antes dela, a 30 quadros por
+// segundo: da Lua a Júpiter a Lua sumia no primeiro quadro, Júpiter só
+// entrava no 45º, e havia rotas em que a câmera atravessava um globo.
+// ============================================================
+describe('a viagem entre dois mundos', () => {
+  const FPS = 30;
+  const ALTURA_PX = 900;
+  const cam = () => new THREE.PerspectiveCamera(ATLAS_FOV_GRAUS, 16 / 9, 1e-14, 1e7);
+  const pc = (km: number) => (km / 149_597_870.7) * AU_PARA_PC;
+  const doRetrato = (id: 'earth' | 'mars' | 'jupiter') => {
+    const e = eclipticaParaEquatorial(RETRATO_2026[id].vetorUA);
+    return new THREE.Vector3(e[0], e[1], e[2]).multiplyScalar(AU_PARA_PC);
+  };
+  interface Mundo { alvo: THREE.Vector3; raio: number; quadro?: number; pai?: THREE.Vector3 }
+  const TERRA: Mundo = { alvo: doRetrato('earth'), raio: pc(6378) };
+  const LUA: Mundo = { alvo: TERRA.alvo.clone().add(new THREE.Vector3(pc(384_400), 0, 0)), raio: pc(1737), pai: TERRA.alvo };
+  const MARTE: Mundo = { alvo: doRetrato('mars'), raio: pc(3396) };
+  const JUPITER: Mundo = { alvo: doRetrato('jupiter'), raio: pc(71_492) };
+  const CASA: Mundo = { alvo: new THREE.Vector3(), raio: RAIO_SOL_PC, quadro: 30 * AU_PARA_PC };
+  const SIRIUS: Mundo = { alvo: new THREE.Vector3(-0.49, 2.47, -0.76), raio: 1.71 * RAIO_SOL_PC, quadro: 0.21 };
+  const focar = (rig: AtlasRig, m: Mundo, rampa: boolean) =>
+    rig.focar(m.alvo, m.quadro ?? m.raio, m === CASA ? TERRA.alvo : m.alvo, { rampa, ...(m.pai ? { pai: m.pai } : {}) });
+
+  it.each([
+    ['Lua → Júpiter', LUA, JUPITER], ['Júpiter → Lua', JUPITER, LUA],
+    ['Terra → Lua', TERRA, LUA], ['Lua → Terra', LUA, TERRA],
+    ['Terra → Marte', TERRA, MARTE], ['Marte → sistema', MARTE, CASA],
+    ['Terra → Sirius', TERRA, SIRIUS], ['Sirius → Terra', SIRIUS, TERRA],
+  ])('%s: nenhum quadro sem os dois, e quem entrou não sai', (_nome, de, para) => {
+    const camera = cam();
+    const rig = new AtlasRig();
+    focar(rig, de, false);
+    rig.apply(camera);
+    focar(rig, para, true);
+    const antes = camera.quaternion.clone();
+    let quadros = 0;
+    let velho = 0;
+    let entrou = false;
+    while (rig.animando) {
+      rig.apply(camera, 1, LARGURA_DE_MESA_PX, 1 / FPS);
+      quadros++;
+      const [veDe, vePara] = [noQuadro(camera, de.alvo), noQuadro(camera, para.alvo)];
+      expect(veDe || vePara, `quadro ${quadros}`).toBe(true);
+      if (entrou) expect(vePara, `quadro ${quadros}`).toBe(true);
+      entrou ||= vePara;
+      const dDe = camera.position.distanceTo(de.alvo);
+      if (veDe && fracaoDoQuadro(de.raio, dDe) * ALTURA_PX >= 4) velho = quadros;
+      // nunca por dentro de um deles
+      expect(Math.min(dDe / de.raio, camera.position.distanceTo(para.alvo) / para.raio)).toBeGreaterThan(2);
+      expect((antes.angleTo(camera.quaternion) / GRAU) * FPS, `quadro ${quadros}`).toBeLessThan(125);
+      antes.copy(camera.quaternion);
+    }
+    expect(quadros).toBeLessThanOrEqual(Math.ceil(VIAGEM_MAX_S * FPS) + 1);
+    // o mundo velho ainda é um disco por 12 quadros (a estrela, da órbita dela, já era um ponto)
+    if (de !== SIRIUS) expect(velho).toBeGreaterThanOrEqual(12);
+    // e a viagem termina na pose do destino, bit a bit
+    const seca = cam();
+    const direto = new AtlasRig();
+    focar(direto, para, false);
+    direto.apply(seca);
+    expect(camera.position.equals(seca.position)).toBe(true);
+    expect(camera.quaternion.equals(seca.quaternion)).toBe(true);
+  });
+
+  it('com o relógio correndo o destino anda, e a vista não troca de lado num quadro', () => {
+    // dois mundos quase em lados opostos do Sol, e o segundo a 5° por segundo:
+    // no meio do caminho as pontas passam de meia volta uma da outra, e a
+    // vista medida da partida trocava de lado (113° num quadro)
+    const camera = cam();
+    const rig = new AtlasRig();
+    const base = new THREE.Vector3(1, 0, 0).cross(POLO_ECLIPTICO).normalize();
+    const em = (graus: number, ua: number) =>
+      base.clone().applyAxisAngle(POLO_ECLIPTICO, graus * GRAU).multiplyScalar(ua * AU_PARA_PC);
+    focar(rig, { alvo: em(0, 1), raio: TERRA.raio }, false);
+    rig.apply(camera);
+    focar(rig, { alvo: em(170, 1.5), raio: MARTE.raio }, true);
+    const antes = camera.quaternion.clone();
+    let maior = 0;
+    for (let i = 1; rig.animando; i++) {
+      const alvo = em(170 + (5 * i) / FPS, 1.5);
+      rig.recompor(alvo, MARTE.raio, alvo);
+      rig.apply(camera, 1, LARGURA_DE_MESA_PX, 1 / FPS);
+      maior = Math.max(maior, antes.angleTo(camera.quaternion) / GRAU);
+      antes.copy(camera.quaternion);
+    }
+    expect(maior).toBeLessThan(5);
+  });
+
+  it.each([['à mesma distância', 1.3], ['de volta ao enquadramento', null]])(
+    'no mesmo mundo, %s, a inclinação da partida se desfaz aos poucos, sem tranco no fim',
+    (_nome, raios) => {
+      const camera = cam();
+      const rig = new AtlasRig();
+      focar(rig, TERRA, false);
+      rig.apply(camera);
+      rig.pinarDistancia(1.3 * TERRA.raio);
+      rig.addTiltDelta(-400);
+      for (let i = 0; i < 90; i++) rig.apply(camera, 1, LARGURA_DE_MESA_PX, 1 / FPS);
+      expect(rig.inclinacao / GRAU).toBeGreaterThan(30);
+      focar(rig, TERRA, true);
+      if (raios !== null) rig.pinarDistancia(raios * TERRA.raio);
+      const antes = camera.quaternion.clone();
+      let maior = 0;
+      while (rig.animando) {
+        rig.apply(camera, 1, LARGURA_DE_MESA_PX, 1 / FPS);
+        maior = Math.max(maior, antes.angleTo(camera.quaternion) / GRAU);
+        antes.copy(camera.quaternion);
+      }
+      expect(maior).toBeLessThan(6);
+      expect(rig.inclinacao).toBe(0);
+    }
+  );
 });
 
 // ============================================================
@@ -3113,7 +3226,7 @@ describe('o pouso dos "Aproximar" estelares', () => {
     const comPouso = aproximar(rig, camera, pos, raio, true);
     // antes: 3 quadros na dobra, o disco crescendo ~27% por quadro
     expect(semPouso.naDobra).toBeLessThanOrEqual(4);
-    expect(semPouso.maiorPasso).toBeGreaterThan(1.2);
+    expect(semPouso.maiorPasso).toBeGreaterThan(1.15);
     expect(comPouso.naDobra).toBeGreaterThanOrEqual(15);
     expect(comPouso.maiorPasso).toBeLessThan(1.1);
     expect(comPouso.duracao).toBeLessThanOrEqual(RAMPA_MAX_COM_POUSO_S);

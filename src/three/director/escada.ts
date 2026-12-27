@@ -47,7 +47,7 @@ import type { Planetas } from '../world/planetas/planetas';
 import type { FreeRoam } from '../cinematic/cameraRig';
 import type { CorpoBuscavel, LugarBuscavel } from '../../lib/buscaEstrelas';
 import { nomeDoLugar } from '../../lib/buscaEstrelas';
-import type { AlvoEmFoco } from '../../lib/alvoEmFoco';
+import { chaveDoAlvo, type AlvoEmFoco } from '../../lib/alvoEmFoco';
 import { LUGARES_DA_BUSCA, poseDePertoDaEstrelaS, poseDoLugar, type PoseDoLugar } from '../world/lugaresDoCeu';
 import { poseDaSonda } from '../world/sondas';
 import {
@@ -280,6 +280,13 @@ export class Escada {
    *  acompanha o material enquanto o relógio corre, não através de um salto */
   private escolhaDoAnel: EscolhaDoPontoDoAnel | null = null;
   private saltosDaEscolha = 0;
+  /** O MUNDO QUE A CÂMERA ESTÁ DEIXANDO (27/12/2026): o alvo anunciado antes
+   *  deste, ou ele mesmo, com a câmera assentada. Numa viagem com o relógio
+   *  correndo a partida anda com ele, senão ele some no primeiro quadro */
+  private alvoDeixado: AlvoEmFoco | null = null;
+  private alvoAnunciado: AlvoEmFoco | null = null;
+  /** o instante do último alvo recomposto — de onde se mede o passo dele */
+  private jdDoAlvo = Number.NaN;
   /** a SONDA em foco — id de `lib/sondas.ts`; `null` também apaga um cometa */
   get focoSonda(): string | null {
     return this.pequeno?.tipo === 'sonda' ? this.pequeno.id : null;
@@ -1114,6 +1121,12 @@ export class Escada {
   }
 
   private emitirEscada() {
+    // o mesmo alvo anunciado de novo (a órbita e, nela, o corpo; outra língua)
+    // não é outro mundo deixado
+    const alvo = this.alvoVivo();
+    const chave = (a: AlvoEmFoco | null) => a && chaveDoAlvo(a);
+    if (chave(alvo) !== chave(this.alvoAnunciado)) this.alvoDeixado = this.alvoAnunciado;
+    this.alvoAnunciado = alvo;
     this.events.onEscada(this.escada);
   }
 
@@ -1866,9 +1879,29 @@ export class Escada {
    * do mesmo enquadramento, sessenta vezes por segundo.
    */
   recomporAlvo() {
+    const { jdVivo } = this.maquinaDoTempo;
+    if (this.atlas.emViagem) {
+      const antes = this.posicaoNoInstante(this.alvoDeixado, this.jdDoAlvo);
+      const agora = this.posicaoNoInstante(this.alvoDeixado, jdVivo);
+      if (antes && agora) this.atlas.levarAPartida(agora.sub(antes));
+    } else {
+      this.alvoDeixado = this.alvoAnunciado;
+    }
+    this.jdDoAlvo = jdVivo;
     const e = this.enquadreVivo();
     if (!e) return;
     this.atlas.recompor(e.alvo, e.raio, e.eixoDe, { pai: e.pai, polo: e.polo });
+  }
+
+  /** onde um alvo do sistema solar está num instante; `null` = não anda com o relógio */
+  private posicaoNoInstante(alvo: AlvoEmFoco | null, jd: number): THREE.Vector3 | null {
+    const ef = this.maquinaDoTempo.efemeride;
+    if (!alvo || !ef || !Number.isFinite(jd)) return null;
+    if (alvo.classe === 'corpo') {
+      return alvo.id === 'sun' ? null : paraPc(ef.posicaoHeliocentrica(alvo.id, jd));
+    }
+    if (alvo.classe === 'lugar' || alvo.classe === 'estrela') return null;
+    return this.objetoPequeno(alvo.id)?.pose(jd)?.alvo ?? null;
   }
 
   /** o mesmo alvo vivo, com a câmera parada no mundo em volta dele (`AtlasRig.recomporSemMover`) */
@@ -1894,13 +1927,13 @@ export class Escada {
    * sem esta linha o Esc não fazia NADA e o visitante ficava preso
    * junto ao corpo, com o único caminho de volta sendo rolar a roda
    * cinquenta vezes. Um Esc devolve o ENQUADRAMENTO do degrau em que se
-   * está (`pinarDistancia(null)` é a conta pura, bit a bit); o Esc
-   * seguinte sobe a escada, como sempre.
+   * está (`AtlasRig.desfazerOZoom`, a conta pura, bit a bit, ao fim de um
+   * recuo); o Esc seguinte sobe a escada, como sempre.
    */
   subirDegrau(): boolean {
     if (this.phase !== 'atlas') return false;
     if (this.atlas.distanciaEstaPinada) {
-      this.atlas.pinarDistancia(null);
+      this.atlas.desfazerOZoom(this.rampaDaEscada());
       this.pinoDeBoot = null;
       this.camDoBoot = null;
       this.enquadrarAgora();

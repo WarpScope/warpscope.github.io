@@ -162,6 +162,7 @@ function bancada({
   comAnoes = false,
   comSaturno = false,
   comPiloto = false,
+  comRampa = false,
   named = undefined as NamedStar[] | undefined,
 } = {}) {
   const atlas = new AtlasRig();
@@ -196,8 +197,8 @@ function bancada({
       fase: () => 'atlas',
       corpoNaOrbita: () => null,
       // 0 = primeiro quadro do modo: sem rampa, o enquadramento é direto
-      quadrosDaFase: () => 0,
-      shotMode: () => true,
+      quadrosDaFase: () => (comRampa ? 1 : 0),
+      shotMode: () => !comRampa,
       reducedMotion: () => false,
       planetas: () =>
         ({ posicoes: new Float32Array(CORPOS_DO_SISTEMA.length * 3) }) as unknown as Planetas,
@@ -1099,6 +1100,56 @@ describe('o alvo vivo: classe e id do que a escada anuncia (fase 3.1, 01/12/2026
     const gestos = (alvo: string) => ({ girou: false, alvo, busca: false });
     expect(conviteDoAtlasSome(gestos(emPt.chave), gestos(emEn.chave))).toBe(false);
     definirIdioma(antes);
+  });
+});
+
+// ============================================================
+// A VIAGEM PELA ESCADA (27/12) — o rig sabe voar entre dois mundos; é a
+// escada quem sabe de qual deles a câmera saiu, e quanto ele andou.
+// ============================================================
+describe('a viagem entre dois mundos, com o relógio correndo', () => {
+  const QUADRO_S = 1 / 30;
+
+  // (Éris anuncia a órbita e o corpo no mesmo gesto: o mundo deixado é um só)
+  it.each(['jupiter', 'eris'])('a caminho de %s, o mundo que a câmera deixa anda junto e não some no primeiro quadro', (id) => {
+    const { escada, atlas, camera, maquinaDoTempo } = bancada({ comEfemeride: true, comAnoes: true, comRampa: true });
+    // cada corpo corre na sua velocidade: a Terra, 0,017 UA por dia
+    const parada = efemerideDeMentira();
+    maquinaDoTempo.efemeride = {
+      posicaoHeliocentrica(corpo: string, jd = maquinaDoTempo.jdVivo) {
+        const p = parada.posicaoHeliocentrica(corpo);
+        const dias = jd - EPOCA_JD_TDB;
+        return corpo === 'earth' ? { ...p, x: p.x + 0.017 * dias } : { ...p, y: p.y + 0.0075 * dias };
+      },
+    };
+    escada.recomporAlvo();
+    escada.focarNoCorpo('earth', 'corpo');
+    while (atlas.animando) atlas.apply(camera, 1, 1200, 1);
+    escada.focarNoCorpo(id, 'corpo');
+    for (let i = 1; i <= 12; i++) {
+      // 40 dias de céu por segundo: a Terra anda milhares de raios por quadro
+      maquinaDoTempo.jdVivo += 40 * QUADRO_S;
+      escada.recomporAlvo();
+      atlas.apply(camera, 1, 1200, QUADRO_S);
+      const terra = paraPc(maquinaDoTempo.efemeride!.posicaoHeliocentrica('earth'));
+      expect(noQuadro(camera, terra, RAIO_EQ_TERRA_PC).noEixo, `quadro ${i}`).toBe(true);
+    }
+  });
+
+  it('o primeiro Esc depois do zoom recua até o enquadramento, em vez de cortar', () => {
+    const { escada, atlas, camera } = bancada({ comRampa: true });
+    escada.focarNoCorpo('jupiter', 'corpo');
+    while (atlas.animando) atlas.apply(camera, 1, 1200, 1);
+    const enquadrada = camera.position.clone();
+    escada.pinarEmRaios(1.5);
+    atlas.apply(camera, 1, 1200, QUADRO_S);
+    const perto = camera.position.clone();
+    expect(escada.subirDegrau()).toBe(true);
+    expect(camera.position.distanceTo(perto) / RAIO_JUPITER).toBeLessThan(1e-6);
+    expect(atlas.animando).toBe(true);
+    while (atlas.animando) atlas.apply(camera, 1, 1200, QUADRO_S);
+    expect(camera.position.toArray()).toEqual(enquadrada.toArray());
+    expect(escada.escadaViva).toMatchObject({ degrau: 'corpo', alvo: { classe: 'corpo', id: 'jupiter' } });
   });
 });
 

@@ -1238,6 +1238,9 @@ export class Director {
   private reservaFichaCorrente: ReservaDaFicha = { base: 0, direita: 0 };
   /** progresso da rampa, 0..1 — 1 quando o corrente já é o alvo */
   private reservaFichaRampaT = 1;
+  /** a duração desta rampa: a do painel, ou o que falta da viagem em voo — a
+   *  recentragem gira a vista 14° na mesa, e em 0,24 s isso lia como um tranco */
+  private reservaFichaRampaS = RESERVA_DA_FICHA_RAMPA_S;
 
   /**
    * O QUE O PORTAL GUARDA quando o visitante entra no Atlas — e devolve
@@ -4894,6 +4897,7 @@ export class Director {
       this.reservaFichaRampaT = 1;
     } else {
       this.reservaFichaRampaT = 0;
+      this.reservaFichaRampaS = Math.max(RESERVA_DA_FICHA_RAMPA_S, this.atlas.restoDaRampa);
     }
     this.perturbar();
   }
@@ -5260,7 +5264,7 @@ export class Director {
             : Math.min(
                 1,
                 this.reservaFichaRampaT +
-                  (Number.isFinite(dt) ? Math.max(dt, 0) : 0) / RESERVA_DA_FICHA_RAMPA_S
+                  (Number.isFinite(dt) ? Math.max(dt, 0) : 0) / this.reservaFichaRampaS
               );
         const t = this.reservaFichaRampaT;
         const k = t * t * (3 - 2 * t);
