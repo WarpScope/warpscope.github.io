@@ -77,12 +77,11 @@ export const ANTECEDENCIA_DA_VISTA_S = 20;
 export const ANTECEDENCIA_DAS_IMAGENS_S = 90;
 
 /**
- * O disco a partir do qual o piso já não basta (um texel por pixel), contado
- * para tela com o dobro da altura de referência. Abaixo dele o teto não se vê,
- * e os 18 MB da Lua, que no corte dos 85 s nem entra no quadro, seguravam na
- * rede os ladrilhos da Terra (27/12).
+ * O disco a partir do qual o piso já não basta: um texel por pixel na tela de
+ * referência. Abaixo dele o teto não se vê, e os 18 MB da Lua, que no corte dos
+ * 85 s nem entra no quadro, seguravam na rede os ladrilhos da Terra (27/12).
  */
-const DISCO_QUE_PEDE_O_TETO_PX = PISO_DA_TELA_PX / Math.PI / 2;
+const DISCO_QUE_PEDE_O_TETO_PX = PISO_DA_TELA_PX / Math.PI;
 
 /** por corpo, os trechos do filme em que o disco dele passa de `limiarPx` */
 function vistasDoPalco(palco: PalcoDoRoteiro, limiarPx = LIMIAR_DO_GATE_PX): Map<string, [number, number][]> {
