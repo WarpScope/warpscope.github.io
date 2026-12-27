@@ -61,6 +61,23 @@ describe('o véu de legibilidade', () => {
   });
 });
 
+describe('os recados do filme `luz` no telefone', () => {
+  const RECADO = ".hud-root[data-filme='luz'][data-fase='journey'] .filme-rodape .free-hint";
+  const RESPONSIVO = ler('06-responsivo.css');
+
+  // em cima da legenda o aviso do som e a dica da pausa cobriam a Terra (26/12);
+  // e, `fixed` ou com `z-index`, a cópia escura deles vira placa cinza
+  it.each([
+    ['deitado, sob o cartão', RECADO],
+    ['em pé com a letra grande, sob o selo', `:root[data-texto-grande] ${RECADO}`],
+  ])('%s: longe da legenda e sem virar camada própria', (_, seletor) => {
+    const recado = corpo(RESPONSIVO, seletor);
+    expect(recado).toMatch(/bottom:\s*calc\(100dvh - var\(--legenda-base\) - var\(--recado-topo\)/);
+    expect(recado).not.toMatch(/position:|z-index:|opacity:|transform:/);
+    expect(RESPONSIVO).not.toMatch(/filme-aviso-do-som/);
+  });
+});
+
 describe('o véu do topo do filme', () => {
   // a barra de cima é camada própria (fixed, z-index, opacidade, máscara no
   // celular): a cópia muda é uma barra IRMÃ, e quebra calada se perder o
