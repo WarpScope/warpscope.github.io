@@ -346,13 +346,13 @@
 
   /* ---- AS PORTAS DE BORDA A BORDA ------------------------------------
      No Atlas e no voo livre as portas encostam no topo, com o nome de cada
-     uma: com dois ícones sem nome ninguém sabia o que era cada um. Os
-     0,4vh as encostam no alto (o telefone não tem tarja), e a área segura
-     de cima entra como a de baixo entra na fileira. São 2,5rem de caixa,
-     que é o que a câmera desconta; o toque cresce para 44 px por baixo,
-     no vão até a linha do nome. */
+     uma: com dois ícones sem nome ninguém sabia o que era cada um. O
+     meio rem é a folga do cartão até a borda, e a área segura de cima
+     entra como a de baixo entra na fileira. São 2,5rem de caixa, e os
+     3rem da soma cabem no que a câmera desconta (`SAIDA_FRACAO`); o toque
+     cresce para 44 px por baixo, no vão até a linha do nome. */
   .hud-root:has(.atlas-alcas) .controls-bar {
-    top: calc(0.4vh + env(safe-area-inset-top));
+    top: calc(0.5rem + env(safe-area-inset-top));
     max-width: none;
   }
   .atlas-portas {

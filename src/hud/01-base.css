@@ -350,6 +350,8 @@
   max-height: var(--teto-dialogo);
   overflow-y: auto;
   scroll-padding-top: var(--altura-cabecalho, auto);
+  /* sobra para o anel de foco do controle que o Tab trouxe à vista */
+  scroll-padding-bottom: 0.5rem;
   pointer-events: auto;
   z-index: var(--camada-dialogo);
   padding: var(--pad-painel);

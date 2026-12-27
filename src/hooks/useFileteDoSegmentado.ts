@@ -65,16 +65,18 @@ export function useFileteDoSegmentado() {
     // POR RETÂNGULO, e não por `offsetLeft`: de onde `offsetLeft` conta
     // (borda ou padding da moldura) varia entre motores, e aqui isso
     // custava 1 px de desalinhamento visível — o filete começava antes
-    // do segmento. Dois retângulos subtraídos não dependem disso, e como
-    // os dois sofrem qualquer `transform` do painel em volta na MESMA
-    // medida, a diferença continua certa mesmo durante a entrada dele.
+    // do segmento. Dois retângulos subtraídos não dependem disso.
+    // EM FRAÇÃO DA MOLDURA, e não em px: o painel do selo entra crescendo
+    // (`scale(0.96)`, 04-atlas.css), e o px medido ali nascia 4% curto e
+    // assim ficava. A fração é a mesma em qualquer tamanho do painel.
     const caixaRet = caixa.getBoundingClientRect();
     const segmento = alvo.getBoundingClientRect();
-    caixa.style.setProperty(
-      '--seg-x',
-      `${segmento.left - caixaRet.left - caixa.clientLeft}px`
-    );
-    caixa.style.setProperty('--seg-w', `${segmento.width}px`);
+    const borda = caixa.clientLeft * (caixaRet.width / caixa.offsetWidth);
+    const miolo = caixaRet.width - 2 * borda;
+    if (!(miolo > 0)) return;
+    const fracao = (px: number) => `${(100 * px) / miolo}%`;
+    caixa.style.setProperty('--seg-x', fracao(segmento.left - caixaRet.left - borda));
+    caixa.style.setProperty('--seg-w', fracao(segmento.width));
     caixa.style.setProperty('--seg-visivel', '1');
     alvoAnterior.current = alvo;
   }, [caixa]);

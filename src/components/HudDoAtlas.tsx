@@ -416,6 +416,50 @@ export function Selo({
       role="group"
       aria-label={t('atlas.seloAria')}
     >
+      {/* A LINHA FECHADA vem antes da gaveta no DOM: quem abre pelo
+          teclado cai dentro dela no Tab seguinte. O lugar de cada uma na
+          tela é do CSS (`.atlas-selo-detalhe` é `absolute`). */}
+      <button
+        type="button"
+        className="atlas-selo-resumo"
+        aria-expanded={aberto}
+        aria-controls="atlas-selo-detalhe"
+        title={t('selo.tese')}
+        onClick={() => setAberto((v) => !v)}
+      >
+        <span className="atlas-selo-resumo-texto">
+          <span className={escalaReal ? undefined : 'desvio'}>
+            {t(escalaReal ? 'selo.escalaReal' : 'selo.foraDeEscala')}
+          </span>
+          <span className="atlas-selo-meio" aria-hidden="true">
+            {' · '}
+          </span>
+          <span className={luzReal ? undefined : 'desvio'}>
+            {t(luzReal ? 'selo.luzReal' : 'selo.luzAssistida')}
+          </span>
+          {/* "luz real" fala SÓ da luz: com a lente ou as nuvens de autor
+              ligadas, a linha fechada avisa que há o que ler */}
+          {luzReal && naImagem.length > 0 && (
+            <>
+              <span className="atlas-selo-meio" aria-hidden="true">
+                {' · '}
+              </span>
+              <span>{t('selo.comNotas')}</span>
+            </>
+          )}
+        </span>
+        <span className="atlas-selo-seta" aria-hidden="true">
+          <Icone nome={aberto ? 'chevronBaixo' : 'chevronDireita'} tamanho={12} />
+        </span>
+        {vezesQueMudouPeloVisitante > 0 && (
+          <span
+            className="realce-anel"
+            aria-hidden="true"
+            key={vezesQueMudouPeloVisitante}
+          />
+        )}
+      </button>
+
       {detalheMontado && (
         <div
           id="atlas-selo-detalhe"
@@ -514,50 +558,6 @@ export function Selo({
           </Sanfona>
         </div>
       )}
-
-      {/* A LINHA FECHADA, e ela é a última no DOM de propósito: a gaveta
-          sobe por cima da cena e esta linha fica no pé da tela, onde o
-          selo sempre morou (no telefone já não há tarja ali). */}
-      <button
-        type="button"
-        className="atlas-selo-resumo"
-        aria-expanded={aberto}
-        aria-controls="atlas-selo-detalhe"
-        title={t('selo.tese')}
-        onClick={() => setAberto((v) => !v)}
-      >
-        <span className="atlas-selo-resumo-texto">
-          <span className={escalaReal ? undefined : 'desvio'}>
-            {t(escalaReal ? 'selo.escalaReal' : 'selo.foraDeEscala')}
-          </span>
-          <span className="atlas-selo-meio" aria-hidden="true">
-            {' · '}
-          </span>
-          <span className={luzReal ? undefined : 'desvio'}>
-            {t(luzReal ? 'selo.luzReal' : 'selo.luzAssistida')}
-          </span>
-          {/* "luz real" fala SÓ da luz: com a lente ou as nuvens de autor
-              ligadas, a linha fechada avisa que há o que ler */}
-          {luzReal && naImagem.length > 0 && (
-            <>
-              <span className="atlas-selo-meio" aria-hidden="true">
-                {' · '}
-              </span>
-              <span>{t('selo.comNotas')}</span>
-            </>
-          )}
-        </span>
-        <span className="atlas-selo-seta" aria-hidden="true">
-          <Icone nome={aberto ? 'chevronBaixo' : 'chevronDireita'} tamanho={12} />
-        </span>
-        {vezesQueMudouPeloVisitante > 0 && (
-          <span
-            className="realce-anel"
-            aria-hidden="true"
-            key={vezesQueMudouPeloVisitante}
-          />
-        )}
-      </button>
     </div>
   );
 }

@@ -209,7 +209,11 @@
 .atlas-portas > :last-child {
   border-radius: 0 calc(var(--raio-painel) - 1px) calc(var(--raio-painel) - 1px) 0;
 }
-.atlas-portas > .hud-btn:focus-visible {
+/* O ANEL POR DENTRO: portas, régua e alças encostam umas nas outras ou na
+   borda da tela, e por fora um lado dele saía cortado */
+.atlas-portas > .hud-btn:focus-visible,
+.atlas-regua > .hud-btn:focus-visible,
+.atlas-alcas > .hud-btn:focus-visible {
   outline-offset: -2px;
 }
 /* no toque o hover GRUDA onde o dedo passou por último: ali, só acende o
