@@ -1585,10 +1585,11 @@ function bancadaDaFila(mudos: string[] = []) {
     base: '',
     buscarManifest: async () => MANIFEST,
     prazo: (corpo) => prazos.get(corpo) ?? null,
-    carregarTextura: (url, sinal) =>
+    carregarTextura: (url, sinal, aoChegar) =>
       new Promise((resolver, rejeitar) => {
         pedidos.push(url);
         if (mudos.some((c) => url.includes(`/${c}/`))) return;
+        aoChegar?.();
         sinal?.addEventListener('abort', () => {
           abortados.push(url);
           rejeitar(new Error('abortado'));
@@ -1711,6 +1712,69 @@ describe('a fila das cargas: o destino primeiro, a tela pelo tamanho, a vizinhan
     lua.darPassagemAoTerreno(false);
     await f.entregar('earth');
     expect(f.pedidos.slice(2)).toEqual([mapa('earth'), mapa('mars')]);
+  });
+
+  it('com o terreno do foco na tela, o refino dos outros desce um arquivo por vez, só com ele quieto, e o clique solta tudo', async () => {
+    const f = bancadaDaFila();
+    const [terra, lua, marte] = ['earth', 'moon', 'mars'].map(f.casa);
+    // a Terra no quadro, Marte fora dele: o teto dos dois é refino
+    const vizinhos = () => {
+      terra.aoTick(armado, 0, 22, true);
+      marte.aoTick(armado, 0, 0, true);
+    };
+    vizinhos();
+    await f.entregar('earth');
+    await f.entregar('mars');
+    lua.avisarDoTerreno('descendo');
+    vizinhos();
+    let chegarOAr = () => {};
+    let doAr = 0;
+    // o de Marte, fora do quadro, é o último, mesmo tendo chegado antes
+    let deMarte = 0;
+    const avulso = marte.foraDoLote(async () => { deMarte += 1; });
+    const ar = () => new Promise<void>((ok) => { doAr += 1; chegarOAr = ok; });
+    const vestida = terra.foraDoLote(ar);
+    await f.respirar();
+    expect([f.pedidos.length, doAr]).toEqual([2, 0]);
+    // quieto: o ar na frente do teto
+    lua.avisarDoTerreno('quieto');
+    await f.respirar();
+    expect([f.pedidos.length, doAr]).toEqual([2, 1]);
+    // o arrasto não corta o que já desce, e segura o seguinte
+    lua.avisarDoTerreno('descendo');
+    chegarOAr();
+    await vestida;
+    await f.respirar();
+    expect(f.pedidos).toHaveLength(2);
+    lua.avisarDoTerreno('quieto');
+    await f.respirar();
+    expect([f.pedidos.slice(2), deMarte]).toEqual([[mapa('earth')], 0]);
+    // o visitante vai a Marte com o terreno descendo: ele não espera ninguém
+    lua.avisarDoTerreno('descendo');
+    marte.aoTick({ ...armado, foco: true }, 0, Infinity);
+    await avulso;
+    expect(deMarte).toBe(1);
+  });
+
+  it('o lote que esperou a vez no fundo não mede a linha: o filme aberto depois a leria lenta', async () => {
+    const relogio = vi.spyOn(performance, 'now').mockReturnValue(0);
+    const medida = async (comTerreno: boolean) => {
+      const f = bancadaDaFila();
+      const [terra, lua] = ['earth', 'moon'].map(f.casa);
+      terra.aoTick(armado, 0, 2000, true);
+      await f.entregar('earth');
+      if (comTerreno) lua.avisarDoTerreno('quieto');
+      relogio.mockReturnValue(0);
+      terra.aoTick(armado, 0, 2000, true);
+      await f.respirar();
+      expect(f.pedidos.at(-1)).toBe(mapa('earth'));
+      relogio.mockReturnValue(1000);
+      await f.entregar('earth');
+      return (terra as unknown as { fila: { bytesPorMs: number } }).fila.bytesPorMs;
+    };
+    expect(await medida(false)).toBeGreaterThan(0);
+    expect(await medida(true)).toBe(0);
+    relogio.mockRestore();
   });
 
   it('a vizinhança sobe ao teto com a fila quieta; o destino a interrompe, e o clique nela a herda', async () => {
