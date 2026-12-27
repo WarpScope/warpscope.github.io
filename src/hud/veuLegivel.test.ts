@@ -76,6 +76,14 @@ describe('os recados do filme `luz` no telefone', () => {
     expect(recado).not.toMatch(/position:|z-index:|opacity:|transform:/);
     expect(RESPONSIVO).not.toMatch(/filme-aviso-do-som/);
   });
+
+  // com o cartão no pé, as quatro linhas da legenda a 140% cobriam a Terra (27/12)
+  it('em pé com a letra grande, o cartão sobe e a legenda não pula quando os controles somem', () => {
+    const G = ":root[data-texto-grande] .hud-root[data-filme='luz'][data-fase='journey']";
+    const emPe = RESPONSIVO.slice(RESPONSIVO.indexOf('/* EM PÉ, com a letra grande'));
+    expect(corpo(emPe, `${G} .filme-transporte:not(.por-partir)`)).toMatch(/top:.*;\s*bottom:\s*auto/s);
+    expect(corpo(emPe, `${G}:not(:has(.por-partir))`)).toMatch(/--legenda-base:/);
+  });
 });
 
 describe('o véu do topo do filme', () => {
