@@ -563,7 +563,7 @@ export function FichaDoObjeto({
           simplesmente não desenha nada (comentário do `useMemo`). */}
       {compacta && resumoCompacto && (
         <p className="atlas-ficha-resumo">
-          {resumoCompacto.rotulo} · <strong>{resumoCompacto.valor}</strong>
+          {comMaiuscula(resumoCompacto.rotulo)} · <strong>{resumoCompacto.valor}</strong>
         </p>
       )}
 
