@@ -437,9 +437,11 @@ describe('o relógio do filme é do filme — a porta ?jd= não o cala (item 108
       maquina.faseDaEfemeride = 'viva';
       maquina.efemeride = {} as never;
       ligar(maquina);
+      const legendas: unknown[][] = [];
       const alvo = {
         phase: 'atlas',
         journeyT: 0,
+        events: { onCaption: (...a: unknown[]) => legendas.push(a) },
         debug: new Map(),
         rig: { reset: () => {} },
         filme: filmeDe(),
@@ -449,6 +451,8 @@ describe('o relógio do filme é do filme — a porta ?jd= não o cala (item 108
         maquinaDoTempo: maquina,
       };
       new Function('id', PLAY![1]).call(alvo, undefined);
+      // e a tela larga a legenda que ficou da cena anterior
+      expect(legendas, nome).toEqual([[-1, '', '']]);
       const quadro = (dt: number) => {
         maquina.andarORelogio(dt);
         new Function(BLOCO![1]).call(alvo);
