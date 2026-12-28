@@ -10,7 +10,7 @@ WarpScope — Grande revisão, INTEGRAÇÃO das cinco frentes, 27–28/12/2026
 
 ### Provado contra `7aa404d2`, nas mesmas condições
 - **`npm run done` (tipos, estilo e testes):** 4.582 certos, 2 que já eram pulados antes, nenhuma falha.
-- **Pacote:** o final difere do medido só naquela linha de estilo; o resto é igual, arquivo a arquivo.
+- **Pacote:** o final difere do medido só naquela linha de estilo; o resto é igual, arquivo a arquivo. Montado com os dados da Terra e servido com os da Lua, passou inteiro no juiz do pacote (entrada, os quatro links, modo leve, Atlas; 768 pedidos, nenhum perdido). O nome comprido foi refeito nele: 40 telas, nenhuma sobreposição.
 - **Juízes, nos dois lados:** busca 52 de 52; voo livre 26 de 26; filme 272 certos e as mesmas 10 falhas dos dois lados; Atlas 199 certos e 2 falhas, contra 197 e 5; acessibilidade 611 de 611 em duas de três passagens, contra 607 e 3.
 - **Falhas que já existiam e continuam:** Atlas, o portal em t=10 no degrau `ceu` e o `noglow` (0,117 %); filme, dez (troca de capítulo, capa sem foto aos 40 s, e a frase final e o selo a 1200 e 820 px).
 - **Falhas que já existiam e a integração consertou:** as três de acessibilidade (abertura a 140 %, nome do botão Filmes, selo com a luz real) e duas do Atlas (Urano).
