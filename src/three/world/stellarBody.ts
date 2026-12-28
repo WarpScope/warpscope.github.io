@@ -220,13 +220,10 @@ export const SOL_FORA_DO_ACES = {
 //     `sol/*.js`, nenhum nomeado. É OVERRIDE DECLARADO da instância Sol
 //     (decisão D4) — a lei de cor por classe espectral é da Onda 7, e é
 //     ela que vai precisar de `teffK`.
-//  3. `sol/cme.js:10` captura `ctx.camera` NA CRIAÇÃO, não por frame.
-//     Uma segunda instância construída antes de a câmera real existir
-//     pegaria a errada, sem erro nenhum. Onda 7.
-//  4. `DONOR_FIT`/`DONOR_HALF_FOV` e a janela do limbo (35/25 em
+//  3. `DONOR_FIT`/`DONOR_HALF_FOV` e a janela do limbo (35/25 em
 //     unidades de doador): calibração de LENTE e de REGIME do doador,
 //     não física da estrela.
-//  5. `TIERS`: custo, não estrela — e nem chega a ser da instância,
+//  4. `TIERS`: custo, não estrela — e nem chega a ser da instância,
 //     porque nenhuma camada estelar responde a troca de qualidade
 //     (decisão D8).
 
@@ -1840,9 +1837,9 @@ export function cirurgiaDaFotosfera(
 // ============================================================
 // F4 — A COROA ATRÁS DE UM CORPO, por cirurgia de texto.
 //
-// Os três planos da coroa (`sol/coronaRays.js`, `sol/coronaVolume.js`,
-// `sol/cme.js`) são billboards aditivos PELO CENTRO do Sol, e por isso
-// nasceram com `depthTest: false`: com o teste ligado no centro, a
+// Os três suportes da coroa (os planos de `sol/coronaRays.js` e
+// `sol/coronaVolume.js`, a esfera de `sol/cme.js`) são aditivos e passam
+// PELO CENTRO do Sol ou atrás dele, e por isso nasceram com `depthTest: false`: com o teste ligado no centro, a
 // metade da frente da fotosfera apagaria o halo que eles pintam sobre a
 // borda do disco (e, de perto, sobre o disco). O preço era o oposto: sem
 // teste nenhum, a coroa passava por cima de QUALQUER corpo na frente —
@@ -2690,7 +2687,7 @@ export class StellarBody {
       renderer,
       // as fábricas fazem ctx.scene.add(mesh) — um Group serve
       scene: this.group,
-      // o CME captura ctx.camera na CRIAÇÃO (cme.js:10) — tem de ser a real
+      // a prévia dos clarões escolhe a região pela câmera real (`sol/flares.js`)
       camera,
       // raio em unidades de MUNDO para os raymarches de cvol/cme
       // (cameraPosition/vWorld são parsec — ver patches "transplante:")

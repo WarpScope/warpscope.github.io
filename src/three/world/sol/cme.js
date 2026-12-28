@@ -7,9 +7,9 @@
 import * as THREE from 'three';
 
 export function createCME(ctx){
-  var scene = ctx.scene, renderer = ctx.renderer, camera = ctx.camera,
+  var scene = ctx.scene, renderer = ctx.renderer,
       TP = ctx.TP, NOISE_GLSL = ctx.NOISE_GLSL, SUN_RADIUS = ctx.SUN_RADIUS,
-      CORONA_SIZE = ctx.CORONA_SIZE, cmeRand = ctx.cmeRand, sunMesh = ctx.sunMesh;
+      cmeRand = ctx.cmeRand, sunMesh = ctx.sunMesh;
   // ---------------------------------------------------------------
   // FASE 5 — "Erupção": CME de flux-rope que se desprende em flares
   // GRANDES. A casca é raymarched ANALÍTICA (sem textura 3D): uma
@@ -316,9 +316,14 @@ export function createCME(ctx){
       transparent: true,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
-      depthTest: false
+      depthTest: false,
+      side: THREE.BackSide
     });
-    cmeMesh = new THREE.Mesh(new THREE.PlaneGeometry(CORONA_SIZE, CORONA_SIZE), cmeMatShader);
+    // o suporte da marcha é uma ESFERA que envolve o domínio, vista por
+    // dentro: o plano de 7 R de antes era menor que a bolha a menos de ~10 R
+    // e a cortava em linha reta. Cada pixel vê UMA face de trás, com a câmera
+    // fora ou dentro do domínio (2 % de folga: a malha inscrita encolhe 0,9 %)
+    cmeMesh = new THREE.Mesh(new THREE.SphereGeometry(SUN_RADIUS*CME_ROUT*1.02, 48, 24), cmeMatShader);
     cmeMesh.renderOrder = -0.75;   // depois da coroa (-1), antes da arcada escura (-0.5)
     cmeMesh.visible = false;
     scene.add(cmeMesh);
@@ -671,7 +676,6 @@ export function createCME(ctx){
     var muC = cmeWorldTmp.dot(ctx.camDirN);
     var thom = 1.0 - muC*muC;
     ctx.lastCmeHDR = g.env * ctx.cmeAmp * (0.25 + 0.75*thom) * Math.min(1.5, ctx.CME_K);
-    cmeMesh.quaternion.copy(camera.quaternion);
     // transplante: matrixWorld herdaria a ESCALA do group receptor;
     // a inversa tem de ser rotação pura (tilt+spin) — da quaternion
     cmeInvRot.setFromMatrix4(cmeRotM4.makeRotationFromQuaternion(sunMesh.quaternion)).transpose();
