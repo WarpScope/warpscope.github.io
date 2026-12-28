@@ -380,8 +380,10 @@ export function createProminences(ctx){
     .replace('  float a = wisp * body * uIntensity;',
       '  float a = (0.60 + 0.40*wisp) * body * uIntensity;')
     // o corte "abaixo da superfície" do cartão em pé mataria um lado
-    // inteiro do canal deitado — fora
-    .replace('  a *= smoothstep(0.0, 0.07, y);', '')
+    // inteiro do canal deitado; no lugar dele, o canal afina rente às DUAS
+    // laterais do cartão — o centro serpenteia até 0,38, e onde ele saía
+    // pela lateral o filamento acabava numa borda reta
+    .replace('  a *= smoothstep(0.0, 0.07, y);', '  a *= smoothstep(0.0, 0.16, min(y, 1.0 - y));')
     .replace('  gl_FragColor = vec4(col, a*1.05);',
       // fade por-pixel do limbo: a absorção escala com mu (a luz que
       // RESTA para absorver — sobre o anel escurecido do limbo um

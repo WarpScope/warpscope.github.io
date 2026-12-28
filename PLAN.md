@@ -9,6 +9,9 @@ WarpScope — O motor das estrelas: os eventos (clarões, arcos, proeminências,
 ### Etapa 1, o que entrou
 - **Arcos:** eram fitas chatas viradas para a câmera; onde o arco apontava para quem olha, a fita dobrava e virava uma estrelinha, e o pé acabava num corte quadrado. Agora são tubos, com o brilho da espessura atravessada, pé que afina rente à superfície, e escurecem ao esfriar sobre o disco, na tinta dos filamentos (o mesmo gás).
 - **Proeminência em arco:** os dois lados do dreno se encontravam num corte reto no topo, que crescia com o tempo. Fundem-se.
+- **Fitas do clarão:** pareciam duas pinceladas com chuvisco de TV e ficavam cinza ao apagar. Agora têm fios atravessados em três finuras fixas, que somem quando ficam menores que o pixel, frente nítida, cauda difusa e gancho em J na ponta (em S no hemisfério sul, em Z no norte: a regra é observada, a curva exata é nossa). Brilho médio igual ao de antes a 1,5 s e 7 % menor a 5 s, quase todo por causa dos arcos, que agora escurecem. Fotos `b5-*`.
+- **Ejeção:** o desenho era um plano de 7 raios, menor que a bolha a menos de uns dez raios do Sol, e a cortava em linha reta. Agora é uma esfera que a envolve. Prova: `b14-antes` e `b14-novo` (5 raios, 52°, 6,8 s). O corte só aparece com a câmera voltada para o centro do Sol: olhando para a bolha, o plano antigo girava junto e a cobria.
+- **Filamento sobre o disco:** o canal escuro serpenteia e, onde saía pela lateral do seu cartão, acabava numa borda reta (`b10-*/mancha`). Agora afina antes da lateral.
 
 # Grande revisão, INTEGRAÇÃO das cinco frentes, 27–28/12/2026 — publicada em 28/12 (PR 13, `52b23eb5`)
 
