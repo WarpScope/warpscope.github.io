@@ -118,8 +118,10 @@ export function createCordas(ctx){
       '  float escala = length(vec3(modelViewMatrix[0]));',
       '  vec3 olho = (modelViewMatrix * vec4(P*' + SUN_RADIUS.toFixed(4) + ', 1.0)).xyz;',
       '  float porUnidade = 0.5*uRes.y*projectionMatrix[1][1]*escala*' + SUN_RADIUS.toFixed(4) + '/max(-olho.z, 0.001*escala);',
-      // o fio alarga com a corda: solta, ela lê como pano rasgado, não cabelo
-      '  float raio = (0.0006 + 0.058*cF.x)*aFio.w;',
+      // o fio alarga com a corda e, no fim, se difunde: a mesma matéria num fio
+      // mais largo e mais ralo, senão a corda solta lê como cabelo
+      '  float difunde = 1.0 + 2.4*smoothstep(0.06, 0.18, cF.x);',
+      '  float raio = (0.0006 + 0.058*cF.x)*aFio.w*difunde;',
       '  float px = raio*porUnidade;',
       '  float finura = max(1.0, 1.0/max(px, 1e-4));',
       '  vec3 p = (P + fora*(raio*finura))*' + SUN_RADIUS.toFixed(4) + ';',
@@ -130,7 +132,7 @@ export function createCordas(ctx){
       '  vTV = dot(normalize(gira*T), vista);',
       // o trecho do fio: as pernas se enchem quando a matéria escorre
       '  float d = abs(x - aTrecho.y) - 3.0*cF.w;',
-      '  vTau = cF.z/finura * (1.0 - smoothstep(0.6*aTrecho.z, aTrecho.z, d));',
+      '  vTau = cF.z/(finura*difunde) * (1.0 - smoothstep(0.6*aTrecho.z, aTrecho.z, d));',
       // os pés entram na superfície desbotando, sem ponta cortada
       '  vTau *= smoothstep(1.004, 1.022, length(P));',
       '  vX = x*cG.w;',
