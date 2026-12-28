@@ -118,7 +118,8 @@ export function createCordas(ctx){
       '  float escala = length(vec3(modelViewMatrix[0]));',
       '  vec3 olho = (modelViewMatrix * vec4(P*' + SUN_RADIUS.toFixed(4) + ', 1.0)).xyz;',
       '  float porUnidade = 0.5*uRes.y*projectionMatrix[1][1]*escala*' + SUN_RADIUS.toFixed(4) + '/max(-olho.z, 0.001*escala);',
-      '  float raio = (0.0010 + 0.026*cF.x)*aFio.w;',
+      // o fio alarga com a corda: solta, ela lê como pano rasgado, não cabelo
+      '  float raio = (0.0006 + 0.058*cF.x)*aFio.w;',
       '  float px = raio*porUnidade;',
       '  float finura = max(1.0, 1.0/max(px, 1e-4));',
       '  vec3 p = (P + fora*(raio*finura))*' + SUN_RADIUS.toFixed(4) + ';',
@@ -228,7 +229,7 @@ export function createCordas(ctx){
       uN[i].set(st.n.x, st.n.y, st.n.z, H);
       uT[i].set(st.t.x, st.t.y, st.t.z, ctx.giroDoTopo(st.n, tv));
       uG[i].set(b, R, R*arco, R*arco + (perna ? b*COS - FUNDO : 0));
-      uF[i].set(a, sul*Math.PI*1.2, 1.5*ligada*st.env*peso*Math.pow(A0/a, 0.45)*geom.fo, 0.35*sobe);
+      uF[i].set(a, sul*Math.PI*1.2, 1.5*ligada*st.env*peso*Math.pow(A0/a, 0.75)*geom.fo, 0.35*sobe);
       uL[i].set(0.18 + 0.34*q + (0.38*esfria)*suave(tv, 0, 1.4), Math.min(1, 0.45*q), 0, 0);
       if (uF[i].z > 0.003) algum = true;
     }

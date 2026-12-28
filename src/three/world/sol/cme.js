@@ -61,9 +61,9 @@ export function createCME(ctx){
     var cx = 1.09 + d;
     var rise = t/0.7; rise = rise < 0 ? 0 : (rise > 1 ? 1 : rise);
     rise = rise*rise*(3.0 - 2.0*rise);
-    var dil = Math.pow(0.16/rho, 0.88);
+    var dil = Math.pow(0.16/rho, 1.1);
     var front = cx + rho;
-    var fo = 1.0 - THREE.MathUtils.smoothstep(front, 0.68*CME_ROUT, CME_ROUT);
+    var fo = 1.0 - THREE.MathUtils.smoothstep(front, 0.48*CME_ROUT, CME_ROUT);
     cmeGeomOut.d = d; cmeGeomOut.cx = cx; cmeGeomOut.rho = rho;
     cmeGeomOut.front = front; cmeGeomOut.fo = fo;
     cmeGeomOut.env = rise * dil * fo;
