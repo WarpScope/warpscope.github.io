@@ -3343,6 +3343,9 @@ export class Director {
     this.lastCaptionTexto = '';
     this.lastCaptionOpacidade = -1;
     this.lastCaptionSubida = -1;
+    // a tela larga a frase junto com a trava: num vão sem legenda (o "Ir à
+    // galáxia") nada mais a tirava, e com movimento reduzido ela ficava à vista
+    this.events.onCaption(-1, '', '');
     this.freezeJourney = false;
     this.playbackRate = 1;
     this.rig.reset();
