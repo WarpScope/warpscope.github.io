@@ -1037,7 +1037,7 @@ export function cirurgiaDaEstrela(
     const planckDaForja =
       (wF >= 1 ? '' : `  color *= mix(razaoDePlanck(${xDePlanckGlsl(teff)}, rForja), vec3(1.0), ${literalGlsl(wF)});\n`) +
       glslDoTiONaForja(teff, d, o.regiao?.razaoMinima ?? 1);
-    const frente = frenteDaAtmosfera(o.forja.atmosferaEmRaios);
+    const frente = frenteDaAtmosfera(o.forja.atmosferaEmRaios, o.forja.porPixel ? GAS_QUE_SOBE.rente : 1.6);
     // o piso de 1,5 px em μ² (`pisoDaBorda`) e a FUNDURA da queda: onde a
     // borda de verdade é mais fina que o piso, a queda desenhada é mais larga
     // que a real e por isso mais rasa na mesma proporção (largura real /
@@ -2380,16 +2380,94 @@ const EXCESSO_DA_ATMOSFERA_PLENA = 0.3;
  */
 const CASCA_DA_FORJA = { plumaMin: 0.6, plumaMax: 1.2, alcance: 1.9, brilho: 0.7 } as const;
 /**
+ * O GÁS QUE SOBE (28/12): as plumas da atmosfera estendida como VOLUME, no
+ * lugar dos fiapos. Os fiapos eram um ruído lido só no contorno: linhas
+ * paradas, sem nada da estrela embaixo. Nenhuma imagem de supergigante mostra
+ * fio; o que se vê são poucas plumas largas e desiguais, e a ejeção focada é
+ * atribuída à célula quente (Betelgeuse, ALMA: Kervella et al. 2018, arXiv
+ * 1711.07983) e às plumas da convecção que passam do contorno (μ Cep: López
+ * Ariste et al. 2023, arXiv 2301.01326). Aqui, ao longo da linha de visada:
+ *  · a pluma nasce da célula quente do assado, a mesma que clareia o disco
+ *    embaixo dela: ali o gás é mais denso e vai mais alto, e o resto da
+ *    borda fica com a camada baixa;
+ *  · o desenho sobe com o gás (`subida`, raios por unidade de tempo) em duas
+ *    fases que se revezam, cada uma recomeçando quando pesa zero;
+ *  · rente à borda ele é liso, e abre em nuvens com a altura.
+ * O brilho segue o da casca: coluna 1 em b = 1; `rente` é o brilho médio do
+ * gás ali com a camada rente, e o piso da borda do disco o segue
+ * (`frenteDaAtmosfera`), senão sobra um risco escuro entre os dois
+ * (Aldebaran, 28/12). A forma, o ritmo e a cor são ARTÍSTICOS, declarados.
+ * `?pele=0` guarda os fiapos.
+ */
+const GAS_QUE_SOBE = { amostras: 14, subida: 0.03, vida: 20, porRaio: 8, estica: 1.7, rente: 2.6 } as const;
+function glslDoGasQueSobe(rEnv: number, rFim: number): string {
+  const L = (x: number) => literalGlsl(x);
+  const G = GAS_QUE_SOBE;
+  const ex = rEnv - 1;
+  return (
+    GLSL_RUIDO_DA_FORJA +
+    /* glsl */ `
+uniform sampler2D uGasAntes;
+uniform sampler2D uGasAgora;
+uniform float uGasTroca;
+float celulaQuenteSob(vec3 n) {
+  vec2 uv = vec2(fract(atan(n.z, -n.x) / 6.28318530718), asin(clamp(n.y, -1.0, 1.0)) / 3.14159265359 + 0.5);
+  return mix(textureLod(uGasAntes, uv, 0.0).r, textureLod(uGasAgora, uv, 0.0).r, uGasTroca);
+}
+vec2 nuvemQueSobe(vec3 n, float alt, float fase) {
+  float ciclo = floor(fase);
+  float raio = ${L(G.porRaio)} + ${L(G.estica)} * (alt - ${L(G.subida * G.vida)} * (fase - ciclo - 0.5)) / ${L(ex)};
+  vec3 q = n * raio + 17.0 * hashDaForja(vec3(ciclo, 3.1, 7.7));
+  vec3 a = valorDaForja(q);
+  return vec2(a.x, valorDaForja(q * 2.1 + 1.1 * a).x);
+}
+// x: a coluna de gás na linha de visada (1 em b = 1), y: quanto dela é pluma alta
+vec2 gasQueSobe(vec3 o, vec3 d, float b, float t) {
+  float tc = -dot(o, d);
+  vec3 p0 = o + tc * d;
+  float meia = min(sqrt(max(${L(rFim * rFim)} - b * b, 0.0)), 2.2 * sqrt(b * ${L(ex)}));
+  float f1 = t / ${L(G.vida)};
+  float p1 = 1.0 - abs(2.0 * fract(f1) - 1.0);
+  float soma = 0.0;
+  float alta = 0.0;
+  for (int i = 0; i < ${G.amostras}; i++) {
+    float s = meia * ((float(i) + 0.5) * ${L(2 / G.amostras)} - 1.0);
+    if (s < -tc) continue;
+    vec3 p = p0 + s * d;
+    float r = length(p);
+    float alt = max(r - 1.0, b - 1.0);
+    vec3 n = uSunInvRot * (p / r);
+    float altN = alt / ${L(ex)};
+    // a pluma se inclina e se desfia com a altura
+    n = normalize(n + 0.32 * min(altN, 1.6) * (valorDaForja(n * 3.7 - 0.9 * (alt - ${L(G.subida)} * t)) - 0.5));
+    float quente = celulaQuenteSob(n);
+    vec2 nuvem = mix(nuvemQueSobe(n, alt, f1 + 0.5), nuvemQueSobe(n, alt, f1), p1);
+    float larga = clamp(0.5 + 1.8 * (nuvem.x - 0.5), 0.0, 1.0);
+    float pluma = clamp(0.9 * quente + 0.4 * larga * larga, 0.0, 1.0);
+    float h = ${L(ex)} * mix(0.3, 0.92, pluma);
+    float corpo = smoothstep(0.3, 0.75, 0.6 * larga + 0.4 * nuvem.y);
+    float aberta = mix(1.0, 0.15 + 1.9 * corpo, smoothstep(0.0, 0.45, altN));
+    float g = exp(-alt / h) * (0.8 + 1.8 * quente) * aberta;
+    soma += g;
+    alta += g * quente;
+  }
+  float col = soma * meia * ${L(2 / G.amostras)} / (2.5066 * sqrt(b * ${L(ex * 0.8)}));
+  return vec2(col, alta / max(soma, 1e-5));
+}
+`
+  );
+}
+/**
  * A CASCA DA FORJA RENTE à borda, em frações da borda do disco: o brilho
  * dela em b = 1 (com a camada rente, 1 + 0,6), preso em 1. É o piso da borda
  * macia da fotosfera: o disco desce até onde a casca começa, e os dois perfis
  * se encontram sem vale (a metade, só o gás da frente, deixava uma fresta
  * escura de 1–2 px entre o disco e a casca). Zero sem atmosfera estendida.
  */
-export function frenteDaAtmosfera(atmosferaEmRaios: number): number {
+export function frenteDaAtmosfera(atmosferaEmRaios: number, rente = 1.6): number {
   const excesso = atmosferaEmRaios - 1;
   if (excesso <= 0) return 0;
-  return Math.min(1, CASCA_DA_FORJA.brilho * Math.min(1, excesso / EXCESSO_DA_ATMOSFERA_PLENA) * 1.6);
+  return Math.min(1, CASCA_DA_FORJA.brilho * Math.min(1, excesso / EXCESSO_DA_ATMOSFERA_PLENA) * rente);
 }
 /**
  * O VÉU (`criarABordaDifusa`) — ARTÍSTICO, declarado. A luz que sobra é a de
@@ -3449,6 +3527,10 @@ export class StellarBody {
     const plumaMax = fj ? CASCA_DA_FORJA.plumaMax : PLUMA_MAX;
     const alcance = fj ? CASCA_DA_FORJA.alcance : ALCANCE_DA_ATMOSFERA;
     const brilho = fj ? CASCA_DA_FORJA.brilho : BRILHO_DA_ATMOSFERA;
+    // o gás que sobe das células do assado (`GAS_QUE_SOBE`); `?pele=0`, os fiapos
+    const sobe = rEnv > 1 && this.forja?.porPixel === true;
+    // o verde e o azul que o TiO tira do disco faltam também no gás em volta
+    const tio = Math.exp(-TIO_DA_FORJA * pesoDoTiO(p.teffK));
     // a asa longa e o tom do véu: só nas quentes (ver `VEU_POR_STOP`)
     const quente = (p.pesoDoPico ?? 0) > 0 && veu > 0;
     const asaLonga = quente ? pesoDaAsaLonga(p.stopsDoPico ?? 0) : 0;
@@ -3561,7 +3643,7 @@ export class StellarBody {
         varying vec3 vPosObj;
         varying vec3 vCamObj;`
             : ''
-        }${gas && !fj ? '\n        uniform mat3 uSunInvRot;' : ''}${gas?.disco ? UNIFORMS_DO_DISCO + '\n        uniform float uAsaDoGas;' : ''}${gas ? GLSL_ROSA_DO_GAS : ''}
+        }${gas && !fj ? '\n        uniform mat3 uSunInvRot;' : ''}${gas?.disco ? UNIFORMS_DO_DISCO + '\n        uniform float uAsaDoGas;' : ''}${gas ? GLSL_ROSA_DO_GAS : ''}${sobe ? glslDoGasQueSobe(rEnv, rSemGas) : ''}
         void main() {
           vec3 d = normalize(vPosV);
           // dentro do disco a profundidade da fotosfera apaga a casca: o perfil
@@ -3583,7 +3665,12 @@ export class StellarBody {
           ${corDaCasca}
           vec3 luz = vec3(0.0);
           ${
-            rEnv > 1 && fj
+            sobe
+              ? `
+          vec2 gq = gasQueSobe(vCamObj / ${literalGlsl(DONOR_RADIUS)}, normalize(vPosObj - vCamObj), b, uTime);
+          gq.x *= (0.85 + 0.5 * exp(-(b - 1.0) / ${literalGlsl(ESCALA_DA_CAMADA_RENTE)})) * (1.0 - smoothstep(0.5, 1.0, (b - 1.0) / ${literalGlsl(rSemGas - 1)}));
+          luz += ${literalGlsl(1 - u)} * mix(vec3(1.3, ${literalGlsl(0.8 * tio)}, ${literalGlsl(0.35 * tio)}), vec3(1.65, ${literalGlsl(1.5 * tio)}, ${literalGlsl(0.8 * tio)}), gq.y) * ${literalGlsl(brilho * Math.min(1, (rEnv - 1) / EXCESSO_DA_ATMOSFERA_PLENA))} * gq.x;`
+              : rEnv > 1 && fj
               ? `
           // O GÁS EM FIAPOS (Forja): luz da estrela espalhada no gás, então
           // os fiapos são CLAROS e mais vermelhos, finos, por cima de um fundo
@@ -3655,6 +3742,7 @@ ${gas ? glslDoGas(gas, rGas, kAch) : ''}
         uTime: su.uTime,
         uRaio: { value: p.radiusPc },
         ...(fj || gas ? { uSunInvRot: { value: ctx.sunInvRot } } : {}),
+        ...(sobe ? { uGasAntes: su.uChromoFarP, uGasAgora: su.uChromoFar, uGasTroca: su.uBakeMix } : {}),
         ...(gas?.disco ? { uLuzDoDisco: this.luzDoDisco, uPisoDoGas: this.pisoDoGas, uAsaDoGas: this.asaDoGas } : {}),
       },
       side: THREE.BackSide,

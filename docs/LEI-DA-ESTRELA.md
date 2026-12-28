@@ -1381,9 +1381,21 @@ luminosidade. Cada camada do corpo é função contínua deles.
      Haisch, mesma constante do dínamo) e a zero em 5.000 K — a rampa é
      ARTÍSTICA. O desenho é a casca de plumas que Betelgeuse já tinha, mais
      fraca e lisa na Forja (até ~1,7 R em Betelgeuse, dentro das medidas de
-     1,2–1,7 R; fiapos claros que somem com a altura, sem nunca escurecer o
-     fundo), com o brilho proporcional ao excesso de raio até 0,3 R
-     (camada rasa, pouco gás na linha de visada; ARTÍSTICO).
+     1,2–1,7 R; só soma luz, nunca escurece o fundo), com o brilho
+     proporcional ao excesso de raio até 0,3 R (camada rasa, pouco gás na
+     linha de visada; ARTÍSTICO).
+   - *O gás que sobe (28/12, `GAS_QUE_SOBE`):* as plumas são um VOLUME
+     integrado na linha de visada, e nascem da célula quente do mesmo assado
+     que clareia o disco embaixo delas: ali o gás é mais denso e vai mais
+     alto. O desenho sobe 0,03 R por segundo de tela. Troca os fiapos, um
+     ruído lido só no contorno, que não andava e não vinha de nada da estrela
+     (`?pele=0` os guarda). OBSERVADO: a ejeção focada de Betelgeuse
+     atribuída a uma célula quente (Kervella et al. 2018, arXiv 1711.07983) e
+     plasma quente que passa do contorno em μ Cep (López Ariste et al. 2023,
+     arXiv 2301.01326) — lidos em resumo, não no texto inteiro. ARTÍSTICO: a
+     forma das nuvens, a densidade, o ritmo e a cor (o vermelho do disco, com
+     o mesmo TiO). O piso da borda do disco (`frenteDaAtmosfera`) segue o
+     brilho deste gás.
    - *Ponto da regra:* Betelgeuse deixa de ter caminho próprio (as células de
      0,6 R, o contraste 0,25, o ganho 2,6× e o relevo escritos à mão saíram do
      código em 16/11, junto com o interruptor; a ficha das estrelas da Forja

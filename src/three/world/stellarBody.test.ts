@@ -182,8 +182,9 @@ describe('SOL_PARAMS — a instância 1 reproduz os literais de antes', () => {
     // o estado da lei, o avermelhamento do limbo, a régua de Planck e a
     // borda do contínuo, a média da gravidade (`operarAFotosfera`) e a regra
     // da Forja (`forjaDe`), o peso e o polo da ponta do pico, o tom do véu e
-    // o fator tonal da casca pela rampa da lisa (`criarABordaDifusa`)
-    expect(src.match(/p\.teffK/g)).toHaveLength(10);
+    // o fator tonal da casca pela rampa da lisa e o TiO do gás que sobe
+    // (`criarABordaDifusa`)
+    expect(src.match(/p\.teffK/g)).toHaveLength(11);
     // sem envelope convectivo não há dínamo: o construtor (`semDinamo`) e
     // o tier da estrela (`tierDaEstrela`) leem o campo
     expect(src).toContain('this.semDinamo = !params.dinamo;');
@@ -803,6 +804,7 @@ describe('um motor, qualquer estrela — os parâmetros novos são neutros no So
   });
 
   it('o gás não mexe em quem não o tem, nem estica os fiapos; a malha da frente fica fora do alcance da câmera', () => {
+    const [assadoAntes, assadoAgora, troca] = [{ value: 'antes' }, { value: 'agora' }, { value: 0.5 }];
     const malhas = (extra: object, forja: object | null) => {
       const alvo = {
         params: { ...SOL_PARAMS, teffK: 8500, veu: 0.9, ...extra },
@@ -816,7 +818,8 @@ describe('um motor, qualquer estrela — os parâmetros novos são neutros no So
         criarOGasDaFrente: (StellarBody.prototype as unknown as { criarOGasDaFrente: unknown }).criarOGasDaFrente,
       };
       const v = { value: 1 };
-      const ctx = { sunUniforms: { uTransmitancia: v, uWorldFade: v, uTime: v }, NOISE_GLSL: '', corFria: v, corQuente: v, paleta: v, sunInvRot: new THREE.Matrix3() };
+      const doAssado = { uChromoFarP: assadoAntes, uChromoFar: assadoAgora, uBakeMix: troca };
+      const ctx = { sunUniforms: { uTransmitancia: v, uWorldFade: v, uTime: v, ...doAssado }, NOISE_GLSL: '', corFria: v, corQuente: v, paleta: v, sunInvRot: new THREE.Matrix3() };
       (StellarBody.prototype as unknown as { criarABordaDifusa(c: unknown): void }).criarABordaDifusa.call(alvo, ctx);
       return alvo.group.children as THREE.Mesh[];
     };
@@ -833,6 +836,12 @@ describe('um motor, qualquer estrela — os parâmetros novos são neutros no So
     const queda = (m: THREE.Mesh) => frag(m).match(/smoothstep\(0\.5, 1\.0, alt \/ ([^)]+)\)/)![1];
     expect(queda(malhas({ gas: { vento } }, {})[0])).toBe(queda(malhas({}, {})[0]));
     expect(queda(malhas({ gas: { vento } }, {})[0])).not.toBe(literalGlsl(vento.fim - 1));
+    // a Forja por pixel troca os fiapos pelo gás que sobe: lê as células do próprio assado
+    const sobe = malhas({}, { porPixel: true })[0];
+    expect(frag(sobe)).toContain('gasQueSobe(vCamObj');
+    expect(frag(sobe)).not.toContain('float fil =');
+    const u = (sobe.material as THREE.ShaderMaterial).uniforms;
+    expect([u.uGasAntes, u.uGasAgora, u.uGasTroca]).toEqual([assadoAntes, assadoAgora, troca]);
     // o disco (Achernar): a casca e a malha da frente, de frente, rente à estrela, e a câmera nunca chega a ela
     const gas = gasDaEstrela(estrelaVisitavelPorNome('Achernar')!)!;
     const com = malhas({ teffK: 15539, gas }, null);

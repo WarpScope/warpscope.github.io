@@ -38,21 +38,39 @@ WarpScope — O motor das estrelas: os eventos e a superfície numa candidata s�
 - **Nomes sobre o disco:** era da bancada, que fotografava no meio da rampa de saída de 750 ms. No app, 0 de 107 quadros em Proxima e 2 de 109 no Sol, na cauda da rampa (`r1/`).
 - **Disco liso de Proxima:** é o desenho de verdade, não a foto. Resolvido na superfície, abaixo.
 
-### Superfície, uma pele só (`9bf58896`)
-Referência partilhada: `capturas/pesquisa-sol-1228/SINTESE.md`, da sessão "WarpScope · Pesquisa do Sol e das estrelas". Estado de cada achado:
+### Superfície, uma pele só (`9bf58896`, revista em `7dc1a648`, `fb4a6b45`, `0b94c7b9`)
+Referência partilhada: `capturas/pesquisa-sol-1228/SINTESE.md` e `PARECER-9bf58896.md`, da sessão "WarpScope · Pesquisa do Sol e das estrelas". O que ela pediu e o que foi feito:
 
-| Achado da pesquisa | Estado | Decisão e prova |
+| Item do parecer | Estado | Decisão e prova |
 |---|---|---|
-| Ao aproximar, o Sol troca de pele | feito | A rede existe em toda distância e as fibrilas somam-se a ela, cada camada quando a sua finura cabe no pixel. Semelhança entre longe e perto (28° contra 58°, 2 raios): Sol calmo 0,20 / 0,51 / 0,73 → 0,87 / 0,98 / 1,00 (fino, médio, grosso); ativo 0,14 / 0,36 / 0,84 → 0,89 / 0,98 / 1,00. Clipe `v1/{antes,depois}/voo-calmo.mp4` |
-| O Sol calmo quase sem rede | feito | Força mínima `PISO_DA_REDE` = 0,55 da do pico solar. A rede do Sol calmo é observada; o realce é artístico |
-| Risco de "vidro rachado" | feito | De perto, 60 % da rede vem do assado varrido pelo campo. A primeira versão (`pele1/`) tinha veios brancos; `pele2/` e `pele3/`, não |
-| A borda clareia onde deveria escurecer | feito | O anel claro virou um fio no contorno. Sol calmo, centro = 100: antes 92 a 0,9 do raio e 114 no contorno; agora 82 e 102 (`pele3/`, `ferramentas/borda.py`) |
-| Estrelas de tipo solar parecidas demais | em parte | A força da rede segue a atividade que o app já calcula (`pisoDaRede`): Proxima 2,05 vezes a do Sol. Ran e Tau Ceti saem com 1 porque a ficha não tem o giro medido; pôr esse número é dado novo e espera o Felipe |
-| Luz visível (bolhas, fáculas) | fora | É outro modo de observação e uma obra maior; não se mistura com o H-alfa |
+| O fundo engole a região clara, e o Sol calmo ficou tão marcado quanto o ativo | feito no calmo e na leve; em parte no ativo | Com o disco inteiro as fibrilas valem um quarto da força. Região clara contra o fundo, no ar → revista → agora: calmo 6,3 → 2,5 → **4,1**; leve 5,6 → 1,4 → **3,7**; ativo 2,8 → 2,0 → **2,2**, abaixo do "perto de 2,8" pedido: subir mais tirava a continuidade entre longe e perto. Fundo fino e grosso: calmo 2,00 e 2,96 %, ativo 2,39 e 3,77 %, o ativo de novo à frente. `pele1/*-0` contra `pele10/` e `pele11/*-1`; `v1/leve-antes` contra `v6/leve2` |
+| O claro do contorno é faixa, não fio | feito | A causa era a coroa, pintada por cima do disco desde 0,92 do raio. Nasce agora no contorno que a câmera vê (vale fora do centro do quadro e no filme `luz`). Centro = 100: calmo 83 a 0,90 e 77 a 0,97, 94 no contorno; Ran 73, 62, 83; Proxima 77, 67, 96. `v4/luz-fotos-pub` contra `v6/luz-fotos2` |
+| Movimento: 3 s não provam | feito | 30 s parado, acompanhando o giro, de perto e com o disco inteiro: sem salto, pulso nem repetição. O plasma se move, de perto igual à versão publicada. `v6/trinta/` e `v6/trinta-pub/` |
+| Contornos fechados em Ran e no Sol ativo | feito | A rede é de grãos interrompidos, não de linhas. `v6/ran`, `pele11/ativo-1` |
+| Fios que deslizam ao longo do campo | adiado | Melhoria, não condição, como o parecer diz |
+| Luz visível (bolhas, fáculas) | fora | Outro modo de observação e uma obra maior; não se mistura com o H-alfa |
 
-- **Com a câmera parada** (acompanhando o giro, 1,4 e 2,4 raios): o plasma escoa, sem congelar e sem chuvisco (`v1/*/plasma-*.mp4`, `ferramentas/tremor.py` e `corte.py`).
-- **Rejeitado:** a rede só do assado calmo (os veios); força da rede igual para toda estrela.
-- **Limite:** na qualidade leve a rede quase não se lê, só as fibrilas (o assado dela tem um quarto do tamanho); e o fio do contorno ainda chega a 107.
+- **Semelhança entre longe e perto** (28° contra 58°, 2 raios; fino, médio, grosso): calmo 0,20 / 0,51 / 0,73 no ar → 0,84 / 0,90 / 0,90; ativo 0,14 / 0,36 / 0,84 → 0,80 / 0,80 / 0,94. O parecer sugeria 0,8 / 0,95 / 0,95: fica um pouco abaixo, porque limpar o fundo e manter os traços iguais puxam para lados opostos.
+- **Confissão:** a força da rede no Sol calmo, a textura de Proxima, Ran e Tau Ceti (ninguém viu a superfície delas assim) e o ritmo acelerado são nossos. "2,05 vezes" em Proxima é regra do app, não medição. O escurecimento da borda tem o sentido observado em H-alfa; a quantidade é escolha nossa. Ran e Tau Ceti saem com a rede do Sol por falta do giro medido na ficha; esse número é dado novo e espera o Felipe.
+- **Rejeitado:** a rede só do assado calmo (veios); a mesma força de rede em toda estrela; fibrilas inteiras de longe.
+
+### Estrelas típicas (`e0545e12`), pedido do Felipe em 28/12
+"E Betelgeuse? Ou outras estrelas típicas também precisam ser melhoradas, digo, o motor precisa gerar essas estrelas bem também."
+
+| Estrela | No ar | Agora |
+|---|---|---|
+| Betelgeuse, Antares | faixas de largura igual em volta de cada célula: couro rachado | células moles, poucas e grandes, com regiões frias e quentes largas |
+| Aldebaran, Arcturus | bolhas com contorno preto e pedaços tracejados | granulação com descidas que abrem e somem |
+| Altair | porcelana trincada | sem trinca, mas ainda a mais fraca: o disco encosta no branco da tela e só as descidas aparecem. É da exposição, não do desenho |
+| Procyon, Pollux, Capella | disco quase liso, com filamentos do Sol em anéis fechados | a granulação delas, no tamanho da regra; o campo do Sol sai na medida da gravidade e da temperatura |
+| Vega, Sirius, Rigel, Achernar | lisas | iguais: sem convecção na superfície, a lisura é a regra |
+
+- **Como:** uma função só, `celulasDaConveccao`, por pixel; o assado guarda o escoamento e as células quentes. `?pele=0` mostra o de antes. Lei em `docs/LEI-DA-ESTRELA.md`, §10.
+- **O gás em volta das frias, pedido do Felipe em 28/12:** "Esses filamentos longos que saem de Betelgeuse (plasma?) parecem estáticos e não parecem que fazem parte da estrela, nem parecem partículas, parecem mais um truque visual." Procedia: era um ruído desenhado só no contorno, com o relógio quase parado (1 a 3 níveis de mudança em 25 s, contra 26 no disco), sem ligação com a superfície. Saiu para as estrelas da Forja. No lugar, gás em volume que nasce em cima da célula quente que se vê no disco e sobe 0,03 raio por segundo de tela (`GAS_QUE_SOBE`). O gráfico de altura por tempo mostra a subida nas seis direções medidas; brilho do gás entre 39 e 41 níveis em 24 s, sem pulso. De quebra, o contorno escuro que Aldebaran ganhou na primeira tentativa foi fechado pelo piso da borda. `gas/v7/`, `gas/mov7/`, `_tmp/quimo7.png`; os fiapos parados, em `_tmp/fios.png`.
+- **Custo do gás** (Betelgeuse, `?pele=0` → agora, mediana em ms, duas corridas): cinema 7,56 e 7,44 → 6,59 e 6,58; celular leve 8,07 e 7,93 → 7,27 e 7,24; celular alta 8,12 e 8,07 → 5,79 e 5,69. Mesmos programas e texturas. `custo/gas-*`.
+- **Provas:** `tipos/publicado/` contra `tipos/final/`, disco e perto; movimento em `tipos/mov/`; fotos reais só para o olho em `tipos/reais/` (Betelgeuse pelo SPHERE e pelo ALMA, π¹ Gruis pelo VLTI, R Doradus pelo ALMA).
+- **Observado:** poucas células enormes, brilho desigual e manchas quentes nas supergigantes frias. **Nosso:** a forma das descidas, a cor, o ritmo e todo o detalhe menor que as poucas manchas que um telescópio resolve. No gás: há sinal de ejeção ligada a célula quente em Betelgeuse e de plasma que passa do contorno em μ Cep; a forma das nuvens, a densidade e a velocidade são nossas. Nenhuma foto real mostra essas estrelas de perto.
+- **Custo** (GPU em ms por quadro, mediana, `?pele=0` → agora, disco inteiro e perto): cinema 1920×1080 Betelgeuse 7,49 → 6,93 e 7,72 → 6,39; Procyon 6,14 → 6,32 e 6,28 → 7,25; Altair 6,61 → 6,72 e 6,24 → 6,24. Celular emulado 412×915, leve: Betelgeuse 7,80 → 7,32 e 8,09 → 7,20; Procyon 7,68 → 6,94 e 6,97 → 6,76. Celular na alta: Betelgeuse 8,02 → 7,48 e 7,71 → 7,44; Procyon 8,02 → 6,03 e 5,84 → 6,08. Empate dentro do ruído da medida, menos Procyon de perto no cinema, que paga perto de 1 ms. Um programa a mais em Procyon, nenhuma textura a mais. `custo/tipos-cinema/`, `custo/tipos-cel/`.
 
 ### Custo (28/12; só os eventos; tempo na placa por quadro, mediana, antes → depois; um navegador por vez)
 | 1920×1080 | Sol quieto | ejeção 2,5 s | ejeção 5 s | arcada 2 s | arcada 6 s |
