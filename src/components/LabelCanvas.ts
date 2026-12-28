@@ -12,6 +12,7 @@ import {
 } from '../three/world/labels';
 import type { CaixaDaDisputa, StarLabel } from '../three/world/labels';
 import type { RotuloComVaga } from '../three/world/rotulos3d';
+import { carregarFonte } from './telaDeCarga/rotulos';
 
 interface Rect {
   left: number;
@@ -241,18 +242,16 @@ interface PlanoDoRotulo {
 }
 
 /**
- * A FAMÍLIA DO HUD, escrita uma vez (era repetida em quatro linhas).
- *
- * TENTADO NO LOTE 4 (07/09, item 5) e REVERTIDO: trocar para
- * `var(--fonte-ui)` (Inter, lida do CSS computado após
- * `document.fonts.ready`) muda as MÉTRICAS de largura o bastante para
- * mexer no VEREDITO da régua de relevância — medido no `atlas-smoke.mjs`,
- * a abertura passa a desenhar 18 nomes em vez de 17 (a estrela "Skat"
- * ganha lugar que não tinha com a fonte do sistema) em DOIS pontos do
- * juiz (a abertura e o teto do zoom). A cláusula do item 5 é literal:
- * "se reprovar... mantenha a fonte antiga nos rótulos e diga" — fica.
+ * AS LETRAS DO CÉU (27/12/2026): mundo e lugar na serifa da casa, como o
+ * nome no alto da tela e na ficha; estrela e sonda na letra do texto. Até
+ * aqui a letra era a do sistema, e cada aparelho escrevia o céu de um
+ * jeito. São os valores de `--fonte-display` e `--fonte-ui` (01-base.css);
+ * o canvas não lê variável CSS.
  */
-const FAMILIA = '"Segoe UI", Arial, sans-serif';
+const SERIFA = "'Fraunces', Georgia, serif";
+const TEXTO = "'Inter', system-ui, sans-serif";
+/** o filme foi medido nesta, beat a beat, e fica nela (`PESOS_DO_ROTULO`) */
+const DO_FILME = '"Segoe UI", Arial, sans-serif';
 
 /**
  * UM LUGAR POR NOME (item 82, N1) — e a lei que substituiu os sete.
@@ -295,122 +294,121 @@ const DESLOCAMENTOS_DIRIGIDOS = [0, -34, 34, -68, 68, -102, 102] as const;
 /** a linha do próprio nome — o único passo de quem só troca de lado */
 const MESMA_LINHA = [0] as const;
 
+const COR_DO_CONTORNO = 'rgba(5, 8, 15, 0.7)';
+
+/** o que os quatro níveis do Atlas e do voo livre têm em comum */
+const DA_CASA = {
+  caixaAlta: false,
+  pesoDoNome: '400',
+  corDoNome: '#f3eee4',
+  familiaDoDetalhe: TEXTO,
+  tamanhoDoDetalhe: 12,
+  corDoDetalhe: '#b9b2a6',
+  /** o contorno escuro em volta da letra, em px; metade fica por fora (0 = sombra) */
+  contorno: 2,
+} as const;
+
 /**
- * OS DOIS NÍVEIS TIPOGRÁFICOS (item 125, F5 · T9/T10) — e o eixo da
- * hierarquia NÃO é o tamanho da fonte.
+ * OS NÍVEIS TIPOGRÁFICOS DO CÉU (27/12/2026, direção de interface aceita
+ * pelo dono; antes, a folha do NASA Eyes: caixa alta espaçada nos planetas
+ * e o mesmo tamanho para todos). A hierarquia é a de um atlas impresso:
+ * mundo em serifa, só com a inicial maiúscula, planeta maior que lua, o Sol
+ * maior que todos; estrela menor, na letra do texto. Os tamanhos são da
+ * escala da casa (12/13/14/16/18/20/24) e mudam com o aparelho (T10):
+ * `grande` a partir de 1025×600.
  *
- * Até 01/09 esta tabela tinha TRÊS pesos e os separava por TAMANHO
- * (13/12/11 px) + peso + cor. A folha do Eyes (`m08-label-css.txt`) faz
- * o oposto: **em desktop todo rótulo tem 16 px** e só o Sol tem 18; o
- * que separa um planeta de uma lua é CAIXA (`text-transform:uppercase`),
- * PESO (600), TRACKING (`letter-spacing:.3em`), ALFA de repouso (0,75
- * contra 0,35 — a F2 já os pôs) e TAMANHO DO ÍCONE (20 contra 16 px).
- * O tamanho da fonte é do DISPOSITIVO, não da classe:
- *
- * ```css
- * .pioneer-label-div { font-size: var(--fontSizeSmall) }        // 14px
- * @media (min-width:1025px) and (min-height:600px) {
- *   .pioneer-label-div     { font-size: var(--fontSize) }       // 16px
- *   .pioneer-label-div.sun { font-size: var(--fontSizeLarge) }  // 18px
- * }
- * ```
- *
- * O `sol` NÃO é um terceiro nível: é a variante DIMENSIONAL do primário
- * (`.sun` no CSS deles) — mesma caixa, mesmo peso, mesmo tracking, mesmo
- * alfa; só o tamanho, o recuo (20 px) e o deslocamento vertical (+8)
- * mudam.
+ * Os ANÉIS, os recuos e os deslocamentos continuam os do Eyes (item 125,
+ * F5): anel de 20 px na cor da órbita para o planeta, de 16 px branco para
+ * o resto. O `sol` é a variante dimensional do primário.
  *
  * E O `filme` É O DESENHO DE SEMPRE, pixel a pixel, deliberadamente:
  * `prioridade` ausente cai nele, e `prioridade` ausente é exatamente o
- * caso do RAMO DO FILME. O Eyes não tem filme; as legendas do roteiro
- * ("BETELGEUSE · M2Ib · 49,7 anos-luz") são identidade da casa, foram
- * medidas beat a beat, e esta fase — que é sobre PARIDADE com o Atlas
- * deles — não tem autoridade para reescrevê-las. É a mesma decisão que
- * a F3 tomou sobre os pesos.
+ * caso do RAMO DO FILME. As legendas do roteiro ("BETELGEUSE · M2Ib · 49,7
+ * anos-luz") são identidade da casa e foram medidas beat a beat.
  */
 export const PESOS_DO_ROTULO = {
-  /** `.planet` — planeta e o que a casa marca como canal primário */
+  /** planeta e o que a casa marca como canal primário */
   primario: {
-    tamanho: { grande: 16, pequeno: 14 },
-    caixaAlta: true,
-    pesoDoNome: '600',
-    /** `letter-spacing: .3em`, em EM: vira px na hora de pintar */
-    trackingEm: 0.3,
-    /** `left: 18px` — de onde o texto começa, à direita da âncora */
+    ...DA_CASA,
+    familia: SERIFA,
+    tamanho: { grande: 20, pequeno: 18 },
+    /** de onde o texto começa, à direita da âncora */
     recuoDoTexto: 18,
-    /** `top: -6px` — o ajuste ótico sobre o centro vertical */
-    deslocamentoY: -6,
+    /** o ajuste ótico sobre o centro vertical */
+    deslocamentoY: 0,
     /** o traço central do anel de 20 px (r externo 10, interno 8,5) */
     raioDoIcone: 9.25,
     /** o anel veste a cor da ÓRBITA do corpo (T4) */
     iconeBranco: false,
-    corDoNome: '#fff',
-    tamanhoDoDetalhe: 9,
-    corDoDetalhe: 'rgba(198, 206, 220, 0.92)',
   },
-  /** `.sun` — a variante dimensional do primário, não um nível novo */
+  /** o Sol: abaixo da linha do centro, fora do risco horizontal da lente */
   sol: {
-    tamanho: { grande: 18, pequeno: 16 },
-    caixaAlta: true,
-    pesoDoNome: '600',
-    trackingEm: 0.3,
+    ...DA_CASA,
+    familia: SERIFA,
+    tamanho: { grande: 24, pequeno: 20 },
     recuoDoTexto: 20,
     deslocamentoY: 8,
     raioDoIcone: 9.25,
     iconeBranco: false,
-    corDoNome: '#fff',
-    tamanhoDoDetalhe: 9,
-    corDoDetalhe: 'rgba(198, 206, 220, 0.92)',
   },
-  /** a base: lua, anão, asteroide e as estrelas do céu */
+  /** lua, anão, asteroide, cometa, exoplaneta e os lugares da galáxia */
   base: {
-    tamanho: { grande: 16, pequeno: 14 },
-    caixaAlta: false,
-    pesoDoNome: '400',
-    trackingEm: 0,
-    /** `left: 12px` */
-    recuoDoTexto: 12,
-    /** `top: -4px` */
-    deslocamentoY: -4,
+    ...DA_CASA,
+    familia: SERIFA,
+    tamanho: { grande: 16, pequeno: 16 },
+    recuoDoTexto: 14,
+    deslocamentoY: 0,
     /** o traço central do anel pequeno de 16 px (r 8 / 6,5) */
     raioDoIcone: 7.25,
     /** `icon-circle-white-small` — branco, e não a cor do pai (T5) */
     iconeBranco: true,
-    corDoNome: '#fff',
-    tamanhoDoDetalhe: 9,
-    corDoDetalhe: 'rgba(159, 176, 201, 0.88)',
+  },
+  /** as estrelas do céu e as sondas */
+  estrela: {
+    ...DA_CASA,
+    familia: TEXTO,
+    tamanho: { grande: 14, pequeno: 13 },
+    recuoDoTexto: 12,
+    deslocamentoY: 0,
+    raioDoIcone: 7.25,
+    iconeBranco: true,
   },
   /** o RAMO DO FILME — os números de antes da F5, intocados */
   filme: {
+    familia: DO_FILME,
     tamanho: { grande: 12, pequeno: 12 },
     caixaAlta: true,
     pesoDoNome: '500',
-    trackingEm: 0,
     recuoDoTexto: 18,
     deslocamentoY: 0,
     raioDoIcone: 3.5,
     iconeBranco: false,
     corDoNome: 'rgba(240, 244, 251, 0.96)',
+    familiaDoDetalhe: DO_FILME,
     tamanhoDoDetalhe: 9,
     corDoDetalhe: 'rgba(159, 176, 201, 0.88)',
+    contorno: 0,
   },
 } as const;
+
+/** os prefixos de chave do que é mundo ou lugar; o resto é estrela ou sonda */
+const MUNDO_OU_LUGAR = /^(corpo|cometa|exoplaneta|lugar|companheira):/;
+
+/**
+ * O QUE O CÉU ESCREVE no lugar do nome: ξ Aquarii tem um nome oficial (IAU)
+ * que em português é outra palavra. A busca e a ficha continuam com ele, e
+ * o rótulo também (`name` é por onde o clique acha a estrela).
+ */
+const NOME_NO_CEU: Readonly<Record<string, string>> = { Bunda: 'ξ Aqr' };
 
 type PesoDoRotulo = (typeof PESOS_DO_ROTULO)[keyof typeof PESOS_DO_ROTULO];
 
 /**
- * QUE NÍVEL ESTE RÓTULO USA — e a chave é a CLASSE, como no Eyes (T11:
- * `getLabelClass` devolve o nome da classe da entidade, e a folha
- * estiliza `.planet`, `.sun`).
- *
- * Aqui a classe chega em `canalPrimario` (escrito por `projectCorpos` a
- * partir da classe em pt-BR 'planeta' e 'estrela' — o mesmo par que o
- * CSS deles marca como primário), e a ESTRELA da casa, que é o `.sun`,
- * se separa pela CHAVE do corpo. Até 02/12 ela se separava pelo
- * `detalhe`, que é a palavra da classe JÁ TRADUZIDA: em inglês chegava
- * 'star' e o Sol perdia o estilo dele. Estrela do céu de fundo não tem
- * `canalPrimario` e cai na base — que é o certo: no Eyes ela é `Star`,
- * sem ícone e sem caixa alta.
+ * QUE NÍVEL ESTE RÓTULO USA — a chave é a CLASSE (T11), que chega em
+ * `canalPrimario` (escrito por `projectCorpos` a partir da classe em pt-BR
+ * 'planeta' e 'estrela') e no prefixo da chave do rótulo. A ESTRELA da
+ * casa se separa pela chave do corpo, e não pelo `detalhe`, que chega
+ * TRADUZIDO: em inglês vinha 'star' e o Sol perdia o estilo dele (02/12).
  *
  * O ASSUNTO DIRIGIDO PELO FILME fica no desenho do filme mesmo trazendo
  * `prioridade` (E4c: o corpo da casa passa inteiro pela projeção do
@@ -420,7 +418,8 @@ type PesoDoRotulo = (typeof PESOS_DO_ROTULO)[keyof typeof PESOS_DO_ROTULO];
 export function pesoVisual(label: StarLabel) {
   if (label.dirigido || label.prioridade === undefined) return PESOS_DO_ROTULO.filme;
   if (label.key === `${CHAVE_DE_CORPO}sun`) return PESOS_DO_ROTULO.sol;
-  return label.canalPrimario ? PESOS_DO_ROTULO.primario : PESOS_DO_ROTULO.base;
+  if (label.canalPrimario) return PESOS_DO_ROTULO.primario;
+  return MUNDO_OU_LUGAR.test(label.key) ? PESOS_DO_ROTULO.base : PESOS_DO_ROTULO.estrela;
 }
 
 /**
@@ -523,6 +522,12 @@ export class LabelCanvas {
     const context = canvas.getContext('2d', { alpha: true });
     if (!context) throw new Error(t('cena.rotulosIndisponiveis'));
     this.context = context;
+    // as letras da casa chegam da rede: enquanto não chegam, vale a
+    // reserva, e as larguras medidas nela não servem para a letra certa
+    void Promise.all([carregarFonte(`400 20px ${SERIFA}`, 'a'), carregarFonte(`400 14px ${TEXTO}`, 'a')]).then(() => {
+      this.larguras.clear();
+      this.assinatura = '';
+    });
   }
 
   private lastHadContent = false;
@@ -617,33 +622,20 @@ export class LabelCanvas {
 
   /** a fonte do NOME, já na escala da UI */
   private fonteDoNome(peso: PesoDoRotulo, k: number): string {
-    return `${peso.pesoDoNome} ${this.tamanhoDaFonte(peso) * k}px ${FAMILIA}`;
+    return `${peso.pesoDoNome} ${this.tamanhoDaFonte(peso) * k}px ${peso.familia}`;
   }
 
-  /** `letter-spacing: .3em` em px, já na escala da UI */
-  private trackingDoNome(peso: PesoDoRotulo, k: number): number {
-    return peso.trackingEm * this.tamanhoDaFonte(peso) * k;
+  /** a fonte do DETALHE (classe · distância), já na escala da UI */
+  private fonteDoDetalhe(peso: PesoDoRotulo, k: number): string {
+    return `400 ${peso.tamanhoDoDetalhe * k}px ${peso.familiaDoDetalhe}`;
   }
 
-  /**
-   * O TRACKING ENTRA NO CANVAS por `ctx.letterSpacing`, que o Chrome
-   * respeita TAMBÉM no `measureText` — por isso ele viaja com a fonte
-   * até a medida, e por isso entra na chave do cache de larguras. Onde a
-   * propriedade não existe (o duplo dos testes, um navegador antigo) a
-   * escrita é inofensiva, e a medida sai sem o tracking.
-   */
-  private aplicarTracking(px: number): void {
-    (this.context as { letterSpacing?: string }).letterSpacing = `${px}px`;
-  }
-
-  private medir(texto: string, fonte: string, tracking = 0): number {
-    const chave = `${fonte}\u0000${tracking}\u0000${texto}`;
+  private medir(texto: string, fonte: string): number {
+    const chave = `${fonte}\u0000${texto}`;
     const guardada = this.larguras.get(chave);
     if (guardada !== undefined) return guardada;
     this.context.font = fonte;
-    this.aplicarTracking(tracking);
     const medida = this.context.measureText(texto).width;
-    this.aplicarTracking(0);
     // O TETO, e ele é necessário: o detalhe carrega a distância VIVA e
     // inventa uma string nova a cada casa decimal que anda. Sem teto, um
     // voo longo faria o mapa crescer sem parar.
@@ -662,11 +654,8 @@ export class LabelCanvas {
     let assinatura = `${this.width}x${this.height}@${this.dpr}:${k}`;
     for (const label of labels) {
       const peso = pesoVisual(label);
-      // A CAIXA É DO NÍVEL (item 125, F5 · T9): `text-transform:
-      // uppercase` só existe em `.planet` e `.sun`. Até 01/09 este
-      // arquivo punha TUDO em caixa alta, e era essa a razão de a
-      // hierarquia precisar de três tamanhos de fonte para se fazer ouvir.
-      const nome = peso.caixaAlta ? label.name.toLocaleUpperCase('pt-BR') : label.name;
+      // a caixa alta é só do filme
+      const nome = peso.caixaAlta ? label.name.toLocaleUpperCase('pt-BR') : (NOME_NO_CEU[label.name] ?? label.name);
       // o `detalhe` é dos corpos do sistema (a classe em pt-BR, que não
       // cabe no orçamento de 5 do tipo espectral); nas estrelas ele é o
       // tipo espectral — e desde a F5 ele só é ESCRITO no corpo focado e
@@ -752,6 +741,9 @@ export class LabelCanvas {
   private readonly achados: ValorDaArvore[] = [];
   /** quem já teve a caixa POSTA na árvore neste quadro */
   private readonly colocados = new Set<string>();
+  /** o lado em que cada nome da lista foi POSTO da última vez, entre quadros
+   *  (`undefined` = só a marca, com os nomes desligados) */
+  private readonly ladoPosto = new Map<string, boolean | undefined>();
   /** o retângulo inflado da consulta, reusado (a folga vive aqui) */
   private readonly consulta: Rect = { left: 0, right: 0, top: 0, bottom: 0 };
 
@@ -916,6 +908,7 @@ export class LabelCanvas {
     this.detalhesQueCabem.clear();
     if (labels.length === 0) {
       this.veredito.clear();
+      this.ladoPosto.clear();
       this.caixas.clear();
     this.marcas.clear();
       this.arvore = new QuadtreeDeRotulos(this.width, this.height);
@@ -934,10 +927,11 @@ export class LabelCanvas {
     // já não projeta continuaria derrubando vizinho por quadros a fio. E
     // ANTES da geometria: senão, no 1º quadro depois de um corte, o
     // assunto novo foge da caixa de quem saiu e nasce 34 px acima
-    for (const chave of this.veredito.keys()) {
+    for (const chave of this.ladoPosto.keys()) {
       if (!this.porChave.has(chave)) {
         this.esquecer(chave);
         this.veredito.delete(chave);
+        this.ladoPosto.delete(chave);
       }
     }
 
@@ -956,6 +950,7 @@ export class LabelCanvas {
     this.indiceDoRodizio = (inicio + janela) % labels.length;
     const plano = this.plano;
     plano.length = 0;
+    let mudou = false;
     for (let i = 0; i < labels.length; i++) {
       const label = labels[i];
       // A MARCA QUE O CLIQUE LÊ (pendência 30). Ela nasce `false` aqui e
@@ -969,7 +964,8 @@ export class LabelCanvas {
       if (!p.candidato) {
         // P9: quem já está escondido por OUTRA causa sai da disputa E
         // tem a marca da disputa LIMPA — não gasta vaga, não derruba
-        // ninguém, e volta a ser julgado do zero quando reaparecer.
+        // ninguém, e volta a ser julgado do zero quando reaparecer. Só o
+        // lado fica na memória: é nele que o nome esvai.
         this.esquecer(label.key);
         this.veredito.delete(label.key);
         continue;
@@ -979,10 +975,12 @@ export class LabelCanvas {
       this.arvore.inserir(label.key, label.key, p.caixaDoIcone!);
       if (p.caixaDoTexto) this.arvore.inserir(`${label.key}-texto`, label.key, p.caixaDoTexto);
       else this.arvore.remover(`${label.key}-texto`);
+      const lado = p.caixaDoTexto ? p.esquerda : undefined;
+      if (this.ladoPosto.get(label.key) !== lado) mudou = true;
+      this.ladoPosto.set(label.key, lado);
     }
 
     // ── 2) A DISPUTA (a segunda passada, sobre os mesmos 20) ─────
-    let mudou = false;
     for (let i = 0; i < labels.length; i++) {
       const p = plano[i];
       if (!p.candidato || !daVez(i)) continue;
@@ -1062,8 +1060,8 @@ export class LabelCanvas {
 
       // O PRODUTO DAS DUAS CAMADAS (item 125, F2 · A8/A9). No Eyes a
       // opacidade do nome é `opacity` do `<div>` (0↔1, 250/750 ms) VEZES
-      // a opacidade do `.text` de dentro (0,35 no comum, 0,75 no planeta
-      // e no Sol, 0,05 escondido, 1 apontado — com as mesmas durações).
+      // a opacidade do `.text` de dentro (`alvoDoCanalDeTexto`, com as
+      // mesmas durações).
       // É essa curva não-linear que soa orquestrada, e nenhuma das duas
       // camadas sozinha a produz.
       //
@@ -1072,43 +1070,66 @@ export class LabelCanvas {
       // possibilidade de desligar um sem o outro — que os separa.
       // Ausente = 1, e é assim que o ramo do FILME — que não passa pelas
       // rampas — continua pintando pixel a pixel o de sempre.
-      ctx.globalAlpha = label.opacity * (label.alfaDoTexto ?? 1) * p.alfaDaFolga;
+      const alfa = label.opacity * (label.alfaDoTexto ?? 1) * p.alfaDaFolga;
       ctx.textAlign = p.esquerda ? 'right' : 'left';
       // O ALINHAMENTO (0, 0.5) É VERTICALMENTE CENTRADO (F5 · T12): a
       // linha de base seguia a âncora, o que punha o nome meio corpo
       // acima do ponto de que ele fala.
       ctx.textBaseline = 'middle';
-      // O CONTORNO É DA CASA, e é diferença DECLARADA (F5 · T15): o
-      // rótulo deles é um `<div>` de texto branco sem sombra nenhuma
-      // sobre um céu preto. O nosso é canvas 2D sobre a Via Láctea
-      // procedural, que tem tinta em quase todo pixel — sem um contorno
-      // o nome some dentro do braço da galáxia. A sombra apertou de 7
-      // para 5 nesta fase: o halo largo era o que mais afastava a letra
-      // da deles.
+      // O FILME PINTA COM SOMBRA, como sempre; o céu navegado, com o
+      // contorno fino de `escrever`
       ctx.shadowColor = 'rgba(0, 0, 0, 0.96)';
-      ctx.shadowBlur = 5;
+      ctx.shadowBlur = p.peso.contorno ? 0 : 5;
       ctx.font = this.fonteDoNome(p.peso, k);
-      this.aplicarTracking(this.trackingDoNome(p.peso, k));
       ctx.fillStyle = p.peso.corDoNome;
-      ctx.fillText(this.nomes[i], p.textoX, p.textoY);
-      this.aplicarTracking(0);
+      this.escrever(ctx, this.nomes[i], p.textoX, p.textoY, p.peso.contorno * k, alfa);
 
       // O DETALHE (classe · distância) só existe no corpo focado e no
       // filme desde a F5 — nos demais a string vem vazia de `planejar`,
       // e pintar vazio não custa nem sujeita ninguém a um `if`. No dirigido
       // ele leva a rampa do tempo (B.0); ausente = 1.
-      ctx.globalAlpha *= label.alfaDoDetalhe ?? 1;
-      ctx.shadowBlur = 4;
-      ctx.font = `400 ${p.peso.tamanhoDoDetalhe * k}px ${FAMILIA}`;
+      ctx.shadowBlur = p.peso.contorno ? 0 : 4;
+      ctx.font = this.fonteDoDetalhe(p.peso, k);
       ctx.fillStyle = p.peso.corDoDetalhe;
       const detalheX = p.esquerda
         ? p.textoX - p.larguraDoNome - 9 * k
         : p.textoX + p.larguraDoNome + 9 * k;
-      ctx.fillText(this.detalhes[i], detalheX, p.textoY);
+      const alfaDoDetalhe = alfa * (label.alfaDoDetalhe ?? 1);
+      this.escrever(ctx, this.detalhes[i], detalheX, p.textoY, p.peso.contorno * k, alfaDoDetalhe);
     }
 
     ctx.globalAlpha = 1;
     ctx.shadowBlur = 0;
+  }
+
+  /**
+   * A LETRA E O CONTORNO DELA (27/12/2026). O nome apagado some dentro do
+   * braço da galáxia, que é claro; a sombra apagava junto com ele e não
+   * ajudava. O contorno é fino e quase não perde força com a letra: no céu
+   * preto não se vê, e na cena clara é o que a separa do fundo. E fica SÓ
+   * POR FORA: por baixo da letra apagada, o risco a acinzentava.
+   */
+  private escrever(
+    ctx: CanvasRenderingContext2D,
+    texto: string,
+    x: number,
+    y: number,
+    contorno: number,
+    alfa: number
+  ): void {
+    if (contorno > 0) {
+      ctx.globalAlpha = Math.min(1, 2 * alfa);
+      ctx.strokeStyle = COR_DO_CONTORNO;
+      ctx.lineWidth = contorno;
+      ctx.lineJoin = 'round';
+      ctx.strokeText(texto, x, y);
+      ctx.globalAlpha = 1;
+      ctx.globalCompositeOperation = 'destination-out';
+      ctx.fillText(texto, x, y);
+      ctx.globalCompositeOperation = 'source-over';
+    }
+    ctx.globalAlpha = alfa;
+    ctx.fillText(texto, x, y);
   }
 
   /** o rótulo que não disputa nada — a resposta negativa da geometria */
@@ -1224,11 +1245,8 @@ export class LabelCanvas {
     // pode dirigir um assunto: aí, e só aí, ele procura as linhas
     // alternativas antigas e assume a frente dos nomes de fundo.
     const ladoNatural = ancoraX > this.width * 0.72;
-    const fonteDoNome = this.fonteDoNome(peso, k);
-    const tracking = this.trackingDoNome(peso, k);
-    const fonteDoDetalhe = `400 ${peso.tamanhoDoDetalhe * k}px ${FAMILIA}`;
-    const larguraDoNome = this.medir(this.nomes[i], fonteDoNome, tracking);
-    const larguraDoDetalhe = this.medir(this.detalhes[i], fonteDoDetalhe);
+    const larguraDoNome = this.medir(this.nomes[i], this.fonteDoNome(peso, k));
+    const larguraDoDetalhe = this.medir(this.detalhes[i], this.fonteDoDetalhe(peso, k));
     // O DETALHE CEDE ANTES DO NOME (E4c, 07/10): num celular de 375 px
     // Saturno perto do meio não cabe "SATURNO · planeta · 4370 mil km
     // daqui" de lado nenhum, e empurrar o texto para dentro o escrevia
@@ -1315,7 +1333,11 @@ export class LabelCanvas {
     // disco começa a mandar saltaria de 1 para a folga/16.
     const entrada = Math.min(1, Math.max(0, (recuo - peso.recuoDoTexto * k) / (RAMPA_DA_FOLGA * k)));
     const rampaDaFolga = Math.min(1, Math.max(0, Math.max(folgaDe(false), folgaDe(true)) / (RAMPA_DA_FOLGA * k)));
-    const alfaDaFolga = 1 - (1 - rampaDaFolga) * entrada;
+    // A BORDA DE CIMA (27/12): o nome saía cortado ao meio ali, desde que a
+    // tarja deixou o Atlas (07/09). No céu navegado ele esmaece de 16 a 8 px
+    // da borda, que é onde a letra encosta; o filme segue como foi medido.
+    const noAlto = peso.contorno ? Math.min(1, Math.max(0, ancoraY / (8 * k) - 1)) : 1;
+    const alfaDaFolga = (1 - (1 - rampaDaFolga) * entrada) * noAlto;
     if (alfaDaFolga <= 0) return LabelCanvas.FORA;
     let ladoPreferido =
       desvioDe(ladoNatural) !== 0 &&
@@ -1347,9 +1369,15 @@ export class LabelCanvas {
     ) {
       ladoPreferido = !ladoPreferido;
     }
-    let esquerda = ladoPreferido;
+    // QUEM JÁ ESTÁ ESCRITO FICA DO LADO EM QUE ESTÁ (27/12), e é ali que
+    // esvai quando perde. Só um nome MAIOR o tira do lugar: o que cada um
+    // faz depende apenas dos maiores que ele, e com a câmera parada o céu
+    // assenta. Se um menor pudesse mandá-lo para o outro lado, os dois se
+    // revezavam: Saturno piscava onze vezes por segundo, a 140% no celular
+    const posto = label.outroLado && !label.dirigido ? this.ladoPosto.get(label.key) : undefined;
+    let esquerda = posto !== undefined && desvioDe(posto) === 0 ? posto : ladoPreferido;
     let textoY = linhaDoTexto;
-    let caixaDoTexto = caixaEm(ladoPreferido, linhaDoTexto);
+    let caixaDoTexto = caixaEm(esquerda, linhaDoTexto);
     if (label.dirigido || label.outroLado) {
       // A EXCEÇÃO DO FILME: só o assunto declarado procura outra linha.
       // Os planetas do sistema em quadro (`outroLado`, 13/11) procuram só
@@ -1357,14 +1385,21 @@ export class LabelCanvas {
       // os dois quando um escreve à esquerda.
       // O que ele evita é ESPAÇO OCUPADO por quem está vivo — o
       // perdedor da disputa não reserva nada, e por isso não conta aqui.
-      busca: for (let lado = 0; lado < 2; lado++) {
-        const esq = lado === 0 ? ladoPreferido : !ladoPreferido;
+      // SEM VAGA NOS DOIS LADOS, o céu navegado dá uma segunda volta em que
+      // o nome MENOR que chegou antes cede (27/12): Plutão, já escrito onde
+      // Saturno cabia, tirava Saturno da tela.
+      const voltas: [esquerda: boolean, menorCede: boolean][] = [[ladoPreferido, false], [!ladoPreferido, false]];
+      if (!label.dirigido) {
+        voltas.push([ladoPreferido, true], [!ladoPreferido, true]);
+        if (posto !== undefined && !this.escondidoNaDisputa(label.key)) voltas.unshift([posto, true]);
+      }
+      busca: for (const [esq, menorCede] of voltas) {
         // o outro lado só é vaga se o texto couber nele inteiro (a borda)
-        if (lado === 1 && desvioDe(esq) !== 0) continue;
+        if (esq !== ladoPreferido && desvioDe(esq) !== 0) continue;
         for (const passo of label.dirigido ? DESLOCAMENTOS_DIRIGIDOS : MESMA_LINHA) {
           const y = ancoraY + passo * k;
           const tentativa = caixaEm(esq, y);
-          if (this.ocupado(tentativa, 8 * k, label.key) || this.sobreDisco(label, tentativa)) continue;
+          if (this.ocupado(tentativa, 8 * k, label, menorCede) || this.sobreDisco(label, tentativa)) continue;
           const traco: Rect = {
             left: Math.min(ancoraX, ancoraX + (esq ? -1 : 1) * 10 * k),
             right: Math.max(ancoraX, ancoraX + (esq ? -1 : 1) * 10 * k),
@@ -1399,8 +1434,8 @@ export class LabelCanvas {
     };
   }
 
-  /** há alguém VIVO nesta caixa? (a busca de linha alternativa do filme) */
-  private ocupado(r: Rect, folga: number, dono: string): boolean {
+  /** há alguém VIVO nesta caixa? (a busca de outra vaga, acima) */
+  private ocupado(r: Rect, folga: number, label: StarLabel, menorCede: boolean): boolean {
     if (this.reservadas.some((rect) => intersects(r, rect, folga))) return true;
     this.achados.length = 0;
     this.consulta.left = r.left - folga;
@@ -1409,12 +1444,14 @@ export class LabelCanvas {
     this.consulta.bottom = r.bottom + folga;
     this.arvore.consultar(this.consulta, this.achados);
     for (const v of this.achados) {
-      if (v.dono === dono) continue;
-      // quem está escondido não reserva — MAS quem já foi POSTO neste
-      // quadro reserva mesmo carregando o veredito velho: ele ainda vai
-      // ser julgado hoje, e dois assuntos do roteiro não podem escolher a
-      // mesma linha por causa da ordem em que foram planejados
-      if (this.escondidoNaDisputa(v.dono) && !this.colocados.has(v.dono)) continue;
+      if (v.dono === label.key) continue;
+      const oponente = this.porChave.get(v.dono);
+      if (menorCede && oponente && ordemDaDisputa(label, oponente) < 0) continue;
+      // quem está escondido não reserva — MAS no filme quem já foi POSTO
+      // neste quadro reserva mesmo carregando o veredito velho: ele ainda
+      // vai ser julgado hoje, e dois assuntos do roteiro não podem escolher
+      // a mesma linha por causa da ordem em que foram planejados
+      if (this.escondidoNaDisputa(v.dono) && !(label.dirigido && this.colocados.has(v.dono))) continue;
       return true;
     }
     return false;
@@ -1623,6 +1660,7 @@ export class LabelCanvas {
     // quadro velho não sobrevive a uma janela nova.
     this.arvore.redimensionar(width, height);
     this.veredito.clear();
+    this.ladoPosto.clear();
   }
 }
 

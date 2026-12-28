@@ -48,6 +48,8 @@ const {
   RAMPA_DE_ENTRADA_S,
   RAMPA_DE_SAIDA_S,
   ALFA_DO_TEXTO_SECUNDARIO,
+  ALFA_DO_NOME_DE_FUNDO,
+  alvoDoCanalDeTexto,
   ALFA_DO_TEXTO_PRIMARIO,
   ALFA_DO_TEXTO_ESCONDIDO,
   ALFA_DO_TEXTO_APONTADO,
@@ -803,6 +805,12 @@ describe('A8/A9 — os fades do rótulo em DUAS camadas, e a final é o produto'
     // `aplicar`) já tira a camada de fora do zero desde o primeiro
     // `dt=0`, para a aba escondida não travá-la lá para sempre.
     expect(comum.opacity).toBeCloseTo(1 / 60 / RAMPA_DE_ENTRADA_S, 12);
+  });
+
+  it('no céu navegado o fundo repousa em 0,55 e o ESCOLHIDO acende; o fundo do filme fica em 0,35', () => {
+    expect(alvoDoCanalDeTexto(rot({ prioridade: PRIORIDADE_DO_ROTULO.lua }), false)).toBe(ALFA_DO_NOME_DE_FUNDO);
+    expect(alvoDoCanalDeTexto(rot({ prioridade: PRIORIDADE_DO_ROTULO.foco }), false)).toBe(ALFA_DO_TEXTO_APONTADO);
+    expect(alvoDoCanalDeTexto(rot(), false)).toBe(ALFA_DO_TEXTO_SECUNDARIO);
   });
 
   it('item 225: muitos quadros com dt=0 seguidos (aba escondida) não travam a rampa para sempre', () => {

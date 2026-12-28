@@ -68,7 +68,7 @@ export function TitleVeil({
                 {onExplore && (
                   <div className="abertura-porta">
                     <button className="veil-btn veil-btn--secundario" onClick={onExplore} aria-describedby="porta-voo">
-                      <Icone nome="explorar" tamanho={18} />
+                      <Icone nome="voo" tamanho={18} />
                       <span>{t('hud.porta.voo')}</span>
                     </button>
                     <span className="abertura-porta-nota" id="porta-voo">{t('hud.porta.explorarNota')}</span>

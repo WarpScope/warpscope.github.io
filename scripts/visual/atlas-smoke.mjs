@@ -81,6 +81,7 @@ import sharp from 'sharp';
 import {
   abrirSessao, APP_PADRAO, dorme, esperarCapaSair, esperarPor,
   diferencaPorPixel, julgarTetoDoRuido, julgarDiferente, NAO_DETERMINISTICA, NAO_MEDE, SAIDA_NAO_MEDE,
+  trocarQualidade,
 } from './chrome.mjs';
 
 /**
@@ -498,6 +499,8 @@ async function principal() {
     // baixo medem o GESTO, não o portal — então elas pedem a casa antes de
     // medir, em vez de julgar o clique num quadro em que ele promete outra
     // coisa.
+    // A tinta conta acima de 100 de 255: nome não escolhido é pintado a
+    // 0,55 (140), e na abertura ninguém está escolhido.
     await sessao.js('window.__director.focarNoSistema()');
     await sessao.assentar();
     const tinta = await sessao.js(`(() => {
@@ -505,7 +508,7 @@ async function principal() {
     const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
     for (let y = 0; y < c.height; y += 2) {
       for (let x = 0; x < c.width; x += 2) {
-        if (d[(y * c.width + x) * 4 + 3] > 200) return { x, y };
+        if (d[(y * c.width + x) * 4 + 3] > 100) return { x, y };
       }
     }
     return null;
@@ -567,7 +570,7 @@ async function principal() {
       const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
       for (let y = 0; y < c.height; y += 2) {
         for (let x = 0; x < c.width; x += 2) {
-          if (d[(y * c.width + x) * 4 + 3] > 200) return { x, y };
+          if (d[(y * c.width + x) * 4 + 3] > 100) return { x, y };
         }
       }
       return null;
@@ -799,7 +802,7 @@ async function principal() {
     //      tique do clique (o `perturbar()` do Director), lido dentro da
     //      MESMA avaliação para não haver corrida com o rAF;
     //   3. a URL espelha        — `replaceState`, como as vivas de sempre;
-    //   4. o selo declara       — a camada desligada vira desvio de brilho.
+    //   4. o selo declara       — a camada desligada aparece nele.
     //
     // O HOSPEDEIRO MUDOU EM 22/08 (item 61): as camadas saíram do painel de
     // Ajustes e a GAVETA passou a ser a única porta delas — 19 caixas em
@@ -1134,12 +1137,18 @@ async function principal() {
     //      navegação nenhuma (a marca na `window` sobrevive);
     //   4. e o Auto NÃO congela o tier no link: `?q=auto` num documento
     //      novo volta como Auto, não como o tier em que ele pousou.
-    // `atlas=1` e não a tela de título: a barra de controles — que é onde
-    // o seletor mora — só existe nas fases que a hospedam (`fases.ts`), e
+    // `atlas=1` e não a tela de título: o painel de Ajustes — que é onde
+    // o seletor mora — só existe nas fases que o hospedam (`fases.ts`), e
     // uma prova de HUD tirada onde o HUD não está não prova nada.
+    const abrirDesempenho = () => sessao.js(
+      `document.querySelector('[aria-controls="ajustes-painel-desempenho"][aria-expanded="false"]')?.click()`);
+    const TIER_ACESO = `document.querySelector('.ajustes-seg--qualidade [aria-pressed="true"]')
+      .textContent.trim().toLowerCase()`;
     await sessao.ir('atlas=1&ajustes=1&shot=1');
+    await abrirDesempenho();
     const estadosDoSeletor = JSON.parse(await sessao.js(`JSON.stringify(
-    [...document.querySelectorAll('.controls-bar select option')].map((o) => o.value))`));
+    [...document.querySelectorAll('.ajustes-seg--qualidade button')]
+      .map((b) => b.textContent.trim().toLowerCase()))`));
     conferir(
       estadosDoSeletor.join(',') === 'cinema,alta,performance,auto',
       `o seletor mostra os quatro estados (${estadosDoSeletor.join(' · ')})`
@@ -1147,11 +1156,12 @@ async function principal() {
     await sessao.js(`window.localStorage.setItem('viagem-prefs',
     JSON.stringify({ v: 1, tierQueRodou: 'performance' }))`);
     await sessao.ir('atlas=1&ajustes=1&shot=1');
+    await abrirDesempenho();
     const semQnaUrl = JSON.parse(await sessao.js(`JSON.stringify({
     url: location.search,
     tier: window.__director.captura.tier,
     mundo: window.__director.captura.tierDoMundo,
-    escolhido: document.querySelector('.controls-bar select').value })`));
+    escolhido: ${TIER_ACESO} })`));
     conferir(
       semQnaUrl.tier === 'cinema' && semQnaUrl.mundo === 'cinema'
         && semQnaUrl.escolhido === 'cinema' && !semQnaUrl.url.includes('q='),
@@ -1160,7 +1170,6 @@ async function principal() {
         + ` seletor '${semQnaUrl.escolhido}')`
     );
     await sessao.js("window.localStorage.removeItem('viagem-prefs')");
-    await sessao.js(`document.querySelector('[aria-controls="ajustes-painel-desempenho"]').click()`);
     await sessao.js('window.__marcaAuto = 1;'
       + ' window.__medicaoAntesDoAuto = window.__director.engine.medicao');
     await clicarTier('auto');
@@ -1188,7 +1197,7 @@ async function principal() {
     const noAuto = JSON.parse(await sessao.js(`JSON.stringify({
     url: location.search,
     marca: window.__marcaAuto,
-    escolhido: document.querySelector('.controls-bar select').value,
+    escolhido: ${TIER_ACESO},
     tier: window.__director.captura.tier,
     medicao: window.__director.engine.medicao,
     nota: ((document.querySelector('.ajustes-medida') || {}).textContent || '').trim() })`));
@@ -1225,11 +1234,12 @@ async function principal() {
     // continua dizendo qual dos dois casos aconteceu.
     const ESPERA_DO_MANUAL_MS = 10000;
     await sessao.ir('atlas=1&ajustes=1&shot=1&q=performance');
+    await abrirDesempenho();
     await dorme(ESPERA_DO_MANUAL_MS);
     const noManual = JSON.parse(await sessao.js(`JSON.stringify({
     tier: window.__director.captura.tier,
     mundo: window.__director.captura.tierDoMundo,
-    escolhido: document.querySelector('.controls-bar select').value,
+    escolhido: ${TIER_ACESO},
     medicao: window.__director.engine.medicao })`));
     conferir(
       noManual.tier === 'performance' && noManual.mundo === 'performance'
@@ -1239,8 +1249,9 @@ async function principal() {
         + ` ${noManual.medicao ? `em ${noManual.medicao.fps.toFixed(1)} q/s sugerindo '${noManual.medicao.sugestao}'` : 'ainda medindo'}`
     );
     await sessao.ir('q=auto&atlas=1&ajustes=1&shot=1');
+    await abrirDesempenho();
     const deLink = JSON.parse(await sessao.js(`JSON.stringify({
-    escolhido: document.querySelector('.controls-bar select').value,
+    escolhido: ${TIER_ACESO},
     tier: window.__director.captura.tier })`));
     conferir(
       deLink.escolhido === 'auto',
@@ -1414,11 +1425,8 @@ async function principal() {
     // texto do "copiar link". Nada de montar a query à mão — o que se
     // prova é o ESPELHO, não a nossa ideia dele.
     const espelhar = async () => {
-      await sessao.js(`(() => {
-      const sel = document.querySelector('.controls-bar select');
-      sel.value = sel.value === 'alta' ? 'cinema' : 'alta';
-      sel.dispatchEvent(new Event('change', { bubbles: true }));
-    })()`);
+      await trocarQualidade(sessao,
+        (await sessao.js('window.__director.captura.tier')) === 'alta' ? 'cinema' : 'alta');
       await sessao.assentar();
       return sessao.js('location.search');
     };
@@ -1735,9 +1743,12 @@ async function principal() {
     // "saco" de até 5, permitido mas não exigido; os corpos e as outras 12
     // estrelas continuam exigidos um a um. Piso 16: o medido, para o
     // veredito não afrouxar além do que já se viu.
+    // RE-PINADO EM 27/12: Urano e Saturno entram. Com os nomes numa família
+    // só, a caixa de Urano deixou de encostar na marca do Sol; e Saturno
+    // escreve à esquerda, onde Alnair, menor, chegava antes e o tirava.
     const NA_ABERTURA_MIN = 16;
     const NA_ABERTURA_MAX = 20;
-    const CORPOS_COM_NOME = ['neptune', 'pluto', 'sun'];
+    const CORPOS_COM_NOME = ['neptune', 'pluto', 'saturn', 'sun', 'uranus'];
     const corposDaAbertura = [...nomesDaAbertura.corpos].sort();
     const bateOsCorpos =
       corposDaAbertura.length === CORPOS_COM_NOME.length
@@ -1780,8 +1791,9 @@ async function principal() {
     // lado). As doze de baixo continuam exigidas uma a uma; as cinco
     // formam um "saco" — permitidas, não exigidas, e nada fora das duas
     // listas passa.
+    // (E EM 27/12 são onze: Alnair cedeu o lugar a Saturno.)
     const ESTRELAS_ESTAVEIS_DA_ABERTURA = [
-      'Aldhanab', 'Alnair', 'Ankaa', 'Arkab Posterior', 'Cervantes', 'Fomalhaut',
+      'Aldhanab', 'Ankaa', 'Arkab Posterior', 'Cervantes', 'Fomalhaut',
       'Lang-Exster', 'Peacock', 'Rukbat', 'Sargas', 'Tiaki', 'ε Ind',
     ];
     const ESTRELAS_CONTESTADAS_DA_ABERTURA = ['Safina', 'Shaula', 'Skat', 'δ Pav', 'Lesath'];
@@ -1818,10 +1830,10 @@ async function principal() {
     // designação de Bayer (ε Ind) não muda.
     // RECALIBRADO EM 08/09 (mesma causa do veredito de cima): das cinco
     // contestadas, quatro são nome próprio (Safina, Shaula, Skat, Lesath) e
-    // uma é Bayer (δ Pav) — as próprias estáveis (11) continuam exigidas ao
-    // número certo mais de 0 a 4 do saco; a Bayer estável (ε Ind) é sempre
-    // exigida, δ Pav é permitida.
-    const PROPRIAS_ESTAVEIS_DA_ABERTURA = 11;
+    // uma é Bayer (δ Pav) — as próprias estáveis (dez, desde que Alnair
+    // saiu) continuam exigidas ao número certo mais de 0 a 4 do saco; a
+    // Bayer estável (ε Ind) é sempre exigida, δ Pav é permitida.
+    const PROPRIAS_ESTAVEIS_DA_ABERTURA = 10;
     const PROPRIAS_CONTESTADAS_DA_ABERTURA = 4;
     const BAYER_ESTAVEL_DA_ABERTURA = ['ε Ind'];
     const BAYER_CONTESTADA_DA_ABERTURA = ['δ Pav'];
@@ -1934,7 +1946,8 @@ async function principal() {
     // ele que diz que a tela guarda os que estão LONGE do nó (Netuno e
     // Plutão, nas órbitas de fora) e cala os que se empilham sobre o
     // clarão. Trocar Netuno por Júpiter seria outra lei, não outro número.
-    const NO_TETO = ['neptune', 'pluto', 'sun'];
+    // (re-pinado em 27/12: Urano e Saturno cabem, pela mesma causa da abertura)
+    const NO_TETO = ['neptune', 'pluto', 'saturn', 'sun', 'uranus'];
     // e o total, que desde a revogação do orçamento (item 125, F3) já não
     // é o número de corpos: as estrelas de fundo que não colidem ficam
     // (re-pinado em 04/09, item 132: 17 — as mesmas catorze estrelas da
@@ -2126,12 +2139,12 @@ async function principal() {
     );
     conferir(datas.ok, datas.texto);
 
-    // ---- 20: A PORTA DE DUAS VIAS DO BRILHO (itens 103 e 91/Q14) ------
+    // ---- 20: O INTERRUPTOR DA LUZ (itens 103 e 91/Q14) ----------------
     //
-    // A QUEM SERVE: ao DONO, e à decisão 3 dele no item 91 — a linha
-    // BRILHO do selo é um INTERRUPTOR, ao vivo, com a URL espelhando o
-    // gesto nos dois sentidos. Quem quebrar isso quebra o único controle
-    // que o visitante tem sobre a política de luz sem editar a URL à mão.
+    // A QUEM SERVE: ao DONO, e à decisão 3 dele no item 91 — a luz do selo
+    // é um INTERRUPTOR, ao vivo, com a URL espelhando o gesto nos dois
+    // sentidos. Quem quebrar isso quebra o único controle que o visitante
+    // tem sobre a política de luz sem editar a URL à mão.
     //
     // E DESDE 26/08 ELA COBRA UMA TERCEIRA COISA, pela Q14 do mesmo dono
     // (*"R1 — +3 passos fixos, sempre os mesmos, declarados no selo"*): o
@@ -2159,17 +2172,20 @@ async function principal() {
     //
     // POR ISSO ESTA PROVA É DE COMPORTAMENTO E NÃO DE TEXTO: ela abre o
     // Atlas SEM `shot=2` (o HUD tem de existir para receber o gesto) e
-    // COM `?q=alta` — o tier abaixo de cinema é um desvio de `volta:
-    // 'nenhuma'`, o que faz o veredito NUNCA esvaziar. É o estado exato
-    // em que a porta emperrava. Depois clica no selo com mouse de
-    // verdade, duas vezes na linha BRILHO, e cobra as três coisas: a luz
-    // troca nos DOIS sentidos, a URL acompanha (`?luz=real` indo, a chave
-    // APAGADA voltando — `assistida` é o padrão) e a linha nunca fica
-    // desabilitada, que era como o gesto morria.
+    // COM `?q=alta`, o estado exato em que a porta emperrava. Depois abre
+    // o selo com mouse de verdade, aperta duas vezes a posição que não
+    // está ligada, e cobra as três coisas: a luz troca nos DOIS sentidos,
+    // a URL acompanha (`?luz=real` indo, a chave APAGADA voltando —
+    // `assistida` é o padrão) e o interruptor nunca fica desabilitado, que
+    // era como o gesto morria.
     const SELO = (sel, n = 0) =>
       `JSON.stringify((()=>{const e=document.querySelectorAll(${JSON.stringify(sel)})[${n}];`
       + `if(!e) return null; const r=e.getBoundingClientRect();`
       + `return {x:r.x+r.width/2,y:r.y+r.height/2,dis:!!e.disabled};})())`;
+    /** a posição do interruptor da luz que NÃO está ligada */
+    const OUTRA_LUZ = '.atlas-selo-detalhe .ajustes-seg button[aria-pressed="false"]';
+    /** o que a parte da luz diz na tela */
+    const TEXTO_DA_LUZ = "document.querySelectorAll('.atlas-selo-parte')[1].textContent";
     /**
      * A EXPOSIÇÃO VIVA entra aqui pela Q14 do dono (26/08, item 91): em
      * `?luz=real` o quadro abre +3 passos FIXOS, e o gesto da porta tem de
@@ -2190,18 +2206,12 @@ async function principal() {
         + " url: new URLSearchParams(location.search).get('luz'),"
         + " zzz: new URLSearchParams(location.search).has('zzz')})"
       );
-    /**
-     * Espera o selo existir e o ABRE se estiver fechado. Sobrevive a
-     * RECARGA de propósito: um desvio de `volta: 'recarregar'` (a porta
-     * não declarada da segunda metade) troca o documento no meio do gesto,
-     * e o estado aberto/fechado do selo não vai para a URL nem para o
-     * storage — ele nasce fechado do outro lado.
-     */
+    /** Espera o selo existir e o ABRE se estiver fechado. */
     const abrirOSelo = async (teto = 40000) => {
       const t0 = Date.now();
       for (;;) {
         const temLinha = await sessao
-          .js("!!document.querySelectorAll('.atlas-selo-linha')[1]")
+          .js("!!document.querySelector('.atlas-selo-parte')")
           .catch(() => false);
         if (temLinha) return true;
         const bruto = await sessao.js(SELO('.atlas-selo-resumo')).catch(() => null);
@@ -2234,27 +2244,23 @@ async function principal() {
       conferir(
         indesfazivel === '"alta"',
         `o tier abaixo de cinema está vivo (${indesfazivel}) — é o desvio`
-          + ' indesfazível que trancava a porta'
+          + ' que trancava a porta'
       );
       const passos = [];
       for (let i = 0; i < 2; i++) {
-        const linha = JSON.parse(await sessao.js(SELO('.atlas-selo-linha', 1)));
-        if (!linha) break;
-        passos.push({ dis: linha.dis });
-        await sessao.clicar(linha.x, linha.y);
+        const outra = JSON.parse(await sessao.js(SELO(OUTRA_LUZ)));
+        if (!outra) break;
+        passos.push({ dis: outra.dis });
+        await sessao.clicar(outra.x, outra.y);
         await dorme(500);
         passos[i].depois = JSON.parse(await luzViva());
-        // o TEXTO da linha depois do clique — é onde a Q14 manda o selo
-        // declarar a chapa. Lido da tela, não da fonte: o pino de grep
-        // desta mesma linha já custou uma investigação inteira (a lápide
-        // está em `selo.test.ts`, bloco 3).
-        passos[i].texto = await sessao.js(
-          "document.querySelectorAll('.atlas-selo-linha')[1].textContent"
-        );
+        // o TEXTO da parte da luz depois do clique — é onde a Q14 manda o
+        // selo declarar a chapa. Lido da tela, não da fonte.
+        passos[i].texto = await sessao.js(TEXTO_DA_LUZ);
       }
       conferir(
         passos.length === 2 && !passos[0].dis && !passos[1].dis,
-        `a linha BRILHO aceita os DOIS cliques (desabilitada:`
+        `o interruptor aceita os DOIS cliques (desabilitado:`
           + ` ${passos.map((p) => p.dis).join(', ')}) — desabilitar no meio`
           + ' do caminho era como a porta emperrava'
       );
@@ -2306,106 +2312,54 @@ async function principal() {
           + ' mexeu na chapa do modo real e em mais nada'
       );
       // ...E O SELO DECLARA, que é a outra metade da Q14 (*"declarados no
-      // selo"*). Sem esta linha o app abriria +3 passos calado, e o selo
-      // seguiria dizendo "a fotometria da casa, sem ajuste" — a lista curta
-      // que o cabeçalho do `selo.ts` promete não repetir.
+      // selo"*). Sem esta frase o app abriria +3 passos calado.
       conferir(
         (passos[0]?.texto || '').includes(`+${PASSOS_DA_EXPOSICAO_REAL} passos`)
-          && (passos[0]?.texto || '').includes('tempo de exposição'),
-        `e a linha BRILHO DECLARA a chapa no modo real: "${(passos[0]?.texto || '').trim()}"`
+          && (passos[0]?.texto || '').includes('Exposição longa'),
+        `e o selo DECLARA a chapa no modo real: "${(passos[0]?.texto || '').trim()}"`
       );
       // e no assistido ela volta a falar de assistência, não de chapa
       conferir(
-        !(passos[1]?.texto || '').includes('tempo de exposição'),
+        !(passos[1]?.texto || '').includes('Exposição longa'),
         `de volta ao assistido a declaração de chapa SOME: "${(passos[1]?.texto || '').trim()}"`
       );
     }
 
-    // ---- 20b: A MESMA PORTA, COM UMA CHAVE NÃO DECLARADA NA URL -------
+    // ---- 20b: O MESMO INTERRUPTOR, COM UMA CHAVE NÃO DECLARADA NA URL --
     //
-    // O SEGUNDO CAMINHO que mantém o veredito cheio, e ele foi levantado
-    // pelo auditor do item 103: `desconhecida()` (`selo.ts`) é empurrada
-    // para TODA porta que a URL traz e o registro não conhece, com
-    // `desvia: () => true`. Enquanto ela estiver na URL o veredito nunca
-    // esvazia — a mesma forma do defeito do tier.
+    // `desconhecida()` (`selo.ts`) nasce para TODA porta que a URL traz e
+    // o registro não conhece. Até 27/12 o clique na luz a apagava da URL e
+    // RECARREGAVA a página. Agora o selo só a conta, em "Nesta imagem", e
+    // o interruptor troca a luz sem tocar nela e sem recarregar.
     //
-    // MEDIDO, E O DESFECHO É OUTRO: a porta desconhecida NÃO tranca nada,
-    // porque ela é `volta: 'recarregar'` e não `'nenhuma'`. Quer dizer: o
-    // clique TEM o que desfazer, apaga a chave da URL e RECARREGA — e do
-    // outro lado da recarga a chave não existe mais, então o ciclo segue
-    // normal. O preço declarado é a recarga (e o selo nasce FECHADO nela,
-    // porque o aberto/fechado é chrome e não vai para a URL).
-    //
-    // ESTA METADE FICA porque o caminho é real e agora é medido: se alguém
-    // trocar a `volta` da porta desconhecida para `'nenhuma'` — ou se a
-    // guarda voltar a ler o veredito inteiro —, é aqui que a conta muda.
-    //
-    // O RELÓGIO VAI PINADO (`&jd=EPOCA`, 22/11). O que esta metade prova é a
-    // chave desconhecida e a volta dela, não o tempo: sem `jd`, `shot` nem
-    // `t` o Atlas abre no relógio AO VIVO (`director.ts`, `alternarAoVivo`),
-    // e `maquinaDoTempo.aoVivo` segura o `andando` da prontidão para sempre —
-    // o `ir` estourava antes de o selo existir. `jd` é porta NEUTRA do selo
-    // (`neutra('jd', …)`, eixo nenhum): não entra na lista do BRILHO nem
-    // acrescenta linha — o selo tem duas, ESCALA e BRILHO, e a prova confere
-    // pelo texto que clica a BRILHO e que a lista dela traz o `?zzz`.
+    // O RELÓGIO VAI PINADO (`&jd=EPOCA`, 22/11): sem `jd`, `shot` nem `t` o
+    // Atlas abre no relógio AO VIVO (`director.ts`, `alternarAoVivo`), e
+    // `maquinaDoTempo.aoVivo` segura o `andando` da prontidão para sempre.
     await sessao.ir('atlas=1&foco=saturn&q=cinema&zzz=1&jd=EPOCA');
     const abriuComChave = await abrirOSelo();
     conferir(abriuComChave, 'com uma chave não declarada na URL o selo abre igual');
     if (abriuComChave) {
+      const imagem = await sessao.js("document.querySelector('.atlas-selo-tabela').textContent");
+      conferir(
+        imagem.includes('porta não declarada: ?zzz'),
+        `...e a tabela "Nesta imagem" traz a chave: "${imagem.match(/porta não declarada: \?\w+/)?.[0] ?? 'NADA'}"`
+      );
+      await sessao.js('window.__antesDaVolta = 1');
       const comChave = [];
       for (let i = 0; i < 2; i++) {
-        if (!(await abrirOSelo())) break;
-        const linha = JSON.parse(await sessao.js(SELO('.atlas-selo-linha', 1)));
-        if (!linha) break;
-        if (i === 0) {
-          const brilho = JSON.parse(await sessao.js(`JSON.stringify((() => {
-          const e = document.querySelectorAll('.atlas-selo-linha')[1];
-          return { eixo: e.querySelector('.atlas-selo-eixo')?.textContent, aria: e.getAttribute('aria-label') };
-        })())`));
-          conferir(
-            /brilho/i.test(brilho.eixo || '') && (brilho.aria || '').includes('porta não declarada: ?zzz'),
-            `...e a linha clicada é a BRILHO ("${brilho.eixo}") e a lista dela traz a chave:`
-              + ` "${(brilho.aria || '').match(/porta não declarada: \?\w+/)?.[0] ?? 'NADA'}"`
-          );
-        }
-        // a marca morre com o documento — é ela que diz "a recarga já passou"
-        await sessao.js('window.__antesDaVolta = 1');
-        await sessao.clicar(linha.x, linha.y);
-        // espera de ESTADO, não 3 s de parede (item 113). A primeira volta
-        // passa por RECARGA (a porta desconhecida é volta:'recarregar') e o
-        // documento troca no meio: espera-se o documento NOVO (sem a marca)
-        // com a LUZ que o clique pediu — só a luz não basta, o documento
-        // velho poderia respondê-la antes de navegar. A segunda volta é
-        // gesto no MESMO documento e a marca fica; ali só a luz decide. O
-        // catch é o do `abrirOSelo`: o vão entre documentos derruba o
-        // evaluate, e esse erro é a própria recarga passando. O estouro não
-        // cala: a luz errada reprova no veredito do ciclo, logo abaixo.
-        const luzPedida = i === 0 ? 'real' : 'assistida';
-        const soDocNovo = i === 0 ? "typeof window.__antesDaVolta === 'undefined' && " : '';
-        const t0DaVolta = Date.now();
-        for (;;) {
-          const chegou = await sessao
-            .js(`${soDocNovo}((window.__director || {}).selo || {}).luz === '${luzPedida}'`)
-            .catch(() => false);
-          if (chegou || Date.now() - t0DaVolta > 15000) break;
-          await dorme(150);
-        }
-        comChave.push({
-          ...JSON.parse(await luzViva()),
-          recarregou: await sessao.js("typeof window.__antesDaVolta === 'undefined'"),
-          url: await sessao.js('location.search'),
-        });
+        const outra = JSON.parse(await sessao.js(SELO(OUTRA_LUZ)));
+        if (!outra) break;
+        await sessao.clicar(outra.x, outra.y);
+        await dorme(500);
+        comChave.push(JSON.parse(await luzViva()));
       }
+      const mesmaPagina = await sessao.js("window.__antesDaVolta === 1");
       conferir(
-        comChave[0]?.luz === 'real' && comChave[1]?.luz === 'assistida',
-        `...e o ciclo fecha do mesmo jeito ATRAVESSANDO a recarga:`
-          + ` assistida → ${comChave[0]?.luz} → ${comChave[1]?.luz}`
-      );
-      conferir(
-        comChave[0]?.zzz === false && comChave[0]?.recarregou === true,
-        `...e a chave não declarada é APAGADA pelo gesto, que RECARREGA (?zzz ainda na URL:`
-          + ` ${comChave[0]?.zzz}; recarregou: ${comChave[0]?.recarregou}; url '${comChave[0]?.url}')`
-          + ' — é o que a torna desfazível em vez de tranca'
+        comChave[0]?.luz === 'real' && comChave[1]?.luz === 'assistida'
+          && comChave.every((c) => c.zzz) && mesmaPagina,
+        `...e a luz vai e volta sem mexer na chave nem recarregar: assistida → ${comChave[0]?.luz}`
+          + ` → ${comChave[1]?.luz} (?zzz na URL: ${comChave.map((c) => c.zzz).join(', ')};`
+          + ` mesma página: ${mesmaPagina})`
       );
     }
 
@@ -2822,11 +2776,11 @@ async function principal() {
     }
 
     // ---- 26: O SELO — "Escala real" (mão única) e abrir/fechar o chip -
-    // A prova 20 já cobra a linha BRILHO (as duas vias); faltava a linha
-    // ESCALA (`onEscalaReal` → `director.focarNoSistema()`), que é mão
-    // ÚNICA — o botão nasce `disabled` assim que a escala já é 1:1
-    // (HudDoAtlas.tsx) —, e faltava o próprio CHIP fechado de novo: o
-    // MESMO botão `.atlas-selo-resumo` abre E fecha (`aria-expanded`).
+    // A prova 20 já cobra o interruptor da luz; faltava a volta à escala
+    // (`onEscalaReal` → `director.focarNoSistema()`), que é mão ÚNICA — o
+    // botão só existe fora de escala (HudDoAtlas.tsx) —, e faltava o
+    // próprio CHIP fechado de novo: o MESMO botão `.atlas-selo-resumo`
+    // abre E fecha (`aria-expanded`).
     {
       await sessao.ir('atlas=1&foco=saturno&jd=EPOCA&q=cinema');
       const resumo = JSON.parse(await sessao.js(SELO('.atlas-selo-resumo')));
@@ -2868,25 +2822,22 @@ async function principal() {
       const abriu = await abrirOSelo();
       conferir(abriu, 'o selo abre na vista fora de escala (degrau céu, t=100)');
       if (abriu) {
-        const antes = JSON.parse(await sessao.js(SELO('.atlas-selo-linha', 0)));
-        const textoAntes = await sessao.js(
-          `(document.querySelectorAll('.atlas-selo-linha')[0] || {}).textContent || ''`
-        );
+        const VOLTA = '.atlas-selo-parte > .hud-btn';
+        const TITULO = "document.querySelector('.atlas-selo-parte h3').textContent";
+        const antes = JSON.parse(await sessao.js(SELO(VOLTA)));
+        const tituloAntes = await sessao.js(TITULO);
         conferir(
-          antes !== null && !antes.dis,
-          `longe do sistema a linha ESCALA está fora de escala e clicável ("${textoAntes.trim()}")`
+          antes !== null && tituloAntes === 'Fora de escala',
+          `longe do sistema o selo diz "${tituloAntes}" e oferece a volta`
         );
         if (antes) {
           await sessao.clicar(antes.x, antes.y);
           await dorme(500);
-          const depois = JSON.parse(await sessao.js(SELO('.atlas-selo-linha', 0)));
-          const textoDepois = await sessao.js(
-            `(document.querySelectorAll('.atlas-selo-linha')[0] || {}).textContent || ''`
-          );
+          const depois = JSON.parse(await sessao.js(SELO(VOLTA)));
+          const tituloDepois = await sessao.js(TITULO);
           conferir(
-            depois !== null && depois.dis,
-            `...e o clique traz a escala para 1:1 — a linha DESABILITA (mão única):`
-              + ` "${textoDepois.trim()}"`
+            depois === null && tituloDepois === 'Escala real',
+            `...e o clique traz a escala para 1:1 — o botão some (mão única): "${tituloDepois}"`
           );
         }
       }
@@ -3115,11 +3066,13 @@ async function principal() {
     // E DESDE 04/09 (item 132) O ALVO É NETUNO: a 390×844 Plutão perde a
     // caixa para Netuno pela lei do Eyes (peso 50 contra 28, a caixa de um
     // a 8 px da do outro) — medido: Plutão cortado por 'disputa' com Netuno
-    // desenhado cruzando a caixa dele. Netuno é o corpo com nome que sobra
-    // no céu do telefone (com o Sol); se a ficha aberta cobrir o rótulo
-    // dele, a prova falha com a frase própria em vez de trocar de alvo.
-    const ALVO_DO_TOQUE = 'corpo:neptune';
-    const NOME_DO_ALVO = 'Netuno';
+    // desenhado cruzando a caixa dele. Se a ficha aberta cobrir o rótulo do
+    // alvo, a prova falha com a frase própria em vez de trocar de alvo.
+    //
+    // E DESDE 27/12 É URANO: Saturno, mais perto, ganhou o lugar de Netuno a
+    // 390×844, e Urano é o nome com mais céu em volta.
+    const ALVO_DO_TOQUE = 'corpo:uranus';
+    const NOME_DO_ALVO = 'Urano';
     const rotulosNoCeu = async () => JSON.parse(await sessao.js(`JSON.stringify(
     window.__director.rotulos.alvos
       .filter((l) => l.desenhado === true && l.opacity >= 0.15)
@@ -3171,7 +3124,7 @@ async function principal() {
       // o alvo escolhido SUBIU de propósito para escapar da folha, e o ponto
       // de antes do toque (onde o dedo tocou) fica DENTRO da folha de hoje —
       // que ainda não é a compacta do Lote 5, e por isso é mais alta que o
-      // teto que a câmera já respeita. O alvo continua sendo Netuno; o que
+      // teto que a câmera já respeita. O alvo continua o mesmo; o que
       // muda é ESPERAR o rótulo aparecer de novo — e não `esperarAlvoAssentar`
       // (que exige posição ESTÁVEL entre duas leituras, a régua certa para um
       // alvo que ainda está migrando de degrau, não para este: a câmera já

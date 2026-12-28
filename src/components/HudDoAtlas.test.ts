@@ -36,7 +36,8 @@ describe('o selo do filme `luz` é só o interruptor da luz', () => {
   const variante = selo.slice(selo.indexOf('if (luzDoFilme) {'), selo.indexOf('\n  return (\n'));
 
   it('uma linha que lê a política, troca só a luz e some inerte; os textos falam de luz, nunca de BRILHO REAL', () => {
-    expect(variante).toContain("vista.luz === 'real'");
+    expect(selo).toContain("const luzReal = vista.luz === 'real';");
+    expect(variante).toContain('aria-pressed={luzReal}');
     expect(variante).toContain('onClick={luzDoFilme.aoAlternar}');
     expect(variante).toContain('inert={luzDoFilme.sumido}');
     for (const fora of ['onBrilhoReal', 'onEscalaReal', 'atlas-selo-detalhe', 'atlas-selo-seta', 'aria-expanded']) {

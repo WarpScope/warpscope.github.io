@@ -117,7 +117,7 @@ async function capturarSelo(app) {
     await sessao.clicar(caixa.x, caixa.y);
     await dorme(600);
     const texto = await sessao.js(
-      "document.querySelectorAll('.atlas-selo-linha')[1].textContent"
+      "document.querySelectorAll('.atlas-selo-parte')[1].textContent"
     );
     // O RECORTE SAI DA PRÓPRIA TELA, medido, e não de coordenadas
     // digitadas à mão: a caixa do selo cresce com a copy (esta obra
@@ -308,7 +308,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     const { png: selo, texto, caixaDoSelo } = await capturarSelo(app);
     writeFileSync(resolve(destino, 'depois-selo.png'), selo);
     writeFileSync(resolve(destino, 'selo-caixa.json'), `${JSON.stringify(caixaDoSelo, null, 2)}\n`);
-    process.stdout.write(`${(selo.length / 1024).toFixed(0)} kB\n  linha BRILHO: ${texto.trim()}\n`);
+    process.stdout.write(`${(selo.length / 1024).toFixed(0)} kB\n  a parte da luz: ${texto.trim()}\n`);
   }
   process.exit(0);
 }

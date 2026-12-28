@@ -29,9 +29,12 @@ import { Ajuda } from './Ajuda';
 import { CabecalhoDoPainel } from './CabecalhoDoPainel';
 import { Icone } from './Icone';
 import type { NomeDoIcone } from './Icone';
-import { estadoDoSelo, legendaDaProcedencia } from '../three/selo';
+import { Sanfona } from './Sanfona';
+import { Segmentado } from './Segmentado';
+import { estadoDoSelo, legendaDaProcedencia, tabelaDaImagem } from '../three/selo';
 import type { EstadoDaPoeira, EstadoDaVista } from '../three/selo';
 import type { EstadoDoTempo } from '../three/tempoDoAtlas';
+import { PASSOS_DA_EXPOSICAO_REAL } from '../lib/atlas/luzDaVisita';
 import type { CaminhoDaGalaxia } from '../three/core/engine';
 import {
   DEGRAUS_DE_TEMPO,
@@ -238,6 +241,16 @@ export function GavetaDeCamadas({
 }
 
 /**
+ * DE QUEM É O Esc, para as duas peças que abrem sem ser diálogo (o selo e o
+ * relógio): de quem tem o foco dentro; sem isso, diálogo aberto o come
+ * primeiro, como em `useAtalhos.ts`. Com a ficha ao lado, que é o normal
+ * na mesa, o Esc de dentro do selo não fazia nada.
+ */
+const escDestaPeca = (e: KeyboardEvent, caixa: HTMLElement | null) =>
+  e.key === 'Escape' &&
+  (caixa?.contains(e.target as Node) === true || !document.querySelector('[data-dialogo]'));
+
+/**
  * O SELO DE HONESTIDADE (D1), DOBRADO EM UMA LINHA — item 61, 22/08.
  *
  * A QUEIXA DO DONO, palavra por palavra: *"o selo de honestidade é
@@ -248,27 +261,18 @@ export function GavetaDeCamadas({
  * o rodapé de procedência) ocupavam 3,2% da tela de mesa e 10,1% de um
  * celular — permanentes, sobre a cena, sem ninguém ter pedido.
  *
- * O QUE MUDOU É A APRESENTAÇÃO, E SÓ ELA. A LEI do selo não se toca: as
- * frases, o `REGISTRO` de caminhos e os dois eixos são os mesmos, e
- * `selo.ts` continua sendo o único lugar que decide o que o selo DIZ.
- * Aqui só se decide o que a tela mostra de uma vez.
+ * FECHADO é UMA LINHA: "Escala real · Luz assistida". Em âmbar, o que
+ * está ajustado.
  *
- * FECHADO é UMA LINHA, no molde do doador: ● ESCALA REAL · BRILHO
- * ASSISTIDO ▸. A bolinha é a cor do PIOR EIXO (âmbar se qualquer um
- * desvia, verde só quando os dois estão em real) — o resumo agregado que
- * deixa o visitante saber, sem ler, se há algo a saber.
- *
- * ABERTO é o conteúdo de sempre, organizado: a tese, a linha ESCALA, a
- * linha BRILHO com os desvios ativos, OS CULPADOS (quem está inflado e
- * quanto — o campo que `estadoDoSelo` devolve desde 4e8bedb e que a tela
- * nunca mostrou: era promessa cobrada só pelo teste) e o rodapé de
- * procedência. Cada linha continua sendo o PRÓPRIO controle: clicar em
- * ESCALA enquadra o sistema e clicar em BRILHO desfaz o que é desfazível
- * — e desde 25/08 a linha BRILHO é uma PORTA DE DUAS VIAS: quando não
- * sobra mais nada DESFAZÍVEL a desfazer, o mesmo clique devolve a luz
- * assistida (decisão 3 do dono, item 91; o desvio indesfazível fica fora
- * da conta — item 103). As metades são complementares, sempre há ação,
- * e por isso a linha nunca é desabilitada.
+ * ABERTO, LER NÃO MUDA NADA (27/12/2026). Até aqui cada linha era o
+ * próprio controle, um parágrafo inteiro clicável: quem tocava no texto
+ * para ler desligava a lente, as nuvens e o chão da Terra, e a volta só
+ * devolvia a luz. Agora o texto é texto, e o que muda a cena tem cara de
+ * controle: um interruptor de duas posições só para a luz, e, fora de
+ * escala, um botão que leva de volta ao Sistema Solar. O resto a tabela
+ * "Nesta imagem" conta em poucas palavras, e o texto inteiro, com as
+ * fontes, espera em "Fontes e detalhes". Quem decide o que o selo DIZ
+ * continua sendo `selo.ts`.
  *
  * A GAVETA É `position: absolute` (fatia 4 do HUD): ela cresce PARA CIMA
  * sem mover a caixa fechada. Não é estilo — é o que mantém a área do HUD
@@ -323,6 +327,7 @@ export function Selo({
   luzDoFilme?: { sumido: boolean; aoAlternar: () => void };
 }) {
   const [aberto, setAberto] = useState(false);
+  const [fontesAbertas, setFontesAbertas] = useState(false);
   const caixa = useRef<HTMLDivElement>(null);
   // A ENTRADA/SAÍDA DA GAVETA (PLAN-MOTION-UI.md §5) — `usePresenca`
   // direto, sem `Sanfona`: o movimento daqui é deslocamento + escala, não
@@ -334,87 +339,24 @@ export function Selo({
     ref: detalheRef,
   } = usePresenca<HTMLDivElement>(aberto);
   useIdioma();
-  const { escala, brilho, desvios, culpados, exposicao } = estadoDoSelo(vista);
-  const lista = desvios.map((d) => d.rotulo).join(' · ');
-  const daParaVoltar = desvios.some((d) => d.volta !== 'nenhuma');
-  /**
-   * A SEGUNDA VIA da linha BRILHO: com a luz já em `real` e nada mais a
-   * desfazer, o clique devolve a assistência em vez de não fazer nada.
-   * Arma pelo QUE RESTA A DESFAZER — a mesma guarda do oráculo puro
-   * `aoClicarEmBrilho`. É o que transforma o selo de porta de mão única
-   * em interruptor; `useEspelhoDaUrl.voltarAoBrilhoReal` executa os dois
-   * sentidos.
-   *
-   * ELA ARMAVA PELO VEREDITO até o item 103 (`desvios.length === 0`), e
-   * era o que trancava a porta: um desvio de `volta: 'nenhuma'` — o tier
-   * abaixo de cinema, a dose do arranque — nunca sai da lista, então o
-   * veredito nunca esvaziava. Depois do primeiro clique não havia mais
-   * nada a desfazer NEM segunda via, e a linha se DESABILITAVA com a luz
-   * presa em `real`. Como as duas metades são complementares, a linha
-   * nunca fica sem ação: ou sobra o que desfazer, ou se devolve a
-   * assistência — e por isso ela não é mais desabilitada.
-   */
-  const podeReassistir = !daParaVoltar;
+  const { escala, desvios, naImagem, culpados, exposicao } = estadoDoSelo(vista);
   const escalaReal = escala === 'real';
-  const brilhoReal = brilho === 'real';
-  /**
-   * O QUE A LINHA BRILHO CONTA, numa string só — a Q14 do dono (item 91).
-   *
-   * A DECLARAÇÃO DA CHAPA NÃO PODE DEPENDER DO VEREDITO, e este era o
-   * furo da primeira versão desta linha: em `?luz=real` com o tier abaixo
-   * de cinema o eixo lê ASSISTIDO (a amostragem é desvio indesfazível),
-   * e um texto que só declarasse a exposição no ramo `brilhoReal` calaria
-   * os +3 passos exatamente onde o item 103 já mostrou que o app vive —
-   * o estado difícil. A chapa é FATO da vista: se ela está aberta, diz-se,
-   * tenha ou não outra coisa a declarar junto.
-   *
-   * A ORDEM é a da leitura: primeiro a chapa (o que mudou na foto),
-   * depois o que restou ajustado.
-   *
-   * A FRASE DE RESERVA É GUARDA DE TIPO, não um ramo vivo, e fica dito
-   * para ninguém procurá-la na tela: BRILHO REAL exige lista de desvios
-   * VAZIA, o que implica `luz === 'real'` (a `assistida` é sempre desvio)
-   * e `exposicaoManual === false` (a mão é sempre desvio) — e nesse
-   * estado `declaracaoDaExposicao` nunca devolve `null`. Desde a Q14, o
-   * selo que diz BRILHO REAL SEMPRE tem uma chapa a declarar.
-   */
-  const oQueSeVe =
-    [exposicao, brilhoReal ? null : lista].filter(Boolean).join(' · ')
-    || t('atlas.semAjuste');
-  /** o PIOR EIXO decide a bolinha do resumo: um desvio já tinge os dois */
-  const algumDesvia = !escalaReal || !brilhoReal;
+  const luzReal = vista.luz === 'real';
 
   /**
-   * O REALCE DO RESUMO FECHADO (reaudito C3e) — acende só quando o
-   * VISITANTE muda o que o resumo mostra, nunca quando o tier cai
-   * sozinho (auto-quality, D1) ou a dose do arranque do filme muda
-   * (fora do filme ela é sempre 1, mas o Atlas não confia nisso à toa):
-   * as duas são `volta: 'nenhuma'` no registro — "não é gesto do
-   * visitante" já é a lei escrita em `selo.ts`, aqui só se lê.
-   *
-   * A CHAVE ignora esses desvios "sem gesto" só para decidir SE acende —
-   * o texto exibido (`brilhoReal`, acima) continua o veredito completo,
-   * porque o conteúdo tem de seguir vivo mesmo com o realce quieto.
-   * ESCALA entra direto: não tem `volta` (não é um desvio da lista), sai
-   * da distância da câmera, sempre fruto de navegação ou de um alvo
-   * escolhido — nunca do relógio ou da medição de desempenho.
+   * O REALCE DA LINHA FECHADA (reaudito C3e) — acende só quando muda o que
+   * ela mostra. No filme ela só mostra a luz, e a escala muda sozinha com
+   * a câmera do roteiro.
    */
-  const desviosDeGesto = desvios.filter((d) => d.volta !== 'nenhuma');
-  const brilhoAcionavelPeloVisitante = desviosDeGesto.length === 0;
-  // no filme o resumo só mostra a luz, então só ela acende o realce: a
-  // escala muda sozinha com a câmera do roteiro
   const vezesQueMudouPeloVisitante = useRealce(
-    luzDoFilme ? vista.luz : `${escalaReal}-${brilhoAcionavelPeloVisitante}`
+    luzDoFilme ? vista.luz : `${escalaReal}-${vista.luz}`
   );
 
   /**
-   * AS DUAS SAÍDAS que não são o clique na própria linha: Esc e clique
-   * fora. Ambas em CAPTURA, e a razão é a ordem de quem reivindica o Esc
-   * dentro do Atlas (`useAtalhos.ts`): DIÁLOGO ABERTO COME O Esc
-   * PRIMEIRO — por isso a guarda `[data-dialogo]`, a mesma do atalho —,
-   * depois este selo, e só o Esc que ninguém reivindicou sobe a escada.
-   * Sem a captura, o `subirDegrau()` da janela levaria a câmera junto com
-   * o fechamento, que são duas coisas num gesto só.
+   * AS DUAS SAÍDAS que não são o clique na linha fechada: Esc
+   * (`escDestaPeca`) e clique fora. Ambas em CAPTURA: só o Esc que ninguém
+   * reivindicou sobe a escada, e sem a captura o `subirDegrau()` da janela
+   * levaria a câmera junto com o fechamento, duas coisas num gesto só.
    *
    * O clique fora NÃO cancela o evento: quem clica na cena está girando a
    * câmera, e fechar o selo não pode custar o arrasto.
@@ -422,7 +364,7 @@ export function Selo({
   useEffect(() => {
     if (!aberto) return;
     const onTecla = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape' || document.querySelector('[data-dialogo]')) return;
+      if (!escDestaPeca(e, caixa.current)) return;
       e.preventDefault();
       setAberto(false);
     };
@@ -438,11 +380,11 @@ export function Selo({
   }, [aberto]);
 
   if (luzDoFilme) {
-    const luzReal = vista.luz === 'real';
+    const algumDesvia = !escalaReal || !luzReal || naImagem.length > 0;
     const rotulo = t(luzReal ? 'atlas.luzDoFilmeReal' : 'atlas.luzDoFilmeAssistida');
     const dica = luzReal
       ? `${t('atlas.luzDoFilmeRealDica')}${t('atlas.voltarAAssistida')}`
-      : `${t('selo.luzAssistida')}${t('atlas.irALuzReal')}`;
+      : `${t('selo.luzAssistidaPorExtenso')}${t('atlas.irALuzReal')}`;
     return (
       <div
         className={'atlas-selo' + (luzDoFilme.sumido ? ' hud-sumido' : '')}
@@ -481,6 +423,50 @@ export function Selo({
       role="group"
       aria-label={t('atlas.seloAria')}
     >
+      {/* A LINHA FECHADA vem antes da gaveta no DOM: quem abre pelo
+          teclado cai dentro dela no Tab seguinte. O lugar de cada uma na
+          tela é do CSS (`.atlas-selo-detalhe` é `absolute`). */}
+      <button
+        type="button"
+        className="atlas-selo-resumo"
+        aria-expanded={aberto}
+        aria-controls="atlas-selo-detalhe"
+        title={t('selo.tese')}
+        onClick={() => setAberto((v) => !v)}
+      >
+        <span className="atlas-selo-resumo-texto">
+          <span className={escalaReal ? undefined : 'desvio'}>
+            {t(escalaReal ? 'selo.escalaReal' : 'selo.foraDeEscala')}
+          </span>
+          <span className="atlas-selo-meio" aria-hidden="true">
+            {' · '}
+          </span>
+          <span className={luzReal ? undefined : 'desvio'}>
+            {t(luzReal ? 'selo.luzReal' : 'selo.luzAssistida')}
+          </span>
+          {/* "luz real" fala SÓ da luz: com a lente ou as nuvens de autor
+              ligadas, a linha fechada avisa que há o que ler */}
+          {luzReal && naImagem.length > 0 && (
+            <>
+              <span className="atlas-selo-meio" aria-hidden="true">
+                {' · '}
+              </span>
+              <span>{t('selo.comNotas')}</span>
+            </>
+          )}
+        </span>
+        <span className="atlas-selo-seta" aria-hidden="true">
+          <Icone nome={aberto ? 'chevronBaixo' : 'chevronDireita'} tamanho={12} />
+        </span>
+        {vezesQueMudouPeloVisitante > 0 && (
+          <span
+            className="realce-anel"
+            aria-hidden="true"
+            key={vezesQueMudouPeloVisitante}
+          />
+        )}
+      </button>
+
       {detalheMontado && (
         <div
           id="atlas-selo-detalhe"
@@ -494,125 +480,91 @@ export function Selo({
           // mesmo contrato do `[inert]` das gavetas (`useGavetas.ts`).
           inert={detalheSaindo}
         >
-          <p className="atlas-selo-tese">{t('selo.tese')}</p>
+          <section className="atlas-selo-parte">
+            <h3>{t(escalaReal ? 'selo.escalaReal' : 'selo.foraDeEscala')}</h3>
+            <p>{t(escalaReal ? 'selo.escalaRealFrase' : 'selo.foraDeEscalaFrase')}</p>
+            {/* OS CULPADOS só saem quando há acusação: `estadoDoSelo` devolve
+                a lista vazia com a escala em real. */}
+            {culpados.length > 0 && (
+              <ul className="atlas-selo-culpados">
+                {culpados.map((c) => (
+                  <li key={c}>{c}</li>
+                ))}
+              </ul>
+            )}
+            {!escalaReal && (
+              <button type="button" className="hud-btn small" onClick={onEscalaReal}>
+                <span>{t('selo.verEmEscalaReal')}</span>
+              </button>
+            )}
+          </section>
 
-          <button
-            type="button"
-            className={`atlas-selo-linha ${escalaReal ? 'real' : 'desvio'}`}
-            onClick={onEscalaReal}
-            disabled={escalaReal}
-            aria-label={
-              escalaReal
-                ? t('atlas.escalaRealAria', { estado: t('selo.escalaReal') })
-                : t('atlas.foraDeEscalaAria', { estado: t('selo.foraDeEscala') })
-            }
-          >
-            <span className="atlas-selo-eixo">{t('atlas.eixoEscala')}</span>
-            <strong>{t(escalaReal ? 'selo.escalaReal' : 'selo.foraDeEscala')}</strong>
-            <em>{t(escalaReal ? 'atlas.escalaRealNota' : 'atlas.escalaDesvioNota')}</em>
-          </button>
+          <section className="atlas-selo-parte">
+            <h3>{t(luzReal ? 'selo.luzReal' : 'selo.luzAssistida')}</h3>
+            <Segmentado
+              aria={t('selo.luz')}
+              valor={vista.luz}
+              opcoes={[
+                { valor: 'assistida', nome: t('selo.opcaoAssistida') },
+                { valor: 'real', nome: t('selo.opcaoReal') },
+              ]}
+              onEscolher={(luz) => {
+                if (luz !== vista.luz) onBrilhoReal();
+              }}
+            />
+            {/* A CHAPA SE DECLARA (Q14 do dono, item 91): com a luz real o
+                quadro abre +3 passos de exposição, e calar isso esconderia o
+                que a tela mais mostra. */}
+            <p>
+              {t(luzReal ? 'selo.luzRealFrase' : 'selo.luzAssistidaFrase')}
+              {exposicao &&
+                ` ${t('selo.exposicaoLongaFrase', { passos: PASSOS_DA_EXPOSICAO_REAL })}`}
+            </p>
+          </section>
 
-          {/* OS CULPADOS, e eles só saem quando há acusação: `estadoDoSelo`
-              devolve a lista vazia com a escala em real. Um selo que
-              acusasse numa vista honesta seria o erro simétrico ao de calar
-              numa vista mentirosa. Ficam SOB a linha ESCALA porque é dela
-              que a acusação sai (a dívida de tamanho do cadastro). */}
-          {culpados.length > 0 && (
-            <ul className="atlas-selo-culpados">
-              {culpados.map((c) => (
-                <li key={c}>{c}</li>
+          <section className="atlas-selo-parte">
+            <h3 className="atlas-selo-etiqueta">{t('selo.nestaImagem')}</h3>
+            <dl className="atlas-selo-tabela">
+              {tabelaDaImagem(vista).map(({ linha, itens }) => (
+                <div key={linha}>
+                  <dt className={linha}>{t(`selo.tier.${linha}`)}</dt>
+                  <dd>{itens.join('; ')}</dd>
+                </div>
+              ))}
+            </dl>
+          </section>
+
+          <h3 className="ajustes-titulo-secao atlas-selo-fontes">
+            <button
+              type="button"
+              aria-expanded={fontesAbertas}
+              aria-controls="atlas-selo-fontes"
+              onClick={() => setFontesAbertas((v) => !v)}
+            >
+              <span>{t('selo.fontesEDetalhes')}</span>
+              <span className="atlas-ficha-seta" aria-hidden="true">
+                <Icone nome="chevronDireita" tamanho={16} />
+              </span>
+            </button>
+          </h3>
+          <Sanfona id="atlas-selo-fontes" aberta={fontesAbertas}>
+            <ul className="atlas-selo-legenda">
+              {[
+                ...(exposicao ? [exposicao] : []),
+                ...[...desvios, ...naImagem].map((c) => c.rotulo),
+                ...legendaDaProcedencia(
+                  cartografiaMedida,
+                  cartografiaDesligada,
+                  poeira,
+                  catalogoJovemACaminho
+                ),
+              ].map((frase) => (
+                <li key={frase}>{frase}</li>
               ))}
             </ul>
-          )}
-
-          {/* A PORTA DE DUAS VIAS (decisão 3 do dono, 25/08). Esta linha
-              tinha só IDA: em BRILHO REAL ficava desabilitada, e a única
-              volta era editar `?luz=` na URL e recarregar. Agora o mesmo
-              clique faz a próxima coisa sensata — desfaz enquanto houver o
-              que desfazer, e devolve a luz assistida quando não houver.
-              Por isso a linha deixou de ser desabilitada em `real`: ali
-              existe ação, e desabilitar passou a ser a mentira. E desde o
-              item 103 ela NÃO ADORMECE MAIS: o "estado sem saída" que a
-              desabilitava era o próprio defeito — com o tier abaixo de
-              cinema, o primeiro clique deixava a luz em `real` e a linha
-              morta, sem volta nenhuma. As duas metades são
-              complementares, então sempre há ação. */}
-          <button
-            type="button"
-            className={`atlas-selo-linha ${brilhoReal ? 'real' : 'desvio'}`}
-            onClick={onBrilhoReal}
-            aria-label={
-              brilhoReal
-                ? t('atlas.brilhoRealAria', {
-                    estado: t('selo.brilhoReal'),
-                    exposicao: exposicao ?? t('atlas.brilhoSemAjuste'),
-                  })
-                : t('atlas.brilhoDesvioAria', {
-                    estado: t('selo.brilhoAssistido'),
-                    exposicao: exposicao ? ` ${exposicao}` : '',
-                    lista,
-                    volta: t(daParaVoltar ? 'atlas.voltarAoReal' : 'atlas.voltarAAssistida'),
-                  })
-            }
-          >
-            <span className="atlas-selo-eixo">{t('atlas.eixoBrilho')}</span>
-            <strong>{t(brilhoReal ? 'selo.brilhoReal' : 'selo.brilhoAssistido')}</strong>
-            {/* A COPY DA VOLTA NOMEIA O QUE RESTOU, e é ela que responde
-                ao medo que armava a guarda antiga: oferecer a assistência
-                numa linha que ainda diz ASSISTIDO só engana se o texto
-                calar o motivo. Com o tier abaixo de cinema ele lê
-                "amostragem abaixo de cinema — clique: voltar à luz
-                assistida": o que sobrou, dito, e o que o clique faz.
-
-                E EM BRILHO REAL ELA DECLARA A CHAPA (Q14 do dono, item
-                91): com `?luz=real` o quadro abre +3 passos de exposição,
-                e um selo que dissesse "sem ajuste" ali estaria calando o
-                que a tela mais mostra. Quem decide a frase é `selo.ts`
-                (`declaracaoDaExposicao`), como decide todo o resto — aqui
-                só se escolhe onde ela aparece: dentro do `oQueSeVe`, que é
-                o mesmo texto nos dois ramos do clique. */}
-            <em>
-              {podeReassistir
-                ? t('atlas.cliqueAssistida', { oQueSeVe })
-                : t('atlas.cliqueReal', { oQueSeVe })}
-            </em>
-          </button>
-
-          <p className="atlas-selo-legenda">
-            {legendaDaProcedencia(cartografiaMedida, cartografiaDesligada, poeira, catalogoJovemACaminho)}
-          </p>
+          </Sanfona>
         </div>
       )}
-
-      {/* A LINHA FECHADA, e ela é a última no DOM de propósito: a gaveta
-          sobe por cima da cena e esta linha fica no pé da tela, onde o
-          selo sempre morou (no telefone já não há tarja ali). */}
-      <button
-        type="button"
-        className={`atlas-selo-resumo ${algumDesvia ? 'desvio' : 'real'}`}
-        aria-expanded={aberto}
-        aria-controls="atlas-selo-detalhe"
-        title={t('selo.tese')}
-        onClick={() => setAberto((v) => !v)}
-      >
-        <span className="atlas-selo-resumo-texto">
-          <span>{t(escalaReal ? 'selo.escalaReal' : 'selo.foraDeEscala')}</span>
-          <span className="atlas-selo-meio" aria-hidden="true">
-            ·
-          </span>
-          <span>{t(brilhoReal ? 'selo.brilhoReal' : 'selo.brilhoAssistido')}</span>
-        </span>
-        <span className="atlas-selo-seta" aria-hidden="true">
-          <Icone nome={aberto ? 'chevronBaixo' : 'chevronDireita'} tamanho={12} />
-        </span>
-        {vezesQueMudouPeloVisitante > 0 && (
-          <span
-            className="realce-anel"
-            aria-hidden="true"
-            key={vezesQueMudouPeloVisitante}
-          />
-        )}
-      </button>
     </div>
   );
 }
@@ -684,10 +636,7 @@ export function Bussola({ estado, onEndireitar }: {
       aria-label={t('atlas.endireitar')}
       title={t('atlas.endireitar')}
     >
-      {/* O ÍCONE (Lote 4, item 3): `<Icone nome="bussola">` no lugar do
-          glifo `⌃` — mesmo comportamento, mesmo `aria-label`, só o
-          desenho troca (a régua de `Icone.tsx`, §4 do plano). */}
-      <Icone nome="bussola" tamanho={18} />
+      <Icone nome="horizonte" tamanho={18} />
     </button>
   );
 }
@@ -787,15 +736,14 @@ export function Relogio({
 
   /**
    * AS DUAS SAÍDAS DO PAINEL NA MESA — Esc e clique fora —, no molde do
-   * `Selo` acima: captura em `window`, diálogo aberto come o Esc primeiro
-   * (a guarda `[data-dialogo]`), e o `preventDefault` é o que impede o Esc
-   * da escada (`useAtalhos`) de subir um degrau junto. O foco volta ao
-   * botão que abriu o painel.
+   * `Selo` acima: captura em `window`, a mesma `escDestaPeca`, e o
+   * `preventDefault` é o que impede o Esc da escada (`useAtalhos`) de
+   * subir um degrau junto. O foco volta ao botão que abriu o painel.
    */
   useEffect(() => {
     if (!aberto || celular) return;
     const onTecla = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape' || document.querySelector('[data-dialogo]')) return;
+      if (!escDestaPeca(e, caixa.current)) return;
       e.preventDefault();
       setAberto(false);
       detalhe.current?.focus();

@@ -13,8 +13,13 @@
 // guarda `&& !alcas` estava escrita quatro vezes no meio do JSX e a
 // decisão não tinha nome. A semântica é a mesma, linha a linha: o que
 // mudou de lugar não mudou de conteúdo.
+//
+// NO ATLAS E NO VOO LIVRE A BARRA É UM BLOCO DE PORTAS (Atlas · Voo livre ·
+// Filmes): mesmo nome, mesmo desenho e mesmo lugar nos dois, com o modo de
+// agora marcado; as ferramentas ficam na régua (mesa) ou nas alças. O filme
+// tem a barra dele, que some sozinha.
 // ============================================================
-import { useEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useRef } from 'react';
 import type { KeyboardEvent, UIEvent } from 'react';
 import { QUALIDADES, nomeDoCorpo, rotuloDaQualidade } from '../three/atlasConfig';
 import type { EscolhaDeQualidade } from '../three/core/engine';
@@ -24,6 +29,7 @@ import type { EstadoDoTempo } from '../three/tempoDoAtlas';
 import type { Gaveta } from '../hooks/useGavetas';
 import { gatilhoDoDialogo } from '../lib/dialogFocus';
 import { enderecoDaApresentacao, t } from '../lib/idioma';
+import { useCelular } from '../hooks/useCelular';
 import { useIdioma } from '../hooks/useIdioma';
 import { useRealce } from '../hooks/useRealce';
 import { usePresenca } from '../hooks/usePresenca';
@@ -50,17 +56,10 @@ const ICONE_DO_FILME: Readonly<Record<string, NomeDoIcone>> = {
 export interface BarraOuAlcasProps {
   /** as peças que a FASE hospeda */
   hud: HudDaFase;
-  /**
-   * O ATLAS EM TELEFONE: as portas descem para a fileira do pé. A largura
-   * é `LARGURA_DO_CELULAR_PX`, lida por `matchMedia` (`useCelular`); a
-   * fase é o Atlas porque no filme e no voo livre a barra já respondeu à
-   * mesma pergunta de outro jeito ("somem sozinhos", item 61).
-   */
+  /** o Atlas em telefone; o voo livre em telefone a barra decide aqui dentro */
   alcas: boolean;
-  /** o texto grande (`ehTextoGrande`/`uiScale.ts`) — a linha de contexto
-   *  do celular mostra só o nome atual, o mesmo tratamento do `estreito`
-   *  de abaixo de 360 px (auditoria celular, 13/09). */
-  textoGrande: boolean;
+  /** o App ainda informa; a barra não usa mais (os nomes cabem em todo tamanho) */
+  textoGrande?: boolean;
   /** o esmaecimento do chrome do filme (item 61) — classe, não estado */
   chromeSumido: string;
   maisAberto: boolean;
@@ -138,23 +137,21 @@ interface TrechoDoContexto {
 }
 
 /**
- * OS TRECHOS, na ordem da leitura — nunca o JSX direto, porque o modo
- * ESTREITO (abaixo de 360 px, item 6: "só o último trecho") precisa do
- * ÚLTIMO sem desenhar os outros, e recortar um array pronto é mais
- * simples e mais seguro que esconder nós por CSS (que ainda os deixaria
- * no DOM, tabuláveis).
+ * OS TRECHOS, na ordem da leitura — nunca o JSX direto, porque o telefone
+ * precisa do ÚLTIMO sem desenhar os outros, e recortar um array pronto é
+ * mais simples e mais seguro que esconder nós por CSS (que ainda os
+ * deixaria no DOM, tabuláveis).
  */
 function trechosDoContexto(
   escada: EstadoDaEscada,
   foco: string | null,
   focarNoSistema: () => void,
   focarNoCorpo: (id: string) => void,
-  comViaLactea: boolean,
-  visitarViaLactea?: () => void
+  visitarViaLactea: () => void
 ): TrechoDoContexto[] {
-  const viaLactea: TrechoDoContexto[] = comViaLactea
-    ? [{ chave: 'via-lactea', texto: t('contexto.viaLactea'), aoClicar: visitarViaLactea }]
-    : [];
+  const viaLactea: TrechoDoContexto[] = [
+    { chave: 'via-lactea', texto: t('contexto.viaLactea'), aoClicar: visitarViaLactea },
+  ];
   // A ESTRELA FICA FORA DA ESCADA DE CORPOS (escada.ts, `EstadoDaEscada`):
   // "Via Láctea › Sirius", sem o degrau "Sistema Solar" no meio — o alvo
   // não é do sistema.
@@ -162,10 +159,10 @@ function trechosDoContexto(
     // UMA GALÁXIA VIZINHA mora no Grupo Local, não na Via Láctea (as
     // Nuvens de Magalhães também: satélites, mas fora dela)
     if (foco && escada.alvo?.classe === 'lugar' && foraDaViaLactea(escada.alvo.id)) {
-      const grupoLocal: TrechoDoContexto[] = comViaLactea
-        ? [{ chave: 'grupo-local', texto: t('contexto.grupoLocal') }]
-        : [];
-      return [...grupoLocal, { chave: 'alvo', texto: foco, atual: true }];
+      return [
+        { chave: 'grupo-local', texto: t('contexto.grupoLocal') },
+        { chave: 'alvo', texto: foco, atual: true },
+      ];
     }
     return foco ? [...viaLactea, { chave: 'alvo', texto: foco, atual: true }] : viaLactea;
   }
@@ -198,42 +195,30 @@ function trechosDoContexto(
   return trechos;
 }
 
+/**
+ * No telefone o nome divide a linha com o selo (`09-celular.css`). A partir de
+ * 14 letras os dois não cabem em 390 px, e o selo desce uma linha; com 12 ou 13
+ * ("Sistema Solar") é a letra do nome que encolhe, em tela estreita com a letra
+ * grande. Medido na letra da casa, sobre os 1.824 nomes do app.
+ */
+const larguraDoNome = (letras: number) => (letras >= 14 ? ' longo' : letras >= 12 ? ' medio' : '');
+
 function ContextoDoAlvo({
   escada,
   foco,
   focarNoSistema,
   focarNoCorpo,
-  estreito = false,
-  textoGrande = false,
-  alcas = false,
-  comViaLactea = true,
   visitarViaLactea,
+  soONome,
   abrirFicha,
 }: {
   escada: EstadoDaEscada;
   foco: string | null;
   focarNoSistema: () => void;
   focarNoCorpo: (id: string) => void;
-  /** ≤ 360 px (item 6/§3.3): só o último trecho, nunca os outros no DOM */
-  estreito?: boolean;
-  /** texto grande (auditoria celular, 13/09): o MESMO corte do `estreito`
-   *  acima — com o texto grande a barra de uma linha do celular também
-   *  não sobra espaço para os degraus-pai por extenso. */
-  textoGrande?: boolean;
-  /** o CELULAR (auditoria celular, 13/09, terceira passada): a barra é
-   *  ~30% mais estreita que a mesa e os botões tomam quase tudo dela — a
-   *  trilha mora só na mesa; aqui sobem "Sistema" (a ficha) e a Busca. */
-  alcas?: boolean;
-  /**
-   * ≤ 760 px (achado das capturas do Lote 4, 07/09): "Via Láctea" some
-   * da linha DE PROPÓSITO no telefone, antes de qualquer corte por
-   * largura — era ela quem cortava "Via Láctea › Sistema Solar › ..." no
-   * MEIO DA PALAVRA ("Via Láctea › S") na barra de uma linha do celular.
-   * Falso só no Atlas de mesa, onde a linha tem duas linhas de sobra.
-   */
-  comViaLactea?: boolean;
-  /** o clique em "Via Láctea"; só a mesa passa (no telefone o trecho some) */
-  visitarViaLactea?: () => void;
+  visitarViaLactea: () => void;
+  /** o telefone: só o lugar de agora, nunca o caminho até ele */
+  soONome: boolean;
   /**
    * O ÚLTIMO TRECHO TAMBÉM ABRE A FICHA (Lote 4½, palavra do dono no
    * portão: "clicar no último trecho da linha de contexto... também
@@ -250,58 +235,87 @@ function ContextoDoAlvo({
   // compartilhar estado nenhum. A chave não muda com a língua: "Terra"
   // virar "Earth" não é o visitante confirmando alvo (item 12.3, 20/11)
   const vezesFoco = useRealce(escada.alvo ? chaveDoAlvo(escada.alvo) : null);
-  const todos = trechosDoContexto(
-    escada,
-    foco,
-    focarNoSistema,
-    focarNoCorpo,
-    comViaLactea,
-    visitarViaLactea
-  );
-  const trechos = alcas || estreito || textoGrande ? todos.slice(-1) : todos;
+  const todos = trechosDoContexto(escada, foco, focarNoSistema, focarNoCorpo, visitarViaLactea);
+  const caminho = soONome ? [] : todos.slice(0, -1);
+  const agora = todos[todos.length - 1];
+  const peca = (trecho: TrechoDoContexto) => {
+    if (trecho.aoClicar) {
+      return (
+        <button type="button" className="atlas-contexto-botao" onClick={trecho.aoClicar}>
+          {/* `<span>` (C2): a pressão afunda o filho, não o botão zerado */}
+          <span>{trecho.texto}</span>
+        </button>
+      );
+    }
+    if (trecho.atual && abrirFicha) {
+      return (
+        <button
+          type="button"
+          className="atlas-contexto-alvo"
+          aria-current="location"
+          aria-label={t('ficha.aria', { nome: trecho.texto })}
+          onClick={abrirFicha}
+        >
+          {/* `<span>` (C2): a pressão afunda o filho, não o botão — e é
+              ele que leva o `key`/`.realce-texto` da confirmação (C3b),
+              nunca o botão (perderia foco/estado). */}
+          <span key={vezesFoco} className={vezesFoco > 0 ? 'realce-texto' : undefined}>
+            {trecho.texto}
+          </span>
+        </button>
+      );
+    }
+    return <span aria-current={trecho.atual ? 'location' : undefined}>{trecho.texto}</span>;
+  };
   return (
     <p className="atlas-contexto">
-      {trechos.map((trecho, i) => (
-        <span key={trecho.chave} style={{ display: 'contents' }}>
-          {i > 0 && (
-            <span className="atlas-contexto-sep" aria-hidden="true">
-              ›
-            </span>
-          )}
-          {trecho.aoClicar ? (
-            <button type="button" className="atlas-contexto-botao" onClick={trecho.aoClicar}>
-              {/* `<span>` (C2): a pressão afunda o filho, não o botão
-                  zerado da migalha de pão. */}
-              <span>{trecho.texto}</span>
-            </button>
-          ) : trecho.atual && abrirFicha ? (
-            <button
-              type="button"
-              className="atlas-contexto-alvo"
-              aria-current="location"
-              aria-label={t('ficha.aria', { nome: trecho.texto })}
-              onClick={abrirFicha}
-            >
-              {/* `<span>` (C2): a pressão afunda o filho, não o botão —
-                  e é ele que leva o `key`/`.realce-texto` da confirmação
-                  (C3b), nunca o botão (perderia foco/estado). */}
-              <span key={vezesFoco} className={vezesFoco > 0 ? 'realce-texto' : undefined}>
-                {trecho.texto}
-              </span>
-            </button>
-          ) : (
-            <span aria-current={trecho.atual ? 'location' : undefined}>{trecho.texto}</span>
-          )}
+      {caminho.length > 0 && (
+        <span className="atlas-contexto-caminho">
+          {caminho.map((trecho, i) => (
+            <Fragment key={trecho.chave}>
+              {i > 0 && (
+                <span className="atlas-contexto-sep" aria-hidden="true">
+                  ›
+                </span>
+              )}
+              {peca(trecho)}
+            </Fragment>
+          ))}
         </span>
-      ))}
+      )}
+      <span className={`atlas-contexto-agora${larguraDoNome(agora.texto.length)}`}>
+        {peca(agora)}
+      </span>
     </p>
+  );
+}
+
+/** uma porta do alto; a do modo de agora é a marca de onde se está, não um botão */
+function Porta({ icone, nome, atual = false, rotulo, aoAbrir }: {
+  icone: NomeDoIcone;
+  nome: string;
+  atual?: boolean;
+  rotulo?: string;
+  aoAbrir: () => void;
+}) {
+  const miolo = (
+    <>
+      <Icone nome={icone} tamanho={16} />
+      <span>{nome}</span>
+    </>
+  );
+  return atual ? (
+    <span aria-current="page">{miolo}</span>
+  ) : (
+    <button type="button" className="hud-btn small" onClick={aoAbrir} aria-label={rotulo}>
+      {miolo}
+    </button>
   );
 }
 
 export function BarraOuAlcas({
   hud,
-  alcas,
-  textoGrande,
+  alcas: alcasDoAtlas,
   chromeSumido,
   maisAberto,
   onMaisAberto,
@@ -334,34 +348,24 @@ export function BarraOuAlcas({
   const idioma = useIdioma();
   /** o nome do alvo em foco, publicado pela escada (null = sem alvo) */
   const foco = escada.nome;
+  /** o voo livre é a única fase com controles que não é o filme nem o Atlas */
+  const noVoo = hud.controles && !hud.botoesDaViagem && !hud.saidasDoAtlas;
   /**
-   * A RÉGUA (Lote 4½, PLAN-UI.md) — o Atlas de mesa: as quatro
-   * ferramentas saem da barra e viram abas verticais na borda direita.
-   * É o MESMO sinal que já decidia `marcaEContexto` (linhas abaixo),
-   * agora com nome, porque passa a decidir também onde as portas
-   * (Buscar, Camadas, Ficha, Ajustes) desenham.
+   * AS FERRAMENTAS MORAM NO MESMO LUGAR NO ATLAS E NO VOO LIVRE: abas na
+   * régua da direita na mesa, alças no pé no telefone. O App só decide as
+   * alças do Atlas; as do voo livre se decidem aqui, com a mesma largura.
    */
-  const regua = hud.saidasDoAtlas && !alcas;
-  /**
-   * A LARGURA ESTREITA (item 6/§3.3, "≤ 360 px: só o último trecho"; e,
-   * com texto grande, "Filmes" só ícone — topo, saída B, 21/11),
-   * lida por `matchMedia` COM OUVINTE — o mesmo padrão de `useCelular.ts`
-   * e de `FichaDoObjeto.tsx` (`data-ficha-largura`), e NÃO um segundo
-   * `@media` em `09-celular.css`: a casa tem uma regra testada
-   * (`uiScale.test.ts`, "TODA quebra de largura do HUD é
-   * LARGURA_DO_CELULAR_PX") que reprovaria um segundo número de largura
-   * escrito em CSS.
-   */
-  const [larguraEstreita, setLarguraEstreita] = useState(
-    () => window.matchMedia?.('(max-width: 360px)').matches ?? false
-  );
+  const celular = useCelular();
+  const alcas = alcasDoAtlas || (celular && noVoo);
+  const regua = !alcas && (hud.saidasDoAtlas || noVoo);
+  /** o painel que está NA TELA: ao sair do Atlas, a ficha e o tempo ficam
+   *  guardados para a volta, abertos no estado e ausentes da cena */
+  const painelAberto =
+    (gaveta === 'ficha' && !hud.ficha) || (gaveta === 'tempo' && !hud.tempo) ? null : gaveta;
+  // no voo livre, abrir uma ferramenta fecha o menu dos filmes; no Atlas é o App
   useEffect(() => {
-    const consulta = window.matchMedia('(max-width: 360px)');
-    const ouvir = () => setLarguraEstreita(consulta.matches);
-    ouvir();
-    consulta.addEventListener('change', ouvir);
-    return () => consulta.removeEventListener('change', ouvir);
-  }, []);
+    if (noVoo && painelAberto) onMaisAberto(false);
+  }, [noVoo, painelAberto, onMaisAberto]);
   // A presença conserva a saída suave e devolve o foco ao gatilho.
   const {
     montada: maisMontada,
@@ -401,16 +405,12 @@ export function BarraOuAlcas({
   );
 
   /**
-   * O SELETOR DE QUALIDADE, ESTILIZADO COMO CHIP (item 2), escrito UMA vez
-   * — desde o E1 ele mora em DOIS lugares (o grupo "sistema" do Atlas de
-   * mesa/voo livre, e atrás do "Mais" do filme), daí a extração. Quatro
-   * estados desde os Ajustes D (o Auto é o quarto). Os rótulos saem da
-   * tabela única (`QUALIDADES`, atlasConfig), NUNCA digitados aqui: o
-   * painel oferece a mesma lista e as duas discordariam no primeiro
-   * estado novo. O CHEVRON já é o mesmo `<select>` nativo de sempre —
-   * `.controls-bar select.hud-btn` (03-controles.css) já o desenha por
-   * `background-image`; o chip é a MESMA peça, só o resto da barra
-   * cresceu ao redor dela.
+   * O SELETOR DE QUALIDADE DO "MAIS" DO FILME (no Atlas e no voo livre a
+   * qualidade mora só nos Ajustes). Quatro estados desde os Ajustes D (o
+   * Auto é o quarto). Os rótulos saem da tabela única (`QUALIDADES`,
+   * atlasConfig), NUNCA digitados aqui: o painel oferece a mesma lista e
+   * as duas discordariam no primeiro estado novo. O CHEVRON é desenhado
+   * por `background-image` (`.filme-mais select.hud-btn`, 03-controles.css).
    *
    * O RÓTULO DO AUTO NÃO CARREGA O TIER VIVO, e é orçamento de largura,
    * não descuido: um `<select>` nativo se dimensiona pela opção MAIS
@@ -485,7 +485,7 @@ export function BarraOuAlcas({
   });
 
   const fecharMenuComEscape = (e: KeyboardEvent) => {
-    if (maisAberto && e.key === 'Escape' && !gaveta) {
+    if (maisAberto && e.key === 'Escape' && !painelAberto) {
       e.stopPropagation();
       onMaisAberto(false);
     }
@@ -494,15 +494,10 @@ export function BarraOuAlcas({
     <button
       className="hud-btn small filme-mais-gatilho"
       onClick={() => {
-        if (!maisAberto && !inJourney && gaveta) alternarGaveta(gaveta);
+        if (!maisAberto && !inJourney && painelAberto) alternarGaveta(painelAberto);
         onMaisAberto(!maisAberto);
       }}
       onKeyDown={fecharMenuComEscape}
-      // no celular a palavra some com texto grande em tela estreita
-      // (09-celular.css); o nome mora no rótulo, como o de Voo livre
-      data-com-palavra={larguraEstreita && textoGrande ? undefined : ''}
-      aria-label={alcas ? t('barra.maisFilmes') : undefined}
-      title={alcas ? t('barra.maisFilmes') : undefined}
       aria-expanded={maisAberto}
       aria-controls="barra-mais-ferramentas"
     >
@@ -542,41 +537,40 @@ export function BarraOuAlcas({
       onAlternar={() => alternarGaveta('ficha')}
     />
   ) : (
-    // SEM ALVO a ficha ainda tem lugar fixo: a aba apagada da régua
-    // (Lote 4½) e, desde o Lote 9 (pedido do dono: "no celular, a alça
-    // Ficha fica esmaecida sem alvo, como na mesa"), a quinta alça do
-    // telefone, apagada — a fileira deixa de mudar de tamanho ao
-    // escolher um alvo. Na barra do filme/voo livre `regua` e `alcas`
-    // são falsos e o resultado é o de sempre — nada (não há seleção lá).
-    (regua || alcas) && <BotaoDaFicha nome={null} />
+    // SEM ALVO a ficha ainda tem lugar fixo, apagada, na régua e nas alças
+    // (Lote 9, pedido do dono): a fileira não muda de tamanho ao escolher um
+    // alvo. No filme e no voo livre não há seleção, nem aba.
+    hud.ficha && <BotaoDaFicha nome={null} />
   );
 
-  // A MARCA + A LINHA DE CONTEXTO (Lote 4, item 2/§3.2) — só no Atlas de
-  // mesa (`hud.saidasDoAtlas` é o mesmo sinal que já distingue o modo na
-  // barra, duas linhas acima) e nunca nas alças, que têm o próprio topo
-  // de uma linha (item 6). É FILHA DIRETA de `.hud-root`, como todo
-  // overlay da casa — `.bare-mode` a apaga no `?shot=2` do mesmo jeito.
-  const marcaEContexto = hud.saidasDoAtlas && !alcas && (
+  // O LUGAR ONDE SE ESTÁ — o título da vista: o nome na serifa da casa e, na
+  // mesa, a marca e o caminho em cima dele. No telefone só o nome, à esquerda
+  // do selo. FILHO DIRETO de `.hud-root`, como todo overlay da casa —
+  // `.bare-mode` o apaga no `?shot=2` do mesmo jeito.
+  const lugarDeAgora = hud.saidasDoAtlas && (
     <div className={`atlas-topo-esquerda${chromeSumido}`}>
       {/* A MARCA LEVA À PÁGINA DE APRESENTAÇÃO (09/12, pedido do dono) —
           aba nova, para não perder o voo. */}
-      <a
-        className="atlas-marca"
-        href={enderecoDaApresentacao(idioma)}
-        target="_blank"
-        rel="noopener"
-        title={t('marca.sobre')}
-      >
-        {t('marca.nome')}
-      </a>
+      {!alcas && (
+        <a
+          className="atlas-marca"
+          href={enderecoDaApresentacao(idioma)}
+          target="_blank"
+          rel="noopener"
+          title={t('marca.sobre')}
+        >
+          {t('marca.nome')}
+        </a>
+      )}
       <ContextoDoAlvo
         escada={escada}
         foco={foco}
         focarNoSistema={focarNoSistema}
         focarNoCorpo={focarNoCorpo}
         visitarViaLactea={visitarViaLactea}
+        soONome={alcas}
         // O ÚLTIMO TRECHO (o alvo) também abre a ficha (Lote 4½) — só
-        // quando a régua existe (`regua`, abaixo) e há alvo elegível;
+        // quando a régua existe e há alvo elegível;
         // NUNCA fecha, só abre — clicar de novo no nome não esconde a
         // ficha, é a aba quem faz isso.
         abrirFicha={
@@ -606,7 +600,7 @@ export function BarraOuAlcas({
 
   return (
     <>
-  {marcaEContexto}
+  {lugarDeAgora}
   {/* A BARRA — e é ELA que some sozinha no filme correndo (item 61):
       `hud-sumido` esmaece por opacidade e desliga o ponteiro dela e
       dos filhos, sem tirar a caixa do fluxo. A altura desta barra é
@@ -618,97 +612,31 @@ export function BarraOuAlcas({
       className={`controls-bar${chromeSumido}`}
       onScroll={hud.botoesDaViagem ? acompanharRolagem : undefined}
     >
-      {/* NO CELULAR (item 6) o contexto mora NA PRÓPRIA barra, sem marca
-          — a linha inteira é a única do topo, 44 px. Nunca mostra "Via
-          Láctea" (`comViaLactea={false}`, achado do Lote 4: era ela quem
-          cortava a linha no meio da palavra a 390 px). `≤ 360 px` mostra
-          só o último trecho (`larguraEstreita`, acima). */}
-      {alcas && hud.saidasDoAtlas && (
-        <ContextoDoAlvo
-          escada={escada}
-          foco={foco}
-          focarNoSistema={focarNoSistema}
-          focarNoCorpo={focarNoCorpo}
-          estreito={larguraEstreita}
-          textoGrande={textoGrande}
-          alcas={alcas}
-          comViaLactea={false}
-        />
-      )}
-      {/* O VOO LIVRE TEM VOLTA (item 2) — ↻ Reviver e ↗ Atlas juntos no
-          MESMO grupo: `hud.botaoReviver` só é verdadeiro na fase 'free'
-          (fases.ts), o mesmo sinal que já isolava o Reviver sozinho aqui,
-          então os dois nascem e somem juntos sem flag nova. O Atlas
-          chama o MESMO `entrarNoAtlas` da porta da abertura e do "Entrar
-          no Atlas" do pausar-e-olhar — um só código para os três. */}
-      {hud.botaoReviver && (
-        <div className="atlas-barra-grupo">
-          <button className="hud-btn small" onClick={() => play()}>
-            <span>{t('barra.reviver')}</span>
-          </button>
-          <button
-            className="hud-btn small"
-            onClick={entrarNoAtlas}
-            aria-label={t('barra.atlasAria')}
-          >
-            <Icone nome="bussola" tamanho={16} />
-            <span>{t('barra.atlas')}</span>
-          </button>
-        </div>
-      )}
-      {/* No Atlas, as trocas de modo ficam na barra acima das ferramentas. */}
-      {(hud.saidasDoAtlas || hud.botaoPartir) && (
-        <div
-          className="atlas-barra-grupo"
-          // Voo e Retomar ficam compactos no celular; Filmes só onde a palavra não cabe.
-          data-so-icones={alcas ? '' : undefined}
-        >
-          {hud.saidasDoAtlas && (
-            <>
-              <button
-                className="hud-btn small"
-                onClick={freeRoam}
-                aria-label={t('barra.explorarAria')}
-                title={alcas ? t('barra.explorarAtlas') : undefined}
-              >
-                <Icone nome="explorar" tamanho={16} />
-                <span>{t('barra.explorarAtlas')}</span>
-              </button>
-            </>
+      {!hud.botoesDaViagem && (
+        <div className="atlas-portas" role="group" aria-label={t('barra.portasAria')}>
+          <Porta
+            icone="bussola"
+            nome={t('barra.atlas')}
+            atual={hud.saidasDoAtlas}
+            rotulo={t('barra.atlasAria')}
+            aoAbrir={entrarNoAtlas}
+          />
+          <Porta
+            icone="voo"
+            nome={t('barra.explorar')}
+            atual={noVoo}
+            rotulo={t('barra.explorarAria')}
+            aoAbrir={freeRoam}
+          />
+          {gatilhoDosFilmes}
+          {/* A VOLTA AO FILME GUARDADO: só existe quando há filme atrás do portal */}
+          {hud.botaoPartir && temFilmeGuardado && (
+            <Porta
+              icone="retomar"
+              nome={t('barra.voltarAoFilme')}
+              aoAbrir={partirDoAtlas}
+            />
           )}
-          {/* ...e a SAÍDA: o MESMO `partirDoAtlas` volta ao filme guardado
-              ou, sem filme, à tela de título — um botão, dois rótulos */}
-          {hud.botaoPartir && (
-            <button
-              className="hud-btn small"
-              onClick={partirDoAtlas}
-              aria-label={t(temFilmeGuardado ? 'barra.voltarAoFilme' : 'barra.voltarAoInicioAria')}
-              title={
-                alcas ? t(temFilmeGuardado ? 'barra.voltarAoFilme' : 'barra.voltarAoInicioAria') : undefined
-              }
-            >
-              {/* sem filme é a tela de escolha: a galáxia, não a seta que
-                  também é a do "Voltar ao presente" (fatia 4) */}
-              <Icone nome={temFilmeGuardado ? 'retomar' : 'galaxia'} tamanho={16} />
-              <span>{t(temFilmeGuardado ? 'barra.voltarAoFilme' : 'barra.voltarAoInicio')}</span>
-            </button>
-          )}
-          {hud.saidasDoAtlas && gatilhoDosFilmes}
-        </div>
-      )}
-      {/* GRUPO "FERRAMENTAS" (item 2) — ⌕ Buscar · ⧉ Camadas · Ficha. AS
-          PORTAS ESTÃO AQUI, NA RÉGUA (Lote 4½, Atlas de mesa) OU NA
-          FILEIRA DE ALÇAS (celular), nunca em duas ao mesmo tempo (item
-          62): elas carregam o `data-abre-dialogo`, e duas cópias seriam
-          dois gatilhos com o mesmo nome no documento. Este grupo só
-          sobra para o voo livre de mesa — no Atlas de mesa `regua` é
-          verdadeiro e as portas moram na régua; no filme (Lote 8) as
-          Camadas mudaram de grupo (veja `hud.botoesDaViagem` abaixo). */}
-      {!alcas && !regua && !hud.botoesDaViagem && (
-        <div className="atlas-barra-grupo">
-          {portaDaBusca}
-          {portaDasCamadas}
-          {portaDaFicha}
         </div>
       )}
       {hud.botoesDaViagem && (
@@ -725,38 +653,44 @@ export function BarraOuAlcas({
             </button>
           )}
           <button className="hud-btn small hud-btn--discreto" onClick={freeRoam}>
-            <Icone nome="explorar" tamanho={16} />
+            <Icone nome="voo" tamanho={16} />
             <span>{t('barra.explorar')}</span>
           </button>
           {gatilhoDosFilmes}
-        </div>
-      )}
-      {/* GRUPO "SISTEMA" (item 2) — o chip de qualidade e ⚙ Ajustes; NO
-          FILME os dois moram atrás de "Mais" (E1, grupo acima), então
-          este grupo passa a ser só do Atlas de mesa e do voo livre. */}
-      {!hud.botoesDaViagem && (
-        <div className="atlas-barra-grupo">
-          {seletorDeQualidade}
-          {!alcas && !regua && botaoDeAjustes}
         </div>
       )}
     </div>
   )}
 
   {/* O painel fica fora da barra rolável para escapar da máscara do celular. */}
-  {hud.controles && (hud.botoesDaViagem || hud.saidasDoAtlas) && maisMontada && (
+  {hud.controles && maisMontada && (
     <div
       id="barra-mais-ferramentas"
       ref={maisRef}
       className={`filme-mais${maisAbrindo ? ' abrindo' : ''}${maisSaindo ? ' saindo' : ''}${chromeSumido}`}
       inert={maisSaindo}
-      hidden={hud.botoesDaViagem && gaveta !== null}
+      hidden={hud.botoesDaViagem && painelAberto !== null}
       onKeyDown={fecharMenuComEscape}
     >
       <div className="filme-mais-grupo" role="group" aria-labelledby="filme-mais-filmes">
         <h2 id="filme-mais-filmes">{t('barra.maisFilmes')}</h2>
         {botoesDosFilmes}
       </div>
+      {/* sem filme guardado, sair do Atlas é voltar à tela de escolha */}
+      {hud.botaoPartir && !temFilmeGuardado && (
+        <div className="filme-mais-grupo">
+          <button
+            className="hud-btn small"
+            onClick={() => {
+              onMaisAberto(false);
+              partirDoAtlas();
+            }}
+          >
+            <Icone nome="setaEsquerda" tamanho={16} />
+            <span>{t('barra.voltarAoInicio')}</span>
+          </button>
+        </div>
+      )}
       {hud.botoesDaViagem && (
         <div className="filme-mais-grupo" role="group" aria-labelledby="filme-mais-opcoes">
           <h2 id="filme-mais-opcoes">{t('barra.maisFerramentas')}</h2>
@@ -781,7 +715,7 @@ export function BarraOuAlcas({
     >
       <div className="atlas-barra-grupo">
         {inJourney && paused && copiaMuda('bussola', t('barra.atlas'))}
-        {copiaMuda('explorar', t('barra.explorar'))}
+        {copiaMuda('voo', t('barra.explorar'))}
         <span className="hud-btn small filme-mais-gatilho">
           <span>{t('barra.mais')}</span>
           <Icone nome="chevronBaixo" tamanho={16} />
@@ -870,20 +804,18 @@ export function BarraOuAlcas({
     </div>
   )}
 
-  {/* A RÉGUA DE ABAS (Lote 4½, PLAN-UI.md) — as MESMAS portas do grupo
-      "ferramentas" de cima, presas na borda direita abaixo da barra,
-      filha DIRETA de .hud-root como todo overlay da casa (`.bare-mode`
-      a apaga em ?shot=2 do mesmo jeito). Só existe no Atlas de mesa
-      (`regua`); a aba Ficha nunca mostra o nome do alvo — a linha de
-      contexto acima já mostra — e fica desabilitada sem seleção
-      (`portaDaFicha` decide isso sozinho). `com-painel` veste a régua
-      quando alguma gaveta está aberta, para o painel encostar nela sem
-      costura (04-atlas.css). */}
+  {/* A RÉGUA DE ABAS (Lote 4½, PLAN-UI.md) — as ferramentas da mesa,
+      presas na borda direita abaixo da barra; filha DIRETA de .hud-root
+      como todo overlay da casa (`.bare-mode` a apaga em ?shot=2 do mesmo
+      jeito). A aba Ficha nunca mostra o nome do alvo — o título da vista
+      já mostra — e fica desabilitada sem seleção (`portaDaFicha` decide
+      isso sozinho). `com-painel` veste a régua quando alguma gaveta está
+      aberta, para o painel encostar nela sem costura (04-atlas.css). */}
   {regua && (
     <div
-      className={`atlas-regua${gaveta ? ' com-painel' : ''}`}
+      className={`atlas-regua${painelAberto ? ' com-painel' : ''}`}
       role="group"
-      aria-label={t('barra.reguaAria')}
+      aria-label={t('barra.maisFerramentas')}
     >
       {portaDaBusca}
       {portaDasCamadas}
@@ -903,7 +835,7 @@ export function BarraOuAlcas({
       (fatia 9): quebrar em duas mudaria a base declarada e moveria a
       câmera no meio da sessão. */}
   {alcas && (
-    <div className="atlas-alcas" role="group" aria-label={t('barra.alcasAria')}>
+    <div className="atlas-alcas" role="group" aria-label={t('barra.maisFerramentas')}>
       {portaDaBusca}
       {portaDasCamadas}
       {hud.tempo && tempo && (

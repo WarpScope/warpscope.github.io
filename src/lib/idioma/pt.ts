@@ -121,33 +121,27 @@ export const PT = {
   // OS GLIFOS SAÍRAM (Lote 4, item 2): as chaves abaixo hospedam texto
   // puro desde que `<Icone>` (SVG) assumiu o desenho ao lado — a mesma
   // troca que o Lote 2b já tinha feito em Busca/Camadas/Tempo. Ficam
-  // glifo+texto só os botões do FILME (`barra.reviver`, `barra.retomar`,
-  // `barra.pausar`), fora do escopo deste lote.
+  // glifo+texto só os botões do FILME (`barra.retomar`, `barra.pausar`),
+  // fora do escopo deste lote.
   'barra.ajustes': 'Ajustes',
   'barra.ajustesAria': 'Ajustes de renderização',
-  'barra.reviver': '↻ Reviver',
   'barra.entrarNoAtlas': 'Entrar no Atlas',
-  // O VOO LIVRE TEM VOLTA (item 2): botão que fica ao lado do ↻ Reviver
-  // na barra do voo livre e chama o MESMO `entrarNoAtlas` da porta da
-  // abertura e do "Entrar no Atlas" do pausar-e-olhar.
+  // AS TRÊS PORTAS DO ALTO (Atlas · Voo livre · Filmes), iguais no Atlas e no
+  // voo livre; esta chama o MESMO `entrarNoAtlas` da porta da abertura e do
+  // "Entrar no Atlas" do pausar-e-olhar.
   'barra.atlas': 'Atlas',
   'barra.atlasAria': 'Voltar ao Atlas',
   // OS FILMES DA ESCOLHA ("Mais" e Atlas): o nome vem do próprio filme
   // (`hud.filme.*.titulo`); aqui só o que o botão diz ao leitor de tela.
   'barra.filmeAria': '{nome} — ver desde o começo',
   'barra.filmeTocandoAria': '{nome} — tocando agora',
-  'barra.explorarAtlas': 'Voo livre',
   'barra.explorarAria': 'Sair para o voo livre',
   // "RETOMAR", não mais "Voltar ao filme" (item 2, mockup §3.2: "↩
   // Retomar"). A CHAVE fica — ela nomeia o DESTINO (o filme guardado),
-  // não o rótulo. No celular os botões de modo (os filmes, o voo livre e
-  // este) são só ícone desde 05/10 — os nomes cortavam a 320 px dentro da
-  // linha de 44 px do item 6 —: o nome inteiro vai no `aria-label` e no
-  // `title`, e por isso não há chave CURTA.
+  // não o rótulo.
   'barra.voltarAoFilme': 'Retomar',
-  // sem filme guardado o mesmo botão volta à tela de título (a escolha)
-  'barra.voltarAoInicio': 'Início',
-  'barra.voltarAoInicioAria': 'Voltar à tela inicial',
+  // sem filme guardado, o menu Filmes oferece a tela de título (a escolha)
+  'barra.voltarAoInicio': 'Voltar à tela inicial',
   'barra.retomar': 'Retomar',
   'barra.iniciar': 'Iniciar',
   'barra.pausar': 'Pausar',
@@ -175,8 +169,7 @@ export const PT = {
   'barra.maisFerramentas': 'Ferramentas',
   'barra.filmeTocando': 'Em exibição',
   'barra.qualidadeAria': 'Qualidade gráfica',
-  'barra.alcasAria': 'Controles do Atlas',
-  'barra.reguaAria': 'Ferramentas do Atlas',
+  'barra.portasAria': 'Modos',
 
   // ---- a marca e a linha de contexto (Lote 4, item 2) ----------------
   // "WarpScope" (o mesmo nome nas duas línguas) — chave nova: até aqui o nome só existia no
@@ -294,7 +287,7 @@ export const PT = {
   // bloco medido pelo Gaia, em três brilhos.
   'ajustes.poeira': 'Poeira perto de casa',
   'ajustes.poeiraNota':
-    "Suave, Média e Forte: o bloco medido pelo Gaia (Edenhofer 2024) até 1,2 kpc, em três brilhos; Hoje é o gás inventado atual, para comparar",
+    "Suave, Média e Forte: o bloco medido pelo Gaia (Edenhofer 2024) até 3.900 anos-luz, em três brilhos; Hoje é o gás inventado atual, para comparar",
   'ajustes.poeira.hoje': 'Hoje',
   'ajustes.poeira.suave': 'Suave',
   'ajustes.poeira.media': 'Média',
@@ -448,23 +441,9 @@ export const PT = {
   'atlas.camadasAtivas': 'ativas',
   'atlas.familiaConta': '{familia}: {ligadas} de {total} camadas ligadas',
   'atlas.seloAria': 'Selo de honestidade desta vista',
-  'atlas.eixoEscala': 'escala',
-  'atlas.eixoBrilho': 'brilho',
-  'atlas.escalaRealAria': '{estado}: o que domina o quadro está em 1:1',
-  'atlas.foraDeEscalaAria':
-    '{estado}: o disco do Sol nesta vista é ator. Clique para enquadrar o sistema em escala real',
-  'atlas.escalaRealNota': 'o quadro está em 1:1',
-  'atlas.escalaDesvioNota': 'clique: enquadrar em escala real',
-  'atlas.brilhoRealAria': '{estado}: {exposicao} Clique para voltar à luz assistida.',
-  'atlas.brilhoSemAjuste': 'nada foi ajustado nesta vista.',
-  'atlas.brilhoDesvioAria': '{estado}.{exposicao} Ajustado: {lista}.{volta}',
-  'atlas.voltarAoReal': ' Clique para voltar ao brilho real.',
   'atlas.voltarAAssistida': ' Clique para voltar à luz assistida.',
-  'atlas.semAjuste': 'a fotometria da casa, sem ajuste',
-  'atlas.cliqueAssistida': '{oQueSeVe} — clique: voltar à luz assistida',
-  'atlas.cliqueReal': 'clique: voltar ao real — {oQueSeVe}',
   // o selo no filme `luz` é só o interruptor da luz (`Selo`, `luzDoFilme`):
-  // fala da luz dos mundos, nunca de BRILHO REAL — a lente segue ligada
+  // fala só da luz dos mundos — a lente segue ligada
   'atlas.luzDoFilmeAssistida': 'LUZ ASSISTIDA',
   'atlas.luzDoFilmeReal': 'LUZ REAL · EXPOSIÇÃO LONGA',
   'atlas.luzDoFilmeRealDica': 'A luz do Sol diminui com a distância. A exposição longa clareia a cena inteira.',
@@ -1040,28 +1019,56 @@ export const PT = {
   'ficha.dias': 'dias',
 
   // ---- o selo de honestidade (`three/selo.ts`) ----------------------
-  'selo.escalaReal': 'ESCALA REAL',
-  'selo.foraDeEscala': 'FORA DE ESCALA',
-  'selo.brilhoReal': 'BRILHO REAL',
-  'selo.brilhoAssistido': 'BRILHO ASSISTIDO',
+  'selo.escalaReal': 'Escala real',
+  'selo.foraDeEscala': 'Fora de escala',
+  'selo.luzReal': 'Luz real',
+  'selo.luzAssistida': 'Luz assistida',
+  'selo.comNotas': 'notas',
   'selo.tese': 'o que nesta vista é ajustado e o que é medido',
+  'selo.escalaRealFrase': 'Tamanhos e distâncias na proporção verdadeira.',
+  'selo.foraDeEscalaFrase': 'Fora do Sistema Solar, nem tudo está no tamanho verdadeiro.',
+  'selo.verEmEscalaReal': 'Ver o Sistema Solar em escala real',
+  'selo.luz': 'Luz',
+  'selo.opcaoAssistida': 'Assistida',
+  'selo.opcaoReal': 'Real',
+  'selo.luzAssistidaFrase': 'A câmera se ajusta à luz de cada mundo, como uma foto tirada ali.',
+  'selo.luzRealFrase': 'A luz do Sol diminui com a distância, como no espaço.',
+  'selo.exposicaoLongaFrase': 'Exposição longa, +{passos} passos: a cena inteira fica mais clara.',
+  'selo.nestaImagem': 'Nesta imagem',
+  'selo.fontesEDetalhes': 'Fontes e detalhes',
+  // as frases curtas de "Nesta imagem": cada uma resume um texto inteiro
+  // daqui de baixo, e não afirma nada que ele não afirme
+  'selo.nota.medido': 'posição de estrelas e planetas',
+  'selo.nota.derivado': 'cor das estrelas e a galáxia, por modelo',
+  'selo.nota.lente': 'reflexos da lente',
+  'selo.nota.brilhoDoBuraco': 'brilho do disco de Sagittarius A✱',
+  'selo.nota.lanterna': 'luz fraca no lado da noite',
+  'selo.nota.alturaDasNuvens': 'altura das nuvens',
+  'selo.nota.detalheDasNuvens': 'detalhe fino das nuvens',
+  'selo.nota.ar': 'cor do ar',
+  'selo.nota.arFalhou': 'ar da Terra: o padrão, porque o completo falhou neste aparelho',
+  'selo.nota.ladrilhos': 'detalhe do chão e luzes da noite',
+  'selo.nota.alturas': 'relevo do chão',
+  'selo.nota.nuvensFinas': 'nuvens, até o detalhe de 1 km',
+  'selo.nota.camadas': 'camadas desligadas: {nomes}',
   'selo.tier.medido': 'medido',
   'selo.tier.medidoOQue': 'catálogo e efeméride',
   'selo.tier.derivado': 'derivado',
   'selo.tier.derivadoOQue': 'cor e temperatura por modelo; a galáxia, partículas sorteadas de um modelo',
   'selo.tier.artistico': 'artístico',
   'selo.tier.artisticoOQue': 'o disco do Sol, o clarão e a cruz de luz das estrelas',
+  'selo.tier.ajustado': 'ajustado',
   'selo.cartografiaProcedural': 'cartografia: procedural (os mapas não chegaram)',
   'selo.cartografiaDesligada':
     'cartografia: procedural (os mapas desligados por ?cart=off)',
-  'selo.poeiraMedida': 'poeira perto de casa: medida (Gaia, Edenhofer 2024, até 1,2 kpc), com textura fina inventada',
+  'selo.poeiraMedida': 'poeira perto de casa: medida (Gaia, Edenhofer 2024, até 3.900 anos-luz), com textura fina inventada',
   'selo.poeiraSintetica':
     'poeira perto de casa: volume SINTÉTICO de teste (?poeira=teste), não é o Gaia',
   'selo.poeiraAusente': 'poeira perto de casa: procedural (o bloco não chegou)',
   'selo.poeiraInativa': 'poeira perto de casa: procedural (o gás \'Original\' não lê o bloco)',
   'selo.poeiraCarregando': 'poeira perto de casa: carregando o bloco medido',
   'selo.catalogoJovemACaminho': 'catálogo de estrelas jovens a caminho',
-  'selo.luzAssistida':
+  'selo.luzAssistidaPorExtenso':
     'cada mundo visitado é exposto para a luz que ELE recebe — uma foto tirada ali, não com o ajuste da Terra. A ordem verdadeira de brilho continua no céu, no ponto de cada corpo.',
   'selo.lanterna':
     'Lanterna de leitura {porcento} %: uma luz fraca na câmera deixa o lado noturno legível.',
@@ -1075,7 +1082,7 @@ export const PT = {
   'selo.desvio.luzDoRoteiro': 'a luz está em transição pelo roteiro, entre a assistida e a real',
   'selo.desvio.brilhoDoBuraco':
     'o disco de Sagittarius A✱ tem o tamanho real, mas o brilho é artístico: o gás de verdade quase não brilha',
-  'selo.desvio.amostragem': 'amostragem abaixo de cinema',
+  'selo.desvio.amostragem': 'qualidade abaixo de Cinema',
   'selo.desvio.camada': 'camada desligada: {nome}',
   'selo.desvio.msaa': 'suavização de bordas escolhida à mão',
   'selo.desvio.msaaCom': 'suavização de bordas escolhida à mão: {amostras}',
@@ -1121,7 +1128,7 @@ export const PT = {
   // ---- as camadas, as famílias e a qualidade (`three/atlasConfig.ts`)
   'familia.Galáxia': 'Galáxia',
   'familia.Estrelas': 'Estrelas',
-  'familia.Sistema solar': 'Sistema solar',
+  'familia.Sistema solar': 'Sistema Solar',
   'camada.nogal': 'Galáxia (tudo)',
   'camada.nodisc': 'Lâminas do disco',
   'camada.nogdust': 'Extinção por partícula',
@@ -1276,17 +1283,17 @@ export const PT = {
 
   // ---- a dica de gestos, sempre na tela (`App.tsx`) -----------------
   'cena.aria': 'Simulação tridimensional da viagem pelo catálogo HYG e pela Via Láctea',
-  'cena.sol': 'SOL · {nota}',
+  'cena.sol': 'Sol · {nota}',
   'cena.lente': 'LENTE {graus}° · SOL {nota}',
   'dica.toque.olhar': 'toque e arraste — olhar',
   'dica.toque.visitar': 'toque num nome — visitar',
   'dica.mouse.olhar': 'arrastar — olhar',
-  'dica.mouse.voar': 'wasd/qe — voar',
-  'dica.mouse.rolarEVelocidade': 'z/x — rolar · roda — velocidade',
+  'dica.mouse.voar': 'WASD/QE — voar',
+  'dica.mouse.rolarEVelocidade': 'Z/X — rolar · roda — velocidade',
   'dica.mouse.visitar': 'clique num nome — viajar até a estrela',
-  'dica.captura.negada': 'este navegador não devolveu a captura do ponteiro',
-  'dica.captura.capturado': 'ponteiro capturado — esc devolve',
-  'dica.captura.pedir': 'capturar o ponteiro',
+  'dica.captura.negada': 'Este navegador não devolveu a captura do ponteiro',
+  'dica.captura.capturado': 'Ponteiro capturado — Esc devolve',
+  'dica.captura.pedir': 'Capturar o ponteiro',
   'dica.pausado': 'arraste — olhar ao redor · espaço — retomar a viagem',
   'dica.porPartir': 'arraste — olhar ao redor · espaço — iniciar o filme',
 

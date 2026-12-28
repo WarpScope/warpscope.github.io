@@ -27,7 +27,7 @@ export type NomeDoIcone =
   | 'info'
   | 'play'
   | 'pausa'
-  | 'explorar'
+  | 'voo'
   | 'retomar'
   | 'galaxia'
   | 'sol'
@@ -46,6 +46,7 @@ export type NomeDoIcone =
   | 'alerta'
   | 'ajuda'
   | 'bussola'
+  | 'horizonte'
   | 'qualidade'
   | 'voltarCapitulo'
   | 'avancarCapitulo'
@@ -90,12 +91,9 @@ const CAMINHOS: Record<NomeDoIcone, () => ReactElement> = {
       <rect x="5" y="3" width="5" height="18" rx="1" />
     </>
   ),
-  explorar: () => (
-    <>
-      <circle cx="12" cy="12" r="10" />
-      <path d="m16.24 7.76-1.804 5.411a2 2 0 0 1-1.265 1.265L7.76 16.24l1.804-5.411a2 2 0 0 1 1.265-1.265z" />
-    </>
-  ),
+  // UM DESTINO, UM DESENHO: a bússola é o Atlas e a seta é o voo livre, em
+  // todo modo. Os dois nomes estavam trocados com os desenhos.
+  voo: () => <polygon points="3 11 22 2 13 21 11 13 3 11" />,
   retomar: () => (
     <>
       <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
@@ -221,7 +219,20 @@ const CAMINHOS: Record<NomeDoIcone, () => ReactElement> = {
       <path d="M12 17h.01" />
     </>
   ),
-  bussola: () => <polygon points="3 11 22 2 13 21 11 13 3 11" />,
+  bussola: () => (
+    <>
+      <circle cx="12" cy="12" r="10" />
+      <path d="m16.24 7.76-1.804 5.411a2 2 0 0 1-1.265 1.265L7.76 16.24l1.804-5.411a2 2 0 0 1 1.265-1.265z" />
+    </>
+  ),
+  // "Endireitar a vista": um globo e a linha do horizonte, o sinal de
+  // nivelar dos editores de foto (o Lucide não tem)
+  horizonte: () => (
+    <>
+      <circle cx="12" cy="12" r="6.5" />
+      <path d="M2 12h20" />
+    </>
+  ),
   qualidade: () => (
     <>
       <path d="M10 5H3" />

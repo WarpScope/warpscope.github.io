@@ -19,13 +19,17 @@
 // pelo mundo (?chromsat=, ?samples=, ?warpamp=, ?corewall=…), que não
 // são portas de produto e não têm por que entrar na tabela.
 //
-// OS DOIS EIXOS são diferentes por natureza:
-//  - BRILHO deriva DESTE registro (é o que D1 pede);
-//  - ESCALA deriva da GEOMETRIA, não de porta nenhuma: quem decide é o
-//    mesmo par de rampas que a cena usa para trocar o disco artístico do
-//    Sol pelo ponto fotométrico (`lodStellar`). Não há porta de URL que
-//    altere a escala hoje, e inventar uma entrada vazia para simetria
-//    seria config morta.
+// O SELO RESPONDE TRÊS PERGUNTAS, e elas não se misturam (27/12/2026):
+//  - ESCALA: o tamanho é o verdadeiro? Deriva da GEOMETRIA, de porta
+//    nenhuma (`escalaDaVista`);
+//  - LUZ: a assistida ou a real? É a escolha do visitante, e a ÚNICA
+//    coisa que o selo troca;
+//  - NESTA IMAGEM: o que há de medido, derivado, artístico ou ajustado no
+//    quadro. É o resto deste registro, e o selo só o CONTA: cada coisa se
+//    muda no controle dela (Ajustes, Camadas).
+// A luz e a imagem eram um eixo só, "brilho", e a linha dele era um botão:
+// pedir a luz real desligava também a lente, as nuvens e o chão da Terra,
+// e a volta só devolvia a luz.
 //
 // Módulo PURO: sem window, sem three, sem React.
 // ============================================================
@@ -43,6 +47,7 @@ import {
   rotuloDaEscalaDeResolucao,
 } from './atlasConfig';
 import { decimalDoIdioma, t } from '../lib/idioma';
+import type { ChaveDeTexto } from '../lib/idioma';
 import { PT } from '../lib/idioma/pt';
 import type {
   GasVolumetrico,
@@ -60,12 +65,9 @@ import { CONTROLES_DO_LABORATORIO } from './world/laboratorioDaGalaxia';
 import type { Laboratorio } from './world/laboratorioDaGalaxia';
 import type { PoseDoLink } from './cinematic/atlasRig';
 import type { PoliticaDeLuz } from '../lib/atlas/luz';
+import { AU_PARA_PC } from '../lib/atlas/frameGalactico';
 import { LANTERNA_DE_LEITURA, PASSOS_DA_EXPOSICAO_REAL } from '../lib/atlas/luzDaVisita';
 
-// ---- a copy herdada (D1). Três pares são verbatim do i18n do doador;
-// "BRILHO ASSISTIDO" é MELHORIA declarada: o doador escreve só
-// "ASSISTIDO", e a casa iguala o padrão do eixo irmão (Estado da
-// Onda 5, conflito 6). ------------------------------------------------
 // AS PALAVRAS DO VEREDITO — o valor em pt-BR, tirado do dicionário
 // (item 130) para não haver duas redações da mesma palavra. A TELA não
 // lê daqui: o HUD chama `t('selo.escalaReal')` e companhia, e troca de
@@ -73,11 +75,8 @@ import { LANTERNA_DE_LEITURA, PASSOS_DA_EXPOSICAO_REAL } from '../lib/atlas/luzD
 // guardas comparam.
 export const ESCALA_REAL = PT['selo.escalaReal'];
 export const FORA_DE_ESCALA = PT['selo.foraDeEscala'];
-export const BRILHO_REAL = PT['selo.brilhoReal'];
-export const BRILHO_ASSISTIDO = PT['selo.brilhoAssistido'];
-
-/** A tese do selo, em pt-BR — herdada do doador e traduzida. */
-export const TESE_DO_SELO = PT['selo.tese'];
+export const LUZ_REAL = PT['selo.luzReal'];
+export const LUZ_ASSISTIDA = PT['selo.luzAssistida'];
 
 /**
  * OS TRÊS TIERS DE RÓTULO (D1) — a procedência de cada coisa que a cena
@@ -87,6 +86,9 @@ export const TESE_DO_SELO = PT['selo.tese'];
  * medida.
  */
 export type Procedencia = 'medido' | 'derivado' | 'artistico';
+
+/** As linhas da tabela "Nesta imagem": as três procedências e o que foi mexido (à mão, pela chegada ou pela qualidade). */
+export type LinhaDaImagem = Procedencia | 'ajustado';
 
 export const PROCEDENCIA: Record<Procedencia, { rotulo: string; oQue: string }> = {
   medido: {
@@ -186,7 +188,7 @@ export interface EstadoDaPoeira {
 }
 
 /**
- * A LEGENDA DA PROCEDÊNCIA, montada aqui e não no JSX do componente —
+ * A LEGENDA DA PROCEDÊNCIA, uma frase por linha, montada aqui e não no JSX do componente —
  * pelo mesmo motivo do registro de caminhos: o `Selo` enumerava os três
  * tiers à mão e imprimia "medido: catálogo e efeméride" sem olhar dado
  * nenhum. Provado em 2026-08-21 bloqueando o manifesto e os `.bin` da
@@ -215,22 +217,18 @@ export function legendaDaProcedencia(
   porEscolha = false,
   poeira?: EstadoDaPoeira,
   catalogoJovemACaminho = false
-): string {
-  const tiers = Object.values(PROCEDENCIA)
-    .map((t) => `${t.rotulo}: ${t.oQue}`)
-    .join(' · ');
-  let legenda = cartografiaMedida
-    ? tiers
-    : `${tiers} · ${
-        porEscolha ? t('selo.cartografiaDesligada') : t('selo.cartografiaProcedural')
-      }`;
+): string[] {
+  const legenda = Object.values(PROCEDENCIA).map((p) => `${p.rotulo}: ${p.oQue}`);
+  if (!cartografiaMedida) {
+    legenda.push(t(porEscolha ? 'selo.cartografiaDesligada' : 'selo.cartografiaProcedural'));
+  }
   // o catálogo de estrelas jovens que a entrada na Terra adiou: a linha sai sozinha quando ele entra
-  if (catalogoJovemACaminho) legenda += ` · ${t('selo.catalogoJovemACaminho')}`;
+  if (catalogoJovemACaminho) legenda.push(t('selo.catalogoJovemACaminho'));
   if (poeira?.situacao === 'ativa') {
-    legenda += ` · ${t(poeira.fonte === 'sintetica' ? 'selo.poeiraSintetica' : 'selo.poeiraMedida')}`;
-  } else if (poeira?.situacao === 'indisponivel') legenda += ` · ${t('selo.poeiraAusente')}`;
-  else if (poeira?.situacao === 'inativa') legenda += ` · ${t('selo.poeiraInativa')}`;
-  else if (poeira?.situacao === 'carregando') legenda += ` · ${t('selo.poeiraCarregando')}`;
+    legenda.push(t(poeira.fonte === 'sintetica' ? 'selo.poeiraSintetica' : 'selo.poeiraMedida'));
+  } else if (poeira?.situacao === 'indisponivel') legenda.push(t('selo.poeiraAusente'));
+  else if (poeira?.situacao === 'inativa') legenda.push(t('selo.poeiraInativa'));
+  else if (poeira?.situacao === 'carregando') legenda.push(t('selo.poeiraCarregando'));
   return legenda;
 }
 
@@ -250,7 +248,7 @@ export function legendaDaProcedencia(
  * dono. A ordem verdadeira continua inteira onde ela se lê: no ponto de
  * cada corpo no céu.
  */
-export const COPY_LUZ_ASSISTIDA = PT['selo.luzAssistida'];
+export const COPY_LUZ_ASSISTIDA = PT['selo.luzAssistidaPorExtenso'];
 
 /**
  * A LANTERNA DE LEITURA, declarada em copy leiga (item 93).
@@ -268,19 +266,18 @@ export const COPY_LUZ_ASSISTIDA = PT['selo.luzAssistida'];
 export const COPY_LANTERNA_DE_LEITURA = copyDaLanterna('pt-BR');
 
 /**
- * O TEMPO DE EXPOSIÇÃO DO MODO REAL, declarado na linha BRILHO — a Q14
+ * O TEMPO DE EXPOSIÇÃO DO MODO REAL, declarado junto da luz — a Q14
  * do dono, 26/08 (item 91). Palavras dele: *"R1 — +3 passos fixos,
  * sempre os mesmos, declarados no selo"*.
  *
- * POR QUE ISTO NÃO DERRUBA O EIXO PARA "ASSISTIDO", e a distinção é a
- * própria tese do selo: o eixo BRILHO responde *"o que se vê é a
+ * POR QUE ISTO NÃO FAZ DA LUZ REAL UMA LUZ ASSISTIDA, e a distinção é a
+ * própria tese do selo: a pergunta da luz é *"o que se vê é a
  * fotometria da casa ou uma fotometria ajustada?"*. Aqui a fotometria não
  * foi tocada — `ganhoDoGlobo(d, 'real')` continua sendo E(d) bit a bit e
  * a penumbra física do globo é a que sempre foi. O que mudou foi o TEMPO
  * DE EXPOSIÇÃO da chapa, que é o gesto mais honesto que uma câmera tem, e
  * que toda foto astronômica declara. Chamar isso de fotometria ajustada
- * seria a mentira contrária — e apagaria o único estado em que o selo
- * pode dizer BRILHO REAL.
+ * seria a mentira contrária.
  *
  * MAS CALAR SERIA PIOR. Sem esta linha o selo diria, em `?luz=real`,
  * *"nada foi ajustado nesta vista"* enquanto o quadro sai 8× mais claro
@@ -329,9 +326,11 @@ function copyDaExposicaoDoReal(lingua?: 'pt-BR'): string {
  * não ter consertado.
  */
 export function rotuloDaLuzAssistida(stops: number | null): string {
-  const base = `${t('selo.luzAssistida')} ${copyDaLanterna()}`;
+  const base = `${t('selo.luzAssistidaPorExtenso')} ${copyDaLanterna()}`;
   if (stops === null || !Number.isFinite(stops)) return base;
-  const passos = `${stops >= 0 ? '+' : ''}${decimalDoIdioma(stops.toFixed(1))}`;
+  // `|| 0` tira o sinal do zero: na Terra o gasto é −0,04 e a tela dizia "-0,0"
+  const gasto = Math.round(stops * 10) / 10 || 0;
+  const passos = `${gasto > 0 ? '+' : ''}${decimalDoIdioma(gasto.toFixed(1))}`;
   return `${base} ${t('selo.esteGlobo', { passos })}`;
 }
 
@@ -521,7 +520,7 @@ export interface EstadoDaVista {
   /**
    * A POLÍTICA DE LUZ dos corpos resolvidos (Onda 6, D2/D8) — o estado
    * VIVO do Director, não a porta: `?luz=` só o semeia no boot, e o
-   * clique na linha BRILHO o troca ao vivo.
+   * interruptor do selo o troca ao vivo.
    */
   luz: PoliticaDeLuz;
   /**
@@ -539,8 +538,8 @@ export interface EstadoDaVista {
    * A DOSE DE OCUPAÇÃO DO SOL (item 5, 21/08): quanta da atividade que a
    * DATA pede o quadro está mostrando. 1 = toda — o valor fora do filme,
    * e o único em que não há nada a declarar. O arranque do filme mostra
-   * um Sol mais limpo do que o calendário autoriza, e isso é assistência:
-   * entra no eixo BRILHO como qualquer outra.
+   * um Sol mais limpo do que o calendário autoriza, e isso se declara
+   * como qualquer ajuste da imagem.
    *
    * Ela mora aqui, e não numa porta de URL, porque não é gesto do
    * visitante — é a dramaturgia. Quem a calcula é `director/doseDoSol.ts`.
@@ -570,8 +569,9 @@ export type Volta =
 export interface CaminhoDoSelo {
   /** a chave da porta de URL, ou a flag da camada */
   chave: string;
-  eixo: 'brilho' | 'nenhum';
-  /** o que o selo mostra quando este caminho está ativo */
+  /** de que o caminho fala: da LUZ, que o selo troca; da IMAGEM, que ele só conta; ou de nenhuma */
+  eixo: 'luz' | 'imagem' | 'nenhum';
+  /** o texto inteiro do caminho, que o selo mostra nos detalhes */
   rotulo: string;
   volta: Volta;
   desvia: (e: EstadoDaVista) => boolean;
@@ -581,6 +581,10 @@ export interface CaminhoDoSelo {
    * lendo `rotulo` e não sabe que ele é vivo.
    */
   rotuloVivo?: (e: EstadoDaVista) => string;
+  /** as frases curtas na tabela "Nesta imagem"; sem elas o rótulo entra em `ajustado` */
+  resumo?: Partial<Record<LinhaDaImagem, ChaveDeTexto>>;
+  /** se está no quadro — fora dele o caminho segue nos detalhes e sai da tabela */
+  noQuadro?: (e: EstadoDaVista) => boolean;
 }
 
 /**
@@ -617,6 +621,13 @@ export const ARQUIVOS_GOVERNADOS = [
 const nomeDaCamada = (flag: string) =>
   CAMADAS.find((c) => c.flag === flag)?.nome ?? flag;
 
+/**
+ * A TERRA CABE NO QUADRO? A mais de 0,05 UA da órbita dela o globo tem
+ * menos de 3 px, e uma tabela chamada "Nesta imagem" que fala das nuvens
+ * da Terra diante de Saturno está falando de outra imagem.
+ */
+const terraNoQuadro = (e: EstadoDaVista) => Math.abs(e.distanciaPc / AU_PARA_PC - 1) < 0.05;
+
 /** porta de URL que altera a imagem: presente ⇒ desvio */
 const porta = (
   chave: string,
@@ -624,7 +635,7 @@ const porta = (
   volta: Volta = 'recarregar'
 ): CaminhoDoSelo => ({
   chave,
-  eixo: 'brilho',
+  eixo: 'imagem',
   rotulo,
   volta,
   desvia: (e) => e.portas.includes(chave),
@@ -657,7 +668,7 @@ const neutra = (chave: string, rotulo: string): CaminhoDoSelo => ({
 /** camada desligada: o que ela emitia deixou de entrar na conta da luz */
 const camada = (flag: string, volta: Volta = 'vivo'): CaminhoDoSelo => ({
   chave: flag,
-  eixo: 'brilho',
+  eixo: 'imagem',
   get rotulo() { return t('selo.desvio.camada', { nome: nomeDaCamada(flag) }); },
   volta,
   desvia: (e) => e.camadasEscondidas.includes(flag),
@@ -667,14 +678,9 @@ const camada = (flag: string, volta: Volta = 'vivo'): CaminhoDoSelo => ({
  * O REGISTRO. Cada linha é um caminho pelo qual a imagem pode deixar de
  * ser o que a fotometria da casa produz sozinha.
  *
- * PARA A F6, DECLARADO AQUI PARA NÃO SE PERDER (D1): a gradação por
- * contexto entra como MAIS UMA LINHA deste registro — com rótulo
- * próprio, para o selo poder nomeá-la, e `volta: 'vivo'`, para o clique
- * na linha BRILHO poder desligá-la. E a precedência é esta, na ordem:
- * o GESTO DO VISITANTE vence a gradação do modo. Quem mexeu na exposição
- * ou chegou com `?exp=` fica com o que pediu; a gradação só preenche
- * onde o visitante não pôs a mão — que é exatamente o que a linha `exp`
- * abaixo já modela ao olhar o latch VIVO em vez da porta.
+ * O GESTO DO VISITANTE vence o modo: quem mexeu na exposição ou chegou
+ * com `?exp=` fica com o que pediu, e é por isso que a linha `exp`
+ * abaixo olha o latch VIVO em vez da porta.
  */
 export const REGISTRO: readonly CaminhoDoSelo[] = [
   // (a linha de escala saiu na F3 junto com a porta `?solreal=1` — ver
@@ -688,7 +694,7 @@ export const REGISTRO: readonly CaminhoDoSelo[] = [
   // estado saíram juntos.)
   {
     chave: 'exp',
-    eixo: 'brilho',
+    eixo: 'imagem',
     get rotulo() { return t('selo.desvio.exp'); },
     volta: 'vivo',
     // o estado VIVO manda, não a porta: o latch do Director é o que a
@@ -697,21 +703,22 @@ export const REGISTRO: readonly CaminhoDoSelo[] = [
   },
   {
     chave: 'tone',
-    eixo: 'brilho',
+    eixo: 'imagem',
     get rotulo() { return t('selo.desvio.tone'); },
     volta: 'vivo',
     desvia: (e) => e.tom !== TOM_PADRAO,
   },
   {
     chave: 'lente',
-    eixo: 'brilho',
+    eixo: 'imagem',
     get rotulo() { return t('selo.desvio.lente'); },
     volta: 'vivo',
     desvia: (e) => e.lente !== 'nenhuma',
+    resumo: { artistico: 'selo.nota.lente' },
   },
   // `?forcadalente=` — a força da lente (09/10) não é desvio por si: com a
   // lente ligada a linha `lente` acima já declara o reflexo, e com `nenhuma`
-  // ela não desenha nada. O clique em BRILHO desliga a lente e a força fica.
+  // ela não desenha nada.
   neutra('forcadalente', 'força da lente de cinema (só vale com a lente ligada)'),
   // `?sujeiradalente=` — a sujeira da lente (08/12), pelo mesmo motivo da força
   neutra('sujeiradalente', 'sujeira da lente de cinema (só vale com a lente ligada)'),
@@ -727,13 +734,12 @@ export const REGISTRO: readonly CaminhoDoSelo[] = [
    * atividade que a data tem, e diz isso.
    *
    * `volta: 'nenhuma'` porque não há clique que a desfaça: ela é do
-   * roteiro, não do visitante. Como toda linha assim, o selo continua
-   * dizendo ASSISTIDO e explica por quê, em vez de fingir que o clique
-   * resolveu. Ela some sozinha no fim da hélice, quando a dose vira 1.
+   * roteiro, não do visitante. Ela some sozinha no fim da hélice, quando a
+   * dose vira 1.
    */
   {
     chave: 'dose-do-sol',
-    eixo: 'brilho',
+    eixo: 'imagem',
     get rotulo() { return t('selo.desvio.doseDoSol'); },
     volta: 'nenhuma',
     desvia: (e) => e.doseDoSol < 1,
@@ -749,7 +755,7 @@ export const REGISTRO: readonly CaminhoDoSelo[] = [
    */
   {
     chave: 'luz-do-roteiro',
-    eixo: 'brilho',
+    eixo: 'luz',
     get rotulo() { return t('selo.desvio.luzDoRoteiro'); },
     volta: 'nenhuma',
     desvia: (e) => e.luz === 'assistida' && e.luzDoRoteiro > 0,
@@ -764,16 +770,16 @@ export const REGISTRO: readonly CaminhoDoSelo[] = [
    */
   {
     chave: 'brilho-do-buraco',
-    eixo: 'brilho',
+    eixo: 'imagem',
     get rotulo() { return t('selo.desvio.brilhoDoBuraco'); },
     volta: 'nenhuma',
     desvia: (e) =>
       (e.distanciaAoCentroPc ?? Infinity) < ENTREGA_DO_BURACO_PC && !e.camadasEscondidas.includes('nobh'),
+    resumo: { artistico: 'selo.nota.brilhoDoBuraco' },
   },
   /**
    * A POLÍTICA DE LUZ dos corpos resolvidos (Onda 6, D2/D8; reescrita no
-   * item 91) — a linha da lei de luz, no eixo BRILHO existente (registro
-   * único, NUNCA eixo novo). `assistida` é o DEFAULT do Atlas: o globo
+   * item 91) — a linha da lei de luz. `assistida` é o DEFAULT do Atlas: o globo
    * visitado é exposto para a luz que ELE recebe, e não com o ajuste da
    * Terra (`luzDaVisita.ts`). É DESVIO declarado e não café grátis — em
    * Saturno a foto custa +6,5 passos de luz sobre o físico.
@@ -784,11 +790,10 @@ export const REGISTRO: readonly CaminhoDoSelo[] = [
    * `rotuloDaLuzAssistida` acima.
    *
    * `volta: 'vivo'`, E A PORTA É DE DUAS VIAS desde 25/08 (decisão 3 do
-   * dono): o clique escreve `real` no Director e o PRÓXIMO estado
-   * visível já sai com a penumbra física; quando não sobra mais nada a
-   * desfazer, o MESMO clique devolve a assistência. Nem recarga, nem
-   * URL editada à mão — e a URL espelha o gesto nos dois sentidos
-   * (`useEspelhoDaUrl.ts`).
+   * dono): o interruptor escreve `real` no Director e o PRÓXIMO estado
+   * visível já sai com a penumbra física, e o mesmo interruptor devolve a
+   * assistência. Nem recarga, nem URL editada à mão — e a URL espelha o
+   * gesto nos dois sentidos (`useEspelhoDaUrl.ts`).
    *
    * A POLÍTICA VALE EM TODA FASE, e esta linha já disse o contrário.
    * Ela afirmava que fora do Atlas o estado era neutro POR CONSTRUÇÃO,
@@ -801,31 +806,31 @@ export const REGISTRO: readonly CaminhoDoSelo[] = [
    *
    * O DESVIO NA CODA É MINÚSCULO, e é por estar na ÂNCORA: a distância
    * da Terra É ~`ANCORA_UA`, então `−log2(E(d))` fica em ~0,0 passos.
-   * Pequeno não é neutro, e é o motivo de o selo declarar ASSISTIDO na
-   * coda como declara no Atlas. (Número da lei; sem imagem que o ateste.)
+   * Pequeno não é neutro, e é o motivo de o selo declarar a luz assistida
+   * na coda como declara no Atlas. (Número da lei; sem imagem que o ateste.)
    */
   {
     chave: 'luz',
-    eixo: 'brilho',
-    get rotulo() { return t('selo.luzAssistida'); },
+    eixo: 'luz',
+    get rotulo() { return t('selo.luzAssistidaPorExtenso'); },
     volta: 'vivo',
     desvia: (e) => e.luz === 'assistida',
     rotuloVivo: (e) => rotuloDaLuzAssistida(e.stopsDoGloboEmFoco),
+    resumo: { artistico: 'selo.nota.lanterna' },
   },
   // (A linha da pupila morreu no M2 com a pupila inteira — não há mais
   // adaptação por quadro para o selo declarar. O caminho dela no
   // registro se acha por `git log -S rotuloDaPupila`.)
   {
     chave: 'q',
-    eixo: 'brilho',
+    eixo: 'imagem',
     get rotulo() { return t('selo.desvio.amostragem'); },
     // NÃO é gesto que se desfaz com um clique — e a razão mudou de dono
     // nos Ajustes D sem mudar de conclusão. Antes o tier podia ter sido
     // rebaixado SOZINHO (o auto-quality, D1) e o selo declarava o que o
     // visitante não pediu. Agora abaixo de cinema é sempre escolha dele
-    // — um tier no seletor, ou o Auto delegando à medição —, e forçar
-    // cinema por trás dessa escolha seria o clique da linha BRILHO
-    // desfazendo o que o visitante quis. O selo declara e não promete.
+    // — um tier no seletor, ou o Auto delegando à medição. O selo declara
+    // e não desfaz.
     volta: 'nenhuma',
     desvia: (e) => e.tier !== 'cinema',
   },
@@ -846,7 +851,7 @@ export const REGISTRO: readonly CaminhoDoSelo[] = [
    */
   {
     chave: 'msaa',
-    eixo: 'brilho',
+    eixo: 'imagem',
     get rotulo() { return t('selo.desvio.msaa'); },
     volta: 'vivo',
     desvia: (e) => e.amostras !== null,
@@ -869,7 +874,7 @@ export const REGISTRO: readonly CaminhoDoSelo[] = [
    */
   {
     chave: 'nebula',
-    eixo: 'brilho',
+    eixo: 'imagem',
     get rotulo() { return t('selo.desvio.nebula'); },
     volta: 'vivo',
     desvia: (e) => e.nebulosa !== null,
@@ -880,7 +885,7 @@ export const REGISTRO: readonly CaminhoDoSelo[] = [
   },
   {
     chave: 'escala',
-    eixo: 'brilho',
+    eixo: 'imagem',
     get rotulo() { return t('selo.desvio.escalaDeResolucao'); },
     volta: 'vivo',
     desvia: (e) => e.escala !== null,
@@ -898,7 +903,7 @@ export const REGISTRO: readonly CaminhoDoSelo[] = [
    */
   {
     chave: 'gas',
-    eixo: 'brilho',
+    eixo: 'imagem',
     get rotulo() { return t('selo.desvio.gas'); },
     volta: 'vivo',
     desvia: (e) => e.gas !== null,
@@ -915,7 +920,7 @@ export const REGISTRO: readonly CaminhoDoSelo[] = [
    */
   {
     chave: 'terra',
-    eixo: 'brilho',
+    eixo: 'imagem',
     get rotulo() { return t('selo.desvio.terra'); },
     volta: 'vivo',
     desvia: (e) => e.terra !== null,
@@ -923,29 +928,36 @@ export const REGISTRO: readonly CaminhoDoSelo[] = [
       t('selo.desvio.terraCom', {
         variante: e.terra === null ? '' : varianteDaTerraEmTexto(e.terra),
       }),
+    noQuadro: terraNoQuadro,
   },
   /** A NUVEM COM VOLUME (Ajustes · Nuvens da Terra): estado VIVO, só na Terra funda; o cinema a liga sozinho, e desfazer a desliga. */
   {
     chave: 'nuvens',
-    eixo: 'brilho',
+    eixo: 'imagem',
     get rotulo() { return t('selo.desvio.terraNuvensVolume'); },
     volta: 'vivo',
     desvia: (e) => e.nuvensComVolume === true,
+    resumo: { derivado: 'selo.nota.alturaDasNuvens', artistico: 'selo.nota.detalheDasNuvens' },
+    noQuadro: terraNoQuadro,
   },
   /** O AR TABELADO (Bruneton 2017, Ajustes · Atmosfera da Terra): estado VIVO, só na Terra funda; o cinema o liga sozinho, e desfazer o desliga. */
   {
     chave: 'ar',
-    eixo: 'brilho',
+    eixo: 'imagem',
     get rotulo() { return t('selo.desvio.terraArTabelado'); },
     volta: 'vivo',
     desvia: (e) => e.arTabelado === true,
+    resumo: { derivado: 'selo.nota.ar' },
+    noQuadro: terraNoQuadro,
   },
   {
     chave: 'arFalhou',
-    eixo: 'brilho',
+    eixo: 'imagem',
     get rotulo() { return t('selo.desvio.terraArTabeladoFalhou'); },
     volta: 'vivo',
     desvia: (e) => e.arTabeladoFalhou === true,
+    resumo: { ajustado: 'selo.nota.arFalhou' },
+    noQuadro: terraNoQuadro,
   },
   /**
    * OS LADRILHOS DA TERRA (Ajustes · Terra de perto): estado VIVO — o que a
@@ -954,24 +966,30 @@ export const REGISTRO: readonly CaminhoDoSelo[] = [
    */
   {
     chave: 'ladrilhos',
-    eixo: 'brilho',
+    eixo: 'imagem',
     get rotulo() { return t('selo.desvio.terraLadrilhos'); },
     volta: 'vivo',
     desvia: (e) => e.ladrilhos === true,
+    resumo: { medido: 'selo.nota.ladrilhos' },
+    noQuadro: terraNoQuadro,
   },
   {
     chave: 'alturas',
-    eixo: 'brilho',
+    eixo: 'imagem',
     get rotulo() { return t('selo.desvio.terraRelevoMedido'); },
     volta: 'vivo',
     desvia: (e) => e.relevoDosLadrilhos === true,
+    resumo: { medido: 'selo.nota.alturas' },
+    noQuadro: terraNoQuadro,
   },
   {
     chave: 'nuvensFinas',
-    eixo: 'brilho',
+    eixo: 'imagem',
     get rotulo() { return t('selo.desvio.terraNuvemFina'); },
     volta: 'vivo',
     desvia: (e) => e.nuvemFinaDosLadrilhos === true,
+    resumo: { medido: 'selo.nota.nuvensFinas' },
+    noQuadro: terraNoQuadro,
   },
   /**
    * O RELEVO DA TERRA REALÇADO (item 232, decisão do dono 08/10): modo
@@ -982,11 +1000,12 @@ export const REGISTRO: readonly CaminhoDoSelo[] = [
    */
   {
     chave: 'relevo',
-    eixo: 'brilho',
+    eixo: 'imagem',
     get rotulo() { return t('selo.desvio.relevo'); },
     volta: 'vivo',
     desvia: (e) => e.realceDoRelevo !== 1,
     rotuloVivo: (e) => t('selo.desvio.relevoCom', { fator: decimalDoIdioma(String(e.realceDoRelevo)) }),
+    noQuadro: terraNoQuadro,
   },
   /**
    * O QUINTO CONTROLE DA GAVETA AVANÇADO (item 149), no mesmo molde dos
@@ -998,7 +1017,7 @@ export const REGISTRO: readonly CaminhoDoSelo[] = [
    */
   {
     chave: 'particulas',
-    eixo: 'brilho',
+    eixo: 'imagem',
     get rotulo() { return t('selo.desvio.particulas'); },
     volta: 'vivo',
     desvia: (e) => e.particulas !== null && e.particulasNaTela,
@@ -1015,7 +1034,7 @@ export const REGISTRO: readonly CaminhoDoSelo[] = [
    */
   {
     chave: 'galaxia',
-    eixo: 'brilho',
+    eixo: 'imagem',
     get rotulo() { return t('selo.desvio.galaxia'); },
     volta: 'vivo',
     desvia: (e) => e.galaxia !== null,
@@ -1031,7 +1050,7 @@ export const REGISTRO: readonly CaminhoDoSelo[] = [
   ...CONTROLES_DO_LABORATORIO.map(
     (c): CaminhoDoSelo => ({
       chave: c.id,
-      eixo: 'brilho',
+      eixo: 'imagem',
       get rotulo() { return t('selo.desvio.laboratorio'); },
       volta: 'vivo',
       desvia: (e) => e.laboratorio[c.id] !== null,
@@ -1063,7 +1082,7 @@ export const REGISTRO: readonly CaminhoDoSelo[] = [
    */
   {
     chave: 'poeira',
-    eixo: 'brilho',
+    eixo: 'imagem',
     get rotulo() { return t('selo.desvio.poeira'); },
     volta: 'vivo',
     desvia: (e) => e.poeira !== null,
@@ -1141,10 +1160,9 @@ export const REGISTRO: readonly CaminhoDoSelo[] = [
   /**
    * `?jd=` — O INSTANTE DO CÉU (F4/D2), e a decisão fica POR ESCRITO
    * porque ela não é óbvia: mover o tempo MUDA A IMAGEM (os planetas
-   * saem do lugar e trocam de brilho) e mesmo assim NÃO é desvio de
-   * BRILHO.
+   * saem do lugar e trocam de brilho) e mesmo assim NÃO se declara.
    *
-   * O eixo BRILHO responde "o que se vê é a fotometria da casa ou uma
+   * O selo responde "o que se vê é a fotometria da casa ou uma
    * fotometria ajustada?". Um planeta em 12 de março de 2031 está no
    * lugar em que a efeméride diz que ele está, com a magnitude que a
    * mesma lei de sempre calcula para o `r` daquele dia — é DADO
@@ -1168,9 +1186,9 @@ export const REGISTRO: readonly CaminhoDoSelo[] = [
    * por escrito porque ela também não é óbvia: mudar o `?ui=` MOVE A
    * CÂMERA dentro do Atlas (o HUD cresce, o retângulo útil encolhe e o
    * enquadramento recua para o alvo não ficar por baixo do selo) — e
-   * mesmo assim NÃO é desvio de BRILHO.
+   * mesmo assim NÃO se declara.
    *
-   * O eixo BRILHO responde "o que se vê é a fotometria da casa ou uma
+   * O selo responde "o que se vê é a fotometria da casa ou uma
    * fotometria ajustada?". Recuar a câmera não mexe em fotometria
    * nenhuma: é da mesma família de `?pos=` e `?look=`, que dizem DE
    * ONDE se olha e nunca com quanta luz. E o eixo ESCALA sai da
@@ -1273,8 +1291,8 @@ export const REGISTRO: readonly CaminhoDoSelo[] = [
   // `?profundidade=comum` (PLAN-PROFUNDIDADE.md, `core/profundidade.ts`):
   // volta do padrão (a profundidade invertida, desde 21/11/2026) ao buffer
   // de sempre. Muda QUEM TAPA QUEM perto de uma superfície, nunca a luz de
-  // ninguém — fora desse caso a imagem é a mesma, ponto a ponto. Não entra
-  // na linha BRILHO.
+  // ninguém — fora desse caso a imagem é a mesma, ponto a ponto. Não se
+  // declara.
   neutra('profundidade', 'profundidade comum, a reserva (quem tapa quem, não a luz)'),
   neutra('dbgfade', 'depuração: política de dominância'),
   neutra('dbgstar', 'depuração: projeção de Betelgeuse'),
@@ -1289,7 +1307,7 @@ const PORTAS_CONHECIDAS = new Set(REGISTRO.map((c) => c.chave));
 function desconhecida(chave: string): CaminhoDoSelo {
   return {
     chave,
-    eixo: 'brilho',
+    eixo: 'imagem',
     rotulo: `porta não declarada: ?${chave}`,
     volta: 'recarregar',
     desvia: () => true,
@@ -1298,9 +1316,15 @@ function desconhecida(chave: string): CaminhoDoSelo {
 
 export interface VereditoDoSelo {
   escala: 'real' | 'fora';
-  brilho: 'real' | 'assistido';
-  /** os caminhos ATIVOS agora, na ordem do registro */
+  /**
+   * O QUE ESTÁ AJUSTADO NA LUZ, na ordem do registro: a assistida, que o
+   * visitante desfaz, e a travessia do roteiro, que não. Só a luz entra
+   * aqui porque é esta lista que o interruptor do selo desfaz
+   * (`voltarAoBrilhoReal`, em `useEspelhoDaUrl.ts`).
+   */
   desvios: CaminhoDoSelo[];
+  /** o resto que faz esta imagem, na ordem do registro: declarado, nunca desfeito daqui */
+  naImagem: CaminhoDoSelo[];
   /**
    * QUEM está inflado e QUANTO — uma frase por corpo em dívida, tirada
    * do cadastro (`escala.ts`), do pior fator para o melhor. Até aqui o
@@ -1313,10 +1337,10 @@ export interface VereditoDoSelo {
    */
   culpados: readonly string[];
   /**
-   * O TEMPO DE EXPOSIÇÃO A DECLARAR na linha BRILHO, ou `null` quando não
-   * há nada a dizer sobre a chapa. Hoje só o modo `real` põe frase aqui
-   * ({@link declaracaoDaExposicao}) — e ela NÃO é desvio: o eixo continua
-   * REAL, e é por isso que ela viaja num campo próprio em vez de entrar
+   * O TEMPO DE EXPOSIÇÃO A DECLARAR junto da luz, ou `null` quando não há
+   * nada a dizer sobre a chapa. Hoje só o modo `real` põe frase aqui
+   * ({@link declaracaoDaExposicao}) — e ela NÃO é desvio: a luz continua
+   * a real, e é por isso que ela viaja num campo próprio em vez de entrar
    * na lista de `desvios`.
    */
   exposicao: string | null;
@@ -1357,105 +1381,19 @@ export function escalaDaVista(
 }
 
 /**
- * O QUE O CLIQUE NA LINHA BRILHO FAZ, escrito como conta pura — o
- * oráculo da linha. O HUD faz os gestos (limpar o latch da exposição,
- * devolver o tom, religar as camadas, tirar as portas da URL, trocar a
- * política no Director) e o teste cobra que o resultado deles seja mesmo
- * este estado.
- *
- * A PORTA É DE DUAS VIAS desde 25/08 (decisão 3 do dono, item 91), e a
- * regra cabe numa frase: **enquanto sobrar algo a desfazer, o clique
- * desfaz; quando não sobra mais nada, o clique devolve a assistência.**
- *
- * Antes disto só havia IDA. Chegando em BRILHO REAL a linha ficava
- * desabilitada e a única volta era editar `?luz=` na URL e recarregar —
- * uma porta de mão única num selo que se propõe a ser o controle da
- * vista. Chamava-se `aoClicarEmBrilho`, e o nome já não descrevia metade
- * do que ela faz.
- *
- * O que não é desfazível (`volta: 'nenhuma'` — o tier, a dose do
- * arranque) fica: o selo continua dizendo ASSISTIDO e diz por quê, em
- * vez de fingir que o clique resolveu. E é por isso que a segunda via só
- * arma com a luz JÁ em `real`: nesse estado o clique não tem o que
- * desfazer e a assistência da luz é a única coisa que ele pode devolver.
- *
- * O ITEM 103 CONSERTOU A SEGUNDA VIA, e o defeito era ler "não sobra
- * mais nada" como VEREDITO VAZIO em vez de NADA A DESFAZER. A porta
- * nasceu em 25/08 armando a volta com `desvios.length === 0` — a linha
- * lendo BRILHO REAL. Só que um desvio de `volta: 'nenhuma'` NUNCA sai da
- * lista: com o tier abaixo de cinema (ou no arranque do filme, pela dose
- * do Sol) o veredito jamais esvazia. O primeiro clique escrevia `real`,
- * a lista continuava com o indesfazível, a segunda via não armava — e
- * como também não sobrava nada a desfazer, o HUD DESABILITAVA a linha.
- * A luz ficava presa em `real` para sempre: a porta de mão única que a
- * decisão 3 do dono existiu para acabar. Palavras dele em 26/08: *"nao
- * consigo voltar ao modo anterior nem vice versa"*.
- *
- * A GUARDA CERTA é a própria frase da lei, literal: **o que arma a volta
- * é não haver mais NADA A DESFAZER** — `chaves` vazio —, e não o
- * veredito estar limpo. O indesfazível fica de fora da conta porque
- * clique nenhum o alcança; contá-lo era deixar o tier trancar a luz.
- * E `chaves` vazio JÁ IMPLICA `luz === 'real'` (a `assistida` é sempre
- * desvio, e de `volta: 'vivo'`), então a segunda condição continua sem
- * precisar existir. O medo que justificava a guarda antiga — oferecer
- * assistência numa linha que diz ASSISTIDO — quem responde é a COPY: ela
- * nomeia o que restou (a amostragem) e diz o que o clique faz.
+ * Os controles escolhidos à mão que `useEspelhoDaUrl.ts` ainda sabe soltar.
+ * Nenhum chega mais lá — o selo só troca a luz —, e o tipo sai junto com
+ * aquele ramo.
  */
-/**
- * OS CONTROLES ESCOLHIDOS À MÃO que o clique na linha BRILHO devolve ao
- * preset — chave do selo → campo da vista que volta a `null`. A lista é
- * UMA SÓ: o oráculo abaixo a percorre, e o clique de verdade
- * (`voltarAoBrilhoReal`, em `useEspelhoDaUrl.ts`) despacha por uma tabela
- * tipada com estas mesmas chaves — controle novo que entre num lado e
- * falte no outro não compila. O laboratório já tem a lista dele
- * (`CONTROLES_DO_LABORATORIO`), usada igual pelos dois.
- */
-export const FORCADOS_QUE_O_CLIQUE_SOLTA = {
-  msaa: 'amostras',
-  nebula: 'nebulosa',
-  escala: 'escala',
-  gas: 'gas',
-  terra: 'terra',
-  particulas: 'particulas',
-  galaxia: 'galaxia',
-  poeira: 'poeira',
-} as const satisfies Record<string, keyof EstadoDaVista>;
-
-export type ChaveForcada = keyof typeof FORCADOS_QUE_O_CLIQUE_SOLTA;
-
-export function aoClicarEmBrilho(e: EstadoDaVista): EstadoDaVista {
-  const chaves = new Set(
-    estadoDoSelo(e)
-      .desvios.filter((c) => c.volta !== 'nenhuma')
-      .map((c) => c.chave)
-  );
-  if (chaves.size === 0) return { ...e, luz: 'assistida' };
-  const soltos = Object.fromEntries(
-    Object.entries(FORCADOS_QUE_O_CLIQUE_SOLTA)
-      .filter(([chave]) => chaves.has(chave))
-      .map(([, campo]) => [campo, null])
-  ) as Partial<EstadoDaVista>;
-  return {
-    ...e,
-    ...soltos,
-    laboratorio: Object.fromEntries(
-      CONTROLES_DO_LABORATORIO.map((c) => [c.id, chaves.has(c.id) ? null : e.laboratorio[c.id]])
-    ) as Laboratorio,
-    portas: e.portas.filter((p) => !chaves.has(p)),
-    exposicaoManual: chaves.has('exp') ? false : e.exposicaoManual,
-    tom: chaves.has('tone') ? TOM_PADRAO : e.tom,
-    lente: chaves.has('lente') ? 'nenhuma' : e.lente,
-    realceDoRelevo: chaves.has('relevo') ? 1 : e.realceDoRelevo,
-    nuvensComVolume: e.nuvensComVolume && !chaves.has('nuvens'),
-    arTabelado: e.arTabelado && !chaves.has('ar'),
-    arTabeladoFalhou: e.arTabeladoFalhou && !chaves.has('arFalhou'),
-    ladrilhos: e.ladrilhos && !chaves.has('ladrilhos'),
-    relevoDosLadrilhos: e.relevoDosLadrilhos && !chaves.has('alturas'),
-    nuvemFinaDosLadrilhos: e.nuvemFinaDosLadrilhos && !chaves.has('nuvensFinas'),
-    camadasEscondidas: e.camadasEscondidas.filter((f) => !chaves.has(f)),
-    luz: chaves.has('luz') ? 'real' : e.luz,
-  };
-}
+export type ChaveForcada =
+  | 'msaa'
+  | 'nebula'
+  | 'escala'
+  | 'gas'
+  | 'terra'
+  | 'particulas'
+  | 'galaxia'
+  | 'poeira';
 
 /**
  * O QUE A CHAPA FEZ, em uma frase — ou `null` quando não há nada a
@@ -1481,12 +1419,12 @@ export function declaracaoDaExposicao(e: EstadoDaVista): string | null {
 
 /** O veredito completo, puro. */
 export function estadoDoSelo(e: EstadoDaVista): VereditoDoSelo {
-  const desvios = REGISTRO.filter((c) => c.eixo === 'brilho' && c.desvia(e)).map(
+  const ativos = REGISTRO.filter((c) => c.eixo !== 'nenhum' && c.desvia(e)).map(
     // rótulo vivo resolvido AQUI, uma vez — o HUD lê `rotulo` e pronto
     (c) => (c.rotuloVivo ? { ...c, rotulo: c.rotuloVivo(e) } : c)
   );
   for (const chave of e.portas) {
-    if (!PORTAS_CONHECIDAS.has(chave)) desvios.push(desconhecida(chave));
+    if (!PORTAS_CONHECIDAS.has(chave)) ativos.push(desconhecida(chave));
   }
   const escala = escalaDaVista(e.distanciaPc, e.distanciaAoCentroPc);
   // O RAIO DO SOL saía das PRÓPRIAS PORTAS até a F3, porque `?solreal=1`
@@ -1495,11 +1433,39 @@ export function estadoDoSelo(e: EstadoDaVista): VereditoDoSelo {
   // sobra na acusação é Sagittarius A✱; o Sol pagou.
   return {
     escala,
-    brilho: desvios.length === 0 ? 'real' : 'assistido',
-    desvios,
+    desvios: ativos.filter((c) => c.eixo === 'luz'),
+    naImagem: ativos.filter((c) => c.eixo === 'imagem'),
     // a acusação só sai com o desvio: acusar numa vista honesta seria o
     // erro simétrico ao de calar numa vista mentirosa
     culpados: escala === 'fora' ? acusacaoDaEscala() : [],
     exposicao: declaracaoDaExposicao(e),
   };
+}
+
+/**
+ * A TABELA "NESTA IMAGEM": cada coisa em poucas palavras, na linha da
+ * procedência dela. Não acrescenta afirmação nenhuma — toda frase é a
+ * versão curta de um texto que os detalhes trazem inteiro —, e as camadas
+ * desligadas viram uma frase só, com os nomes.
+ */
+export function tabelaDaImagem(e: EstadoDaVista): { linha: LinhaDaImagem; itens: string[] }[] {
+  const { desvios, naImagem } = estadoDoSelo(e);
+  const itens: Record<LinhaDaImagem, string[]> = {
+    medido: [t('selo.nota.medido')],
+    derivado: [t('selo.nota.derivado')],
+    artistico: [t('selo.tier.artisticoOQue')],
+    ajustado: [],
+  };
+  const linhas = Object.keys(itens) as LinhaDaImagem[];
+  const camadas: string[] = [];
+  for (const c of [...desvios, ...naImagem]) {
+    if (c.noQuadro && !c.noQuadro(e)) continue;
+    const { resumo } = c;
+    if (resumo) {
+      for (const l of linhas) if (resumo[l]) itens[l].push(t(resumo[l]));
+    } else if (CAMADAS.some((x) => x.flag === c.chave)) camadas.push(nomeDaCamada(c.chave));
+    else if (c.eixo === 'imagem') itens.ajustado.push(c.rotulo);
+  }
+  if (camadas.length > 0) itens.ajustado.push(t('selo.nota.camadas', { nomes: camadas.join(', ') }));
+  return linhas.filter((l) => itens[l].length > 0).map((linha) => ({ linha, itens: itens[linha] }));
 }
