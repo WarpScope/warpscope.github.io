@@ -26,8 +26,6 @@
 // são assadas uma vez por receita, na CPU, com o MESMO hash do renderizador
 // de referência — nada de sin-hash na GPU, que difere de placa para placa.
 //
-// (Uma exceção às duas regras abaixo: os raios de um CLARÃO de superfície, `FRAGMENTO_CLARAO`.)
-//
 // REGRA DO DISCO: nada da lente cobre o disco resolvido do Sol — brilho, raios,
 // risco, fantasmas, anéis e sujeira (máscara 0 dentro, subindo em ~5 px no
 // limbo; entre 1 e 3 px de raio o disco entra em rampa); o lóbulo justo do brilho
@@ -499,9 +497,9 @@ const VERTICE_TELA = /* glsl */ `
 /**
  * OS RAIOS DE UM CLARÃO DE SUPERFÍCIE: seis braços finos (a íris de seis
  * lâminas da Hollywood), com o vermelho mais longo que o azul, e um miolo
- * macio, no lugar do clarão. É o ÚNICO elemento da lente que aparece com a
- * estrela grande e por cima do disco — a luz é um ponto muito mais forte que
- * ele, e dura o flash (28/12; os outros seguem `DISCO_ASSUNTO`).
+ * macio, no lugar do clarão, enquanto dura o flash. Seguem `DISCO_ASSUNTO`
+ * como o resto da lente; `?raios=1` os mostra também com a estrela grande no
+ * quadro, para o dono decidir se quer essa exceção (28/12).
  */
 const FRAGMENTO_CLARAO = /* glsl */ `
   precision highp float;
@@ -1071,13 +1069,22 @@ export class PasseDaLente extends Pass {
     this.enabled = this.amplitude > 0;
   }
 
-  /** O clarão de superfície da fonte neste quadro (depois de `atualizar`): o lugar na cena e a força (0 = nenhum). */
-  definirClarao(pos: THREE.Vector3, forca: number, luz: THREE.Vector4) {
-    this.forcaDoClarao = this.modo !== 'nenhuma' && forca > 0.004 ? forca : 0;
+  /** O clarão de superfície da fonte neste quadro (depois de `atualizar`): o lugar na cena, a força (0 = nenhum)
+   *  e se os raios aparecem também com a estrela como assunto do quadro (`?raios=1`). */
+  definirClarao(pos: THREE.Vector3, forca: number, luz: THREE.Vector4, sempre: boolean) {
+    const f = this.modo === 'nenhuma' ? 0 : sempre ? forca : forca * this.lenteComAFonteDaqui();
+    this.forcaDoClarao = f > 0.004 ? f : 0;
     if (this.forcaDoClarao === 0) return;
     this.posDoClarao.copy(pos);
     (this.quadClarao.material as THREE.ShaderMaterial).uniforms.uLuzDoClarao.value.copy(luz);
     this.enabled = true;
+  }
+
+  private lenteComAFonteDaqui(): number {
+    const cam = this.camera;
+    if (!(cam instanceof THREE.PerspectiveCamera)) return 0;
+    const alfa = Math.asin(Math.min(0.999, this.raioDaFonte / cam.position.distanceTo(this.posDaFonte)));
+    return lenteComOSolDeRaio(Math.tan(alfa) / (2 * Math.tan(THREE.MathUtils.degToRad(cam.getEffectiveFOV()) / 2)));
   }
 
   private desenharClarao(renderer: THREE.WebGLRenderer, alvo: THREE.WebGLRenderTarget) {
