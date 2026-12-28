@@ -54,7 +54,7 @@ const PIN = 'q=cinema&shot=1';
  * sobe: a função é chamada antes desta linha no corpo do módulo, e
  * declarar o número junto dela dava ReferenceError.
  */
-const TETO_DA_LINHA_PX = 24;
+const TETO_DA_LINHA_PX = 36;
 const N_CAMADAS = (() => {
   const bloco = readFileSync(new URL('../../src/three/atlasConfig.ts', import.meta.url), 'utf8')
     .match(/export const CAMADAS:[\s\S]*?\n\];/)?.[0];
@@ -130,7 +130,7 @@ const PEDIR_ALTA_COM_REGISTRO = `(() => {
     const mo = new MutationObserver(() => {
       if (r.domMs !== null) return;
       const el = document.querySelector('.atlas-selo-detalhe');
-      if (el && el.innerText.includes('amostragem abaixo de cinema')) r.domMs = Math.round(performance.now() - r.t0);
+      if (el && el.innerText.includes('qualidade abaixo de Cinema')) r.domMs = Math.round(performance.now() - r.t0);
     });
     mo.observe(document.body, { subtree: true, childList: true, characterData: true });
     window.__registroDoSelo = { r, lt, mo, anotar };
@@ -1152,15 +1152,15 @@ async function julgarListbox(s) {
 }
 
 /**
- * AS DUAS FERRAMENTAS DO ATLAS, e a saída que só existe quando há para
- * onde voltar (item 61, 23/08).
+ * AS PORTAS DO ATLAS (Atlas · Voo livre · Filmes), e a saída que só existe
+ * quando há para onde voltar (item 61, 23/08).
  *
  * A frase do dono que virou código: *"o modo atlas na minha visão deveria
  * ser o modo único, a viagem na verdade para mim é só uma ferramenta do
  * modo atlas"*. Até aqui a barra do Atlas tinha UMA porta — "Partir" —, e
  * "Partir" sem filme atrás devolvia a TELA DE TÍTULO: o modo confessando
- * ser o secundário. Agora ele oferece ▶ Ver o filme e ↗ Voo livre, e a
- * saída ↩ Voltar ao filme só monta quando o portal guardou um instante.
+ * ser o secundário. Agora ele oferece Voo livre e Filmes, e a saída
+ * "Retomar" só monta quando o portal guardou um instante.
  *
  * O QUE SE COBRA: os rótulos, a ORDEM do Tab (a barra é o que ela lê), a
  * ausência da saída sem filme guardado e a presença dela com filme, e —
@@ -1187,6 +1187,13 @@ async function julgarFerramentasDoAtlas(s) {
       && !semFilme.some((t) => t.startsWith('Viagem')),
     `atlas: Filmes agrupa as viagens e Voo livre fica na barra (${semFilme.join(' · ')})`
   );
+  const lugar = JSON.parse(await s.js(`JSON.stringify([
+    '.controls-bar [aria-current="page"]', '.atlas-topo-esquerda [aria-current="location"]',
+  ].map((sel) => (document.querySelector(sel) || {}).textContent || ''))`));
+  conferir(
+    lugar[0] === 'Atlas' && lugar[1] === 'Terra',
+    `atlas: o topo diz o modo e o lugar de agora ("${lugar.join('" em "')}")`
+  );
   const gatilhoFilmes = '.controls-bar [aria-controls="barra-mais-ferramentas"]';
   await s.js(`document.querySelector('${gatilhoFilmes}').click()`);
   await esperarPor(s, "!!document.querySelector('#barra-mais-ferramentas button')", 3000);
@@ -1194,7 +1201,7 @@ async function julgarFerramentasDoAtlas(s) {
     ...document.querySelectorAll('#barra-mais-ferramentas button')
   ].map((b) => b.textContent.trim()))`));
   conferir(
-    ['Viagem galáctica', 'Viagem solar', 'Viagem estelar'].every((nome) => filmes.includes(nome)),
+    ['Viagem galáctica', 'Viagem solar', 'Viagem estelar'].every((nome) => filmes.some((f) => f.startsWith(nome))),
     `atlas: Filmes mostra as viagens pelo nome (${filmes.join(' · ')})`
   );
   await s.js(`document.querySelector('${gatilhoFilmes}').click()`);
@@ -1351,15 +1358,24 @@ try {
   const antes = await sessao.js(
     "(document.querySelector('.atlas-ficha-nome')||{}).textContent||''"
   );
+  // tinta de um nome NÃO escolhido: o escolhido é o único opaco (> 200),
+  // e a procura pula a caixa dele
   const tinta = await sessao.js(`(() => {
     const c = document.querySelector('.label-canvas');
     const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
-    for (let y = 0; y < c.height; y += 2) {
-      for (let x = 0; x < c.width; x += 2) {
-        if (d[(y * c.width + x) * 4 + 3] > 200) return { x, y };
+    const acima = (piso, fora) => {
+      const achados = [];
+      for (let y = 0; y < c.height; y += 2) {
+        for (let x = 0; x < c.width; x += 2) {
+          if (d[(y * c.width + x) * 4 + 3] > piso && !fora(x, y)) achados.push({ x, y });
+        }
       }
-    }
-    return null;
+      return achados;
+    };
+    const escolhido = acima(200, () => false);
+    const [x0, x1] = [Math.min(...escolhido.map((p) => p.x)) - 20, Math.max(...escolhido.map((p) => p.x)) + 20];
+    const [y0, y1] = [Math.min(...escolhido.map((p) => p.y)) - 20, Math.max(...escolhido.map((p) => p.y)) + 20];
+    return acima(100, (x, y) => x > x0 && x < x1 && y > y0 && y < y1)[0] || null;
   })()`);
   if (!tinta) {
     conferir(false, 'atlas: nenhum rótulo desenhado para clicar');
@@ -1375,7 +1391,7 @@ try {
     );
     // E O SELO ACOMPANHA O MESMO GESTO. Visitar uma estrela leva a
     // câmera a dezenas de parsecs, onde o 1:1 ficou para trás — o selo
-    // tem de dizer FORA DE ESCALA na hora, e não um enquadramento
+    // tem de dizer "Fora de escala" na hora, e não um enquadramento
     // depois. Até a F6 ele lia a câmera do enquadramento anterior e
     // declarava a vista velha.
     //
@@ -1413,7 +1429,7 @@ try {
       "document.querySelector('.atlas-selo-resumo').innerText.replace(/\\n/g, ' ')"
     );
     conferir(
-      longe.pc > 1 && escalaLonge.includes('FORA DE ESCALA'),
+      longe.pc > 1 && escalaLonge.includes('Fora de escala'),
       `atlas: depois de visitar, o selo declara a vista NOVA — ${longe.pc.toFixed(1)} pc,`
         + ` "${escalaLonge}"`
     );
@@ -1421,24 +1437,22 @@ try {
   // ---- o selo de honestidade (D1), DOBRADO EM UMA LINHA (item 61) --
   // Este bloco julga o selo NA ABERTURA. A F3 descobriu que ele passava
   // por sorte quando rodava depois de uma prova que move a câmera (lia
-  // ESCALA REAL só porque o HUD ainda não tinha sido redesenhado); a F6
+  // "Escala real" só porque o HUD ainda não tinha sido redesenhado); a F6
   // consertou a causa raiz (o selo acompanha a câmera na hora) e o
   // `sessao.ir()` logo abaixo é o que GARANTE a vista de abertura,
   // independente da ordem das provas. Um gate que depende de o desenho
   // atrasar não julga nada.
   // O TESTE PURO (`selo.test.ts`) cobra que nenhum controle possa
   // desmentir o selo; aqui a mesma promessa é cobrada no navegador, com
-  // os controles de verdade: desligar uma camada na gaveta tem de mover
-  // o selo, e clicar na linha BRILHO tem de trazê-lo de volta.
+  // os controles de verdade: desligar uma camada na gaveta tem de
+  // aparecer no selo.
   //
-  // O QUE MUDOU EM 22/08 (item 61): o selo FECHA. O que está na tela o
-  // tempo inteiro é UMA linha — os dois eixos, a bolinha do pior deles e
-  // a seta —, e o resto (a tese, as duas linhas-controle, os culpados e a
-  // procedência) mora numa gaveta que sobe ao clique. As cobranças de
-  // sempre passam a valer sobre a gaveta ABERTA; as novas são sobre a
-  // linha fechada: ela nomeia os dois eixos sem abrir nada, declara
-  // `aria-expanded`, mede UMA linha de altura, e a gaveta de CAMADAS não
-  // pode mais cobri-la.
+  // DESDE 27/12 LER NÃO MUDA NADA: o texto do selo é texto, e o que muda a
+  // cena tem cara de controle — o interruptor de duas posições da luz e,
+  // fora de escala, o botão que volta ao Sistema Solar. O que está na tela
+  // o tempo inteiro continua sendo UMA linha (item 61, 22/08): ela nomeia
+  // a escala e a luz sem abrir nada, declara `aria-expanded`, mede uma
+  // linha de altura, e a gaveta de CAMADAS não pode cobri-la.
   // volta ao ENQUADRAMENTO DE ABERTURA: a prova do selo é sobre a vista
   // com que o Atlas abre, e a prova acima deixou a câmera numa estrela
   await sessao.ir(`atlas=1&${PIN}`);
@@ -1454,94 +1468,97 @@ try {
       controla: r.getAttribute('aria-controls'),
       alto: Math.round(b.height),
       largo: Math.round(b.width),
-      // com o selo fechado NÃO pode haver linha-controle na tela: elas
-      // são o conteúdo da gaveta, e vê-las fechado seria o selo aberto
-      // com outro nome
-      linhasNaTela: document.querySelectorAll('.atlas-selo-linha').length,
+      // com o selo fechado o conteúdo da gaveta NÃO pode estar na tela
+      partesNaTela: document.querySelectorAll('.atlas-selo-parte').length,
       ui: parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--ui')) || 1,
     };
   })()`);
 
-  /** abre a gaveta do selo (se já não estiver) e lê o que ela mostra */
+  /** abre a gaveta do selo e os detalhes dela, e lê o que os dois mostram */
   const abrirSelo = async () => {
     if (!(await sessao.js("document.querySelector('.atlas-selo-detalhe') !== null"))) {
       await sessao.js("document.querySelector('.atlas-selo-resumo').click()");
       await dorme(200);
     }
+    if (!(await sessao.js("document.querySelector('#atlas-selo-fontes') !== null"))) {
+      await sessao.js("document.querySelector('[aria-controls=atlas-selo-fontes]').click()");
+      await dorme(250);
+    }
     return sessao.js(`(() => {
       const d = document.querySelector('.atlas-selo-detalhe');
       if (!d) return null;
-      const [escala, brilho] = [...d.querySelectorAll('.atlas-selo-linha')];
+      const [escala, luz, imagem] = [...d.querySelectorAll('.atlas-selo-parte')];
+      const texto = (e) => e.innerText.replace(/\\n/g, ' ');
       return {
-        escala: escala.querySelector('strong').textContent,
-        brilho: brilho.querySelector('strong').textContent,
-        detalhe: brilho.querySelector('em').textContent,
-        brilhoClicavel: !brilho.disabled,
-        escalaClicavel: !escala.disabled,
+        escala: escala.querySelector('h3').textContent,
+        voltaAEscala: Boolean(escala.querySelector('button')),
+        luz: luz.querySelector('h3').textContent,
+        ligada: luz.querySelector('[aria-pressed=true]').textContent,
         culpados: [...d.querySelectorAll('.atlas-selo-culpados li')]
           .map((e) => e.textContent),
-        tudo: d.innerText.replace(/\\n/g, ' '),
+        imagem: texto(imagem),
+        detalhes: [...d.querySelectorAll('.atlas-selo-legenda li')].map((e) => e.textContent),
       };
     })()`);
   };
+  /** aperta uma das duas posições do interruptor da luz */
+  const escolherLuz = async (nome) => {
+    await sessao.js(`[...document.querySelectorAll('.atlas-selo-detalhe .ajustes-seg button')]
+      .find((b) => b.textContent === '${nome}').click()`);
+    await dorme(250);
+  };
+  /** tudo que o selo lê da vista, sem o relógio do céu, e onde a câmera está */
+  const vistaInteira = () => sessao.js(`(() => {
+    const d = window.__director;
+    return JSON.stringify([d.selo, d.engine.camera.position, d.engine.camera.quaternion, location.search]);
+  })()`);
 
-  // 1. A LINHA FECHADA. Ela é o selo para quem só olha: os dois eixos
+  // 1. A LINHA FECHADA. Ela é o selo para quem só olha: a escala e a luz
   //    numa frase, e a promessa de que há mais atrás dela.
   const fechado = await lerResumo();
   conferir(
-    fechado !== null && /ESCALA REAL/.test(fechado.texto)
-      && /BRILHO ASSISTIDO/.test(fechado.texto),
-    `selo fechado: uma linha com os dois eixos — "${fechado?.texto}"`
+    fechado !== null && /^Escala real · Luz assistida/.test(fechado.texto),
+    `selo fechado: uma linha com a escala e a luz — "${fechado?.texto}"`
   );
   conferir(
     fechado !== null && fechado.expandido === 'false'
-      && fechado.controla === 'atlas-selo-detalhe' && fechado.linhasNaTela === 0,
+      && fechado.controla === 'atlas-selo-detalhe' && fechado.partesNaTela === 0,
     `selo fechado: aria-expanded="${fechado?.expandido}", aria-controls`
-      + `="${fechado?.controla}", ${fechado?.linhasNaTela} linha(s)-controle na tela`
+      + `="${fechado?.controla}", ${fechado?.partesNaTela} parte(s) da gaveta na tela`
   );
 
   // 2. ABERTO: tudo que o selo dizia antes continua sendo dito, e é
   //    aqui que se cobra.
   const inicial = await abrirSelo();
-  // DESDE O M2 a abertura do Atlas declara o BRILHO ASSISTIDO: a política
-  // de luz dos corpos nasce `assistida` (Onda 6, D2), com a copy leiga no
-  // detalhe do selo. Um Atlas que abrisse dizendo BRILHO REAL sobre uma
-  // imagem tratada seria o selo mentindo — que é o defeito que ele
-  // existe para não ter. (A GRADAÇÃO POR CONTEXTO da era F6 morreu no
-  // M1 — o vigia dela mudou de alvo, logo abaixo.)
-  //
-  // A COPY MUDOU NO ITEM 91 (25/08), e este vigia muda com ela. Ele pinava
-  // `faixa comprimida`, que era a copy da lei do PONTO — e o ponto nunca
-  // passou por esta política. Quem `assistida` governa é o GLOBO visitado,
-  // e a frase nova diz o que ele realmente faz. Pinar a frase, e não só o
-  // rótulo do eixo, continua sendo o certo: é o texto que o visitante lê
-  // que precisa envelhecer junto com a lei.
+  // DESDE O M2 a abertura do Atlas declara a LUZ ASSISTIDA: a política de
+  // luz dos corpos nasce `assistida` (Onda 6, D2), com a copy por extenso
+  // nos detalhes. Um Atlas que abrisse dizendo "Luz real" sobre uma imagem
+  // tratada seria o selo mentindo — que é o defeito que ele existe para
+  // não ter. O texto por extenso é o do item 91 (25/08): quem `assistida`
+  // governa é o GLOBO visitado, e a frase diz o que ela realmente faz.
   conferir(
-    inicial !== null && inicial.escala === 'ESCALA REAL'
-      && inicial.brilho === 'BRILHO ASSISTIDO'
-      && /exposto para a luz que ELE recebe/.test(inicial.detalhe),
-    `selo aberto na abertura: "${inicial?.escala}" · "${inicial?.brilho}" — ${inicial?.detalhe}`
+    inicial !== null && inicial.escala === 'Escala real'
+      && inicial.luz === 'Luz assistida' && inicial.ligada === 'Assistida'
+      && /exposto para a luz que ELE recebe/.test(inicial.detalhes.join(' ')),
+    `selo aberto na abertura: "${inicial?.escala}" · "${inicial?.luz}" — ${inicial?.imagem}`
   );
   const aberto = await lerResumo();
   conferir(
-    aberto !== null && aberto.expandido === 'true' && aberto.linhasNaTela === 2,
-    `selo aberto: aria-expanded="${aberto?.expandido}" e as DUAS linhas-controle na tela`
-      + ` (${aberto?.linhasNaTela})`
+    aberto !== null && aberto.expandido === 'true' && aberto.partesNaTela === 3,
+    `selo aberto: aria-expanded="${aberto?.expandido}" e as TRÊS partes na tela`
+      + ` (${aberto?.partesNaTela})`
   );
   // A ASSISTÊNCIA NOVA DO ATLAS É DECLARADA ONDE O VISITANTE LÊ (M2 +
-  // a dose por fase de 17/08): o rodapé de proveniência do selo NOMEIA
-  // o clarão como artístico. E a gradação morta não pode ressuscitar no
+  // a dose por fase de 17/08): "Nesta imagem" NOMEIA o clarão como
+  // artístico. E a gradação morta não pode ressuscitar no
   // estado — o vigia de CÓDIGO é simbolosProibidos.test; este é o de
   // runtime (item 48).
   const gradacaoMorta = await sessao.js('String(window.__director.selo.gradacao)');
   conferir(
-    /artístico:.*clarão/.test(inicial.tudo) && gradacaoMorta === 'undefined',
-    'selo: o rodapé declara o clarão como artístico, e a gradação segue morta'
+    /artístico\s.*clarão/.test(inicial.imagem) && gradacaoMorta === 'undefined',
+    'selo: a tabela declara o clarão como artístico, e a gradação segue morta'
   );
-  conferir(
-    inicial.brilhoClicavel && !inicial.escalaClicavel,
-    'selo: a linha com o que desfazer é controle; a que está em real, não'
-  );
+  conferir(!inicial.voltaAEscala, 'selo: em escala real não há botão de voltar a ela');
 
   // 3. AS TRÊS SAÍDAS da gaveta: a própria linha, Esc e clique fora.
   await sessao.js("document.querySelector('.atlas-selo-resumo').click()");
@@ -1591,8 +1608,10 @@ try {
     `selo: clicar fora fecha a gaveta (aria-expanded="${porFora.expandido}")`
   );
 
-  // 4. OS CONTROLES DE VERDADE: desligar uma camada move o selo, e o
-  //    clique na linha BRILHO desfaz.
+  // 4. LER NÃO MUDA NADA, E O INTERRUPTOR SÓ TROCA A LUZ. Com uma camada
+  //    desligada na gaveta, o selo a nomeia; clicar em cada texto dele
+  //    deixa a vista, a câmera e a URL iguais; e a luz vai e volta sem
+  //    religar nada do que o visitante desligou.
   await sessao.js("document.querySelector('[data-abre-dialogo=\"camadas\"]').click()");
   await dorme(150);
   // A CAIXA É NOMEADA no veredito: com as 18 na gaveta em três famílias
@@ -1607,117 +1626,93 @@ try {
     return l.textContent.trim();
   })()`);
   await dorme(200);
-  const sujo = await abrirSelo();
+  const comCamada = await abrirSelo();
   conferir(
-    sujo.brilho === 'BRILHO ASSISTIDO' && /camada desligada/.test(sujo.detalhe),
-    `selo depois de desligar "${desligada}" na gaveta: "${sujo.brilho}" — ${sujo.detalhe}`
+    /ajustado\s.*camadas desligadas: /.test(comCamada.imagem)
+      && comCamada.detalhes.some((d) => /camada desligada/.test(d)),
+    `selo depois de desligar "${desligada}" na gaveta: ${comCamada.imagem}`
   );
-  conferir(sujo.brilhoClicavel, 'selo: com desvio desfazível, a linha BRILHO vira controle');
-
-  await sessao.js(`(() => {
-    const [, brilho] = [...document.querySelectorAll('.atlas-selo-detalhe .atlas-selo-linha')];
-    brilho.click();
+  await sessao.assentar();
+  const antesDeLer = await vistaInteira();
+  const lidos = await sessao.js(`(() => {
+    const textos = [...document.querySelectorAll('.atlas-selo-detalhe :is(h3:not(:has(button)), p, dt, dd, li)')];
+    for (const e of textos) e.click();
+    return textos.length;
   })()`);
   await dorme(250);
-  const voltou = await abrirSelo();
-  const resumoDaVolta = await lerResumo();
-  const urlLimpa = await sessao.js('location.search');
-  const camadasVivas = await sessao.js(
-    'JSON.stringify(window.__director.selo.camadasEscondidas)'
-  );
+  await sessao.assentar();
   conferir(
-    voltou.brilho === 'BRILHO REAL' && camadasVivas === '[]'
+    lidos > 10 && (await vistaInteira()) === antesDeLer,
+    `selo: clicar nos ${lidos} textos dele não muda a vista, a câmera nem a URL`
+  );
+  await escolherLuz('Real');
+  await sessao.assentar();
+  const emReal = await abrirSelo();
+  const resumoEmReal = await lerResumo();
+  const [vistaEmReal, , , urlEmReal] = JSON.parse(await vistaInteira());
+  conferir(
+    emReal.luz === 'Luz real' && emReal.ligada === 'Real' && vistaEmReal.luz === 'real'
       // …e a LINHA FECHADA conta a mesma história: são as duas superfícies
-      // do mesmo veredito, e uma que ficasse para trás seria o selo
-      // mentindo por atraso (a doença do item 10)
-      && /BRILHO REAL/.test(resumoDaVolta.texto),
-    `selo: clicar na linha BRILHO volta ao real ("${voltou.brilho}", escondidas=`
-      + `${camadasVivas}, linha fechada: "${resumoDaVolta.texto}")`
+      // do mesmo veredito. O "notas" diz que ainda há ajuste a ler.
+      && resumoEmReal.texto === 'Escala real · Luz real · notas',
+    `selo: a posição "Real" troca a luz ao vivo ("${emReal.luz}", linha fechada: "${resumoEmReal.texto}")`
   );
   conferir(
-    !urlLimpa.includes('nocat') && urlLimpa.includes('atlas')
-      // a luz tem contrato de default vivo: a volta ESCREVE ?luz=real
-      // para sobreviver à recarga (Onda 6, D2). O ?grad= morreu no M1
-      // e não pode voltar à URL.
-      && urlLimpa.includes('luz=real') && !urlLimpa.includes('grad'),
-    `selo: a volta limpa a porta, escreve a luz e preserva o modo (${urlLimpa})`
+    urlEmReal.includes('luz=real') && urlEmReal.includes('nogal')
+      && vistaEmReal.camadasEscondidas.length === 1,
+    `selo: e só a luz — a camada segue desligada e a URL guarda as duas escolhas (${urlEmReal})`
   );
-
-  // 4b. A PORTA DE DUAS VIAS (decisão 3 do dono, item 91 — 25/08). Até
-  //     aqui esta linha só tinha IDA: chegando em BRILHO REAL ela ficava
-  //     DESABILITADA, e a única volta à luz assistida era editar `?luz=`
-  //     na URL e recarregar. Um selo que é o controle da vista não pode
-  //     ser porta de mão única — e este juiz, que já dirigia o selo por
-  //     clique, cobria só metade do gesto.
-  //
-  //     A regra: enquanto sobrar algo a desfazer, o clique desfaz; quando
-  //     não sobra mais nada, o MESMO clique devolve a assistência. Aqui a
-  //     vista já está limpa (a volta acima desfez a camada e a luz), então
-  //     este segundo clique tem de virar o gesto do avesso — AO VIVO, sem
-  //     recarga —, e a URL tem de espelhar apagando a chave, porque
-  //     `assistida` é o padrão e a URL desta casa é espelho, não painel.
+  // A VOLTA (decisão 3 do dono, item 91 — 25/08): a mesma chave devolve a
+  // assistida AO VIVO, e a URL a espelha apagando a chave, porque
+  // `assistida` é o padrão e a URL desta casa é espelho, não painel.
+  await escolherLuz('Assistida');
+  await sessao.assentar();
+  const resumoDaVolta = await lerResumo();
+  const depoisDaVolta = await vistaInteira();
   conferir(
-    voltou.brilhoClicavel,
-    'selo: em BRILHO REAL a linha CONTINUA sendo controle — é a volta que não existia'
-  );
-  await sessao.js(`(() => {
-    const [, brilho] = [...document.querySelectorAll('.atlas-selo-detalhe .atlas-selo-linha')];
-    brilho.click();
-  })()`);
-  await dorme(250);
-  const reassistido = await abrirSelo();
-  const resumoDaReassistencia = await lerResumo();
-  const urlDaVolta = await sessao.js('location.search');
-  const luzViva = await sessao.js('String(window.__director.selo.luz)');
-  conferir(
-    reassistido.brilho === 'BRILHO ASSISTIDO' && luzViva === 'assistida'
-      && /BRILHO ASSISTIDO/.test(resumoDaReassistencia.texto),
-    `selo: clicar de novo devolve a luz assistida AO VIVO ("${reassistido.brilho}",`
-      + ` director.luz=${luzViva}, linha fechada: "${resumoDaReassistencia.texto}")`
-  );
-  conferir(
-    !urlDaVolta.includes('luz=') && urlDaVolta.includes('atlas'),
-    `selo: a URL espelha a volta APAGANDO a chave (o padrão não se escreve) — ${urlDaVolta}`
+    depoisDaVolta === antesDeLer && /Luz assistida/.test(resumoDaVolta.texto),
+    `selo: Assistida → Real → Assistida devolve a MESMA vista, câmera e URL`
+      + ` (linha fechada: "${resumoDaVolta.texto}")`
   );
 
   // A LINHA-CONTROLE PRÓPRIA da luz — todo caminho que altera o
   // resultado tem de poder ser desligado pelo link: `?luz=real` faz o
-  // Atlas abrir com o 1/d² cru nos corpos — e aí o selo diz REAL, que
-  // é a verdade daquela vista. (O `?grad=` morreu no M1 junto com a
+  // Atlas abrir com o 1/d² cru nos corpos — e aí o selo diz "Luz real",
+  // que é a verdade daquela vista, mesmo com a lente ligada. (O `?grad=` morreu no M1 junto com a
   // gradação por contexto.) Lido na LINHA FECHADA, que é onde o
   // visitante vê sem clicar.
   await sessao.ir(`atlas=1&luz=real&${PIN}`);
   const semAssistencia = await lerResumo();
   conferir(
-    /BRILHO REAL/.test(semAssistencia.texto),
+    /Luz real/.test(semAssistencia.texto),
     `?luz=real: o Atlas abre sem assistência e a linha do selo diz "${semAssistencia.texto}"`
   );
 
   // 5. OS CULPADOS NA TELA (a promessa de 4e8bedb, cumprida em 22/08).
   //    `estadoDoSelo` devolve QUEM está inflado e QUANTO desde então, e
-  //    até o item 61 só o teste puro via esse campo — a tela dizia FORA
-  //    DE ESCALA e calava. Um selo que acusa sem dizer o quê é aviso
+  //    até o item 61 só o teste puro via esse campo — a tela dizia "Fora
+  //    de escala" e calava. Um selo que acusa sem dizer o quê é aviso
   //    legal, não honestidade. A vista é uma ESTRELA, que é onde a
   //    escala sai do 1:1 do sistema solar.
   await sessao.ir(`foco=sirius&${PIN}`);
   const comCulpado = await abrirSelo();
   const resumoCulpado = await lerResumo();
   conferir(
-    comCulpado.escala === 'FORA DE ESCALA' && comCulpado.culpados.length > 0
+    comCulpado.escala === 'Fora de escala' && comCulpado.culpados.length > 0
       && /Sagittarius/.test(comCulpado.culpados[0])
       && /× maior/.test(comCulpado.culpados[0]),
     `selo: fora de escala, a gaveta NOMEIA o culpado — ${comCulpado.culpados.join(' · ')}`
   );
   conferir(
-    /FORA DE ESCALA/.test(resumoCulpado.texto) && comCulpado.escalaClicavel,
-    `selo: a linha fechada acompanha ("${resumoCulpado.texto}") e a linha ESCALA vira controle`
+    /Fora de escala/.test(resumoCulpado.texto) && comCulpado.voltaAEscala,
+    `selo: a linha fechada acompanha ("${resumoCulpado.texto}") e aparece o botão de voltar`
   );
   // E O CONTRÁRIO: numa vista honesta o selo NÃO acusa ninguém. Acusar
   // onde não há dívida é o erro simétrico ao de calar onde há.
   await sessao.ir(`atlas=1&${PIN}`);
   const semCulpado = await abrirSelo();
   conferir(
-    semCulpado.escala === 'ESCALA REAL' && semCulpado.culpados.length === 0,
+    semCulpado.escala === 'Escala real' && semCulpado.culpados.length === 0,
     `selo: em escala real a lista de culpados nasce vazia (${semCulpado.culpados.length})`
   );
 
@@ -1734,7 +1729,7 @@ try {
   const tierNaTela = await esperarPor(
     sessao,
     "document.querySelector('.atlas-selo-detalhe').innerText"
-      + ".includes('amostragem abaixo de cinema')"
+      + ".includes('qualidade abaixo de Cinema')"
   );
   let registroDoSelo = null;
   try {
@@ -1748,7 +1743,7 @@ try {
   await sessao.js("window.__director.setQuality('cinema')");
   const tierVoltou = await esperarPor(
     sessao,
-    "!document.querySelector('.atlas-selo-detalhe').innerText.includes('amostragem')"
+    "!document.querySelector('.atlas-selo-detalhe').innerText.includes('abaixo de Cinema')"
   );
   conferir(
     tierVoltou !== null,
@@ -1829,6 +1824,33 @@ try {
   await sessao.ir(`foco=terra&ver=corpo&${PIN}`);
   const porUrl = await sessao.js('window.__director.escadaViva.degrau');
   conferir(porUrl === 'corpo', `escada: ?foco=terra&ver=corpo reproduz o degrau ('${porUrl}')`);
+  // COM A FICHA ABERTA AO LADO, quem tem o foco manda (27/12): o Esc de
+  // dentro do selo fecha o selo, e abrir Filmes não entrega o foco à aba
+  // da ficha que se fecha
+  const focarEClicar = (sel) => sessao.js(
+    `(() => { const b = document.querySelector('${sel}'); b.focus(); b.click(); })()`
+  );
+  await focarEClicar('.atlas-selo-resumo');
+  await dorme(150);
+  await sessao.teclar('Escape');
+  await dorme(200);
+  const seloAoLado = await sessao.js(`[
+    document.querySelector('.atlas-selo-resumo').getAttribute('aria-expanded'),
+    document.querySelector('.atlas-ficha') !== null,
+    window.__director.escadaViva.degrau,
+  ].join(' · ')`);
+  conferir(
+    seloAoLado === 'false · true · corpo',
+    `selo: com a ficha aberta, o Esc de dentro dele fecha só ele (selo aberto · ficha · degrau: ${seloAoLado})`
+  );
+  await focarEClicar('.controls-bar [aria-controls="barra-mais-ferramentas"]');
+  await esperarPor(sessao, "!document.querySelector('.atlas-ficha')");
+  const focoNosFilmes = await sessao.js("document.activeElement.textContent.trim()");
+  conferir(
+    focoNosFilmes === 'Filmes',
+    `atlas: abrir Filmes fecha a ficha e o foco fica em Filmes ("${focoNosFilmes}")`
+  );
+  await sessao.teclar('Escape');
   // DIÁLOGO ABERTO COME O Esc PRIMEIRO: com a gaveta aberta, Esc fecha
   // a gaveta e o degrau NÃO se move
   await sessao.js(`(() => {
@@ -2207,10 +2229,10 @@ process.stdout.write('\nJUIZ DE A11Y: tudo verde\n');
 //
 // AS DUAS COBRANÇAS:
 //  1. FECHADO É UMA LINHA. `TETO_DA_LINHA_PX` é o teto em pixels de CSS
-//     em `ui = 1`, multiplicado pelo fator — a linha mede ~16 px ali
-//     (14 em 0,85 e 23 em 1,4: ~16,5 px por unidade de ui), e uma
-//     segunda linha custaria ~32. O teto de 24 passa folgado numa linha
-//     e não tem como passar em duas, que é exatamente o que ele vigia.
+//     em `ui = 1`, multiplicado pelo fator — o chip mede 32 px ali (a
+//     letra de 12 px com o respiro e a borda), e uma segunda linha
+//     custaria ~50. O teto de 36 passa numa linha e não tem como passar
+//     em duas, que é exatamente o que ele vigia.
 //  2. A GAVETA DE CAMADAS NÃO COBRE O SELO. Retângulos que não se
 //     intersectam, com a gaveta ABERTA — o defeito que o mockup do dono
 //     acusou (artboard 3: a gaveta por cima, a frase do selo cortada em
@@ -2514,11 +2536,9 @@ async function medirCobertura(s, quando, cobra = true, fatorUi = 1) {
       // a paleta de busca — nenhum dos quatro está nesta lista. O
       // retângulo útil desconta área PERMANENTE do HUD, nunca painel que o
       // visitante abriu por um instante; medi-la aqui reprovaria uma
-      // declaração correta. A .atlas-contexto, que morava nesta lista,
-      // virou o cabeçalho dela e deixou de existir — quem dimensiona o
-      // topo hoje é a barra, que já era quem dimensionava antes.
+      // declaração correta. O topo é das portas e do cartão do lugar.
       // A área que a ficha ocupa tem prova PRÓPRIA: julgarAreaDaFicha.
-      '.controls-bar', '.atlas-selo', '.free-hint',
+      '.controls-bar', '.atlas-topo-esquerda', '.atlas-selo', '.free-hint',
       // a máquina do tempo entrou na base pela F4: sem esta linha o
       // juiz mediria um HUD que não é mais o que está na tela. Desde
       // 20/11 é o relógio do Atlas, FECHADO: a leitura e, quando pausado,

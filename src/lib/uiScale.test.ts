@@ -101,6 +101,19 @@ describe('2. a regra do CSS: nenhum texto do HUD ignora a raiz', () => {
   it('nenhum texto do HUD é cravado em px — px não reage à raiz nem ao zoom de fonte', () => {
     expect(DECLARACOES.filter((d) => /[\d.]+px/.test(d))).toEqual([]);
   });
+
+  // A ESCALA DA CASA (27/12): eram 35 tamanhos fixos, a maioria a menos de 1 px
+  // do vizinho. Título de filme e de carregamento seguem a janela, em `clamp()`.
+  it('TODO tamanho fixo do HUD é da escala 11/12/13/14/16/18/20/24', () => {
+    const escala = [11, 12, 13, 14, 16, 18, 20, 24];
+    // 32: o nome do mundo na ficha e a hora no celular; 40 e 50,4: a marca
+    const deTitulo = [32, 40, 50.4];
+    const fixos = [...HUD_CSS.matchAll(/font(?:-size)?:\s*(?:\d00 )?([\d.]+)rem\b/g)].map((m) =>
+      Math.round(Number(m[1]) * 160) / 10
+    );
+    expect(fixos.length).toBeGreaterThan(90);
+    expect(fixos.filter((px) => ![...escala, ...deTitulo].includes(px))).toEqual([]);
+  });
 });
 
 // ============================================================

@@ -44,7 +44,7 @@ const LISTA: readonly {
   { id: 'earth', categoria: 'sistema', consulta: 'earth', raios: 4 },
   { id: 'moon', categoria: 'sistema', consulta: 'moon', raios: 4 },
   { id: 'mars', categoria: 'sistema', consulta: 'mars', raios: 4 },
-  { id: 'jupiter', categoria: 'sistema', consulta: 'jupiter', raios: 10 },
+  { id: 'jupiter', categoria: 'sistema', consulta: 'jupiter', raios: 7 },
   // SATURNO EM `raios: 0` (12/11/2026): o degrau do corpo no quadro dele,
   // o dos anéis (`quadroDePerto`), que se mede na tela de cada um — a 12
   // raios fixos o planeta ficava pequeno no desktop com a ficha aberta
@@ -100,9 +100,20 @@ export function chegadaDoDestino(id: string): number | undefined {
   return LISTA.find((l) => l.id === id)?.raios;
 }
 
-/** a chegada de uma entrada da busca — uma estrela não tem degrau próprio */
+/** sonda, cometa e exoplaneta têm quadro de chegada próprio — o vizinho grande junto */
+const CLASSES_COM_QUADRO_PROPRIO = ['sonda', 'cometa', 'cometa interestelar', 'exoplaneta'];
+
+/**
+ * A chegada de uma entrada da busca. UM MUNDO SE VÊ DE PERTO (27/12/2026):
+ * quem não está na tabela chega no degrau do corpo dele (`0`) — antes caía
+ * na vista da órbita, e "Netuno" + Enter mostrava um mapa com o planeta a
+ * três milésimos de pixel. Uma estrela não tem degrau próprio.
+ */
 export function chegadaDaEntrada(entrada: EntradaDaBusca): number | undefined {
-  if (entrada.tipo === 'corpo') return chegadaDoDestino(entrada.corpo.id);
+  if (entrada.tipo === 'corpo') {
+    const { id, classe } = entrada.corpo;
+    return chegadaDoDestino(id) ?? (CLASSES_COM_QUADRO_PROPRIO.includes(classe) ? undefined : 0);
+  }
   if (entrada.tipo === 'lugar') return chegadaDoDestino(entrada.lugar.id);
   return undefined;
 }

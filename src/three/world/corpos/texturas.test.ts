@@ -1626,6 +1626,75 @@ function bancadaDaFila(mudos: string[] = []) {
   };
 }
 
+describe('no foco do Atlas, subindo de degrau, o que já desceu aparece antes do resto (27/12)', () => {
+  /** a Terra com o piso na tela e o teto pedido: `chega`/`cai` resolvem um arquivo do teto */
+  const subindo = async (seguram: Seguradores) => {
+    const pendentes = new Map<string, { ok: (t: THREE.Texture) => void; cair: (e: Error) => void }>();
+    const publicados: Record<string, string>[] = [];
+    const mortas: string[] = [];
+    const casa = new TexturasDoCorpo({
+      corpo: 'earth',
+      canais: [CANAL_MAP, CANAL_NORMAL],
+      rede: {
+        tier: () => 'cinema', maxTextureSize: 16384, base: '', buscarManifest: async () => MANIFEST,
+        carregarTextura: (url) => new Promise((ok, cair) => { pendentes.set(url, { ok, cair }); }),
+      },
+      oQueNaoNasce: 'nada',
+      publicar: (m) => publicados.push(Object.fromEntries([...m].map(([k, t]) => [k, t.name]))),
+      soltar: () => {},
+    });
+    const chega = async (url: string) => {
+      const t = new THREE.Texture();
+      t.name = url;
+      t.addEventListener('dispose', () => mortas.push(url));
+      pendentes.get(url)!.ok(t);
+      await flush();
+    };
+    const tick = () => casa.aoTick(seguram, 0, Infinity);
+    tick();
+    await flush();
+    const piso = [...pendentes.keys()];
+    for (const url of piso) await chega(url);
+    tick();
+    await flush();
+    const teto = [...pendentes.keys()].filter((u) => !piso.includes(u));
+    expect([piso.length, teto.length, publicados.length]).toEqual([2, 2, 1]);
+    return { casa, chega, cai: async (u: string) => { pendentes.get(u)!.cair(new Error('caiu')); await flush(); }, piso, teto, publicados, mortas };
+  };
+  const foco = { tela: true, foco: true, filme: false };
+
+  it('cada imagem troca só a sua, com o conjunto inteiro publicado, e a que sai é devolvida na hora', async () => {
+    const { casa, chega, piso, teto, publicados, mortas } = await subindo(foco);
+    await chega(teto[0]!);
+    expect(publicados.at(-1)).toEqual({ map: teto[0], normal: piso[1] });
+    expect([mortas, casa.carregando]).toEqual([[piso[0]], true]);
+    await chega(teto[1]!);
+    expect(publicados.at(-1)).toEqual({ map: teto[0], normal: teto[1] });
+    expect([mortas, casa.carregando]).toEqual([piso, false]);
+    casa.dispose();
+    expect(mortas).toEqual([...piso, ...teto]);
+  });
+
+  it('o lote que cai no meio não leva a imagem que já está na tela', async () => {
+    const aviso = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const { casa, chega, cai, piso, teto, publicados, mortas } = await subindo(foco);
+    await chega(teto[0]!);
+    await cai(teto[1]!);
+    expect(publicados.at(-1)).toEqual({ map: teto[0], normal: piso[1] });
+    expect(mortas).toEqual([piso[0]]);
+    casa.dispose();
+    aviso.mockRestore();
+  });
+
+  it('no filme o lote segue trocando de uma vez só', async () => {
+    const { chega, teto, publicados, mortas } = await subindo({ ...foco, filme: true });
+    await chega(teto[0]!);
+    expect([publicados.length, mortas]).toEqual([1, []]);
+    await chega(teto[1]!);
+    expect(publicados).toHaveLength(2);
+  });
+});
+
 describe('a fila das cargas: o destino primeiro, a tela pelo tamanho, a vizinhança por último', () => {
   const armado = { tela: true, foco: false, filme: false };
   const mapa = (corpo: string, sufixo = '') => `textures/atlas/${corpo}/map${sufixo}.webp`;
@@ -1790,6 +1859,35 @@ describe('a fila das cargas: o destino primeiro, a tela pelo tamanho, a vizinhan
       await mudo.vestida;
       expect((await chegada({ ...armado, filme: true }, comLua)).doAr()).toBe(1);
     }
+  });
+
+  it('quem saiu da Terra não puxa o ar dela na frente do novo destino: ele desce com a linha parada (27/12)', async () => {
+    const f = bancadaDaFila();
+    const [terra, saturno, lua] = ['earth', 'mars', 'moon'].map(f.casa);
+    const [ninguem, foco] = [{ tela: false, foco: false, filme: false }, { ...armado, foco: true }];
+    // a Lua relê a fila a cada tick, como no app
+    const tick = async (naTerra: boolean) => {
+      terra.aoTick(naTerra ? foco : ninguem, 0, Infinity);
+      saturno.aoTick(naTerra ? ninguem : foco, 0, Infinity);
+      lua.avisarDoTerreno(null);
+      await f.respirar();
+    };
+    await tick(true);
+    await f.entregar('earth');
+    await tick(true);
+    let doAr = 0;
+    const vestida = terra.foraDoLote(async () => { doAr += 1; });
+    await tick(true);
+    expect(doAr).toBe(0);
+    await tick(false);
+    await f.entregar('mars');
+    await tick(false);
+    expect([f.pedidos.at(-1), doAr]).toEqual([mapa('mars'), 0]);
+    await f.entregar('mars');
+    await tick(false);
+    await tick(false);
+    await vestida;
+    expect(doAr).toBe(1);
   });
 
   it('o lote que esperou a vez no fundo não mede a linha: o filme aberto depois a leria lenta', async () => {

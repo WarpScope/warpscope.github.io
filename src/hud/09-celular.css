@@ -23,11 +23,11 @@
 @media (max-width: 760px) {
   /* ---- O QUE FICA DEBAIXO DA FOLHA -----------------------------------
      `--alcas-altura` é a reserva da fileira, e ela é ZERO onde a fileira
-     não existe (o filme e o voo livre, que continuam com a barra de
-     controles de sempre — resposta do dono no item 61: no filme os
-     controles "somem sozinhos", e uma segunda resposta à mesma pergunta
-     seria ruído).
-     `:has(.atlas-alcas)` é o Atlas em telefone, e é lá que ela vale. O
+     não existe (o filme, que continua com a barra de controles de sempre
+     — resposta do dono no item 61: no filme os controles "somem
+     sozinhos", e uma segunda resposta à mesma pergunta seria ruído).
+     `:has(.atlas-alcas)` é o Atlas ou o voo livre em telefone, e é lá que
+     ela vale. O
      seletor tem especificidade maior que `.hud-root` sozinho, então a
      ordem destas duas linhas não decide nada — o que decide é qual das
      duas casa. */
@@ -58,40 +58,108 @@
     --selo-base: calc(var(--alcas-altura) + env(safe-area-inset-bottom));
   }
 
-  /* ---- O SELO NO CANTO SUPERIOR DIREITO (item C1, relatório de UI de
-     09/09) ---------------------------------------------------------
-     Ele deixa o pé da tela — onde disputava altura com a fileira de
-     alças — e sobe para logo abaixo da barra de cima, um chip de uma
-     linha só. A ÂNCORA É `--barra-fim` (App.tsx MEDE a barra de verdade
-     a cada resize/troca de texto, nunca um número escrito à mão), a
-     mesma que já ancora `.atlas-bussola` no telefone: o chip nunca sobe
-     por cima da barra, mesmo quando ela cresce com `?ui=` ou ganha o
-     alvo focado. À DIREITA, e não à esquerda como na maquete C1: o canto
-     esquerdo já é da bússola (`.atlas-bussola`, 06-responsivo.css, no
-     MESMO `left: 4vw` sob a MESMA âncora) — o juiz do Atlas flagrou os
-     dois encostados ("encosta") no primeiro dia; o lado direito, abaixo
-     de "Voo livre", está livre.
-     CONTRASTE CHEIO e o FILETE âmbar/verde continuam — o repouso
-     discreto de A1.2 (fonte menor, opacidade 0,7, sem filete) é só de
-     MESA: no telefone o chip é a única leitura permanente que sobrou
-     ali, e precisa se ler à primeira vista, sem hover que a acorde.
-     `max-width: 60vw` é o teto do CHIP FECHADO — pequeno de propósito, e
-     bem longe de qualquer botão da barra de cima (que fica INTEIRA
-     acima da linha de `--barra-fim`, nunca ao lado do chip). O texto que
-     não couber corta com reticências (`.atlas-selo-resumo-texto`,
-     04-atlas.css), o mesmo remédio de sempre. */
+  /* ---- A SEGUNDA LINHA DO TOPO: O NOME DO LUGAR E O SELO --------------
+     Logo abaixo das portas, o nome à esquerda e o selo à direita, os dois
+     com 2rem de altura e fundo próprio. A ÂNCORA É `--barra-fim` (App.tsx
+     MEDE a barra a cada resize e troca de texto), a mesma de
+     `.atlas-bussola`, que mora na linha de baixo.
+     QUEM CEDE LARGURA, nesta ordem: a seta do selo; o "Escala real" dele,
+     em tela estreita ou com a letra grande, e sempre que a linha já diz
+     "notas" (só o que está no normal pode sair: "Fora de escala" fica). O
+     selo só desce para a linha de baixo, que passa da reserva da câmera
+     (`retanguloDoAtlas.ts`), com um nome de 14 letras ou mais, ou com "Fora de
+     escala". A conta usa `rem`, que cresce com o texto, então um número só vale
+     para a tela estreita e para a letra grande; a letra dos dois para de
+     crescer em 120%, como a das portas e a das abas. */
+  .hud-root:has(.atlas-alcas) {
+    --sobra-para-a-escala: max(0px, calc((100vw - 22rem) * 99));
+    --sobra-para-a-seta: max(0px, calc((100vw - 23.25rem) * 99));
+    --letra-travada: calc(min(var(--ui), 1.2) / var(--ui));
+    --selo-largura: calc(1.25rem + (min(4.5rem, var(--sobra-para-a-escala)) + 4.9375rem) * var(--letra-travada) + min(1.125rem, var(--sobra-para-a-seta)));
+    /* "Real light · notes", a mais larga das linhas com "notas" */
+    --selo-com-notas: calc(1.25rem + 6.0625rem * var(--letra-travada));
+    --selo-desce: 0px;
+  }
+  .hud-root:has(.atlas-alcas):has(.atlas-selo-resumo-texto > :nth-child(5)) {
+    --selo-largura: calc(var(--selo-com-notas) + min(1.125rem, var(--sobra-para-a-seta)));
+  }
+  /* "Fora de escala" (longe de casa, por Sagittarius A✱) é mais larga que
+     "Escala real" e não sai da linha: a seta cede */
+  .hud-root:has(.atlas-alcas):has(.atlas-selo-resumo-texto > .desvio:first-child) {
+    --sobra-para-a-seta: 0px;
+    --selo-largura: calc(1.25rem + 10.625rem * var(--letra-travada));
+    --selo-desce: clamp(0px, calc((24rem - 100vw) * 99), 2.5rem);
+  }
+  .hud-root:has(.atlas-alcas):has(.atlas-contexto > .atlas-contexto-agora.longo) {
+    --selo-desce: clamp(0px, calc((32rem - 100vw) * 99), 2.5rem);
+  }
+  .hud-root:has(.atlas-alcas) .atlas-topo-esquerda {
+    top: calc(var(--barra-fim) + 0.5rem);
+    left: 4vw;
+    display: flex;
+    align-items: center;
+    min-height: 2rem;
+    max-width: min(92vw, calc(92vw - var(--selo-largura) - 0.25rem + var(--selo-desce) * 99));
+    padding: 0 0.625rem;
+  }
+  /* a mesma trava de 1,2 das alças: em 390 px com texto grande, "Sistema
+     Solar" cabe inteiro ao lado do selo */
+  .hud-root:has(.atlas-alcas) .atlas-contexto-agora {
+    margin-top: 0;
+    font-size: calc(1.25rem * min(var(--ui), 1.2) / var(--ui));
+  }
+  /* "Sistema Solar" (6,4 em) encolhe até o que sobra ao lado do selo, na tela
+     estreita com a letra grande. A sobra é a da linha mais larga das duas
+     luzes: trocar a luz não muda o tamanho do nome */
+  .hud-root:has(.atlas-alcas) .atlas-contexto-agora.medio {
+    --sobra-para-o-nome: calc(92vw - var(--selo-com-notas) - 1.625rem);
+    font-size: clamp(0.75rem, calc(var(--sobra-para-o-nome) / 6.5), calc(1.25rem * min(var(--ui), 1.2) / var(--ui)));
+  }
+  .hud-root:has(.atlas-alcas) .atlas-contexto-agora.longo {
+    font-size: calc(1.125rem * min(var(--ui), 1.2) / var(--ui));
+  }
+  /* quando o nome é botão ("Sistema Solar"), respondem o cartão inteiro e a
+     folga em volta: 44 px, a partir de onde acaba o toque das portas */
+  .hud-root:has(.atlas-alcas) .atlas-contexto-agora > button {
+    position: relative;
+    overflow: visible;
+  }
+  .hud-root:has(.atlas-alcas) .atlas-contexto-agora > button > span {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .hud-root:has(.atlas-alcas) .atlas-contexto-agora > button::before {
+    content: '';
+    position: absolute;
+    inset: -0.5rem -0.625rem -0.75rem;
+  }
+  .hud-root:has(.atlas-alcas) .atlas-selo-resumo {
+    gap: 0;
+    padding: 0 0.625rem;
+    font-size: calc(0.75rem * min(var(--ui), 1.2) / var(--ui));
+  }
+  /* (na linha de baixo, sozinho, o selo tem lugar para a seta) */
+  .hud-root:has(.atlas-alcas) .atlas-selo-seta {
+    max-width: max(var(--sobra-para-a-seta), var(--selo-desce));
+    overflow: hidden;
+  }
+  .hud-root:has(.atlas-alcas) .atlas-selo-seta > svg {
+    margin-left: 0.375rem;
+  }
+  .hud-root:has(.atlas-alcas) .atlas-selo-resumo-texto:has(> :nth-child(5)) > :first-child:not(.desvio),
+  .hud-root:has(.atlas-alcas) .atlas-selo-resumo-texto:has(> :nth-child(5)) > :first-child:not(.desvio) + .atlas-selo-meio {
+    display: none;
+  }
   .hud-root:has(.atlas-alcas) .atlas-selo {
     position: fixed;
-    top: calc(var(--barra-fim) + 0.5rem);
+    top: calc(var(--barra-fim) + 0.5rem + var(--selo-desce));
     right: 4vw;
     left: auto;
     bottom: auto;
     align-items: flex-end;
     text-align: right;
-    max-width: 60vw;
-  }
-  .hud-root:has(.atlas-alcas) .atlas-selo-resumo {
-    font-size: 0.6rem;
+    max-width: 92vw;
   }
   /* A GAVETA ABRE PARA BAIXO daqui — `.atlas-selo-detalhe` (04-atlas.css)
      cresce PARA CIMA a partir do chip na mesa, porque lá o chip mora no
@@ -102,8 +170,10 @@
     top: 100%;
     right: 0;
     left: auto;
+    /* de margem a margem, na largura das portas */
+    width: min(92vw, 26rem);
     margin-bottom: 0;
-    margin-top: 0.3rem;
+    margin-top: 0.5rem;
     /* A ORIGEM DA ESCALA INVERTE junto com o sentido: aqui o chip mora
        no topo, então a ponta que a gaveta toca é a de CIMA. */
     transform-origin: top right;
@@ -128,6 +198,26 @@
       opacity: 0;
       transform: translateY(-6px) scale(0.96);
     }
+  }
+
+  /* com a letra grande a gaveta chega até a dica da chegada: enquanto ela
+     está aberta a dica some, e a caixa fica (é reserva de câmera) */
+  .hud-root:has(.atlas-selo-detalhe) .atlas-rodape .free-hint {
+    visibility: hidden;
+  }
+
+  /* NO VOO LIVRE a distância do Sol ocupa a vaga do nome do lugar, e a dica
+     dos gestos senta em cima da fileira. */
+  .sol-line {
+    top: calc(var(--barra-fim) + 0.5rem);
+    left: 4vw;
+    min-height: 2rem;
+  }
+  .hud-root[data-fase='free'] .filme-rodape {
+    left: 4vw;
+    right: 4vw;
+    bottom: calc(var(--selo-base) + 0.75rem);
+    align-items: flex-start;
   }
 
   /* ---- A FILEIRA DE ALÇAS (Lote 4, item 7 — regra de encaixe do portão
@@ -160,6 +250,10 @@
     height: calc(var(--alcas-altura) + env(safe-area-inset-bottom));
     padding-bottom: env(safe-area-inset-bottom);
     background: linear-gradient(to top, rgba(3, 5, 10, 0.88), rgba(3, 5, 10, 0));
+  }
+  /* o voo livre só tem três: buscar, camadas e ajustes */
+  .hud-root[data-fase='free'] .atlas-alcas {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
   /* O ALVO DE TOQUE MORA NA ALÇA, nunca no `.hud-btn` comum: `.hud-btn
@@ -282,182 +376,50 @@
     color: var(--texto);
   }
 
-  /* ---- O QUE SAI DA TELA PARA DAR LUGAR ------------------------------
-     A BARRA DE CONTROLES DO ATLAS ENCOSTA NO TOPO DA TELA. Sobraram nela
-     o CONTEXTO (item 6, sem marca — a linha inteira é a única do topo) e
-     as SAÍDAS do modo (▶ Ver o filme · ↗ Explorar, e ↩ Retomar quando há
-     filme guardado) porque saída por ponteiro não vira alça —
-     `subirDegrau()` devolve `false` no degrau `sistema` e o Esc não sai
-     do Atlas. Os 0,4vh a encostam no alto: ali ela é a ÚNICA peça
-     permanente do topo, e o retângulo útil desconta a caixa dela e mais
-     nada. Até 24/08 ela subia para dentro da TARJA de 4,5vh, que pagava
-     a primeira parcela do desconto; a tarja saiu do telefone (decisão do
-     dono, fatia 6) e a barra ficou onde estava — o que mudou foi que
-     agora ela responde pelo topo inteiro. As outras quatro peças da
-     barra viraram alças; o `<select>` de qualidade some por ser
-     DUPLICATA — o painel de Ajustes tem a mesma seção, a uma alça de
-     distância.
-     Vale só onde a fileira existe: no filme e no voo livre a barra fica
-     exatamente onde a fatia 6 a deixou.
-     A ÁREA SEGURA DE CIMA entra como a de baixo entra na fileira:
-     encostada no alto, a barra cairia sob a barra de status de um
-     aparelho com entalhe. Onde não há área segura (mesa, Chrome
-     emulado) a soma é 0 e nada sai do lugar. */
+  /* ---- AS PORTAS DE BORDA A BORDA ------------------------------------
+     No Atlas e no voo livre as portas encostam no topo, com o nome de cada
+     uma: com dois ícones sem nome ninguém sabia o que era cada um. O
+     meio rem é a folga do cartão até a borda, menor em tela baixa: ali as
+     duas linhas do topo têm de caber no que a câmera desconta
+     (`SAIDA_FRACAO` e `SELO_FRACAO_CELULAR`). A área segura de cima entra
+     como a de baixo entra na fileira. O toque cresce 3 px para cima e 3
+     para baixo e chega a 44: mais que isso, entraria no toque do selo. */
   .hud-root:has(.atlas-alcas) .controls-bar {
-    top: calc(0.4vh + env(safe-area-inset-top));
-    /* CONSERTO 2 (Lote 4, 07/09, PLAN-UI.md §2 item 1): 40 px — era
-       44 px (item 6: "uma linha de 44 px"), mas o "céu a 320×568" media
-       67,1% livre contra a meta de 70%; o alvo de toque de 44 px segue
-       garantido pela fileira de alças logo abaixo (o gate real do juiz,
-       `ALVO_DE_TOQUE_PX`), esta linha é navegação eventual (▶ Filme,
-       ⇗ Explorar), não a base de toque diária. */
-    min-height: 2.5rem;
+    top: calc(min(0.5rem, 0.6vh) + env(safe-area-inset-top));
+    max-width: none;
   }
-  .hud-root:has(.atlas-alcas) .controls-bar select.hud-btn {
-    display: none;
+  .atlas-portas {
+    flex: 1;
+    container-type: inline-size;
   }
-  /* O GRUPO INTEIRO DA QUALIDADE some (auditoria celular, 13/09) — não
-     só o `<select>`, de cima. No Atlas em telefone este `.atlas-barra-
-     grupo` NUNCA hospeda outra coisa (o ⚙ Ajustes que às vezes mora ao
-     lado dele é excluído pela mesma condição `!alcas`, em
-     `BarraOuAlcas.tsx`), então ele ficava de pé só para reservar o vão
-     de 24 px + filete que `.atlas-barra-grupo + .atlas-barra-grupo`
-     desenha ENTRE grupos (03-controles.css) — espaço cobrado por um
-     grupo que a régua de cima já esvaziou. Apagando o grupo, esse vão
-     some com ele e volta para quem precisa: o breadcrumb, que é rebite
-     encolhível (`flex: 1 1 0%`, abaixo), e cada centímetro sobrando é
-     um pouco menos de "Epimeteu" cortado. */
-  .hud-root:has(.atlas-alcas) .controls-bar .atlas-barra-grupo:has(.chip-qualidade-envelope) {
-    display: none;
-  }
-  .hud-root:has(.atlas-alcas) .controls-bar .hud-btn {
-    min-height: 2.5rem;
-  }
-  /* Voo e Retomar ficam só com ícones; Filmes conserva o rótulo ONDE ELE
-     CABE (`data-com-palavra`, topo, saída B, 21/11): some só com texto
-     grande em tela estreita, onde empurrava o nome do lugar para a
-     reticência. A pergunta "estreita e grande" é a do `ContextoDoAlvo`
-     (`larguraEstreita` e `textoGrande`, BarraOuAlcas.tsx) — a casa não
-     escreve um segundo número de largura em CSS. */
-  .hud-root:has(.atlas-alcas) .controls-bar [data-so-icones] .hud-btn:not([data-com-palavra]) > span {
-    display: none;
-  }
-  .hud-root:has(.atlas-alcas) .controls-bar [data-so-icones] .hud-btn:not([data-com-palavra]) {
-    min-width: 2.75rem;
-    padding-inline: 0;
-    justify-content: center;
-  }
-  /* O CONTEXTO OCUPA O QUE SOBRA à esquerda dos chips e NUNCA QUEBRA
-     (item 6: "uma linha de 44 px") — os `.hud-btn` continuam de tamanho
-     fixo (`flex: 0 0 auto`, abaixo) e o texto é quem cede, nunca os
-     botões. `flex-wrap: nowrap` sobrescreve o `wrap` da mesa
-     (`.atlas-contexto`, 04-atlas.css — lá o bloco tem duas linhas de
-     sobra para isso, aqui não): sem ele os PRÓPRIOS TRECHOS do
-     breadcrumb (cada um um item flex) quebravam em duas linhas dentro da
-     própria barra, e a barra do celular deixava de ser UMA linha —
-     achado medido pelo juiz de a11y (`julgarCelular`, "a barra do Atlas
-     é UMA linha").
-     `align-self`/`align-items: flex-start` (achado do Lote 4, 07/09,
-     `julgarFerramentasDoAtlas` em a11y.mjs — a OUTRA prova de "UMA
-     linha", que conta `top` de CADA `<button>`): o contexto herda
-     `align-items: baseline` da mesa (04-atlas.css), uma linha de texto
-     de ~18 px; a barra tem 44 px de altura (`.hud-btn` acima). Com
-     `align-items: center` no `.controls-bar` (03-controles.css) os dois
-     ficavam centralizados na MESMA faixa mas com TOPOS diferentes — o
-     botão "Sistema Solar" do breadcrumb a ~13 px do topo da barra, os
-     chips a 0 — dois `top` distintos por arredondamento, e o juiz conta
-     isso como DUAS linhas mesmo sem quebra visual nenhuma. Alinhando os
-     dois ao TOPO da barra (fora e dentro do contexto) os dois `top`
-     colapsam no mesmo valor. */
-  /* O CONTEXTO, NA BARRA DO CELULAR (auditoria celular, 13/09, terceira
-     passada) — o `ContextoDoAlvo` só entrega o NOME atual aqui agora
-     (`todos.slice(-1)`, sempre, `BarraOuAlcas.tsx`): não sobra segmento-
-     pai para truncar, e as regras de piso por trecho (`.atlas-contexto-
-     botao`, o `:first-child` que cedia primeiro) saíram com ele. Só
-     resta UM span, com o mesmo piso de 4ch de antes. */
-  .hud-root:has(.atlas-alcas) .controls-bar .atlas-contexto {
-    /* `min-width: 0` (medido, segunda passada): a primeira ideia era
-       `min-content` — com piso em CH em CADA trecho (as regras abaixo),
-       o `min-content` do CONTÊINER deveria ser só a SOMA desses pisos.
-       Não é: `.atlas-contexto` é ele MESMO um `display: flex; flex-wrap:
-       nowrap` (para os trechos de dentro não quebrarem), e o `min-
-       content` de um flex container de UMA linha é o tamanho MÁXIMO dos
-       trechos por extenso, não a soma dos pisos — na prática travava o
-       encolhimento perto do tamanho cheio e "Voo livre" saía da tela
-       (medido a 375 px/`ui`1: só com `min-width: 0` aqui os DOIS botões
-       voltam a caber). O piso de verdade continua vindo do TRECHO que
-       resta (`.atlas-contexto-alvo`, abaixo, com `min-width` próprio) —
-       a barra só rola de lado (`overflow-x: auto`, mais abaixo) quando
-       nem ele cabe mais. */
+  .atlas-portas > .hud-btn,
+  .atlas-portas > [aria-current] {
     flex: 1 1 auto;
-    flex-wrap: nowrap;
-    min-width: 4ch;
-    overflow: hidden;
-    align-self: flex-start;
-    align-items: flex-start;
-    /* A LETRA PARA EM 1,2, com a MESMA trava da fileira de baixo (A1,
-       opção Q): o `0.8125rem` da mesa (04-atlas.css) vezes
-       `min(var(--ui), 1.2) / var(--ui)`. O botão do trecho herda
-       (`font: inherit`). */
+    min-height: 2.375rem;
+    padding: 0 0.25rem;
+    /* A LETRA PARA EM 1,2, com a mesma trava da fileira de baixo */
     font-size: calc(0.8125rem * min(var(--ui), 1.2) / var(--ui));
   }
-  /* O NOME, único trecho que sobra (acima) — piso de 4ch antes da
-     reticência; `> span > span` alcança o span cru (o wrapper de cada
-     trecho é `display: contents`) quando não há `abrirFicha` no celular,
-     e `.atlas-contexto-alvo` cobre o dia em que houver. O trecho que é
-     BOTÃO (`.atlas-contexto-botao`, "Sistema Solar" na vista do
-     sistema) também: sem ele o nome cortava seco ("Sistem") com o texto
-     grande a 320 px (rodada 3). */
-  .hud-root:has(.atlas-alcas) .controls-bar .atlas-contexto > span > span,
-  .hud-root:has(.atlas-alcas) .controls-bar .atlas-contexto > span > .atlas-contexto-botao,
-  .hud-root:has(.atlas-alcas) .controls-bar .atlas-contexto-alvo {
-    flex: 0 1 auto;
-    min-width: 4ch;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+  .atlas-portas > .hud-btn::before {
+    content: '';
+    position: absolute;
+    inset: -0.1875rem 0;
+  }
+  /* QUATRO PORTAS (com filme guardado) não cabem com desenho e nome na
+     tela estreita nem com a letra grande: fica o nome. O `rem` cresce com
+     o texto, então um limite só cobre os dois casos. */
+  @container (max-width: 21rem) {
+    .atlas-portas > :first-child:nth-last-child(4) > svg,
+    .atlas-portas > :first-child:nth-last-child(4) ~ * > svg {
+      display: none;
+    }
   }
 
-  /* ...E ELA ROLA EM VEZ DE QUEBRAR (item 61, 23/08). Com as duas
-     ferramentas do Atlas (▶ Ver o filme · ↗ Explorar) e a saída, a barra
-     de MESA quebraria linha por `flex-wrap: wrap` — medido em 320×568
-     com `?ui=1.4`: 3 linhas e 89,8 px de altura, contra 38,2 px em 390.
-     E quebrar aqui não é cosmético: esta barra É o topo do modo, e a
-     altura dela é o topo declarado do retângulo útil
-     (`SAIDA_FRACAO`, em `retanguloUtilDoAtlas`) — uma barra que cresce
-     moveria a câmera no meio da sessão, calada.
-     O remédio é o mesmo que a fileira de alças já usa, e pela mesma
-     razão: `flex: 0 0 auto` porque botão que encolhe para caber é botão
-     que ninguém acerta. A barra vira uma linha que ROLA.
-     O SELETOR É DESCENDENTE (`.hud-btn`), não filho direto (`>`), desde
-     o Lote 4: os botões moram dentro de `.atlas-barra-grupo` (item 2),
-     e `>` parava de achá-los — sem `flex: 0 0 auto` o botão ENCOLHIA e o
-     texto de dentro QUEBRAVA em duas linhas, o mesmo defeito que a
-     `white-space: nowrap` (abaixo) tranca pela outra ponta. */
-  .hud-root:has(.atlas-alcas) .controls-bar {
-    flex-wrap: nowrap;
-    justify-content: flex-start;
-    overflow-x: auto;
-    scrollbar-width: none;
-  }
-  .hud-root:has(.atlas-alcas) .controls-bar::-webkit-scrollbar {
-    display: none;
-  }
-  .hud-root:has(.atlas-alcas) .controls-bar .hud-btn {
-    flex: 0 0 auto;
-    white-space: nowrap;
-  }
-
-  /* SOMBRA DE ROLAGEM NAS DUAS BORDAS — a barra acima rola sem nenhuma
-     pista visual: a 320×568 com `?ui=1.4` o conteúdo mede 439 px numa
-     janela de 294 px e "Explorar" some sem sinal de que há mais barra.
-     A MESMA barra do filme (`06-responsivo.css`, fase `journey`) tem o
-     defeito idêntico, e é por isso que o seletor combina as duas aqui —
-     definida UMA vez para não copiar o gradiente duas vezes. `padding-
-     inline` do mesmo tamanho do recorte do `mask-image` (16px) garante
-     que o esmaecimento caia sobre espaço vazio: no início ou no fim da
-     rolagem o primeiro/último botão fica inteiro, opaco. */
-  .hud-root:has(.atlas-alcas) .controls-bar,
+  /* SOMBRA DE ROLAGEM NAS DUAS BORDAS da barra do filme, que rola de lado
+     (06-responsivo.css): sem ela nada dizia que havia mais barra. O
+     `padding-inline` do mesmo tamanho do recorte (16px) garante que o
+     esmaecimento caia sobre espaço vazio: no início ou no fim da rolagem o
+     primeiro/último botão fica inteiro, opaco. */
   .hud-root[data-fase='journey'] .controls-bar {
     padding-inline: 16px;
     mask-image: linear-gradient(
@@ -540,10 +502,9 @@
     --teto-dialogo-tela: 48svh;
   }
 
-  /* O NOME DA FICHA (com `eyebrow`) encolhe de 24 para 22 px no celular
-     — a régua da ficha, §3.5 ("24 px mesa / 22 px celular"). */
+  /* O NOME DA FICHA no celular: 20 px, como o nome do lugar no alto. */
   .hud-cabecalho-titulo--nome {
-    font-size: 1.375rem;
+    font-size: 1.25rem;
   }
 
   .hud-dialogo {
@@ -621,7 +582,7 @@
     overflow-y: auto;
   }
   .atlas-ficha[data-ficha-estado='expandida'] .hud-cabecalho-titulo--nome {
-    font-size: 1.625rem;
+    font-size: 1.5rem;
   }
   /* O DEDO MANDA NA ALTURA (C4 do plano de motion): enquanto um arrasto
      está na tela (`data-arrasto`, `useGavetas.ts`), a ficha troca de
@@ -712,9 +673,10 @@
     margin-bottom: 0.4rem;
     border-bottom: 0;
   }
+  /* (o traço é o mesmo das outras folhas; quem enche a linha é a margem) */
   .atlas-ficha[data-ficha-estado='compacta'] .hud-alca {
-    flex: 0 0 100%;
-    margin-bottom: 0.4rem;
+    flex: none;
+    margin: 0 calc(50% - 1.125rem) 0.4rem;
   }
   /* NEM O FILETE DO CORPO: o `.hud-cabecalho-corpo` traz o dele de
      `01-base.css` (respiro de 0,7rem + borda) — pela mesma razão do
@@ -981,16 +943,56 @@
   }
 }
 
+/* EM PÉ E BAIXO, COM A FICHA ABERTA: o selo na linha de baixo termina em
+   125 px e só em 828 px de altura a reserva da câmera chega lá
+   (`retanguloDoAtlas.ts`, 0,151); abaixo disso ele tapava o alto do corpo.
+   O nome já é o título da ficha: o de cima cede a linha ao selo quando os
+   dois não cabem lado a lado, e volta quando a ficha fecha. Sai de lado,
+   e não por `display: none`, porque o leitor de tela continua a lê-lo. */
+@media (max-width: 760px) and (max-height: 827px) and (orientation: portrait) {
+  .hud-root:has(.atlas-alcas):has(.atlas-ficha):has(.atlas-selo-resumo-texto > .desvio:first-child) {
+    --selo-desce: 0px;
+    --folga-do-nome: calc(100vw - 24rem);
+  }
+  .hud-root:has(.atlas-alcas):has(.atlas-ficha):has(.atlas-contexto > .atlas-contexto-agora.longo) {
+    --selo-desce: 0px;
+    --folga-do-nome: calc(100vw - 32rem);
+  }
+  .hud-root:has(.atlas-alcas) .atlas-topo-esquerda {
+    translate: clamp(-110vw, calc(var(--folga-do-nome, 0px) * 999), 0px) 0;
+  }
+}
+
 /* DEITADO, A FICHA FICA AO LADO (25/12): de borda a borda ela tomava 45% da
    tela e tapava o corpo que descreve. A câmera recua o centro pela LARGURA
    dela (`App.tsx`), como na mesa. */
 @media (max-width: 760px) and (max-height: 480px) and (orientation: landscape) {
+  /* O NOME E O SELO, DEITADO: a linha de baixo já é da ficha, que com o texto
+     ampliado cobria o selo inteiro. Aqui a largura sobra: o selo não desce
+     nunca, quem encolhe é o nome comprido (13,8 em), e os dois ficam com os
+     32 px da letra normal, que é o que cabe entre as portas e a ficha. */
+  .hud-root:has(.atlas-alcas):has(.atlas-selo-resumo-texto > .desvio:first-child) {
+    --selo-largura: calc(1.25rem + 11.5rem * var(--letra-travada));
+    --selo-desce: 0px;
+  }
+  .hud-root:has(.atlas-alcas):has(.atlas-contexto > .atlas-contexto-agora.longo) {
+    --selo-desce: 0px;
+  }
+  .hud-root:has(.atlas-alcas) .atlas-contexto-agora.longo {
+    --sobra-para-o-nome: calc(92vw - var(--selo-largura) - 1.625rem);
+    font-size: clamp(0.6875rem, calc(var(--sobra-para-o-nome) / 13.8), calc(1.125rem * min(var(--ui), 1.2) / var(--ui)));
+  }
+  .hud-root:has(.atlas-alcas) .atlas-topo-esquerda,
+  .hud-root:has(.atlas-alcas) .atlas-rodape .atlas-selo-resumo {
+    min-height: 32px;
+    height: 32px;
+  }
   .atlas-ficha {
     left: auto;
     width: min(50vw - 12px, max(38vw, 15rem));
   }
   .atlas-ficha[data-ficha-estado] {
-    max-height: calc(100svh - var(--barra-fim) - var(--selo-base) - 2.4rem);
+    max-height: calc(100svh - var(--barra-fim) - var(--selo-base) - max(2.4rem, 0.5rem + 45px));
   }
   /* com o texto ampliado o cabeçalho sozinho enchia a folha: "Recolher" fica
      só com o chevron, como na compacta, e o tipo volta para a linha dele */

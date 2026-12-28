@@ -30,7 +30,7 @@ const familia = (token: string, reserva: string) =>
   getComputedStyle(document.documentElement).getPropertyValue(token).trim() || reserva;
 
 /** a fonte pode não ter chegado ainda; sem ela o rótulo sai na reserva, e não falta */
-async function carregarFonte(fonte: string, texto: string): Promise<void> {
+export async function carregarFonte(fonte: string, texto: string): Promise<void> {
   try {
     await document.fonts.load(fonte, texto);
   } catch {

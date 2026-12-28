@@ -122,15 +122,14 @@ export const EN: Record<keyof typeof PT, string> = {
   // ---- the control bar -----------------------------------------------
   // GLYPHS ARE GONE (Lote 4, item 2): `<Icone>` (SVG) draws next to plain
   // text now, the same swap Lote 2b already made for Search/Layers/Time.
-  // Only the FILM's own buttons (`barra.reviver`, `barra.retomar`,
-  // `barra.pausar`) keep glyph+text — out of this lote's scope.
+  // Only the FILM's own buttons (`barra.retomar`, `barra.pausar`) keep
+  // glyph+text — out of this lote's scope.
   'barra.ajustes': 'Settings',
   'barra.ajustesAria': 'Rendering settings',
-  'barra.reviver': '↻ Replay',
   'barra.entrarNoAtlas': 'Enter the Atlas',
-  // FREE FLIGHT HAS A WAY BACK (item 2): a button beside ↻ Replay in the
-  // free-flight bar, calling the SAME `entrarNoAtlas` as the opening
-  // door and the pause-and-look "Enter the Atlas".
+  // THE THREE DOORS AT THE TOP (Atlas · Free flight · Films), the same in the
+  // Atlas and in free flight; this one calls the SAME `entrarNoAtlas` as the
+  // opening door and the pause-and-look "Enter the Atlas".
   'barra.atlas': 'Atlas',
   'barra.atlasAria': 'Back to the Atlas',
   // THE FILMS TO CHOOSE FROM ("More" and Atlas): the name comes from the
@@ -138,18 +137,12 @@ export const EN: Record<keyof typeof PT, string> = {
   // screen reader lives here.
   'barra.filmeAria': '{nome} — watch from the beginning',
   'barra.filmeTocandoAria': '{nome} — playing now',
-  'barra.explorarAtlas': 'Free flight',
   'barra.explorarAria': 'Leave for free flight',
   // "RESUME", not "Back to the film" anymore (item 2, mockup §3.2: "↩
-  // Resume"). The KEY stays — it names the DESTINATION, not the label. On
-  // mobile the mode buttons (the films, free flight and this one) are
-  // icon-only since 10-05 — the names clipped at 320 px inside the 44 px row
-  // of item 6 —: the full name goes in the `aria-label` and the `title`, so
-  // there is no SHORT key.
+  // Resume"). The KEY stays — it names the DESTINATION, not the label.
   'barra.voltarAoFilme': 'Resume',
-  // with no saved film the same button goes back to the title screen (the choice)
-  'barra.voltarAoInicio': 'Home',
-  'barra.voltarAoInicioAria': 'Back to the start screen',
+  // with no saved film, the Films menu offers the title screen (the choice)
+  'barra.voltarAoInicio': 'Back to the start screen',
   'barra.retomar': 'Resume',
   'barra.iniciar': 'Start',
   'barra.pausar': 'Pause',
@@ -177,8 +170,7 @@ export const EN: Record<keyof typeof PT, string> = {
   'barra.maisFerramentas': 'Tools',
   'barra.filmeTocando': 'Now playing',
   'barra.qualidadeAria': 'Graphics quality',
-  'barra.alcasAria': 'Atlas controls',
-  'barra.reguaAria': 'Atlas tools',
+  'barra.portasAria': 'Modes',
 
   // ---- the brand and the context line (Lote 4, item 2) ----------------
   // "WarpScope": the name is the same in both languages (as `app.titulo` already is).
@@ -210,7 +202,7 @@ export const EN: Record<keyof typeof PT, string> = {
     'Decides what happens to everything above 1. It changes chroma and dynamic range — a choice, not a measurement.',
   'ajustes.tom.aces': 'the previous tone; fades the highlights',
   'ajustes.tom.agx': 'keeps chroma, darkens',
-  'ajustes.tom.neutral': 'the default; keeps the bodies’ colour',
+  'ajustes.tom.neutral': 'the default; keeps the bodies’ color',
   'ajustes.tom.linear': 'no curve — clips, shows the raw frame',
   'ajustes.exposicao': 'Exposure',
   'ajustes.lente': 'Lens',
@@ -269,7 +261,7 @@ export const EN: Record<keyof typeof PT, string> = {
   // uses them, and the seal and the card say when they are in use.
   'ajustes.ladrilhosControle': 'Earth up close',
   'ajustes.ladrilhosNota':
-    'On, the Earth up close fetches from the network, in pieces, the fine ground detail and the night lights (NASA imagery) and the relief in 3D (heights measured by NOAA); the daytime colour stays that of the usual map. Only applies to the Earth with depth — on classic nothing changes. Without a network, the usual map stays. The seal and the Earth\'s card say when it is in use.',
+    'On, the Earth up close fetches from the network, in pieces, the fine ground detail and the night lights (NASA imagery) and the relief in 3D (heights measured by NOAA); the daytime color stays that of the usual map. Only applies to the Earth with depth — on classic nothing changes. Without a network, the usual map stays. The seal and the Earth\'s card say when it is in use.',
   'ajustes.ladrilhos.desligado': 'Off',
   'ajustes.ladrilhos.ligado': 'On',
   // THE EARTH'S AIR AND CLOUDS — right below the tiles, for the same
@@ -289,7 +281,7 @@ export const EN: Record<keyof typeof PT, string> = {
   // the Gaia-measured block, in three brightnesses.
   'ajustes.poeira': 'Dust near home',
   'ajustes.poeiraNota':
-    "Soft, Medium and Strong: the Gaia-measured block (Edenhofer 2024) to 1.2 kpc, in three brightnesses; Today is the current invented gas, for comparison",
+    "Soft, Medium and Strong: the Gaia-measured block (Edenhofer 2024) to 3,900 light-years, in three brightnesses; Today is the current invented gas, for comparison",
   'ajustes.poeira.hoje': 'Today',
   'ajustes.poeira.suave': 'Soft',
   'ajustes.poeira.media': 'Medium',
@@ -317,7 +309,7 @@ export const EN: Record<keyof typeof PT, string> = {
   'ajustes.galaxia.classica': 'Classic',
   'ajustes.lab.titulo': 'Galaxy lab',
   'ajustes.lab.grupo.webgpu': 'WebGPU engine · the galaxy seen from outside',
-  'ajustes.lab.grupo.webgl': 'WebGL particles · inside the disc and on the way out',
+  'ajustes.lab.grupo.webgl': 'WebGL particles · inside the disk and on the way out',
   'ajustes.lab.bloqueio.classica': 'Off: the Classic galaxy is not made of particles.',
   'ajustes.lab.bloqueio.semWebgpu': 'Off: WebGL is drawing now. To use these, choose WebGPU under Galaxy.',
   'ajustes.lab.bloqueio.teto':
@@ -328,17 +320,17 @@ export const EN: Record<keyof typeof PT, string> = {
   'ajustes.lab.milhoes': '{n} million',
   'ajustes.lab.filhas': 'Children per particle',
   'ajustes.lab.filhasNota':
-    'Each particle becomes several fainter neighbours carrying the same total light: the galaxy looks smoother and fuller, and the frame gets heavier.',
+    'Each particle becomes several fainter neighbors carrying the same total light: the galaxy looks smoother and fuller, and the frame gets heavier.',
   'ajustes.lab.borrifo': 'Point drawing',
   'ajustes.lab.borrifo.0': 'Tent',
   'ajustes.lab.borrifo.1': 'Spray',
   'ajustes.lab.borrifoNota':
-    'Tent shares each point\'s light among neighbouring pixels: the picture stays calm while the camera moves. Spray drops each point on one random pixel: lighter and sharper when still, but the galaxy "boils" in motion.',
+    'Tent shares each point\'s light among neighboring pixels: the picture stays calm while the camera moves. Spray drops each point on one random pixel: lighter and sharper when still, but the galaxy "boils" in motion.',
   'ajustes.lab.filtro': 'Grain filter',
   'ajustes.lab.filtro.1': 'On',
   'ajustes.lab.filtro.0': 'Off',
   'ajustes.lab.filtroNota':
-    'A very light blur before the final colour: it halves the flicker in motion. Off, the galaxy is sharper and grainier.',
+    'A very light blur before the final color: it halves the flicker in motion. Off, the galaxy is sharper and grainier.',
   'ajustes.lab.lod': 'Detail from afar',
   'ajustes.lab.lodNota':
     'How many particles per pixel are enough when the galaxy is far away. Fewer is lighter and grainier; "All" always draws every particle. With 2 draws the difference only shows from far away, mostly with "All".',
@@ -353,7 +345,7 @@ export const EN: Record<keyof typeof PT, string> = {
     'How many points per pixel WebGL tries to put on screen. More is smoother and heavier. With each quality\'s point ceiling the ceiling decides: on Cinema the image does not change, on High and Performance it changes a little. With a higher Point ceiling it acts fully.',
   'ajustes.lab.lodk': 'Most children',
   'ajustes.lab.lodkNota':
-    'Up to how many neighbours each particle can become when the camera gets close. 1 turns children off: loose points up close. It only shows with a higher Point ceiling (with each quality\'s own, children go first).',
+    'Up to how many neighbors each particle can become when the camera gets close. 1 turns children off: loose points up close. It only shows with a higher Point ceiling (with each quality\'s own, children go first).',
   'ajustes.lab.lodmax': 'Point ceiling',
   'ajustes.lab.lodmaxNota':
     'The most points per frame, in millions. Above it the children go first and the grain grows. Higher is sharper and heavier.',
@@ -430,21 +422,7 @@ export const EN: Record<keyof typeof PT, string> = {
   'atlas.camadasAtivas': 'active',
   'atlas.familiaConta': '{familia}: {ligadas} of {total} layers on',
   'atlas.seloAria': 'Honesty seal for this view',
-  'atlas.eixoEscala': 'scale',
-  'atlas.eixoBrilho': 'brightness',
-  'atlas.escalaRealAria': '{estado}: what dominates the frame is at 1:1',
-  'atlas.foraDeEscalaAria':
-    "{estado}: the Sun's disk in this view is an actor. Click to frame the system at real scale",
-  'atlas.escalaRealNota': 'the frame is at 1:1',
-  'atlas.escalaDesvioNota': 'click: frame at real scale',
-  'atlas.brilhoRealAria': '{estado}: {exposicao} Click to bring the assisted light back.',
-  'atlas.brilhoSemAjuste': 'nothing was adjusted in this view.',
-  'atlas.brilhoDesvioAria': '{estado}.{exposicao} Adjusted: {lista}.{volta}',
-  'atlas.voltarAoReal': ' Click to go back to real brightness.',
   'atlas.voltarAAssistida': ' Click to bring the assisted light back.',
-  'atlas.semAjuste': 'the house photometry, unadjusted',
-  'atlas.cliqueAssistida': '{oQueSeVe} — click: bring the assisted light back',
-  'atlas.cliqueReal': 'click: back to real — {oQueSeVe}',
   'atlas.luzDoFilmeAssistida': 'ASSISTED LIGHT',
   'atlas.luzDoFilmeReal': 'REAL LIGHT · LONG EXPOSURE',
   'atlas.luzDoFilmeRealDica': 'Sunlight fades with distance. The long exposure brightens the whole scene.',
@@ -513,7 +491,7 @@ export const EN: Record<keyof typeof PT, string> = {
   'busca.destinosAria': 'Suggested destinations',
   'busca.limpar': 'Clear search',
   'busca.destino.earth': 'Where we start',
-  'busca.destino.moon': 'Our nearest neighbour',
+  'busca.destino.moon': 'Our nearest neighbor',
   'busca.destino.mars': 'The red planet, up close',
   'busca.destino.jupiter': 'The giant and its four moons',
   'busca.destino.saturn': 'The rings, up close',
@@ -528,9 +506,9 @@ export const EN: Record<keyof typeof PT, string> = {
   // NO film promise (item 129/F5 still holds): the click here does the
   // SAME thing the "place" search entry already does — frames the
   // galactic centre in the Atlas, does not start the film.
-  'busca.destino.sagittarius-a': 'The black hole at the centre of the galaxy',
+  'busca.destino.sagittarius-a': 'The black hole at the center of the galaxy',
   'busca.destino.via-lactea': 'The whole galaxy, from outside',
-  'busca.destino.nosso-lugar': 'Where the Sun sits in the disc',
+  'busca.destino.nosso-lugar': 'Where the Sun sits in the disk',
   'busca.destino.pleiades': 'The Seven Sisters, up close',
   'busca.destino.hyades': 'The open cluster nearest the Sun',
   'busca.destino.nebulosa-de-orion': 'A stellar nursery, lit from within',
@@ -548,8 +526,8 @@ export const EN: Record<keyof typeof PT, string> = {
   'convite.atlas.gestosToque': 'drag to orbit · pinch to zoom · two fingers up tilt the view',
   // the arrival by the Earth (`?entrada=terra`): both gestures, on mouse and on touch, and
   // after the first gesture the hint of the next step — one line at 360 px
-  'convite.atlas.chegada': 'drag to orbit · scroll to zoom out',
-  'convite.atlas.chegadaToque': 'swipe to orbit · pinch to zoom out',
+  'convite.atlas.chegada': 'scroll down to pull back · drag to orbit',
+  'convite.atlas.chegadaToque': 'pinch two fingers in to pull back · swipe to orbit',
   'convite.atlas.chegadaPista': 'Search takes you elsewhere · Films tell the journey',
   'convite.atlas.busca': "or open Search for ready-made trips, like Saturn's rings",
   'convite.conta': '{n} of {total}',
@@ -570,7 +548,7 @@ export const EN: Record<keyof typeof PT, string> = {
   'ficha.aneisAria': "Rings: enter the layer of ice in {nome}'s rings",
   'ficha.relevoDaCor': '◐ Invented relief',
   'ficha.relevoDaCorAria':
-    "Turn on relief invented from the colour of {nome}'s photo — there is no relief map",
+    "Turn on relief invented from the color of {nome}'s photo — there is no relief map",
   // The "?" in the header (redesign, the owner's request: "apply the same
   // pattern to the fact sheet") — ≤40 words, plus the
   // sentence on the seal in parts (16/10/2026).
@@ -588,7 +566,7 @@ export const EN: Record<keyof typeof PT, string> = {
   'ficha.erroDados':
     "This object's card didn't load. It is still in the sky, with its image and orbit.",
   'ficha.erroTextura':
-    "This object's texture didn't load; it shows in its base colour. The data below still stands.",
+    "This object's texture didn't load; it shows in its base color. The data below still stands.",
   'ficha.tentarDeNovo': 'Try again',
 
   // ---- section titles and field labels -----------------------------
@@ -618,6 +596,7 @@ export const EN: Record<keyof typeof PT, string> = {
   'ficha.campo.velocidadeOrbital': 'orbital speed',
   'ficha.campo.iluminadoDaqui': 'lit from here',
   'ficha.campo.raio': 'radius (equator)',
+  'ficha.campo.raioMedio': 'mean radius',
   'ficha.campo.gravidade': 'gravity',
   'ficha.campo.escape': 'escape velocity',
   'ficha.campo.massa': 'mass',
@@ -639,6 +618,7 @@ export const EN: Record<keyof typeof PT, string> = {
   'ficha.campo.excentricidade': 'eccentricity',
   'ficha.campo.diaSideral': 'sidereal day',
   'ficha.valor.faixa': '{min} to {max}',
+  'ficha.valor.rotacaoCaotica': 'no fixed value, the rotation is chaotic; in the scene, one turn per orbit',
   'ficha.valor.retrogrado': '{dia} (retrograde)',
   'ficha.campo.modeloEValidade': 'model and validity',
   'ficha.campo.elongacao': 'elongation from the Sun',
@@ -685,6 +665,8 @@ export const EN: Record<keyof typeof PT, string> = {
   'ficha.relevo.semMapa': 'no relief map: what you see is the code-made mesh, not a measurement',
   'ficha.relevo.semDefeito': 'measured relief map; the workbench found no flaw',
   'ficha.cor.foto': 'true-color photo, measured mean — {fonte}',
+  'ficha.cor.faixasDoTratamento':
+    'only the mean color is measured; the tones of the bands come from the map’s processing, not from the planet — {fonte}',
   'ficha.cor.tinta': "the photo's pattern in gray, tinted with the measured color — {fonte}",
   'ficha.cor.esculpido': 'regolith-family color, no map — {fonte}',
   'ficha.cor.foraDaRegua':
@@ -960,6 +942,8 @@ export const EN: Record<keyof typeof PT, string> = {
   'ficha.fonte.dosElementos': 'from the house orbital elements',
   'ficha.fonte.minEMax': 'min and max of the orbit',
   'ficha.fonte.rotacaoIau': 'from the IAU rotation model',
+  'ficha.fonte.curvaDeLuz': 'from the light curve; the IAU publishes no model',
+  'ficha.fonte.rotacaoSuposta': 'assumed equal to the orbital period; the IAU publishes no model',
   'ficha.fonte.geometrico': 'geometric, center to center',
   'ficha.fonte.editorial': 'editorial text, no source cited',
   'ficha.fonte.bancada': 'texture workbench',
@@ -969,7 +953,9 @@ export const EN: Record<keyof typeof PT, string> = {
   'ficha.parteDoSelo': '{tier} {porcento} %',
   'ficha.fonte.catalogoHyg': 'HYG/AT-HYG catalog',
   'ficha.fonte.bayerIau': 'Bayer, IAU abbreviation',
-  'ficha.fonte.paralaxe': 'Gaia DR3 parallax',
+  'ficha.fonte.paralaxe': 'parallax from the AT-HYG catalog: Gaia, Hipparcos or Gliese',
+  'ficha.fonte.paralaxeDasTresMarias':
+    'Hipparcos parallax, with a large error; the star group that Orion’s Belt belongs to is ≈ 1,250 light-years away (Oplištilová et al. 2023)',
   // the star with an imprecise parallax that took its cluster's distance
   'ficha.fonte.distanciaDoAglomerado': 'distance of the cluster ({aglomerado}), not of the star',
   'ficha.aglomerado.pleiades': 'Pleiades',
@@ -989,28 +975,54 @@ export const EN: Record<keyof typeof PT, string> = {
   'ficha.dias': 'days',
 
   // ---- the honesty seal --------------------------------------------
-  'selo.escalaReal': 'REAL SCALE',
-  'selo.foraDeEscala': 'OUT OF SCALE',
-  'selo.brilhoReal': 'REAL BRIGHTNESS',
-  'selo.brilhoAssistido': 'ASSISTED BRIGHTNESS',
+  'selo.escalaReal': 'Real scale',
+  'selo.foraDeEscala': 'Out of scale',
+  'selo.luzReal': 'Real light',
+  'selo.luzAssistida': 'Assisted light',
+  'selo.comNotas': 'notes',
   'selo.tese': 'what in this view is adjusted and what is measured',
+  'selo.escalaRealFrase': 'Sizes and distances in their true proportion.',
+  'selo.foraDeEscalaFrase': 'Outside the Solar System, not everything is its true size.',
+  'selo.verEmEscalaReal': 'See the Solar System at real scale',
+  'selo.luz': 'Light',
+  'selo.opcaoAssistida': 'Assisted',
+  'selo.opcaoReal': 'Real',
+  'selo.luzAssistidaFrase': 'The camera adjusts to the light of each world, like a photo taken there.',
+  'selo.luzRealFrase': 'Sunlight fades with distance, as it does in space.',
+  'selo.exposicaoLongaFrase': 'Long exposure, +{passos} stops: the whole scene is brighter.',
+  'selo.nestaImagem': 'In this image',
+  'selo.fontesEDetalhes': 'Sources and details',
+  'selo.nota.medido': 'positions of stars and planets',
+  'selo.nota.derivado': 'star colors and the galaxy, from models',
+  'selo.nota.lente': 'lens reflections',
+  'selo.nota.brilhoDoBuraco': 'brightness of the Sagittarius A✱ disk',
+  'selo.nota.lanterna': 'faint light on the night side',
+  'selo.nota.alturaDasNuvens': 'cloud height',
+  'selo.nota.detalheDasNuvens': 'fine cloud detail',
+  'selo.nota.ar': 'color of the air',
+  'selo.nota.arFalhou': 'Earth air: the standard one, because the complete one failed on this device',
+  'selo.nota.ladrilhos': 'ground detail and night lights',
+  'selo.nota.alturas': 'ground relief',
+  'selo.nota.nuvensFinas': 'clouds, down to 1 km detail',
+  'selo.nota.camadas': 'layers off: {nomes}',
   'selo.tier.medido': 'measured',
   'selo.tier.medidoOQue': 'catalog and ephemeris',
   'selo.tier.derivado': 'derived',
   'selo.tier.derivadoOQue': 'color and temperature from a model; the galaxy, particles drawn from a model',
   'selo.tier.artistico': 'artistic',
   'selo.tier.artisticoOQue': "the Sun's disk, the glare and the diffraction spikes",
+  'selo.tier.ajustado': 'adjusted',
   'selo.cartografiaProcedural': 'cartography: procedural (the maps did not arrive)',
   'selo.cartografiaDesligada':
     'cartography: procedural (maps turned off by ?cart=off)',
-  'selo.poeiraMedida': 'dust near home: measured (Gaia, Edenhofer 2024, to 1.2 kpc), with invented fine texture',
+  'selo.poeiraMedida': 'dust near home: measured (Gaia, Edenhofer 2024, to 3,900 light-years), with invented fine texture',
   'selo.poeiraSintetica':
     'dust near home: SYNTHETIC test volume (?poeira=teste), not Gaia',
   'selo.poeiraAusente': 'dust near home: procedural (the block did not arrive)',
   'selo.poeiraInativa': 'dust near home: procedural (the \'Original\' gas does not read the block)',
   'selo.poeiraCarregando': 'dust near home: loading the measured block',
-  'selo.catalogoJovemACaminho': 'young-star catalogue on its way',
-  'selo.luzAssistida':
+  'selo.catalogoJovemACaminho': 'young-star catalog on its way',
+  'selo.luzAssistidaPorExtenso':
     'every world you visit is exposed for the light IT receives — a photograph taken there, not with the settings of Earth. The true order of brightness stays in the sky, at the point of each body.',
   'selo.lanterna':
     'Reading lamp {porcento} %: a faint light at the camera keeps the night side legible.',
@@ -1023,8 +1035,8 @@ export const EN: Record<keyof typeof PT, string> = {
   'selo.desvio.doseDoSol': 'the opening shows the Sun cleaner than the date asks for',
   'selo.desvio.luzDoRoteiro': 'the light is in a scripted transition, between assisted and real',
   'selo.desvio.brilhoDoBuraco':
-    "Sagittarius A✱'s disc is true to size, but its brightness is artistic: the real gas barely shines",
-  'selo.desvio.amostragem': 'sampling below cinema',
+    "Sagittarius A✱'s disk is true to size, but its brightness is artistic: the real gas barely shines",
+  'selo.desvio.amostragem': 'quality below Cinema',
   'selo.desvio.camada': 'layer turned off: {nome}',
   'selo.desvio.msaa': 'edge smoothing set by hand',
   'selo.desvio.msaaCom': 'edge smoothing set by hand: {amostras}',
@@ -1036,7 +1048,7 @@ export const EN: Record<keyof typeof PT, string> = {
   'selo.desvio.gasCom': 'volumetric gas set by hand: {variante}',
   'selo.desvio.terra': 'Earth set by hand',
   'selo.desvio.terraCom': 'Earth set by hand: {variante}',
-  'selo.desvio.terraLadrilhos': 'Earth: fine ground detail and night lights taken from NASA tiles (Blue Marble and Black Marble), fetched from the network; the daytime colour stays that of the usual map',
+  'selo.desvio.terraLadrilhos': 'Earth: fine ground detail and night lights taken from NASA tiles (Blue Marble and Black Marble), fetched from the network; the daytime color stays that of the usual map',
   'selo.desvio.terraRelevoMedido': 'Earth: the tiled ground is raised in 3D by measured height (NOAA ETOPO 2022, ~1 km), at true scale, with no exaggeration',
   'selo.desvio.terraNuvemFina': 'Earth: the close-up clouds use the NASA 1 km detail (Blue Marble) added to the usual cloud map',
   'selo.desvio.terraNuvensVolume': 'Volumetric Earth clouds. Fine detail is invented only where the map contrast exceeds a chosen threshold. The sculpting preserves the map’s average cloud cover and keeps clear sky clear. Height is inferred from brightness and the cloud base is chosen.',
@@ -1070,9 +1082,9 @@ export const EN: Record<keyof typeof PT, string> = {
   // ---- layers, families and quality --------------------------------
   'familia.Galáxia': 'Galaxy',
   'familia.Estrelas': 'Stars',
-  'familia.Sistema solar': 'Solar system',
+  'familia.Sistema solar': 'Solar System',
   'camada.nogal': 'Galaxy (everything)',
-  'camada.nodisc': 'Disc slices',
+  'camada.nodisc': 'Disk slices',
   'camada.nogdust': 'Extinction per particle',
   'camada.noglow': 'Bulge glow',
   'camada.nocart': 'Observed cartography',
@@ -1096,31 +1108,31 @@ export const EN: Record<keyof typeof PT, string> = {
   // factual sentence under the "?", derived from what the flag actually
   // switches off in `director.ts` and the worlds it hides.
   'camada.nogal.nota':
-    'Turns off the whole galaxy — every disc particle, the bulge and the Sun marker, in the outside view.',
+    'Turns off the whole galaxy — every disk particle, the bulge and the Sun marker, in the outside view.',
   'camada.nodisc.nota':
-    'Hides the volumetric disc slices of the galaxy, leaving only the star particles visible.',
+    'Hides the volumetric disk slices of the galaxy, leaving only the star particles visible.',
   'camada.nogdust.nota':
     "Turns off the dimming of each galaxy particle by interstellar dust along the light's path to it.",
   'camada.noglow.nota':
     "Turns off the diffuse glow of the galactic bulge — the soft halo of light at the galaxy's center.",
   'camada.nocart.nota':
-    "Turns off the galaxy's observed cartography: real molecular clouds drawn as 3D billboards in the disc.",
+    "Turns off the galaxy's observed cartography: real molecular clouds drawn as 3D billboards in the disk.",
   'camada.noco.nota':
-    'Turns off only the measured carbon-monoxide clouds — the real dark rifts of the Milky Way in the disc.',
+    'Turns off only the measured carbon-monoxide clouds — the real dark rifts of the Milky Way in the disk.',
   'camada.noforge.nota':
-    "Turns off the stellar forges — mapped star-forming regions, visible in the galaxy's disc.",
+    "Turns off the stellar forges — mapped star-forming regions, visible in the galaxy's disk.",
   'camada.nonebula.nota':
-    "Turns off the nebula's volumetric gas, visible up close inside the galaxy's disc.",
+    "Turns off the nebula's volumetric gas, visible up close inside the galaxy's disk.",
   'camada.nowrap.nota':
-    'Turns off the procedural star field that fills the sky around the camera beyond the real catalogue.',
+    'Turns off the procedural star field that fills the sky around the camera beyond the real catalog.',
   'camada.nodust.nota':
-    "Turns off the interstellar dust with parallax near the camera, visible while crossing the galaxy's disc.",
+    "Turns off the interstellar dust with parallax near the camera, visible while crossing the galaxy's disk.",
   'camada.nobh.nota':
     "Turns off the Sagittarius A* black hole, visible only up close, at the galaxy's center.",
   'camada.noorbitass.nota':
-    "Turns off the lines of the measured orbits of the stars circling Sgr A✱, visible near the galaxy's centre.",
+    "Turns off the lines of the measured orbits of the stars circling Sgr A✱, visible near the galaxy's center.",
   'camada.nocat.nota':
-    'Turns off the real star catalogue points (HYG), visible near the solar system.',
+    'Turns off the real star catalog points (HYG), visible near the solar system.',
   'camada.nonomes.nota':
     'Turns off the names written over stars and bodies, across the whole scene.',
   'camada.noclarao.nota':
@@ -1138,7 +1150,7 @@ export const EN: Record<keyof typeof PT, string> = {
     "Turns off the solar system's orbit lines around the Sun.",
   'camada.nosondas': 'Spacecraft trajectories',
   'camada.nosondas.nota':
-    'Turns off the path of the chosen spacecraft: travelled so far, solid; the rest until 2040, faint.',
+    'Turns off the path of the chosen spacecraft: traveled so far, solid; the rest until 2040, faint.',
   'camada.nocometas': 'Comet orbits',
   'camada.nocometas.nota': 'Turns off the orbit of the chosen comet.',
   'camada.nocaudas': 'Comet tails',
@@ -1220,17 +1232,17 @@ export const EN: Record<keyof typeof PT, string> = {
 
   // ---- the always-on gesture hint ----------------------------------
   'cena.aria': 'Three-dimensional simulation of the journey through the HYG catalog and the Milky Way',
-  'cena.sol': 'SUN · {nota}',
+  'cena.sol': 'Sun · {nota}',
   'cena.lente': 'LENS {graus}° · SUN {nota}',
   'dica.toque.olhar': 'touch and drag — look',
   'dica.toque.visitar': 'tap a name — visit',
   'dica.mouse.olhar': 'drag — look',
-  'dica.mouse.voar': 'wasd/qe — fly',
-  'dica.mouse.rolarEVelocidade': 'z/x — roll · wheel — speed',
+  'dica.mouse.voar': 'WASD/QE — fly',
+  'dica.mouse.rolarEVelocidade': 'Z/X — roll · wheel — speed',
   'dica.mouse.visitar': 'click a name — travel to the star',
-  'dica.captura.negada': 'this browser did not grant pointer capture',
-  'dica.captura.capturado': 'pointer captured — esc releases it',
-  'dica.captura.pedir': 'capture the pointer',
+  'dica.captura.negada': 'This browser did not grant pointer capture',
+  'dica.captura.capturado': 'Pointer captured — Esc releases it',
+  'dica.captura.pedir': 'Capture the pointer',
   'dica.pausado': 'drag — look around · space — resume the journey',
   'dica.porPartir': 'drag — look around · space — start the film',
 
@@ -1259,8 +1271,6 @@ export const EN: Record<keyof typeof PT, string> = {
     'two-body Kepler from the osculating elements of 2025-01-01; worst case 0.16° at +1 year from the epoch (one side only — there is no fixture before the epoch), no validation outside that range',
   'efemeride.nota.plutonianas':
     'two-body Kepler from the osculating elements of 2025-01-01; worst case 0.01° at +1 year from the epoch (one side only — there is no fixture before the epoch), no validation outside that range',
-  'efemeride.nota.asteroides':
-    'two-body Kepler from the osculating elements of 2025-01-01; ~0.01° near the epoch, extrapolated to ~1° at the 2000/2050 edges (the only check far from the epoch: 7.4° in 1890)',
   'efemeride.nota.luaDeCatalogo':
     'catalog orbit by Kepler; plane orientation and phase FABRICATED (Ω/ω/M0 = 0) — draws a plausible orbit, never predicts a position',
   'efemeride.anoAC':

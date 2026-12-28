@@ -20,6 +20,8 @@ import { SISTEMAS_PLANETARIOS, comAnfitrias, exoplanetaPorId, sistemaDaEstrela }
 import { LUGARES_DO_FILME } from '../lugaresDoFilme';
 import type { MetaEfemerides } from './efemerides';
 import { decodeEfemerides, MotorEfemerides } from './efemerides';
+import { EMENDAS } from './emendasDoEditorial';
+import { elementosDe } from './kepler';
 import type { StarsMeta } from '../../three/config';
 import type { EntradaDeTextura, ManifestDeTexturas } from '../../three/world/corpos/texturas';
 import type { CorpoNoJson, CorposDoAtlas, EditorialDoCorpo, Ficha } from './ficha';
@@ -191,7 +193,7 @@ describe('silêncio — campo ausente não vira linha', () => {
     const f = ficha('makemake')!;
     const fisico = f.secoes.find((s) => s.id === 'fisico')!;
     const rotulos = fisico.linhas.map((l) => l.rotulo);
-    expect(rotulos).toContain('raio (equador)');
+    expect(rotulos).toContain('raio médio');
     expect(rotulos).not.toContain('massa');
     expect(rotulos).not.toContain('gravidade');
     expect(rotulos).not.toContain('velocidade de escape');
@@ -214,6 +216,44 @@ describe('silêncio — campo ausente não vira linha', () => {
     // sem `orbita` no JSON sobra só a rotação e a nota de validade
     const orbita = f.secoes.find((s) => s.id === 'orbita')!;
     expect(orbita.linhas.map((l) => l.rotulo)).not.toContain('período orbital');
+  });
+
+  it('período e distâncias saem dos elementos que o motor propaga, não do resumo gravado', () => {
+    const diasDe = (id: string) => 360 / elementosDe(id)!.nDegPerDay;
+    for (const id of ['haumea', 'phoebe', 'titan']) {
+      const orbita = ficha(id)!.secoes.find((s) => s.id === 'orbita')!;
+      const periodo = orbita.linhas.find((l) => l.rotulo === 'período orbital')!;
+      expect(periodo.valor, id).toBe(formatarDuracao(diasDe(id)));
+    }
+  });
+
+  it('a distância de agora é conta do modelo, e a fase nominal tem selo de escolha', () => {
+    const linhaDe = (id: string, secao: string, rotulo: string) =>
+      ficha(id)!.secoes.find((s) => s.id === secao)!.linhas.find((l) => l.rotulo === rotulo)!;
+    expect(linhaDe('mars', 'agora', 'distância do Sol').procedencia).toBe('derivado');
+    expect(linhaDe('pan', 'orbita', 'modelo e validade').procedencia).toBe('derivado');
+    for (const id of ['hyperion', 'janus', 'epimetheus', 'daphnis']) {
+      const nota = linhaDe(id, 'orbita', 'modelo e validade');
+      expect(nota.procedencia, id).toBe('artistico');
+      expect(nota.valor, id).toContain('nunca prevê a posição');
+    }
+  });
+
+  it('raio e dia dizem de quem são: a IAU só assina o que está no kernel dela', () => {
+    const linhaDe = (id: string, rotulo: string) =>
+      todasAsLinhas(ficha(id)!).find((l) => l.rotulo === rotulo);
+    expect(linhaDe('earth', 'raio (equador)')!.fonte).toContain('pck00011');
+    expect(linhaDe('prometheus', 'raio médio')!.fonte).toContain('JPL');
+    expect(linhaDe('prometheus', 'raio (equador)')).toBeUndefined();
+    expect(linhaDe('haumea', 'raio (equador)')!.fonte).toBe('Ortiz et al. 2017');
+    expect(linhaDe('haumea', 'dia sideral')!.fonte).toContain('curva de luz');
+    expect(linhaDe('daphnis', 'dia sideral')!.fonte).toContain('suposto');
+    // travada com a lua dela, Disnomia, que dá a volta em 15,8 dias
+    expect(linhaDe('eris', 'dia sideral')!.valor).toBe('15,8 dias');
+    // Hipérion é caótica: nenhum número de horas ou dias
+    const dia = linhaDe('hyperion', 'dia sideral')!;
+    expect(dia.procedencia).toBe('artistico');
+    expect(dia.valor).not.toMatch(/\d/);
   });
 
   it('sem pt-BR as duas seções de prosa somem, e a ficha continua útil', () => {
@@ -351,7 +391,7 @@ describe('a língua — o texto é pt-BR e a tela não tem inglês (item 74, par
     expect(ids).toContain('curiosidades');
     expect(ids).toContain('orbita');
     expect(f.secoes.find((s) => s.id === 'fisico')!.linhas.map((l) => l.rotulo)).toEqual([
-      'raio (equador)',
+      'raio médio',
     ]);
   });
 
@@ -532,6 +572,11 @@ describe('a imagem confessa — quatro linhas com selo e o crédito sem selo (R3
     expect(linhaDe('jupiter', 'cor')).toMatchObject({
       valor: 'foto em cor verdadeira, média medida — Mallama+2017',
       procedencia: 'medido',
+    });
+    // Netuno: a média é a medida, as faixas são do tratamento do mapa
+    expect(linhaDe('neptune', 'cor')).toMatchObject({
+      procedencia: 'derivado',
+      valor: expect.stringContaining('só a cor média é medida'),
     });
     expect(linhaDe('phoebe', 'cor').procedencia).toBe('artistico');
     expect(linhaDe('pluto', 'cor').procedencia).toBe('artistico');
@@ -890,10 +935,21 @@ describe('a ficha de ESTRELA — medida e derivada, nunca editorial', () => {
     }
     const pleiades = linhasDe(montarFichaDeEstrela('Taygeta', { ...taygeta, ag: 'pleiades' })!).get('distância')!;
     expect(pleiades.fonte).toContain('Plêiades');
-    // sem `ag`, o que era: medida, paralaxe Gaia DR3
+    // sem `ag`, medida: o catálogo mistura três fontes e o dado não diz qual
     const medida = linhasDe(montarFichaDeEstrela('Taygeta', taygeta)!).get('distância')!;
     expect(medida.procedencia).toBe('medido');
-    expect(medida.fonte).toBe('paralaxe Gaia DR3');
+    expect(medida.fonte).toBe('paralaxe do catálogo AT-HYG: Gaia, Hipparcos ou Gliese');
+  });
+
+  it('as Três Marias confessam a distância que a literatura rejeita, até o catálogo trazer a do grupo', () => {
+    for (const nome of ['Alnitak', 'Alnilam', 'Mintaka']) {
+      const estrela = starsMeta.named.find((s) => s.n === nome)!;
+      const fonteDe = (s: typeof estrela) => linhasDe(montarFichaDeEstrela(nome, s)!).get('distância')!.fonte;
+      // o catálogo regenerado traz `ag` aqui: apagar então a ressalva e este teste
+      expect(estrela.ag, nome).toBeUndefined();
+      expect(fonteDe(estrela), nome).toContain('≈ 1.250 anos-luz');
+      expect(fonteDe({ ...estrela, ag: 'orionOB1b' }), nome).toContain('do Cinturão de Órion');
+    }
   });
 
   it('a distância sai na escada da casa: anos-luz, nunca parsec', () => {
@@ -1434,6 +1490,19 @@ describe('a ficha nas duas línguas', () => {
     expect(divergentes).toEqual([]);
   });
 
+  it('cada emenda troca uma frase que ainda está em corpos.json, nas duas línguas', () => {
+    for (const lingua of ['pt', 'en'] as const) {
+      definirIdioma(lingua === 'en' ? 'en' : 'pt-BR');
+      for (const { corpo, de, para } of EMENDAS) {
+        // corrigida a fonte e regenerado o arquivo, isto quebra: apagar a emenda
+        expect(JSON.stringify(porId.get(corpo)!.editorial![lingua]).replace(/\\"/g, '"'), corpo).toContain(de[lingua]);
+        const prosa = prosaDe(corpo).textos.join('|');
+        expect(prosa, corpo).toContain(para[lingua]);
+        expect(prosa, corpo).not.toContain(de[lingua]);
+      }
+    }
+  });
+
   it('o TEXTO muda de língua — a ficha em inglês não é a portuguesa com outro rótulo', () => {
     const pt = prosaDe('saturn');
     definirIdioma('en');
@@ -1549,11 +1618,11 @@ describe('a ficha nas duas línguas', () => {
         expect(linha!.valor, `${id}: "${residuo}"`).not.toContain(residuo);
       }
     }
-    const hiperion = ficha('hyperion')!
+    const titan = ficha('titan')!
       .secoes.find((s) => s.id === 'orbita')!
       .linhas.find((l) => l.rotulo === ROTULO)!;
-    expect(hiperion.valor).toContain('valid');
-    expect(hiperion.valor).toContain('worst case');
+    expect(titan.valor).toContain('valid');
+    expect(titan.valor).toContain('worst case');
   });
 });
 

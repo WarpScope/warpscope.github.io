@@ -6,55 +6,92 @@
    que as apaga em ?shot=2, e ela só alcança filhos diretos.
    NADA aqui pisca, pulsa ou anima: o modo é silencioso como o filme. */
 
-/* A MARCA + A LINHA DE CONTEXTO (Lote 4, item 2/§3.2) — canto oposto ao
-   da barra de controles, no MESMO topo: a marca não-interativa ("WarpScope",
-   Fraunces 300) e, abaixo, o breadcrumb do alvo ("Via Láctea
-   › Sistema Solar › Terra › Lua"). É `position: fixed` PRÓPRIA — não um
-   filho flex de `.controls-bar` (que é o filme e o voo livre também, sem
-   marca nem contexto) — e por isso as duas caixas convivem no topo do
-   mesmo jeito que `.atlas-selo` e `.atlas-rodape` já convivem no pé: dois
-   `fixed` independentes, cada um com a própria borda, sem precisar de um
-   pai comum. `hud-sumido` chega pela mesma classe da barra (o chrome do
-   filme que soma sozinho, fatia 3) — aqui ela só existe no Atlas, então
-   nunca ACENDE de verdade, mas a classe entra igual por doutrina: um dia
-   em que este bloco servir outra fase sem querer, o esmaecimento já
-   funciona. */
+/* O LUGAR ONDE SE ESTÁ — o título da vista, no canto oposto ao das portas
+   e na mesma linha: em cima a marca e o caminho ("Via Láctea › Sistema
+   Solar"), embaixo o nome do lugar na serifa da casa. Tem fundo próprio
+   porque a letra solta media 1,1:1 sobre Saturno. É `position: fixed`
+   PRÓPRIA, e não um filho de `.controls-bar` (que é também a barra do
+   filme). A LARGURA para antes das portas em qualquer tela e tamanho de
+   texto (`--portas-largura`, três ou quatro portas): a 820 px com a letra
+   em 140% o nome entrava embaixo de "Voo livre".
+   `--margem-direita` é uma linha só para as portas, o menu dos filmes e o
+   selo: ao lado da régua onde ela existe, 3vw onde não. */
+.hud-root {
+  --margem-direita: max(3vw, calc(var(--regua-largura, 0px) + 0.5rem));
+  --portas-largura: 18rem;
+  --sobra-para-o-desenho: 1rem;
+  /* O PÉ DA TELA: o relógio à esquerda, que para antes da ficha aberta (no
+     tablet em pé, com a letra em 140%, o canto dele cobria a quina dela), e
+     a linha do selo à direita. Onde a linha inteira não cabe, o "Escala
+     real" dela sai inteiro e fica "Luz assistida": a 820 px com a letra em
+     140% lia-se "Escala real · Lu…". */
+  --relogio-largura: min(20.5rem, calc(97vw - var(--regua-largura, 0px) - min(25rem, 34vw) - 0.5rem));
+  --selo-inteiro: 11.9rem;
+  --sobra-para-a-escala: max(0px, calc((94vw - var(--margem-direita) - var(--relogio-largura) - var(--selo-inteiro)) * 99));
+}
+/* quatro portas (com filme guardado) e a letra grande no telefone deitado:
+   saem os desenhos e ficam os nomes, senão o lugar vira "Siste…" */
+.hud-root:has(.atlas-portas > :nth-child(4)) {
+  --sobra-para-o-desenho: clamp(0px, calc((100vw - 43rem) * 99), 1rem);
+  --portas-largura: calc(18.9rem + 5.6 * var(--sobra-para-o-desenho));
+}
+.hud-root:has(.atlas-selo-resumo-texto > :nth-child(5)) {
+  --selo-inteiro: 15rem;
+}
+/* na paisagem baixa o relógio é uma fileira, com o "Voltar ao presente" ao
+   lado; com a letra grande ele quebra em duas linhas, na mesma altura */
+@media (max-height: 480px) {
+  .hud-root {
+    --relogio-largura: 17.5rem;
+  }
+  .hud-root:has(.relogio-extras > .relogio-agora) {
+    --sobra-para-uma-linha: max(0px, calc((100vw - 41rem) * 99));
+    --relogio-largura: calc(23.5rem + min(4.5rem, var(--sobra-para-uma-linha)));
+  }
+}
 .atlas-topo-esquerda {
   position: fixed;
-  /* CONSERTO 1 (Lote 4, 07/09): mesma âncora nova da barra de controles
-     (`.controls-bar`, 03-controles.css) — este bloco só existe na mesa
-     do Atlas (`!alcas`, `BarraOuAlcas.tsx`), então não precisa de
-     `data-fase` para se distinguir do celular. */
-  top: 1.5rem;
+  top: 2.2vh;
   left: 3vw;
   z-index: 45;
-  display: flex;
-  flex-direction: column;
-  gap: 0.2rem;
-  max-width: 40vw;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: baseline;
+  /* com a letra grande em tela estreita, a marca cede o lugar ao caminho */
+  --sobra-para-a-marca: max(0px, calc((100vw - 43rem) * 99));
+  column-gap: min(0.625rem, var(--sobra-para-a-marca));
+  /* 25rem é o nome de lugar mais comprido, inteiro */
+  max-width: min(max(40vw, 25rem), calc(97vw - var(--margem-direita) - var(--portas-largura) - 1rem));
+  padding: 0.1875rem 0.875rem 0.125rem;
+  border: 1px solid var(--borda);
+  border-radius: var(--raio-painel);
+  background: var(--fundo-painel);
+  color: var(--texto-2);
+  /* só os botões recebem o ponteiro: o resto não rouba o arrasto da cena */
   pointer-events: none;
   transition: opacity 0.45s ease;
 }
-/* A MARCA: Fraunces 300, 18 px (item 2) — e, desde 09/12, o link para a
-   página de apresentação: o dedinho e uma mexidinha no hover dizem que
-   ela é clicável. `align-self` para a área do clique ser só o nome, e
-   `pointer-events` volta a `auto` como nos botões da linha de contexto. */
+/* A MARCA — desde 09/12, o link para a página de apresentação: o dedinho e
+   uma mexidinha no hover dizem que ela é clicável. */
 .atlas-marca {
-  align-self: flex-start;
   font-family: var(--fonte-display);
   font-weight: 300;
-  font-size: 1.125rem;
-  letter-spacing: 0;
-  color: var(--texto);
+  font-size: 0.875rem;
+  line-height: 1.2;
+  max-width: var(--sobra-para-a-marca);
+  overflow: hidden;
+  white-space: nowrap;
+  color: inherit;
   text-decoration: none;
-  text-shadow: 0 0 10px rgba(0, 0, 0, 0.9);
   pointer-events: auto;
   cursor: pointer;
 }
 .atlas-marca:hover {
+  color: var(--texto);
   animation: marca-mexe 0.45s var(--curva);
 }
 .atlas-marca:focus-visible {
+  max-width: none;
   outline: 2px solid var(--foco);
   outline-offset: 2px;
 }
@@ -66,55 +103,57 @@
 @media (prefers-reduced-motion: reduce) {
   .atlas-marca:hover { animation: none; }
 }
-/* A LINHA DE CONTEXTO: Inter 13 px (item 2) — "Via Láctea › Sistema
-   Solar › Terra › Lua". Os trechos SEM ação (Via Láctea, o alvo atual)
-   são `<span>`; os com ação (Sistema Solar, o corpo-pai) são `<button>`,
-   discretos, sublinhados só no hover — a régua do plano ("mesma
-   tipografia, sublinhado no hover"). `pointer-events` volta a `auto` só
-   nos botões: o resto da linha (e a marca acima) não rouba o arrasto da
-   cena. */
+/* O CAMINHO E O NOME são os dois filhos do parágrafo, e entram direto na
+   grade do cartão. No caminho, os trechos com ação (Via Láctea, Sistema
+   Solar, o corpo-pai) são botões discretos, sublinhados só no hover; onde
+   não cabe, quem cede é o caminho, com reticências, antes do nome. */
 .atlas-contexto {
+  display: contents;
+}
+.atlas-contexto-caminho {
   display: flex;
-  flex-wrap: wrap;
   align-items: baseline;
   gap: 0.3rem;
-  margin: 0;
+  min-width: 0;
   font-size: 0.8125rem;
-  letter-spacing: 0;
-  color: var(--texto-2);
-  text-shadow: 0 0 10px rgba(0, 0, 0, 0.9);
-  overflow: hidden;
+  line-height: 1.2;
 }
-/* ITEM 2 (Lote 4, 07/09) — o ÚLTIMO trecho (o alvo) NUNCA trunca: quando
-   a linha não cabe, quem cede é o trecho ANTERIOR ("Sistema Solar ›"),
-   com reticências e depois largura zero, nunca "Netuno" virando "Net".
-   Cada trecho é um `<span style="display: contents">` (no componente) —
-   ele próprio não gera caixa (`overflow`/`min-width` nele não fariam
-   nada), então quem recebe as regras é o FILHO dele: o separador e o
-   texto/botão. `:last-child` no SELETOR DE FORA escolhe o último
-   WRAPPER (o trecho final, seja ele o alvo ou "Sistema Solar" quando não
-   há alvo); dentro dele, só o separador (se houver) cede — o conteúdo,
-   por ser o ÚLTIMO filho do último wrapper, nunca entra na primeira
-   regra. */
-.atlas-contexto > span:not(:last-child) > *,
-.atlas-contexto > span:last-child > *:not(:last-child) {
+.atlas-contexto-caminho > *:not(.atlas-contexto-sep) {
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  min-width: 0;
 }
-.atlas-contexto > span:last-child > *:last-child {
-  flex-shrink: 0;
-  white-space: nowrap;
+/* o começo do caminho cede antes do degrau de cima, que é o mais usado */
+.atlas-contexto-caminho > :first-child:not(:last-child) {
+  flex-shrink: 99;
+  min-width: 2em;
 }
 .atlas-contexto-sep {
+  flex: none;
   opacity: 0.5;
 }
-.atlas-contexto [aria-current='location'] {
+.atlas-contexto-agora {
+  grid-column: 1 / -1;
+  min-width: 0;
+  /* a serifa traz folga acima das maiúsculas */
+  margin-top: -0.1875rem;
   color: var(--texto);
+  font: 400 1.5rem/1.2 var(--fonte-display);
 }
-.atlas-contexto-botao {
+/* quem corta com reticências é o trecho, e não a caixa em volta: ela
+   cortaria também o anel de foco dele */
+.atlas-contexto-agora > * {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.atlas-contexto-botao,
+.atlas-contexto-alvo {
   pointer-events: auto;
+  max-width: 100%;
   padding: 0;
   border: 0;
   background: none;
@@ -124,49 +163,25 @@
   text-decoration: underline;
   text-decoration-color: transparent;
   transition: color var(--t-rapido) var(--curva), text-decoration-color var(--t-rapido) var(--curva);
+}
+/* o alvo de clique do caminho chega a 24 px sem crescer a linha */
+.atlas-contexto-caminho > .atlas-contexto-botao {
+  padding-block: 0.25rem;
+  margin-block: -0.25rem;
 }
 /* trecho do contexto entrou na lista de pressão da casa (01-base.css,
    C2) — o rótulo (`> *`, o texto solto em `<span>` no componente)
    afunda; o botão zerado (sem caixa própria) não muda. */
-.atlas-contexto-botao > * {
-  transition: scale var(--t-pressao) var(--curva);
-}
-.atlas-contexto-botao:hover {
-  color: var(--texto);
-  text-decoration-color: currentcolor;
-}
-.atlas-contexto-botao:focus-visible {
-  outline: 2px solid var(--foco);
-  outline-offset: 2px;
-}
-/* O ÚLTIMO TRECHO (o alvo) TAMBÉM ABRE A FICHA (Lote 4½, só quando a
-   régua existe — `abrirFicha` no componente) — mesmo botão zerado do
-   resto da linha, mas SEM cor de link: ele já é `[aria-current=
-   'location']` duas regras acima, que dita `var(--texto)` com
-   especificidade maior que a desta classe, então a cor "atual" nunca
-   muda; só o sublinhado chega no hover, a mesma régua dos outros
-   trechos clicáveis. */
-.atlas-contexto-alvo {
-  pointer-events: auto;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
-  cursor: pointer;
-  text-decoration: underline;
-  text-decoration-color: transparent;
-  transition: color var(--t-rapido) var(--curva), text-decoration-color var(--t-rapido) var(--curva);
-}
-/* mesma anatomia de `.atlas-contexto-botao` acima — entra na mesma
-   régua de pressão, senão o último trecho da linha (o alvo atual)
-   desafinaria do resto da migalha de pão sob o dedo. */
+.atlas-contexto-botao > *,
 .atlas-contexto-alvo > * {
   transition: scale var(--t-pressao) var(--curva);
 }
+.atlas-contexto-botao:hover,
 .atlas-contexto-alvo:hover {
+  color: var(--texto);
   text-decoration-color: currentcolor;
 }
+.atlas-contexto-botao:focus-visible,
 .atlas-contexto-alvo:focus-visible {
   outline: 2px solid var(--foco);
   outline-offset: 2px;
@@ -174,8 +189,7 @@
 /* A CONFIRMAÇÃO DO ALVO (C3b, reaudit) — o `<span>` da pressão (acima)
    também é onde `BarraOuAlcas.tsx` põe o `key`/`.realce-texto` de
    `useRealce`: precisa ser transformável (`translate` do keyframe,
-   `01-base.css`) sem herdar o `display:flex` de ninguém aqui, porque
-   este botão não tem um. */
+   `01-base.css`), daí a caixa própria. */
 .atlas-contexto-alvo > span {
   display: inline-block;
   /* a mesma razão do nome da ficha (abaixo): caixa atômica não recebe as
@@ -187,12 +201,12 @@
   vertical-align: top;
 }
 
-/* A RÉGUA DE ABAS (Lote 4½, PLAN-UI.md) — as quatro ferramentas do
-   Atlas de mesa (Buscar, Camadas, Ficha, Ajustes), presas na borda
-   direita abaixo da barra, uma aba por painel — referência de
-   composição em `~/Github/atlas-orbital/RightControlRail.tsx`, pele B.
-   Só existe no Atlas de mesa (o componente não a desenha no filme, no
-   voo livre nem no celular — a fileira de alças já É o fichário lá).
+/* A RÉGUA DE ABAS (Lote 4½, PLAN-UI.md) — as ferramentas da mesa no
+   Atlas e no voo livre (Buscar, Camadas, Ficha onde há seleção, Ajustes),
+   presas na borda direita abaixo da barra, uma aba por painel — referência
+   de composição em `~/Github/atlas-orbital/RightControlRail.tsx`, pele B.
+   O componente não a desenha no filme nem no celular, onde a fileira de
+   alças já É o fichário.
    Z-INDEX 47: o mesmo do `.atlas-rodape` (comentário lá embaixo) — ACIMA
    de qualquer diálogo (`--camada-dialogo: 46`) e abaixo do
    Spotlight/convite (48). Sem isso a aba ativa, que "abre para dentro"
@@ -282,7 +296,7 @@
   background: var(--fundo-painel);
 }
 .atlas-regua > .hud-btn:disabled {
-  opacity: 0.55;
+  opacity: 0.7;
   cursor: default;
 }
 .atlas-regua > .hud-btn:disabled:hover {
@@ -324,7 +338,7 @@
    a régua é filha direta de `.hud-root` (`:has`, Chrome ≥ 105 — a
    mesma base da casa); os quatro diálogos (`.hud-dialogo`,
    `01-base.css`) leem essa variável com fallback para o `right: 1rem`
-   de sempre, então filme/voo livre/celular (sem régua) não mudam nada.
+   de sempre, então filme e celular (sem régua) não mudam nada.
    Encostar sem gap (nenhuma soma, nenhuma folga) é o pedido do portão:
    "o painel aberto encosta na régua, à esquerda dela". */
 .hud-root:has(> .atlas-regua) {
@@ -370,9 +384,11 @@
   line-height: 1.06;
 }
 
+/* o nome quebra, nunca corta: o recorte só comia a perna do "g" */
 .atlas-ficha :is(.hud-cabecalho-titulo--nome, .atlas-ficha-nome, .atlas-ficha-nome > span) {
   white-space: normal;
   overflow-wrap: anywhere;
+  overflow: visible;
 }
 
 .atlas-ficha-nome > span,
@@ -455,17 +471,6 @@
   white-space: nowrap;
 }
 
-/* O RÓTULO DA LINHA NASCE MINÚSCULO DO DICIONÁRIO ("distância — Sol",
-   "gravidade"…) — a pele B pede caixa normal com a PRIMEIRA letra
-   maiúscula (Lote 5, PLAN-UI.md item 2), e resolver por `::first-letter`
-   aqui poupa reescrever as ~30 chaves de `ficha.campo.*` nos dois
-   dicionários. `text-transform: capitalize` (a palavra inteira) faria a
-   mesma coisa errado em rótulos de duas palavras ("Velocidade Orbital"),
-   por isso é só a primeira letra. */
-.atlas-ficha dt::first-letter {
-  text-transform: uppercase;
-}
-
 .atlas-ficha-intro-bloco {
   padding: 0.2rem 0 0.45rem;
 }
@@ -486,17 +491,28 @@
 .atlas-ficha-intro p {
   color: var(--texto);
   font-family: var(--fonte-display);
-  font-size: 1.0625rem;
+  font-size: 1rem;
   font-weight: 400;
   line-height: 1.45;
   overflow-wrap: anywhere;
 }
 
+/* recolhido são três linhas, e o fim da terceira se apaga: as reticências
+   do navegador cortavam a palavra ("is land consistin…"). Com até duas
+   linhas o véu cai fora da caixa. */
 .atlas-ficha-intro-recorte {
-  display: -webkit-box;
-  -webkit-line-clamp: 3;
-  -webkit-box-orient: vertical;
+  position: relative;
+  max-height: 4.35em;
   overflow: hidden;
+}
+.atlas-ficha-intro-recorte::after {
+  content: '';
+  position: absolute;
+  top: 2.9em;
+  right: 0;
+  width: 6em;
+  height: 1.45em;
+  background: linear-gradient(90deg, transparent, var(--fundo-painel));
 }
 
 .atlas-ficha-lermais {
@@ -627,10 +643,10 @@
   /* o `h3` traz tamanho e peso do navegador; os dois são zerados aqui, e o
      tamanho em `rem` porque o HUD inteiro reage ao `?ui=` (uiScale.test.ts
      cobra que nenhuma declaração de `font-size` fuja da raiz) */
-  font-size: 0.6rem;
+  font-size: 0.6875rem;
   font-weight: 300;
 }
-/* O TÍTULO DE SEÇÃO ("Agora", "Físico"…) — Fraunces 400, 17 px, CAIXA
+/* O TÍTULO DE SEÇÃO ("Agora", "Físico"…) — Fraunces 400, 18 px, CAIXA
    NORMAL (Lote 2b, PLAN-UI.md item 3): serifado como o nome e o título
    dos painéis, não mais eyebrow em caixa alta. O chevron É UM SVG SÓ
    (`chevronDireita`) que GIRA 0→90° por CSS (C3c, reaudit) — até aqui
@@ -653,7 +669,7 @@
   font-weight: 400;
   letter-spacing: 0;
   text-transform: none;
-  font-size: 1.0625rem;
+  font-size: 1.125rem;
   color: var(--texto);
   transition: color var(--t-rapido) var(--curva);
 }
@@ -720,7 +736,9 @@
 
 .atlas-ficha-linha {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+  /* o nome nunca quebra no meio da palavra: com a letra grande no tablet
+     lia-se "Velocidad / e orbital" */
+  grid-template-columns: minmax(min-content, 1fr) minmax(0, 1.25fr);
   gap: 0.25rem 0.85rem;
   align-items: baseline;
   padding: 0.45rem 0;
@@ -734,7 +752,6 @@
   color: var(--texto-2);
   font-size: 0.8125rem;
   font-weight: 500;
-  overflow-wrap: anywhere;
 }
 
 .atlas-ficha-linha dd {
@@ -752,7 +769,7 @@
 
 .atlas-ficha-valor {
   color: var(--texto);
-  font-size: 0.9375rem;
+  font-size: 0.875rem;
   font-variant-numeric: tabular-nums;
 }
 
@@ -787,7 +804,7 @@
 
 .atlas-ficha-linha-destaque .atlas-ficha-valor {
   font-family: var(--fonte-display);
-  font-size: 1.65rem;
+  font-size: 1.5rem;
   font-weight: 300;
   line-height: 1.1;
 }
@@ -816,7 +833,7 @@
    herda a camada de empilhamento dele, não a disputa sozinho). */
 .atlas-selo {
   position: fixed;
-  right: 3vw;
+  right: var(--margem-direita);
   /* colado no pé: cada 1vh a mais aqui é 1vh a menos de quadro útil, e
      o enquadramento paga isso em distância. O número é o
      `--selo-base` da fatia 1 — o MESMO de que a gaveta desconta a folga
@@ -830,42 +847,21 @@
      — a 320×568 com `ui = 1,4` os outros dois termos (em `rem`/`vw`)
      ainda deixavam o chip vazar a borda direita da tela. */
   /* ...e o quarto termo (09/09) é O QUE SOBRA à direita do rodapé da
-     mesa: 100vw menos `right: 3vw`, menos o `left: 6vw` do rodapé,
+     mesa: 100vw menos a margem direita, menos o `left: 3vw` do rodapé,
      menos a largura dele (a mesma conta de `.atlas-rodape`), menos o
-     vão de 3vw de sempre = 88vw − rodapé. Na mesa larga não decide
-     (a 1.060 px sobra 445 px, mais que 21rem); na estreita o chip
-     cede e corta com reticências (`.atlas-selo-resumo-texto`). */
-  max-width: min(21rem, 42vw, calc(100vw - 2rem), calc(88vw - 20.5rem));
+     vão de 3vw de sempre = 94vw − margem − rodapé. Na mesa larga não
+     decide; na estreita o chip cede e corta com reticências
+     (`.atlas-selo-resumo-texto`). */
+  max-width: min(21rem, 42vw, calc(100vw - 2rem), calc(94vw - var(--margem-direita) - var(--relogio-largura)));
   display: flex;
   flex-direction: column;
   align-items: flex-end;
   text-align: right;
   text-shadow: 0 0 10px rgba(0, 0, 0, 0.9);
 }
-/* JANELA BAIXA COM RÉGUA (item C7, 12/09): a 844×390 com `?ui=1,4` a
-   régua de abas (acima, `@media (max-height: 520px)`) desce até perto
-   do pé da tela, e o selo mora na MESMA coluna direita — medido, o selo
-   ia de x=607,7 a x=818,7 contra a régua de x=765,6 a 844, 53 px de
-   sobreposição. A MESMA reserva que os quatro diálogos já leem
-   (`--regua-largura`, `01-base.css`) tira o selo de debaixo da régua; o
-   `3vw` de sempre continua sendo o valor de fallback (sem régua, nada
-   muda) e nesta altura o rodapé da mesa já não tem a segunda coluna com
-   quem disputar (`@media (max-width: 760px) and (min-height: 481px)`,
-   acima, não alcança 520px de altura). */
-@media (max-height: 520px) {
-  .atlas-selo {
-    right: var(--regua-largura, 3vw);
-    /* o orçamento da mesa vale aqui também, e desconta a régua: 91vw =
-       100vw − 3vw (a margem do selo) − 6vw (o `left` do rodapé), menos
-       o relógio e a régua (que ocupa o lugar do `3vw` de fallback). */
-    max-width: min(21rem, 42vw, calc(100vw - 2rem), calc(91vw - 20.5rem - var(--regua-largura, 3vw)));
-  }
-}
-/* A LINHA FECHADA, CHIP DO SELO (Lote 2b, item 3): FILETE de 2 px à
-   esquerda no lugar da bolinha — a cor do PIOR EIXO (`--acento` se
-   qualquer um desvia, `--ok` só quando os dois estão em real), UMA
-   linha, `text-overflow: ellipsis` (nunca cobre o rótulo do alvo, no
-   celular, item §3.3). */
+/* A LINHA FECHADA. Esta é a forma do FILME: um filete de 2 px à esquerda
+   na cor da luz, sem fundo, porque ali quem escurece a imagem é o véu do
+   filme. No Atlas ela veste o chip com fundo, logo abaixo. */
 .atlas-selo-resumo {
   /* âncora do `.realce-anel` do resumo (reaudito C3e) — sem `top/left`,
      `relative` só cria o contexto para o `<span>` absoluto filho. */
@@ -927,20 +923,17 @@
   opacity: 0.42;
 }
 .atlas-selo-seta {
+  display: flex;
   flex-shrink: 0;
   opacity: 0.55;
   letter-spacing: 0;
 }
-/* O SELO EM REPOUSO NA MESA (A1.2, relatório de UI de 09/09) — discreto
-   quando ninguém olha: menor, apagado, sem o filete âmbar/verde. No
-   hover/foco ele volta ao contraste cheio E ao filete — o clique-para-
-   abrir (acima) não muda em nada. SÓ NA MESA: no telefone o chip mudou
-   de canto (C1) e continua no contraste cheio de sempre — a régua do
-   `--ui` também não entra aqui, é tamanho fixo de repouso, não texto que
-   cresce com a leitura. */
+/* EM REPOUSO NA MESA (A1.2, relatório de UI de 09/09) — discreto quando
+   ninguém olha; no hover e no foco volta ao contraste cheio e ao filete.
+   Só no filme: no Atlas a linha é um controle e se lê sempre. */
 @media (min-width: 761px) {
   .atlas-selo-resumo {
-    font-size: 0.62rem;
+    font-size: 0.6875rem;
     opacity: 0.7;
     border-left-color: transparent;
     transition: opacity var(--t-rapido) var(--curva), border-color var(--t-rapido) var(--curva);
@@ -951,20 +944,67 @@
     border-left-color: currentcolor;
   }
 }
-/* A GAVETA DO SELO — sobe da linha fechada, encostada à direita nela. */
+/* NO ATLAS, UM CHIP COM FUNDO (27/12/2026): letra solta sobre a cena
+   media 1,1:1 em cima de Saturno e 9,6 px no telefone. O alvo de toque
+   tem 44 px de altura pelo `::before`, e a caixa continua com 32: é ela
+   que a reserva da câmera (`retanguloDoAtlas.ts`) desconta. */
+.atlas-rodape .atlas-selo-resumo {
+  min-height: 2rem;
+  padding: 0.25rem 0.75rem;
+  border: 1px solid var(--borda);
+  border-radius: var(--raio-painel);
+  background: var(--fundo-painel);
+  color: var(--texto);
+  font-size: 0.75rem;
+  text-shadow: none;
+  opacity: 1;
+}
+.atlas-rodape .atlas-selo-resumo::before {
+  content: '';
+  position: absolute;
+  inset: -0.4rem 0;
+}
+.atlas-rodape .atlas-selo-resumo:hover {
+  border-color: var(--borda-forte);
+}
+.atlas-rodape .atlas-selo-resumo:focus-visible {
+  outline: 2px solid var(--foco);
+  outline-offset: 2px;
+}
+.atlas-rodape .atlas-selo-resumo .desvio {
+  color: var(--acento);
+}
+.atlas-rodape .atlas-selo-resumo-texto {
+  display: flex;
+  flex-wrap: wrap;
+  white-space: pre;
+}
+/* só o que está no normal pode sair da linha: "Fora de escala" fica, e onde
+   os dois não cabem lado a lado a luz desce para a linha de baixo */
+.atlas-rodape .atlas-selo-resumo-texto > :first-child:not(.desvio),
+.atlas-rodape .atlas-selo-resumo-texto > :first-child:not(.desvio) + .atlas-selo-meio {
+  flex: none;
+  max-width: var(--sobra-para-a-escala);
+  overflow: hidden;
+}
+.atlas-rodape .atlas-selo-resumo-texto > :last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* A GAVETA DO SELO — sobe da linha fechada, encostada à direita nela. O
+   texto é alinhado à esquerda como em qualquer painel, e o que não couber
+   na altura rola dentro dela, nunca por cima da barra. */
 .atlas-selo-detalhe {
   pointer-events: auto;
   position: absolute;
   right: 0;
   bottom: 100%;
-  margin-bottom: 0.3rem;
-  width: max-content;
-  max-width: min(23rem, 58vw);
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 0.16rem;
-  padding: 0.6rem 0.75rem 0.55rem;
+  margin-bottom: 0.5rem;
+  width: min(21.5rem, calc(100vw - 2rem));
+  max-height: calc(100dvh - var(--barra-fim) - var(--selo-base) - var(--selo-linha) - var(--selo-desce, 0px) - 1rem);
+  overflow-y: auto;
+  padding: 1rem;
+  text-align: left;
   text-shadow: none;
   /* A ENTRADA/SAÍDA (`usePresenca.ts`, PLAN-MOTION-UI.md §5) nasce da
      PONTA que encosta no chip fechado — `bottom: 100%` a ancora ali —,
@@ -997,91 +1037,98 @@
     transform: translateY(6px) scale(0.96);
   }
 }
-.atlas-selo-tese {
-  /* legibilidade (contrato da dica flutuante, primeira leva do
-     relatório de UI (09/09)): caixa alta
-     espaçada em 8 px era eyebrow demais para uma frase de explicação —
-     caixa normal, corpo maior, alinhada à esquerda como qualquer texto. */
-  margin: 0 0 0.1rem;
-  font-size: 0.72rem;
-  letter-spacing: 0.02em;
-  line-height: 1.4;
-  text-align: left;
-  color: var(--texto-3);
+/* as três partes do selo (escala, luz, imagem), cada uma com o próprio
+   título e uma régua embaixo */
+.atlas-selo-parte {
+  margin-bottom: 0.75rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid var(--borda);
 }
-.atlas-selo-linha {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 0.06rem;
-  max-width: 100%;
-  padding: 0.1rem 0;
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
-  text-align: right;
-  cursor: pointer;
+.atlas-selo-parte h3 {
+  margin: 0 0 0.25rem;
+  font: 400 1.125rem/1.3 var(--fonte-display);
 }
-/* ENTROU na lista de pressão da casa em C2 (01-base.css) — as duas
-   linhas de detalhe já são três elementos (`.atlas-selo-eixo`, `strong`,
-   `em`), então nenhum `<span>` novo foi preciso aqui. */
-.atlas-selo-linha > * {
-  transition: scale var(--t-pressao) var(--curva);
-}
-.atlas-selo-linha:disabled {
-  cursor: default;
-}
-/* o nome do EIXO acima do estado (molde do doador): sem ele as duas
-   linhas do detalhe são duas frases soltas, e quem lê "FORA DE ESCALA"
-   não sabe que existe um segundo eixo dizendo outra coisa */
-.atlas-selo-eixo {
-  font-size: 0.44rem;
-  letter-spacing: 0.2em;
+.atlas-selo-parte h3.atlas-selo-etiqueta {
+  margin-bottom: 0.5rem;
+  font: 500 0.6875rem/1.4 var(--fonte-ui);
+  letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--texto-3);
 }
-.atlas-selo-linha strong {
-  font-size: 0.66rem;
-  font-weight: 400;
-  letter-spacing: 0.28em;
-  text-transform: uppercase;
-}
-.atlas-selo-linha.real strong {
-  color: var(--ok);
-}
-.atlas-selo-linha.desvio strong {
-  color: var(--acento);
-}
-.atlas-selo-linha em {
-  max-width: 100%;
-  font-size: 0.54rem;
-  font-style: normal;
-  line-height: 1.45;
-  letter-spacing: 0.12em;
+.atlas-selo-parte p {
+  margin: 0;
+  font-size: 0.8125rem;
+  line-height: 1.5;
   color: var(--texto-2);
 }
-.atlas-selo-linha:not(:disabled):hover em {
-  color: var(--texto);
+.atlas-selo-parte .ajustes-seg {
+  margin: 0.5rem 0;
+}
+.atlas-selo-parte > .hud-btn {
+  margin-top: 0.75rem;
 }
 /* OS CULPADOS: quem está inflado e quanto. Uma linha por corpo em dívida,
-   do pior fator para o melhor — a lista que `estadoDoSelo` devolve e que
-   até 22/08 só o teste via. */
+   do pior fator para o melhor, na ordem em que `estadoDoSelo` devolve. */
 .atlas-selo-culpados {
-  margin: 0 0 0.1rem;
+  margin: 0.5rem 0 0;
   padding: 0;
   list-style: none;
-  font-size: 0.6875rem;
+  font-size: 0.8125rem;
   line-height: 1.5;
-  letter-spacing: 0;
+  color: var(--acento);
+}
+/* "Nesta imagem": o nome da procedência numa coluna, o que ela cobre na
+   outra. As cores de medido e derivado são as da ficha. */
+.atlas-selo-tabela {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+}
+.atlas-selo-tabela > div {
+  display: grid;
+  grid-template-columns: 4.75rem minmax(0, 1fr);
+  gap: 0.75rem;
+}
+.atlas-selo-tabela dt,
+.atlas-selo-tabela dd {
+  margin: 0;
+}
+.atlas-selo-tabela dd {
+  color: var(--texto-2);
+}
+.atlas-selo-tabela .medido {
+  color: var(--ok);
+}
+.atlas-selo-tabela .derivado {
+  color: var(--acento);
+}
+.atlas-selo-tabela .artistico {
+  color: var(--foco);
+}
+/* a última linha do cartão é um botão de linha cheia: a régua dela é a
+   da parte de cima, e o respiro de baixo é o do cartão */
+.atlas-selo-fontes {
+  margin: -0.75rem 0 -0.75rem;
+}
+.atlas-selo-fontes button {
+  border-bottom: 0;
+  font: 500 0.8125rem/1.4 var(--fonte-ui);
   color: var(--acento);
 }
 .atlas-selo-legenda {
-  margin: 0.1rem 0 0;
-  font-size: 0.46rem;
+  display: grid;
+  gap: 0.5rem;
+  margin: 0.75rem 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.75rem;
   line-height: 1.5;
-  letter-spacing: 0.08em;
-  color: var(--texto-3);
+  color: var(--texto-2);
+}
+.atlas-selo-legenda li::first-letter {
+  text-transform: uppercase;
 }
 
 /* A MÁQUINA DO TEMPO (F4): canto oposto ao do selo, logo acima da dica
@@ -1099,8 +1146,8 @@
 
    A GARANTIA CONTRA O SELO é geométrica, não medida: o selo tem no
    máximo 42vw e fica a 3vw da borda direita, então nunca começa antes
-   de 55vw. Esta coluna começa em 6vw e não passa de 46vw, terminando
-   em 52vw. Os dois blocos não podem se tocar em NENHUM tamanho de
+   de 55vw. Esta coluna começa em 3vw e não passa de 46vw, terminando
+   em 49vw. Os dois blocos não podem se tocar em NENHUM tamanho de
    texto nem em nenhuma largura de tela — e é por isso que o número é
    um limite declarado aqui e não uma medição que envelhece. */
 /* CONSERTO 1 (Lote 4, 07/09, PLAN-UI.md §2 item 1): "topo + base <= 22%
@@ -1117,7 +1164,8 @@
 }
 .atlas-rodape {
   position: fixed;
-  left: 6vw;
+  /* a margem do cartão do lugar e da bússola */
+  left: 3vw;
   bottom: var(--selo-base);
   /* ACIMA DE QUALQUER DIÁLOGO (Passo 0 do Lote 4, 07/09) — achado pelo
      `atlas-smoke.mjs` QUEBRANDO (não reprovando) na porta de duas vias do
@@ -1139,7 +1187,7 @@
      com a ficha por fora é O PAI. 47 fica acima de QUALQUER diálogo (46) e
      abaixo do Spotlight/convite (48, que tem de vencer tudo); a coluna
      também carrega a máquina do tempo e a dica dos gestos, mas os dois
-     moram à ESQUERDA (`left: 6vw`, `max-width: max(46vw, min(63vw, 20.5rem))`) e a garantia
+     moram à ESQUERDA (`left: 3vw`, `max-width: max(46vw, min(63vw, 20.5rem))`) e a garantia
      geométrica logo abaixo ("nunca começa antes de 55vw") já impede
      qualquer diálogo — todos ancorados à direita — de cruzar com eles: só
      o selo (`right: 3vw`, reancorado à direita dentro deste pai) tinha o
@@ -1179,6 +1227,7 @@
   /* a coluna é `pointer-events: none` (não rouba o arrasto); o relógio
      é controle inteiro */
   pointer-events: auto;
+  width: var(--relogio-largura);
 }
 .relogio {
   width: 20.5rem;
@@ -1239,13 +1288,13 @@
   gap: 0.5rem;
   flex-wrap: wrap;
   color: var(--texto-2);
-  font-size: 0.8rem;
+  font-size: 0.8125rem;
   margin-bottom: 0.13rem;
 }
 .relogio-estado {
   gap: 0.36rem;
   color: var(--acento);
-  font-size: 0.73rem;
+  font-size: 0.75rem;
   letter-spacing: 0.075em;
   line-height: 1.4;
   font-weight: 650;
@@ -1288,28 +1337,28 @@
 }
 .relogio-hora time {
   font-variant-numeric: tabular-nums;
-  font-size: 1.65rem;
+  font-size: 1.5rem;
   font-weight: 500;
   letter-spacing: -0.05em;
   line-height: 1.15;
 }
 .relogio-hora time small {
-  font-size: 0.78em;
+  font-size: 0.75em;
   color: var(--texto-2);
   letter-spacing: -0.05em;
 }
 .relogio-hora abbr {
-  font-size: 0.73rem;
+  font-size: 0.75rem;
   color: var(--texto-2);
   letter-spacing: 0.06em;
   text-decoration: none;
 }
 .relogio-hora .relogio-dia {
-  font-size: 1.35rem;
+  font-size: 1.25rem;
   letter-spacing: -0.035em;
 }
 .relogio-taxa-curta {
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   color: var(--acento);
   font-variant-numeric: tabular-nums;
 }
@@ -1375,7 +1424,7 @@
   margin: 0;
   color: var(--acento);
   padding: 0.3rem 1rem 0.65rem;
-  font-size: 0.78rem;
+  font-size: 0.8125rem;
 }
 /* sempre montada (é a região viva); vazia não ocupa altura — nunca
    `display: none`, que a tiraria da árvore de acessibilidade */
@@ -1469,7 +1518,7 @@
     margin-bottom: 0;
   }
   .atlas-rodape .relogio-hora time {
-    font-size: 1.2rem;
+    font-size: 1.25rem;
     line-height: 1.1;
   }
   .atlas-rodape .relogio:has(.relogio-extras > .relogio-agora) {
@@ -1480,6 +1529,7 @@
     bottom: -1px;
     left: 100%;
     right: auto;
+    width: max-content;
     display: flex;
     border: 1px solid var(--borda-forte);
     border-radius: 0 var(--raio-painel) var(--raio-painel) 0;
@@ -1489,8 +1539,14 @@
   }
   .atlas-rodape .relogio:has(.relogio-extras > .relogio-agora) .relogio-agora {
     width: auto;
-    white-space: nowrap;
+    max-width: calc(7.25rem + var(--sobra-para-uma-linha));
     padding: 0 0.85rem;
+    line-height: 1.2;
+    text-align: left;
+    text-wrap: balance;
+  }
+  .atlas-rodape .relogio-agora > svg {
+    flex: none;
   }
 }
 .relogio-titulo,
@@ -1501,21 +1557,21 @@
   gap: 0.5rem;
 }
 .relogio-titulo label {
-  font: 400 1.15rem var(--fonte-display);
+  font: 400 1.125rem var(--fonte-display);
   color: var(--texto);
 }
 .relogio-titulo span {
   color: var(--acento);
-  font-size: 0.73rem;
+  font-size: 0.75rem;
   font-variant-numeric: tabular-nums;
 }
 .relogio-equivalencia {
   margin: 0.75rem 0 0.1rem;
   color: var(--texto-2);
-  font-size: 0.78rem;
+  font-size: 0.8125rem;
 }
 .relogio-equivalencia b {
-  font-size: 1.1rem;
+  font-size: 1.125rem;
   color: var(--texto);
   font-variant-numeric: tabular-nums;
   font-weight: 500;
@@ -1612,7 +1668,7 @@
 .relogio-extremos {
   margin-top: -0.22rem;
   color: var(--texto-2);
-  font-size: 0.68rem;
+  font-size: 0.6875rem;
   font-variant-numeric: tabular-nums;
 }
 .relogio-sentido {
@@ -1625,7 +1681,7 @@
 }
 .relogio-sentido button {
   border-radius: 0;
-  font-size: 0.83rem;
+  font-size: 0.8125rem;
 }
 .relogio-sentido button + button {
   border-left: 1px solid var(--borda-forte);
@@ -1653,7 +1709,7 @@
   width: auto;
   margin: 0;
   padding: 0 0.15rem;
-  font-size: 0.76rem;
+  font-size: 0.75rem;
   justify-content: center !important;
 }
 /* NA FOLHA DO TELEFONE o relógio perde a moldura (a folha já é o painel),
@@ -1690,7 +1746,7 @@
   font-size: 2rem;
 }
 .atlas-gaveta .relogio-hora .relogio-dia {
-  font-size: 1.55rem;
+  font-size: 1.5rem;
 }
 @media (prefers-reduced-motion: reduce) {
   .relogio-segundeiro {
@@ -1723,7 +1779,7 @@
 /* O CABEÇALHO da gaveta (Camadas e Tempo) é `CabecalhoDoPainel` (Lote
    2a/2b) — `.atlas-gaveta-topo` e o topo antigo do tempo (as peças próprias
    de antes) saíram com ele. */
-.atlas-camadas .atlas-gaveta-familia {
+.atlas-camadas .atlas-gaveta-familia + .atlas-gaveta-familia {
   border-top: 1px solid var(--borda);
 }
 .atlas-gaveta-titulo {
@@ -1751,7 +1807,7 @@
 .atlas-camadas-resumo {
   display: grid;
   gap: 0.15rem;
-  font: 400 1.15rem/1.18 var(--fonte-display);
+  font: 400 1.125rem/1.2 var(--fonte-display);
 }
 .atlas-camadas-estado {
   color: var(--texto-2);
@@ -1995,7 +2051,7 @@
   gap: 0.12rem;
 }
 .atlas-busca-nome {
-  font-size: 0.9375rem;
+  font-size: 1rem;
   font-weight: 500;
   color: var(--texto);
   overflow-wrap: anywhere;
@@ -2085,7 +2141,7 @@
   overflow-wrap: anywhere;
 }
 .atlas-destino-nome {
-  font: 400 1.15rem/1.2 var(--fonte-display);
+  font: 400 1.125rem/1.2 var(--fonte-display);
 }
 .atlas-destino-convite {
   align-self: start;
@@ -2161,7 +2217,7 @@
   /* 44 px (Lote 4, item 3: "botão redondo 44 px") — era 2,4rem (38,4 px),
      abaixo do alvo de toque mínimo da casa (§2 item 5). A posição
      continua fora do fluxo (não desconta retângulo útil, comentário
-     acima) e o `<Icone nome="bussola">` ocupa o miolo do círculo maior. */
+     acima) e o `<Icone nome="horizonte">` ocupa o miolo do círculo maior. */
   width: 2.75rem;
   height: 2.75rem;
   display: grid;
@@ -2187,7 +2243,7 @@
     box-shadow 0.35s ease;
 }
 /* ENTROU na lista de pressão da casa na C3e (reaudit, 01-base.css) — o
-   ícone (`<Icone nome="bussola">`) já é elemento, então nenhum `<span>`
+   ícone (`<Icone nome="horizonte">`) já é elemento, então nenhum `<span>`
    novo foi preciso aqui. A régua afunda pela propriedade INDIVIDUAL
    `scale`, e não `transform`: o `translateY(-50%)` que centra o BOTÃO
    na vertical é dono do controle, nunca deste filho, e o giro que a

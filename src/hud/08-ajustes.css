@@ -131,7 +131,7 @@
   gap: 0.7rem;
   margin: 0 0 0.2rem;
   color: var(--acento);
-  font: 400 1.0625rem/1.3 var(--fonte-display);
+  font: 400 1.125rem/1.3 var(--fonte-display);
 }
 .ajustes-grupo-titulo::after {
   content: '';
@@ -139,7 +139,7 @@
   border-top: 1px solid var(--borda);
 }
 .ajustes .sanfona .ajustes-grupo-titulo {
-  font-size: 0.9375rem;
+  font-size: 1rem;
 }
 .ajustes-titulo-secao + .sanfona > .sanfona-miolo > .ajustes-grupo:first-child {
   padding-top: 0.45rem;
@@ -235,7 +235,7 @@
   border: 1px solid var(--borda-forte);
   background: none;
   color: var(--texto-2);
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   line-height: 1;
   display: grid;
   place-items: center;
@@ -398,8 +398,7 @@
   background: transparent;
   color: var(--texto-2);
   font-weight: 500;
-  font-size: 0.54rem;
-  letter-spacing: 0.06em;
+  font-size: 0.8125rem;
   text-transform: none;
   white-space: nowrap;
   overflow: hidden;
@@ -428,13 +427,11 @@
    `.hud-dialogo`, e essa altura é RESERVA DE CÂMERA declarada em
    `retanguloDoAtlas.ts` (Lote 4, fora de escopo aqui) — crescer ali sem
    remedir fez o juiz de a11y reprovar (base medida > declarada). Dentro
-   de um diálogo (Ajustes, a escada da Ficha, a gaveta do Tempo) a altura
-   é do PAINEL, que já rola, e pode ir a 44 px em paz. */
-.hud-dialogo .ajustes-seg button {
+   de um diálogo (Ajustes, a escada da Ficha, a gaveta do Tempo) e do selo
+   aberto a altura é do PAINEL, que já rola, e pode ir a 44 px em paz. */
+:is(.hud-dialogo, .atlas-selo-detalhe) .ajustes-seg button {
   min-height: 2.75rem;
   padding: 0 0.75rem;
-  font-size: 0.8125rem;
-  letter-spacing: 0;
 }
 .ajustes-seg button.on {
   background: transparent;
@@ -656,7 +653,7 @@ a.ajustes-copiar {
 .creditos-autoria {
   margin: 0.6rem 0 0;
   text-align: center;
-  font: 300 1.0625rem/1.4 var(--fonte-display);
+  font: 300 1.125rem/1.4 var(--fonte-display);
   color: var(--texto);
 }
 /* O APOIO — o quadro âmbar dos Créditos do jogo irmão, na pele B. Recebe
@@ -675,7 +672,7 @@ a.ajustes-copiar {
 }
 .creditos-apoio-titulo {
   margin: 0 0 0.4rem;
-  font: 400 1.0625rem/1.3 var(--fonte-display);
+  font: 400 1.125rem/1.3 var(--fonte-display);
   color: var(--acento);
 }
 .creditos-apoio p {

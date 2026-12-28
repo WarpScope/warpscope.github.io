@@ -18,7 +18,8 @@
      dos controles do celular. */
   .atlas-bussola {
     left: 4vw;
-    top: calc(var(--barra-fim) + 0.8rem);
+    /* abaixo da linha do nome do lugar e do selo (09-celular.css) */
+    top: calc(var(--barra-fim) + 3rem);
     transform: none;
     width: 2.75rem;
     height: 2.75rem;
@@ -77,15 +78,6 @@
     left: 4vw;
   }
 
-  /* "Ver a galáxia" NÃO some no celular: é a única saída visível dos
-     ~48 s quase parados do Ato I, e a barra já quebra linha (flex-wrap).
-     Quem cede espaço é o seletor de qualidade — o rótulo do preset é
-     legível cortado, e escolher qualidade é raro; pular para o clímax não. */
-  .controls-bar select.hud-btn {
-    min-width: 0;
-    max-width: 5.6rem;
-  }
-
   /* LOTE 8 (M7): o cartão de transporte do filme recalcula o `bottom`
      contra a `.progress-wrap` DESTA largura (6,4vh aqui, não 7,4vh da
      mesa) — senão a folga de "12 px acima da barra" cresceria sozinha. */
@@ -107,10 +99,10 @@
     right: 5vw;
     /* ACIMA DA LINHA DE RUMO, e não em cima dela. Aqui a coluna tem as
        DUAS bordas, então ela passa por baixo do canto de baixo à
-       direita, onde moram a linha de rumo (9,6vh) e a distância do Sol
-       (7,6vh) — e a 10vh a última linha da dica era escrita EM CIMA do
-       destino ("arraste — olhar ao redor" e "→ Sagittarius A✱" no mesmo
-       pixel, medido a 500 e 600 px). O termo em `rem` é a altura da
+       direita, onde mora a linha de rumo (9,6vh) — e a 10vh a última
+       linha da dica era escrita EM CIMA do destino ("arraste — olhar ao
+       redor" e "→ Sagittarius A✱" no mesmo pixel, medido a 500 e
+       600 px). O termo em `rem` é a altura da
        linha de rumo: a folga acompanha `?ui=`, que é onde o atropelo
        piorava. Em tela de mesa a coluna é só à esquerda e nada disto
        existe — os 11vh de sempre continuam lá. */
@@ -638,6 +630,7 @@
   .atlas-ficha-detalhes {
     display: inline-flex;
     align-items: center;
+    justify-content: center;
     gap: 0.3rem;
     min-height: 2.75rem;
     min-width: 2.75rem;

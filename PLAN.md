@@ -1,6 +1,125 @@
+WarpScope — Grande revisão, INTEGRAÇÃO das cinco frentes, 27–28/12/2026
+
+## Integração da grande revisão — leia isto primeiro; abaixo vêm, inteiros, o relato da Engenharia, o marco publicado e o histórico
+- **Onde:** `C:/Github Projects/WarpScope-RG-integracao`, ramo `codex/rg-integracao`, só neste computador, a partir de `7aa404d2`, que é o que está no ar. Nada enviado, nada publicado, nenhum PR. `public/data`, vozes e músicas: intocados. Quem decide publicar é o Felipe, depois de ver a prévia.
+- **O que entrou, por junção que preserva os commits, sem conflito de texto:** Ciência `28346b3f` (`6df1cb43`), Engenharia `a20fb11c` (`09fd82c1`), Arte `e101438b` (`540e09c1`), Visita `44312388` (`83c2ede6`), Interface `02a31a21` (`5553dec2`). Depois, os commits daqui:
+  - `c632059c`, o selo da luz no celular baixo: a junção criou dois defeitos que nenhum ramo tinha sozinho. Deitado, com texto a 120–140 %, a ficha cobria o selo; em pé, com nome comprido, o selo caía sobre o alto do corpo. Só CSS. Em pé, com a ficha aberta, a etiqueta do nome sai (o nome já está na ficha) e volta quando a ficha fecha.
+  - `ae7042e4`, o `integracao-v2.patch` da Arte: a pose gravada nos três links da apresentação e dois juízes. O `atlas-smoke` mede o eixo da Terra na tela (tolerância de 2°) em vez de um número da câmera antiga; o `busca-smoke` cobra Netuno a 1 UA de 30. Nenhuma conferência ficou mais frouxa.
+  - `9302dea2`, a mesma conta do primeiro escrita como a casa já escreve: o teste da letra que segue o controle de tamanho não reconhecia a outra forma. Nada muda na tela.
+- **Para desfazer uma frente:** `git revert -m 1 <junção>`; os commits daqui saem antes.
+
+### Provado contra `7aa404d2`, nas mesmas condições
+- **`npm run done` (tipos, estilo e testes):** 4.589 certos (28/12), 2 que já eram pulados antes, nenhuma falha.
+- **Pacote:** o final difere do medido só naquela linha de estilo e, desde 28/12, na linha da legenda (abaixo); o resto é igual, arquivo a arquivo. Montado com os dados da Terra e servido com os da Lua, passou inteiro no juiz do pacote (entrada, os quatro links, modo leve, Atlas; 768 pedidos, nenhum perdido). O nome comprido foi refeito nele: 40 telas, nenhuma sobreposição.
+- **Juízes, nos dois lados:** busca 52 de 52; voo livre 26 de 26; filme 272 certos e as mesmas 10 falhas dos dois lados; Atlas 199 certos e 2 falhas, contra 197 e 5 (depois da correção do verificador: filme 282 e nenhuma, Atlas 201 e nenhuma; acessibilidade repetida, 611 de 611); acessibilidade 611 de 611 em duas de três passagens, contra 607 e 3.
+- **As 12 falhas que já existiam, vistas uma a uma no pacote (28/12):** quatro eram do verificador e foram corrigidas, e uma delas escondia um defeito visível, também consertado; as outras oito cobravam a frase antiga do fim do galáctico, e o juiz agora cobra a vigente. Nenhuma continua (seção abaixo).
+- **Falhas que já existiam e a integração consertou:** as três de acessibilidade (abertura a 140 %, nome do botão Filmes, selo com a luz real) e duas do Atlas (Urano).
+- **Intermitentes:** a folha do celular "sobe em 7 amostras", uma vez em três; repetida vinte vezes de cada lado, deu 17 de 17 em todas. No Atlas, o degrau sistema→sistema apareceu uma vez, na base.
+- **45 vistas paradas de filme e voo:** 26 idênticas, 12 com até um tom. O resto tem causa conhecida: enquadramento novo da Arte, Prometeu no lugar certo dentro do anel F, e a ordem em que o chão da Terra chega.
+- **Filme `luz`**, a 3,2 e 6 Mb/s, de 0 a 296 s, com salto de 5 a 95 s e pausa de 20 s: os mesmos corpos nos mesmos instantes e com a mesma imagem, som fora do lugar em nenhuma de cerca de 4.300 leituras, o mesmo pico de memória (511 e 1.023 MB).
+- **Interface, 84 telas em português e inglês:** nenhum texto abaixo de 11 px (eram 175), nenhum cortado (5), nenhum dos 2.034 textos abaixo do contraste de 4,5:1. No teclado, nenhuma parada escondida.
+- **Selo da luz:** tocar no texto não muda a cena; Assistida → Real → Assistida devolve o mesmo estado (na base, não).
+- **Visita:** treze percursos de ida, Voltar, Avançar, recarregar, selo, filme e voo livre, todos no lugar certo.
+- **Viagens:** Lua → Júpiter tinha 41 quadros sem mundo nenhum e agora não tem; viagem e arrasto com o relógio acelerado chegam ao alvo dos dois lados.
+
+### As 12 falhas antigas (última verificação do marco 3, 28/12)
+- **Tela final do galáctico (8 falhas, 4 em cada largura): fechada na verificação, por decisão da coordenação (28/12).** O encerramento do corte de 18/12 (`5c5a2054`) fica como está; a frase de Sagan não é usada nele, e o app não mudou. O `filme-smoke` cobrava a frase antiga e agora cobra a vigente, com os textos escritos no próprio juiz: frase, crédito, coda e os três botões exatos em PT e EN, a 1200 e 820, à vista, sem corte, cobertura nem sobreposição. Se a citação voltar à tela, valem as cobranças antigas inteiras: aspas, atribuição, fonte e selo científico. Resultado: 282 certos, nenhuma falha. No pacote, pelo clique, os quatro casos passam na mesma cobrança. Reprovam, com o app intocado: a tela aos 3,7 s, ainda sem o crédito; a língua trocada; a janela de 260 px de altura; e o fim de outro filme. Nos testes: texto vazio, outra frase, crédito ausente ou pela metade, e a citação sem aspas, atribuição, fonte ou selo. `ASSETS.md` diz a que versão a fonte se aplica. Comentários do app (`encerramento.ts`, `Hud.tsx`) ainda chamam a citação de fim do galáctico: não mexidos, por ordem. Provas: `capturas/rg-integracao/filme-final/fim-julgado/` e `registros/fim-galactico/`.
+- **"Ir à galáxia" (1): o juiz lia 3 s depois do salto, num vão sem legenda, e escondia um defeito visível.** Com "menos movimento" pedido no sistema, a frase do buraco negro ficava 6,2 s sobre a cena nova. Uma linha em `Director.play` a tira, a mesma que o app já usa ao sair para o voo livre; antes e depois no pacote, PT 1200 e EN 820 (`filme-final/prancha-menos-movimento.jpg`). Sem esse pedido no sistema ela já sumia no quadro em que a cena muda. O salto normal foi repetido no pacote novo só em PT 1200; a tela final, nos quatro casos. O juiz agora cobra a frase velha fora da tela e a primeira do roteiro depois do salto.
+- **Capa (1): o juiz esperava o Sol, mas ela abre nas Três Marias.** Agora são duas cenas, com os mesmos pisos: a capa, com as três estrelas no lugar, e o Sol de perto, onde fica a ejeção que um dia apagou a cena. No pacote, capa aos 2 e aos 41 s: luz 15,2 e 15,2, 56 e 57 estrelas.
+- **Portal (1) e `noglow` (1), no Atlas: instantes do corte antigo.** O portal entra em t=17, os mesmos 0,34 UA do Sol que t=10 tinha; o `noglow` é medido em t=140,5, de perfil, onde muda 29.708 pontos, exatamente os da vista antiga (em t=153, hoje de cima, 0,1 % da tela).
+- **As cobranças pegam uma quebra**, posta só na página de teste: o apagão antigo do Sol (786 estrelas → 0), a capa apagada, a capa no filme errado, o defeito da legenda de volta e a legenda que não troca reprovam. No Atlas, os instantes antigos são a própria contraprova.
+- **Não revisto:** outros instantes do corte antigo que passam (a prova 18 do Atlas entra por t=10; `ab-identidade.mjs` chama t=153 de perfil).
+
+### Medido, linha simulada (cada par na mesma fila; uma visita de cada, salvo onde dito)
+
+| O quê | Hoje | Integrado |
+|---|---|---|
+| Cortina, primeira visita, 3,2 / 6 Mb/s | 29,1 / 21,0 s | 28,8 / 20,9 s |
+| Cortina, telefone emulado pela Lua, 6 Mb/s | 27,2 s | 27,6 s |
+| Volta à Terra: cor grande, 3,2 / 6 Mb/s | 49,6 / 23,9 s | 25,8 / 13,7 s |
+| Volta à Terra: tudo pronto, 3,2 / 6 Mb/s | 49,6 / 23,9 s | 58,6 / 31,8 s |
+| Terra → Júpiter: globo na tela, 3,2 / 6 Mb/s | 0,8 / 0,4 s | 1,9 / 1,5 s |
+| Júpiter → Saturno: globo na tela, 3,2 / 6 Mb/s | 4,1 / 1,2 s | 5,2 / 2,9 s |
+| Cache cheio, primeira visita depois da fria, 6 Mb/s (quatro de cada) | 8,3 a 8,7 s | 10,4 a 10,7 s |
+| O mesmo, a 3,2 Mb/s | 8,3 s | 8,6 s |
+| Cache cheio, visitas seguintes, 6 Mb/s (três e duas) | 9,6 a 9,8 s | 9,6 s |
+| Filme `luz` pronto para iniciar, 3,2 Mb/s (três de cada) | 31,8 a 33,8 s | 33,7 a 34,5 s |
+| Primeira ida a Betelgeuse: quadro mais longo | 449 ms | 50 ms |
+| Placa de vídeo no passeio: na Lua / em Júpiter (o pico, duas visitas) / em Saturno / na galáxia | 1.806 / 1.900 / 1.085 / 1.220 MB | 1.717 / 1.750 / 1.157 / 1.390 MB |
+| Quadro mediano | 16,7 ms | 16,7 ms |
+
+- **O que piorou, e por quê:**
+  - Júpiter e Saturno aparecem 1 a 1,7 s depois: a viagem nova é mais longa e o destino entra em quadro mais tarde. A imagem já está pronta; é direção, não rede.
+  - A Terra da volta fica completa 8 a 9 s depois, porque o relevo do lugar passa na frente. A cor chega 10 a 24 s antes.
+  - Na primeira visita com cache cheio logo depois da fria, a cortina fica 2 s a mais. Isolado: é o primeiro pedido da placa ao navegador (2,1 s nessa visita, 0,04 s nas outras). Hoje esse custo cai no meio da primeira viagem à galáxia, à vista; agora cai com a cortina fechada.
+  - Ao chegar à galáxia a placa guarda 170 MB a mais, do chão do pouso, dentro do teto que ele já tinha. No pico do passeio, em Júpiter, guarda 150 MB a menos.
+
+### Limites
+- Celular e rede são simulados neste computador; nada visto em aparelho de verdade nem em Safari. Ladrilhos da NASA vieram de cópia local.
+- As fotos da base das frentes Arte e Interface são as que elas tiraram, no mesmo pacote `7aa404d2` e com as mesmas ferramentas; as medidas, os juízes e os percursos da base foram refeitos aqui.
+- Celular pequeno (320×568), texto a 140 %, ficha fechada: a etiqueta encosta 2 px na borda da estrela. Deitado a 120–140 %, a ficha de nome muito comprido precisa rolar até os botões. Deitado, a etiqueta passa 21 a 34 px da faixa que a câmera desconta (12 a 24 na base), sem cobrir nada.
+- Inclinar à mão no meio da viagem ainda pode esconder os dois mundos por cerca de 1 s. Vindo de uma estrela, nomes de planetas se empilham sobre o Sol por 0,3 s. Miniaturas da busca mostram a luz antiga.
+
+### Propostas que ficaram de fora, à espera de decisão
+- `selo-no-voo-livre.patch` (Interface): o selo também no voo livre. Por ordem, não aplicado; as tarjas do voo livre ficam.
+- A ponte da Engenharia em `director.ts` (adiantar os mapas da Terra): medida e não recomendada.
+- Da Interface, sem efeito visível: ordem do Tab no rodapé, código morto em `voltarAoBrilhoReal`, a reserva do topo medida em vez de fixa, grafia britânica nas fichas em inglês, o roteiro de aparelhos, `blueNoise.ts` fora de UTF-8.
+
+- **Provas:** `capturas/rg-integracao/` deste ramo (fora do git; não sobrescrever): `QUADRO.md`, `pranchas/`, `clipes/`, `registros/`, as fotos por frente e as ferramentas.
+
+---
+
+WarpScope — Grande revisão, marco 2/3, ENGENHARIA (filas de imagens, carga e desempenho), 27/12/2026
+
+## Engenharia da grande revisão — já dentro da integração, acima
+- **Onde:** `C:/Github Projects/WarpScope-RG-engenharia`, ramo `codex/rg-engenharia`, só neste computador, a partir de `7aa404d2`. Nada enviado nem publicado. `public/data`, `director.ts`, câmera, `App.tsx`, interface e regras de luz: intocados.
+- **O que mudou, uma tarefa por commit:**
+  1. *Saturno com anel desde a chegada* (`gigante.ts`): o perfil do anel (13 KB, dois arquivos) desce junto da primeira imagem do globo.
+  2. *Primeira ida à galáxia sem travada* (`carregamento.ts`): o primeiro pedido da placa ao navegador (450 ms) sai da viagem e vai para trás da cortina.
+  3. *Terra com relevo cedo* (`terra.ts`, `ladrilhosDoCorpo.ts`, `nuvemFinaDoCorpo.ts`): fora do filme, o limite para pedir o chão mede o chão embaixo da câmera, não o disco inteiro, que numa janela de 900 px nunca passava. O ar definitivo entra fundindo no globo e no chão; ligar e desligar o ar não joga fora o chão baixado; com a Terra no foco, as nuvens finas descem com a mesma urgência do chão.
+  4. *Destino antes do abandonado; detalhe baixado aparece* (`texturas.ts`): o ar da Terra (6,4 MB) de quem já foi embora espera a linha parar; no foco do Atlas cada imagem entra assim que está na placa, sem esperar as outras.
+  5. *Quem sai solta a linha* (`ladrilhosDoCorpo.ts`, `terra.ts`, `lua.ts`): o chão pedido cedo pela Terra segurava a linha meio segundo depois da saída, e Júpiter chegava 0,7 s mais tarde. O que o corpo abandonado ainda não recebeu é cortado no mesmo quadro; o que já chegou fica.
+- **No filme:** o limite novo, a troca imagem por imagem, a prioridade das nuvens e o corte do item 5 só valem no foco do Atlas; o perfil do anel pedido com o globo e o ar que entra fundindo valem também nele.
+
+- **Medido, primeira visita com cache vazio, linha simulada, janela de 1600×900** (controle = `7aa404d2`; segundos a partir do clique; onde há dois números, duas visitas):
+
+| O quê | Linha | Antes | Agora |
+|---|---|---|---|
+| Terra de perto: relevo na tela depois que a cortina abre | 3,2 Mb/s | 79 s | 0,5 a 0,6 s |
+| Terra de perto: relevo na tela depois que a cortina abre | 6 Mb/s | 44 s | 0,3 s |
+| Terra de perto: cor grande na tela | 3,2 Mb/s | 150 s | 106 e 108 s |
+| Terra de perto: tudo pronto | 3,2 Mb/s | 150 s | 149 e 151 s |
+| Terra de perto: tudo pronto | 6 Mb/s | 83 s | 86 s |
+| Telefone emulado, processador 4× mais lento: cor grande | 6 Mb/s | 55 s | 43 s |
+| Telefone emulado: tudo pronto | 6 Mb/s | 62 s | 61 s |
+| Saturno: anel depois do globo | 3,2 Mb/s | 0,5 s | mesmo quadro |
+| Volta à Terra (visita com Júpiter e Saturno): cor grande | 3,2 Mb/s | 49 s | 26 e 27 s |
+| Volta à Terra: tudo pronto | 3,2 Mb/s | 49 e 50 s | 59 e 60 s |
+| Volta à Terra: cor grande / tudo pronto | 6 Mb/s | 24 / 24 s | 14 / 32 s |
+| Terra → Júpiter: globo na tela | 3,2 Mb/s | 0,8 s | 0,8 e 1,3 s |
+| Terra → Júpiter: globo na tela | 6 Mb/s | 0,4 e 0,5 s | 0,6 e 0,7 s |
+| Júpiter → Saturno: globo na tela | 3,2 / 6 Mb/s | 4,1 / 1,2 s | 4,1 e 4,7 / 1,2 e 1,3 s |
+| Lua → Terra: cor grande / tudo pronto | 6 Mb/s | 35 / 40 s | 18 / 39 s |
+| Lua → Terra, telefone emulado: cor grande / mapas todos | 6 Mb/s | 16 / 16 s | já na tela / 15 s |
+| Lua nítida, primeira visita | 6 Mb/s | 34 s | 34 e 35 s |
+| Primeira ida a Betelgeuse: quadro mais longo | 60 Mb/s | 467 e 500 ms | 33 a 50 ms (3 visitas) |
+| Ligar ou desligar o ar: chão de perto na tela | 60 Mb/s | some por mais de 1 s | não some |
+
+- **O que piorou, e por quê:** na visita curta a Terra da volta fica completa 8 a 10 s mais tarde, porque nos 8 s do pouso a linha traz o relevo que se está vendo, e não os 3 MB de mapas grandes que o controle adiantava. A cor, que é o que se vê, chega 10 a 23 s antes. A mesma visita baixa 42 a 44 MB a 3,2 Mb/s, contra 37 e 38; é o relevo a mais. Quem sai da Terra com o relevo ainda descendo pode esperar até 0,5 s a mais por Júpiter ou Saturno: é o que já estava dentro da linha, que ninguém consegue tirar. Essa perda fica: o que a devolvia custava mais caro (a ponte, abaixo).
+- **Memória:** pico das texturas na Terra 1.066 MB contra 1.045 a 1.082 do controle; no telefone, 564 contra 556. No passeio Terra, Lua, Júpiter, Saturno, Betelgeuse, Órion, Sagitário A*, 78 MB a mais do pouso até o fim (1.467 contra 1.389 no pico, em Saturno): são os ladrilhos do chão do pouso, dentro do teto que eles já tinham. Quadro mediano de 16,7 ms nos dois, sem quadro novo acima de 100 ms.
+- **O filme `luz`**, de 0 a 118 s, a 3,2 e a 6 Mb/s, contra o controle: os mesmos corpos com a mesma imagem no primeiro quadro de cada corte, som fora do lugar em nenhuma de cerca de 1.100 leituras, o mesmo pico de memória (511 e 1.023 MB). Das 22 fotos lado a lado, 21 iguais até o grão; a de 73 s a 6 Mb/s difere por um instante de movimento de câmera. Dos 100 aos 296 s, a 6 Mb/s, com o conjunto final: o mesmo em cada corte (Júpiter, Saturno, Plutão, a Terra do fecho), o mesmo pico (825 MB), o mesmo pior quadro (167 ms), som fora do lugar em 10 de 2.033 leituras contra 8 de 1.796 e 11 de 2.024; de 29 fotos, 27 iguais até o grão e duas (100 e 226 s) com um instante de diferença.
+- **Luz real e assistida:** a imagem final é a do controle nas duas. Nada na luz foi tocado.
+- **O ar que chega com o chão já na tela** funde em 2 s: em 14 fotos seguidas, nenhuma muda mais que a vizinha, e os quadros seguem a 16,7 ms (o pior, 16,8).
+- **Conferência, neste ramo:** tipos e estilo limpos; os testes, 4.494 passaram, 2 pulados, nenhuma falha; `npm run build` limpo.
+- **Ponte no `director.ts`, medida e NÃO recomendada:** começar a baixar os mapas grandes da Terra da entrada antes de montar a galáxia (as três linhas de `aplicarTerra` a `adiantarATerra`, para logo depois de `adiantarALua()`). Na volta à Terra devolve quase toda a perda (tudo pronto em 53 s, não 60, a 3,2 Mb/s; 25 a 26, não 32, a 6), mas a cortina abre 1,4 s mais tarde a 3,2 Mb/s (média de 31,1 contra 29,7 s) e 1,3 s a 6 (22,8 contra 21,5), em quatro visitas com ela e seis sem. A cortina é de todos; o fim da volta, de quem volta. Não aplicar assim.
+- **Limites:** linha e telefone simulados neste computador; nada visto em telefone ou rede de verdade. Os ladrilhos da NASA vieram de uma cópia local. A 6 Mb/s, uma visita de cada na Terra de perto e no telefone. Na primeira visita ao telefone emulado pela Lua a cortina abriu em 33 s contra 27 do controle, com a máquina mais carregada (26% contra 2%); repetida na integração, 27,6 contra 27,2: era a carga. Marte não foi medido; Lua, Júpiter e Saturno, só no passeio a 60 Mb/s e nas visitas acima.
+- **Provas:** `capturas/rg-engenharia/` deste ramo (fora do git): pranchas `prancha-*.jpg`, `entrada-do-ar.gif`, fotos e um `.json` por visita; `filme/`; as ferramentas em `bancada/`. `invalido-v5/` não vale: pacote montado sem o terreno da Lua. As linhas de Júpiter, Saturno e Lua são do conjunto final (`v6-*`); as outras, de antes do item 5 (`v4-*`), que não as toca.
+
+---
+
 WarpScope — Marco de qualidade: o filme em linha lenta, as legendas, o Atlas e a cauda da música, 27/12/2026
 
-## Marco de qualidade — leia isto primeiro; abaixo vem, inteiro, o estado da Lua e o histórico
+## Marco de qualidade (publicado no PR 12, `7aa404d2`, 27/12/2026); abaixo vem, inteiro, o estado da Lua e o histórico
 - **Onde:** `C:/Github Projects/WarpScope-Qualidade`, ramo `codex/qualidade`, só neste computador: nada publicado, nada enviado. Parte da `main` `8733f338`. Nenhum arquivo de `public/data` mudou.
 - **O defeito:** na primeira visita em linha lenta, os corpos dos cortes de 72, 85 e 100 s chegavam tarde ou borrados, e quem saltava para perto de Júpiter ouvia falar dele com a tela vazia por 10 s. O site entrega por ordem de chegada, e o app pedia de uma vez as imagens de tudo o que vinha pela frente.
 - **O conserto (`5073434a`, `2f924dba`, `0061a080`, `49806935`, `8de7ca5d`):** o motor já conhece o caminho da câmera e a posição de cada corpo na data da tomada; agora usa isso para saber quando cada um entra em cena. A imagem pequena desce cedo; as grandes, uma de cada vez, pela ordem de entrada. Se a linha não entrega a maior a tempo, vem a maior que chega, e quem entrou com ela não troca mais em quadro. Só a imagem pequena pode ser trocada à vista, uma vez, quando a maior ainda chega na primeira metade da cena: é o que acontece depois de um salto. A regra é uma só para todos os corpos e filmes; luz, relógio, câmera e cortina não mudaram.

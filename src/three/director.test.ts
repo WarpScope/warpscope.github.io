@@ -437,9 +437,11 @@ describe('o relógio do filme é do filme — a porta ?jd= não o cala (item 108
       maquina.faseDaEfemeride = 'viva';
       maquina.efemeride = {} as never;
       ligar(maquina);
+      const legendas: unknown[][] = [];
       const alvo = {
         phase: 'atlas',
         journeyT: 0,
+        events: { onCaption: (...a: unknown[]) => legendas.push(a) },
         debug: new Map(),
         rig: { reset: () => {} },
         filme: filmeDe(),
@@ -449,6 +451,8 @@ describe('o relógio do filme é do filme — a porta ?jd= não o cala (item 108
         maquinaDoTempo: maquina,
       };
       new Function('id', PLAY![1]).call(alvo, undefined);
+      // e a tela larga a legenda que ficou da cena anterior
+      expect(legendas, nome).toEqual([[-1, '', '']]);
       const quadro = (dt: number) => {
         maquina.andarORelogio(dt);
         new Function(BLOCO![1]).call(alvo);
@@ -886,6 +890,18 @@ describe('o salto da câmera chega ao palco: o seek e o corte declarado estalam 
     const { tick } = bancada();
     expect(tick(true)).toBe(true);
     expect(tick()).toBe(false);
+  });
+
+  it('a troca de alvo que VIAJA não é salto para o clarão: a estrela tapada não pisca no globo de partida', () => {
+    const CHAMADA = FONTE.slice(FONTE.indexOf('this.solNoQuadro.atualizarCorpoEClarao({'));
+    const conta = CHAMADA.match(/\n\s+salto: (.+),\n/);
+    expect(conta, 'o `salto` sumiu da chamada do clarão').not.toBeNull();
+    const salto = (phase: string, animando: boolean) =>
+      new Function(`return ${conta![1]};`).call({ quadroDoPalco: { salto: true }, phase, atlas: { animando } });
+    expect(salto('atlas', true)).toBe(false);
+    expect(salto('atlas', false)).toBe(true);
+    // o filme que salta com a viagem do Atlas largada no meio continua saltando
+    expect(salto('journey', true)).toBe(true);
   });
 });
 

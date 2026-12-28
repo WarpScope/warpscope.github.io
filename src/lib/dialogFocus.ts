@@ -261,6 +261,10 @@ export function useDialogFocus(
       // de volta para o gatilho de QUEM SAIU. Só o dono atual devolve.
       if (donoDoFoco !== nome) return;
       donoDoFoco = null;
+      // O NÃO MODAL SÓ DEVOLVE O FOCO QUE ESTAVA NELE: quem fechou a ficha
+      // por outro controle (o menu Filmes) já tem o foco onde quer.
+      const comFoco = document.activeElement;
+      if (!modal && comFoco !== document.body && !caixa.contains(comFoco)) return;
       const gatilho =
         document.querySelector<HTMLElement>(`[${ATRIBUTO_GATILHO}="${nome}"]`) ??
         focoAnterior;

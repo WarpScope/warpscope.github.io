@@ -48,7 +48,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { gatilhoDoDialogo, useDialogFocus } from '../lib/dialogFocus';
-import { IDIOMAS, definirIdioma, enderecoDaApresentacao, t } from '../lib/idioma';
+import { IDIOMAS, decimalDoIdioma, definirIdioma, enderecoDaApresentacao, t } from '../lib/idioma';
 import type { ChaveDeTexto } from '../lib/idioma';
 import { useIdioma } from '../hooks/useIdioma';
 import { useDicaPresa } from '../hooks/useDicaPresa';
@@ -552,7 +552,7 @@ export function Ajustes({
             aria-label={t('ajustes.exposicao')}
             onChange={(e) => onExposicao(Number(e.target.value))}
           />
-          <span className="ajustes-valor">{exposicao.toFixed(2)}</span>
+          <span className="ajustes-valor">{decimalDoIdioma(exposicao.toFixed(2))}</span>
         </LinhaDeAjuste>
 
         <LinhaDeAjuste

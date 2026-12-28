@@ -239,8 +239,8 @@ async function main() {
     }],
     ['3 os quatro links chegam à Terra', async () => {
       // O clique de verdade em cada link que "abre o app", e a CHEGADA julgada pelo que a tela
-      // diz (a migalha do Atlas com o alvo atual e o seletor de qualidade), não pela URL: a URL
-      // só ecoa o href, e o botão já passou aqui abrindo outra cena.
+      // diz (a migalha do Atlas com o alvo atual e a qualidade acesa nos Ajustes), não pela
+      // URL: a URL só ecoa o href, e o botão já passou aqui abrindo outra cena.
       const LINKS = [
         ['barra de cima', 'header.topo .botao.primario', '3-barra'],
         ['Começar a viagem (topo)', '.abertura .botao.primario', '3-app-pelo-botao'],
@@ -259,14 +259,21 @@ async function main() {
         const ruins = erros4xx(desde);
         if (!conferir(capa.ok, `${rotulo}: ${capa.texto}${!capa.ok && ruins.length ? ` · pedidos que falharam: ${ruins.slice(0, 4).join(', ')}` : ''}`)) return;
         const naTerra = await esperar("/^Earth$/.test((document.querySelector('.atlas-contexto [aria-current=\"location\"]') || {}).textContent?.trim() || '')", 10000);
-        const ondeEsta = await s.js("[(document.querySelector('.atlas-contexto [aria-current=\"location\"]') || {}).textContent || 'sem alvo no Atlas', (document.querySelector('.chip-qualidade-envelope select') || {}).value || 'sem seletor']");
-        if (!conferir(naTerra !== null, `${rotulo}: chegou à Terra (alvo atual: ${ondeEsta[0]}; qualidade: ${ondeEsta[1]})`)) return;
-        if (qualidade) conferir(ondeEsta[1] === qualidade, `${rotulo}: a qualidade é ${qualidade} (${ondeEsta[1]})`);
+        const alvo = await s.js("(document.querySelector('.atlas-contexto [aria-current=\"location\"]') || {}).textContent || 'sem alvo no Atlas'");
+        if (!conferir(naTerra !== null, `${rotulo}: chegou à Terra (alvo atual: ${alvo})`)) return;
         if (nomeDaFoto === '3-app-pelo-botao' || qualidade) {
           const cena = await cenaDesenhou();
           conferir(cena.ok, `${rotulo}: ${cena.texto}`);
         }
         await foto(nomeDaFoto);
+        if (qualidade) {
+          // depois da foto: no Atlas a qualidade só se lê com o painel aberto
+          const acesa = "document.querySelector('.ajustes-seg--qualidade [aria-pressed=\"true\"]')";
+          await clicarEm('[data-abre-dialogo="ajustes"]');
+          await esperar(`!!${acesa}`, 3000);
+          const lida = await s.js(`${acesa}?.textContent.trim().toLowerCase() || 'sem leitura'`);
+          conferir(lida === qualidade, `${rotulo}: a qualidade é ${qualidade} (${lida})`);
+        }
         semExcecao(rotulo);
         conferir(!ruins.length, `${rotulo}: nenhum arquivo do app deu 4xx/5xx${ruins.length ? ` — ${ruins.slice(0, 4).join(', ')}` : ''}`);
       }

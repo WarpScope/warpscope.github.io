@@ -71,6 +71,8 @@ export interface MedidaDoCorpo {
   RG: number | { VRc: number };
   fonteDaCor: string;
   matiz: Matiz;
+  /** a média é a medida, mas a variação de cor entre as faixas nasceu do tratamento do mapa (a ficha o confessa) */
+  faixasDoTratamento?: true;
   /** de onde vem o mapa, que decide o matiz */
   fonteDoMapa: string;
   confianca: string;
@@ -141,7 +143,10 @@ export const REGUA_DOS_MAPAS: Readonly<Record<string, MedidaDoCorpo>> = {
   neptune: {
     valor: 0.442, S: 1, fonteDoNivel: 'Mallama+2017 (p V)',
     BG: { BV: 0.39 }, RG: { VRc: -0.33 }, fonteDaCor: 'Mallama+2017',
-    matiz: 'foto', fonteDoMapa: 'Solar System Scope 2k (Voyager)', confianca: 'alta',
+    // nivelar cada canal abriu as faixas do mapa de 18° para 95° de matiz (turquesa a lilás); o Netuno
+    // real é quase uniforme, pouco mais azul que Urano (Irwin+2024, doi:10.1093/mnras/stad3761)
+    faixasDoTratamento: true,
+    matiz: 'foto', fonteDoMapa: 'Solar System Scope 2k (Voyager)', confianca: 'média alta, faixas baixa',
   },
   // ---- os galileanos (S = 1 suposto: se o p trouxer o pico, caem 20–30 %)
   io: {

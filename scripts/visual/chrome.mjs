@@ -360,6 +360,28 @@ export async function esperarPor(s, expressao, teto = 3000) {
 }
 
 /**
+ * TROCA A QUALIDADE COMO O VISITANTE: pelo painel de Ajustes, a única porta
+ * dela no Atlas e no voo livre. Abre o painel e a seção se for preciso e
+ * devolve a tela como estava: a ficha volta, se era ela que estava aberta.
+ */
+export async function trocarQualidade(s, tier) {
+  const SECAO = '[aria-controls="ajustes-painel-desempenho"]';
+  const tinhaFicha = await s.js(`(() => {
+    const ficha = Boolean(document.querySelector('[data-dialogo="ficha"]'));
+    if (!document.querySelector('[data-dialogo="ajustes"]')) {
+      document.querySelector('[data-abre-dialogo="ajustes"]').click();
+    }
+    return ficha;
+  })()`);
+  await esperarPor(s, `Boolean(document.querySelector('${SECAO}'))`);
+  await s.js(`document.querySelector('${SECAO}[aria-expanded="false"]')?.click()`);
+  await esperarPor(s, "Boolean(document.querySelector('.ajustes-seg--qualidade'))");
+  await s.js(`[...document.querySelectorAll('.ajustes-seg--qualidade button')]
+    .find((b) => b.textContent.trim().toLowerCase() === '${tier}').click()`);
+  await s.js(`document.querySelector('[data-abre-dialogo="${tinhaFicha ? 'ficha' : 'ajustes'}"]').click()`);
+}
+
+/**
  * O ALVO PADRÃO dos harnesses: o dev server do vite. Todo script de
  * `scripts/visual/` resolve o app do mesmo jeito (`APP_URL || APP_PADRAO`), e
  * a regra do fallback (`julgarProntidao`) precisa da constante para saber se

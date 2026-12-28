@@ -36,7 +36,7 @@ import type { Rotulos } from './rotulos';
 import { CORPOS_DO_SISTEMA, LUAS_DO_SISTEMA, HELIO_SEM_PONTO, nomeDoCorpo } from '../atlasConfig';
 import { posicaoKepler } from '../../lib/atlas/kepler';
 import type { RochosoResolvido } from '../world/corpos/rochoso';
-import { IAU_ORIENTATIONS } from '../../lib/atlas/iauOrientation';
+import { BODY_AXES, IAU_ORIENTATIONS } from '../../lib/atlas/iauOrientation';
 import { baseCorpoEquatorial } from '../../lib/atlas/orientacao';
 import { raiosDoRochosoPc } from '../world/corpos/rochoso';
 import { AU_PARA_PC, eclipticaParaEquatorial } from '../../lib/atlas/frameGalactico';
@@ -54,7 +54,13 @@ import { GAL } from '../world/baseGalactica';
 import { NOME_DE_SGR_A } from '../world/labels';
 import { ENTREGA_DO_BURACO_PC, kmParaPc } from '../escala';
 import { RS_SGR_A_PC } from '../../lib/buracoNegro';
-import { ATLAS_FOV_GRAUS, enquadrar, retanguloUtilDoAtlas } from '../cinematic/atlasRig';
+import {
+  ATLAS_FOV_GRAUS,
+  enquadrar,
+  inclinacaoDoHorizonte,
+  raioDeEnquadramentoEstelar,
+  retanguloUtilDoAtlas,
+} from '../cinematic/atlasRig';
 import { MARGEM_DE_ENQUADRAMENTO } from '../cinematic/enquadramento';
 import { orientacaoInercialDoAnelNaCena } from '../world/corpos/orientacaoNaCena';
 import { ID_DO_PONTO_DO_ANEL, PISO_KM, RAIO_DO_PONTO_KM } from '../world/pontoDoAnel';
@@ -162,6 +168,7 @@ function bancada({
   comAnoes = false,
   comSaturno = false,
   comPiloto = false,
+  comRampa = false,
   named = undefined as NamedStar[] | undefined,
 } = {}) {
   const atlas = new AtlasRig();
@@ -196,8 +203,8 @@ function bancada({
       fase: () => 'atlas',
       corpoNaOrbita: () => null,
       // 0 = primeiro quadro do modo: sem rampa, o enquadramento é direto
-      quadrosDaFase: () => 0,
-      shotMode: () => true,
+      quadrosDaFase: () => (comRampa ? 1 : 0),
+      shotMode: () => !comRampa,
       reducedMotion: () => false,
       planetas: () =>
         ({ posicoes: new Float32Array(CORPOS_DO_SISTEMA.length * 3) }) as unknown as Planetas,
@@ -573,6 +580,25 @@ describe('anões e asteroides: o degrau do globo (item 92)', () => {
   });
 });
 
+describe('a visita a uma estrela para perto DELA (27/12)', () => {
+  it.each([
+    ['Alfa Centauri', new THREE.Vector3(-0.5, -0.4, -1.15)],
+    ['Sirius', new THREE.Vector3(-0.494, 2.474, -0.888)],
+    ['uma a 60 pc', new THREE.Vector3(60, 0, 0)],
+    ['uma a 1000 pc', new THREE.Vector3(0, 1000, 0)],
+  ])('%s: a câmera chega a um quarto do caminho de casa, ou menos, na régua de sempre', (nome, pos) => {
+    const { escada, atlas, camera, aplicar } = bancada();
+    camera.fov = ATLAS_FOV_GRAUS;
+    escada.irAte(pos.clone(), 0, nome);
+    aplicar();
+    const d = camera.position.distanceTo(pos);
+    expect(d).toBeLessThan(pos.length() * 0.3);
+    // o `?d=` de um link copiado antes conta os mesmos raios
+    expect(atlas.raioDoAlvo).toBe(raioDeEnquadramentoEstelar(pos.length()));
+    expect(atlas.distanciaEmRaios).toBeCloseTo(d / atlas.raioDoAlvo, 9);
+  });
+});
+
 describe('o piso da câmera é o SOLO REAL de cada corpo (07/10, "câmera mais livre")', () => {
   const pisoDe = (id: string) => {
     const s = soloDoCorpo(id, 2.2546e-8);
@@ -600,6 +626,18 @@ describe('o piso da câmera é o SOLO REAL de cada corpo (07/10, "câmera mais l
     // 2018) em raios de 135 km — o número da linha de RELEVO_DA_LUA
     expect(pisoDe('hyperion') / a).toBeGreaterThan(1.367691);
     expect(pisoDe('hyperion') / a).toBeCloseTo(K_PISO_DO_CORPO * 1.367691, 5);
+  });
+
+  it('nenhum corpo é enquadrado já na faixa do horizonte — o primeiro estalo não pula (27/12)', () => {
+    const alvo = new THREE.Vector3(1e-5, 0, 0);
+    for (const id of Object.keys(BODY_AXES)) {
+      const { atlas, camera } = bancada();
+      camera.aspect = 16 / 9;
+      const solo = soloDoCorpo(id, 2.2546e-8);
+      atlas.focar(alvo, quadroDePerto(id, raiosDoRochosoPc(id).a).raio, alvo, solo);
+      atlas.apply(camera, 1, 1600, 0);
+      expect(inclinacaoDoHorizonte(atlas.distancia / solo.raioMedio!), id).toBe(0);
+    }
   });
 
   it('as luas esculpidas: o piso fica acima do vértice mais alto da malha', () => {
@@ -1103,6 +1141,56 @@ describe('o alvo vivo: classe e id do que a escada anuncia (fase 3.1, 01/12/2026
 });
 
 // ============================================================
+// A VIAGEM PELA ESCADA (27/12) — o rig sabe voar entre dois mundos; é a
+// escada quem sabe de qual deles a câmera saiu, e quanto ele andou.
+// ============================================================
+describe('a viagem entre dois mundos, com o relógio correndo', () => {
+  const QUADRO_S = 1 / 30;
+
+  // (Éris anuncia a órbita e o corpo no mesmo gesto: o mundo deixado é um só)
+  it.each(['jupiter', 'eris'])('a caminho de %s, o mundo que a câmera deixa anda junto e não some no primeiro quadro', (id) => {
+    const { escada, atlas, camera, maquinaDoTempo } = bancada({ comEfemeride: true, comAnoes: true, comRampa: true });
+    // cada corpo corre na sua velocidade: a Terra, 0,017 UA por dia
+    const parada = efemerideDeMentira();
+    maquinaDoTempo.efemeride = {
+      posicaoHeliocentrica(corpo: string, jd = maquinaDoTempo.jdVivo) {
+        const p = parada.posicaoHeliocentrica(corpo);
+        const dias = jd - EPOCA_JD_TDB;
+        return corpo === 'earth' ? { ...p, x: p.x + 0.017 * dias } : { ...p, y: p.y + 0.0075 * dias };
+      },
+    };
+    escada.recomporAlvo();
+    escada.focarNoCorpo('earth', 'corpo');
+    while (atlas.animando) atlas.apply(camera, 1, 1200, 1);
+    escada.focarNoCorpo(id, 'corpo');
+    for (let i = 1; i <= 12; i++) {
+      // 40 dias de céu por segundo: a Terra anda milhares de raios por quadro
+      maquinaDoTempo.jdVivo += 40 * QUADRO_S;
+      escada.recomporAlvo();
+      atlas.apply(camera, 1, 1200, QUADRO_S);
+      const terra = paraPc(maquinaDoTempo.efemeride!.posicaoHeliocentrica('earth'));
+      expect(noQuadro(camera, terra, RAIO_EQ_TERRA_PC).noEixo, `quadro ${i}`).toBe(true);
+    }
+  });
+
+  it('o primeiro Esc depois do zoom recua até o enquadramento, em vez de cortar', () => {
+    const { escada, atlas, camera } = bancada({ comRampa: true });
+    escada.focarNoCorpo('jupiter', 'corpo');
+    while (atlas.animando) atlas.apply(camera, 1, 1200, 1);
+    const enquadrada = camera.position.clone();
+    escada.pinarEmRaios(1.5);
+    atlas.apply(camera, 1, 1200, QUADRO_S);
+    const perto = camera.position.clone();
+    expect(escada.subirDegrau()).toBe(true);
+    expect(camera.position.distanceTo(perto) / RAIO_JUPITER).toBeLessThan(1e-6);
+    expect(atlas.animando).toBe(true);
+    while (atlas.animando) atlas.apply(camera, 1, 1200, QUADRO_S);
+    expect(camera.position.toArray()).toEqual(enquadrada.toArray());
+    expect(escada.escadaViva).toMatchObject({ degrau: 'corpo', alvo: { classe: 'corpo', id: 'jupiter' } });
+  });
+});
+
+// ============================================================
 // A PORTA `?cam=` (08/12) — o lado de onde se olha. `?foco=`, `?ver=` e
 // `?d=` já levavam alvo, degrau e distância; o link reabria o corpo
 // certo visto de outro lado. A ida e volta passa pelo TEXTO da porta.
@@ -1156,7 +1244,6 @@ describe('a porta `?cam=` — o lado de onde se olha', () => {
     expect(atlas.poseDoLink).toBeNull();
     escada.focarNoCorpo('jupiter', 'corpo');
     aplicar();
-    expect(atlas.anguloDoGiro).toBe(0);
     expect(atlas.poseDoLink).toBeNull();
     // o primeiro arrasto é o que a porta passa a levar
     atlas.addOrbitDelta(30, 0);

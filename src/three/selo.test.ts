@@ -21,19 +21,18 @@ import { describe, expect, it } from 'vitest';
 import { CAMADAS, particulasDaGalaxiaEmTexto, poeiraEmTexto } from './atlasConfig';
 import {
   ARQUIVOS_GOVERNADOS,
-  BRILHO_ASSISTIDO,
-  BRILHO_REAL,
   CARTOGRAFIA_PROCEDURAL,
   ESCALA_REAL,
   FORA_DE_ESCALA,
+  LUZ_ASSISTIDA,
+  LUZ_REAL,
   PROCEDENCIA,
   REGISTRO,
-  aoClicarEmBrilho,
   escalaDaVista,
   estadoDoSelo,
   legendaDaProcedencia,
   CARTOGRAFIA_DESLIGADA,
-  FORCADOS_QUE_O_CLIQUE_SOLTA,
+  tabelaDaImagem,
 } from './selo';
 import type { EstadoDaVista } from './selo';
 import {
@@ -51,6 +50,7 @@ import {
 } from '../lib/atlas/luzDaVisita';
 import { DRAMA_T1, doseDaDramaturgia } from './director/doseDoSol';
 import { LIMIAR_SISTEMA_SOLAR_PC } from './escala';
+import { AU_PARA_PC } from '../lib/atlas/frameGalactico';
 import { TOM_PADRAO, TONE_MAPPINGS } from './core/engine';
 import { definirIdioma, iniciarIdioma, t } from '../lib/idioma';
 import type { ToneMapMode } from './core/engine';
@@ -87,9 +87,9 @@ const LIMPA: EstadoDaVista = {
   galaxia: null,
   laboratorio: LABORATORIO_PADRAO,
   poeira: null,
-  // `real` na FIXTURE de propósito: é o estado DEPOIS do clique "voltar
-  // ao real". O default vivo do Atlas é `assistida` — e tem os próprios
-  // testes (bloco 2c), porque ele É desvio declarado.
+  // `real` na FIXTURE de propósito: é o estado sem assistência. O default
+  // vivo do Atlas é `assistida` — e tem os próprios testes (bloco 2c),
+  // porque ele É desvio declarado.
   luz: 'real',
   stopsDoGloboEmFoco: null,
   // dose PLENA na fixture, pelo mesmo motivo do `luz: 'real'`: é o
@@ -103,6 +103,12 @@ const LIMPA: EstadoDaVista = {
 };
 
 const com = (mudanca: Partial<EstadoDaVista>): EstadoDaVista => ({ ...LIMPA, ...mudanca });
+
+/** tudo o que o selo declara de uma vista: a luz e o resto da imagem */
+const declarados = (e: EstadoDaVista) => {
+  const v = estadoDoSelo(e);
+  return [...v.desvios, ...v.naImagem];
+};
 
 /**
  * A varredura: toda leitura de parâmetro de URL por literal nos
@@ -200,50 +206,41 @@ describe('1. completude do registro', () => {
 });
 
 describe('2. nenhum controle desmente o selo', () => {
-  it('a vista limpa é REAL nos dois eixos — um selo que nunca diz real não serve', () => {
-    const v = estadoDoSelo(LIMPA);
-    expect(v.brilho).toBe('real');
-    expect(v.escala).toBe('real');
-    expect(v.desvios).toEqual([]);
+  it('a vista limpa não tem nada a declarar — um selo que nunca diz real não serve', () => {
+    expect(estadoDoSelo(LIMPA).escala).toBe('real');
+    expect(declarados(LIMPA)).toEqual([]);
   });
 
   it('desligar QUALQUER camada da gaveta vira desvio declarado', () => {
     for (const c of CAMADAS) {
-      const v = estadoDoSelo(com({ camadasEscondidas: [c.flag] }));
-      expect(v.brilho, `${c.flag} não moveu o selo`).toBe('assistido');
-      expect(v.desvios.map((d) => d.chave)).toContain(c.flag);
+      const v = declarados(com({ camadasEscondidas: [c.flag] }));
+      expect(v.map((d) => d.chave)).toContain(c.flag);
       // e o rótulo NOMEIA a camada — "algo está desligado" não serve
-      expect(v.desvios[0].rotulo).toContain(c.nome);
+      expect(v[0].rotulo).toContain(c.nome);
     }
   });
 
   it('QUALQUER curva de tom fora do padrão vira desvio', () => {
     for (const tom of Object.keys(TONE_MAPPINGS) as ToneMapMode[]) {
-      const v = estadoDoSelo(com({ tom }));
-      expect(v.brilho, `tom ${tom}`).toBe(tom === TOM_PADRAO ? 'real' : 'assistido');
+      expect(declarados(com({ tom })).length, `tom ${tom}`).toBe(tom === TOM_PADRAO ? 0 : 1);
     }
   });
 
-  it('a lente de cinema ligada vira desvio com linha própria, e o clique a desliga', () => {
-    expect(estadoDoSelo(com({ lente: 'nenhuma' })).brilho).toBe('real');
+  it('a lente de cinema ligada vira desvio com linha própria', () => {
+    expect(declarados(com({ lente: 'nenhuma' }))).toEqual([]);
     for (const lente of ['redonda', 'anamorfica'] as const) {
-      const v = estadoDoSelo(com({ lente }));
-      expect(v.brilho, `lente ${lente}`).toBe('assistido');
-      expect(v.desvios.map((c) => c.chave)).toEqual(['lente']);
-      expect(aoClicarEmBrilho(com({ lente })).lente).toBe('nenhuma');
+      expect(declarados(com({ lente })).map((c) => c.chave)).toEqual(['lente']);
     }
   });
 
   it('exposição à mão e tier abaixo de cinema viram desvio', () => {
-    expect(estadoDoSelo(com({ exposicaoManual: true })).brilho).toBe('assistido');
-    expect(estadoDoSelo(com({ tier: 'alta' })).brilho).toBe('assistido');
-    expect(estadoDoSelo(com({ tier: 'performance' })).brilho).toBe('assistido');
+    expect(declarados(com({ exposicaoManual: true }))).not.toEqual([]);
+    expect(declarados(com({ tier: 'alta' }))).not.toEqual([]);
+    expect(declarados(com({ tier: 'performance' }))).not.toEqual([]);
   });
 
   it('porta NÃO declarada na URL também vira desvio — o selo não promete o que não conhece', () => {
-    const v = estadoDoSelo(com({ portas: ['chromsat'] }));
-    expect(v.brilho).toBe('assistido');
-    expect(v.desvios[0].rotulo).toContain('chromsat');
+    expect(declarados(com({ portas: ['chromsat'] }))[0].rotulo).toContain('chromsat');
   });
 
   it('as portas declaradas como neutras NÃO movem o selo', () => {
@@ -251,26 +248,26 @@ describe('2. nenhum controle desmente o selo', () => {
       't', 'play', 'freeze', 'atlas', 'pos', 'look', 'shot', 'ajustes', 'loader', 'jd',
       'foco',
     ];
-    expect(estadoDoSelo(com({ portas: neutras })).brilho).toBe('real');
+    expect(declarados(com({ portas: neutras }))).toEqual([]);
   });
 
-  it('o TEMPO não é desvio de brilho — e a decisão está escrita no registro', () => {
-    // A máquina do tempo MUDA a imagem e mesmo assim não move o eixo
-    // BRILHO: efeméride é dado medido, do mesmo tier do catálogo. Quem
+  it('o TEMPO não é desvio — e a decisão está escrita no registro', () => {
+    // A máquina do tempo MUDA a imagem e mesmo assim não se declara:
+    // efeméride é dado medido, do mesmo tier do catálogo. Quem
     // quiser inverter esta decisão quebra aqui e vai ler o porquê em
     // `selo.ts` antes de inverter — que é o ponto de escrevê-la.
     const jd = REGISTRO.find((c) => c.chave === 'jd');
     expect(jd, '?jd= sem entrada no registro').toBeDefined();
     expect(jd!.eixo).toBe('nenhum');
     expect(jd!.desvia(com({ portas: ['jd'] }))).toBe(false);
-    expect(estadoDoSelo(com({ portas: ['jd'] })).brilho).toBe('real');
+    expect(declarados(com({ portas: ['jd'] }))).toEqual([]);
     // e o vocabulário: o tier "medido" já promete catálogo E efeméride
     expect(PROCEDENCIA.medido.oQue).toContain('efeméride');
   });
 
   it('as portas de luz movem o selo só por estarem na URL', () => {
     for (const chave of ['nobloom', 'knee', 'kneeamt', 'kneemode', 'fov', 'dom', 'forgetau']) {
-      expect(estadoDoSelo(com({ portas: [chave] })).brilho, chave).toBe('assistido');
+      expect(declarados(com({ portas: [chave] })), chave).not.toEqual([]);
     }
   });
 
@@ -279,10 +276,9 @@ describe('2. nenhum controle desmente o selo', () => {
   //
   // `?lang=` é INSTRUMENTO DE CAPTURA: os juízes de imagem precisam
   // pedir uma língua sem tocar no storage do perfil. Ela não muda um
-  // pixel de física, então NÃO pode derrubar o eixo BRILHO — mas
-  // também não pode ficar de fora do registro, porque porta não
-  // declarada vira acusação e o juiz de inglês fotografaria um selo
-  // dizendo "assistido" por causa da própria régua.
+  // pixel de física, então NÃO se declara — mas também não pode ficar de
+  // fora do registro, porque porta não declarada vira acusação e o juiz
+  // de inglês fotografaria um selo acusando a própria régua.
   //
   // As DUAS pontas amarradas de propósito: o nome que `iniciarIdioma`
   // lê e a chave que o registro declara. Renomear um sem o outro
@@ -297,12 +293,10 @@ describe('2. nenhum controle desmente o selo', () => {
     expect(entrada!.eixo).toBe('nenhum');
     expect(entrada!.desvia(com({ portas: ['lang'] }))).toBe(false);
 
-    const v = estadoDoSelo(com({ portas: ['lang'] }));
-    expect(v.brilho).toBe('real');
-    expect(v.desvios).toEqual([]);
+    expect(declarados(com({ portas: ['lang'] }))).toEqual([]);
     // e não é o caso trivial de "nenhuma porta conta": a porta ao lado,
     // não declarada, continua acusando
-    expect(estadoDoSelo(com({ portas: ['lang', 'lingua'] })).desvios.map((d) => d.rotulo)).toEqual([
+    expect(declarados(com({ portas: ['lang', 'lingua'] })).map((d) => d.rotulo)).toEqual([
       'porta não declarada: ?lingua',
     ]);
   });
@@ -311,15 +305,12 @@ describe('2. nenhum controle desmente o selo', () => {
   // lugar, pose e data — não é desvio por si. O ajuste que ela traz (a lente
   // de cinema, o céu sem camadas) se declara pelo ESTADO, e tem de seguir lá.
   it('`?entrada=` é porta DECLARADA e NEUTRA, e a lente que a chegada liga continua acusada', () => {
-    const v = estadoDoSelo(com({ portas: ['entrada'] }));
-    expect(v.brilho).toBe('real');
-    expect(v.desvios).toEqual([]);
-    expect(estadoDoSelo(com({ portas: ['entrada', 'lingua'] })).desvios.map((d) => d.rotulo)).toEqual([
+    expect(declarados(com({ portas: ['entrada'] }))).toEqual([]);
+    expect(declarados(com({ portas: ['entrada', 'lingua'] })).map((d) => d.rotulo)).toEqual([
       'porta não declarada: ?lingua',
     ]);
-    const comLente = estadoDoSelo(com({ portas: ['entrada'], lente: 'redonda' }));
-    expect(comLente.brilho).toBe('assistido');
-    expect(comLente.desvios.map((c) => c.chave)).toEqual(['lente']);
+    const comLente = declarados(com({ portas: ['entrada'], lente: 'redonda' }));
+    expect(comLente.map((c) => c.chave)).toEqual(['lente']);
   });
 
   // ============================================================
@@ -328,22 +319,18 @@ describe('2. nenhum controle desmente o selo', () => {
   // à mão é desvio, e `null` (o preset, 'hoje') é a vista limpa.
   // ============================================================
   it('a variante de poeira escolhida à mão vira desvio, com o rótulo dizendo qual', () => {
-    const v = estadoDoSelo(com({ poeira: 'forte' }));
-    expect(v.brilho).toBe('assistido');
-    const linha = v.desvios.find((d) => d.chave === 'poeira');
+    const linha = declarados(com({ poeira: 'forte' })).find((d) => d.chave === 'poeira');
     expect(linha, 'poeira sem entrada nos desvios').toBeDefined();
     expect(linha!.rotulo).toContain(poeiraEmTexto('forte'));
   });
 
   it('poeira em `null` é o preset ("hoje") — a vista limpa continua real', () => {
-    expect(estadoDoSelo(com({ poeira: null })).brilho).toBe('real');
+    expect(declarados(com({ poeira: null }))).toEqual([]);
   });
 
   it('?poeira=teste é bancada, fora do menu, e chega como o estado `teste` — desvio com NOME PRÓPRIO nas duas línguas', () => {
     const linha = () =>
-      estadoDoSelo(com({ poeira: 'teste', portas: ['poeira'] })).desvios.find(
-        (d) => d.chave === 'poeira'
-      );
+      declarados(com({ poeira: 'teste', portas: ['poeira'] })).find((d) => d.chave === 'poeira');
     definirIdioma('pt-BR');
     expect(linha(), 'a bancada não moveu o selo').toBeDefined();
     // o defeito que isto pega: a variante VAZIA ("…escolhida à mão: ")
@@ -359,9 +346,7 @@ describe('2. nenhum controle desmente o selo', () => {
   it('um `?poeira=` que o app ignora (`xyz`) não acusa desvio — a presença crua da porta não conta, o estado vivo manda', () => {
     // é o que o Director publica para `?poeira=xyz`: nem variante do
     // menu (`lerPortaPoeira` → null) nem a bancada
-    const v = estadoDoSelo(com({ poeira: null, portas: ['poeira'] }));
-    expect(v.brilho).toBe('real');
-    expect(v.desvios).toEqual([]);
+    expect(declarados(com({ poeira: null, portas: ['poeira'] }))).toEqual([]);
   });
 
   // ============================================================
@@ -371,17 +356,15 @@ describe('2. nenhum controle desmente o selo', () => {
   // que mudou.
   // ============================================================
   it('partículas à mão onde a troca muda a imagem viram desvio, com o nível no rótulo', () => {
-    const v = estadoDoSelo(com({ particulas: 'quarto', particulasNaTela: true }));
-    expect(v.brilho).toBe('assistido');
-    const linha = v.desvios.find((d) => d.chave === 'particulas');
+    const linha = declarados(com({ particulas: 'quarto', particulasNaTela: true })).find(
+      (d) => d.chave === 'particulas'
+    );
     expect(linha, 'partículas sem entrada nos desvios').toBeDefined();
     expect(linha!.rotulo).toContain(particulasDaGalaxiaEmTexto('quarto'));
   });
 
   it('partículas à mão onde a troca não muda a imagem (de fora, pela WebGPU) não acusam', () => {
-    const v = estadoDoSelo(com({ particulas: 'quarto', particulasNaTela: false }));
-    expect(v.brilho).toBe('real');
-    expect(v.desvios).toEqual([]);
+    expect(declarados(com({ particulas: 'quarto', particulasNaTela: false }))).toEqual([]);
   });
 });
 
@@ -391,9 +374,7 @@ describe('2. nenhum controle desmente o selo', () => {
 
 describe('2c. a política de luz se declara (Onda 6, D2/D8; reescrita no item 91)', () => {
   it('`assistida` — o default do Atlas — é desvio declarado, vivo e desfazível', () => {
-    const v = estadoDoSelo(com({ luz: 'assistida' }));
-    expect(v.brilho).toBe('assistido');
-    const linha = v.desvios.find((d) => d.chave === 'luz');
+    const linha = estadoDoSelo(com({ luz: 'assistida' })).desvios.find((d) => d.chave === 'luz');
     expect(linha, 'a política assistida não moveu o selo').toBeDefined();
     expect(linha!.volta).toBe('vivo');
     // A COPY MUDOU NO ITEM 91, e mudou porque a antiga descrevia a lei do
@@ -407,7 +388,7 @@ describe('2c. a política de luz se declara (Onda 6, D2/D8; reescrita no item 91
   });
 
   it('`real` não é desvio: a penumbra física verdadeira é a posição sem assistência', () => {
-    expect(estadoDoSelo(com({ luz: 'real' })).brilho).toBe('real');
+    expect(declarados(com({ luz: 'real' }))).toEqual([]);
   });
 
   /**
@@ -418,15 +399,14 @@ describe('2c. a política de luz se declara (Onda 6, D2/D8; reescrita no item 91
    * claro que a rampa. A lista curta é o defeito que o cabeçalho do
    * `selo.ts` promete não repetir.
    *
-   * AS DUAS METADES, e as duas são cobradas aqui: o eixo BRILHO CONTINUA
-   * REAL (a fotometria não foi tocada — tempo de exposição não é
-   * fotometria ajustada, e derrubar o eixo apagaria o único estado em que
-   * este selo pode dizer a verdade sobre si), e a linha DIZ o que a chapa
-   * fez, com o número saindo da lei e não de um literal.
+   * AS DUAS METADES, e as duas são cobradas aqui: a luz CONTINUA A REAL (a
+   * fotometria não foi tocada — tempo de exposição não é fotometria
+   * ajustada, e por isso não entra em `desvios`), e o selo DIZ o que a
+   * chapa fez, com o número saindo da lei e não de um literal.
    */
-  it('a Q14: em `real` a linha BRILHO declara o tempo de exposição', () => {
+  it('a Q14: em `real` o selo declara o tempo de exposição', () => {
     const v = estadoDoSelo(com({ luz: 'real' }));
-    expect(v.brilho, 'o eixo continua REAL — a fotometria não foi tocada').toBe('real');
+    expect(v.desvios, 'a fotometria não foi tocada').toEqual([]);
     expect(v.exposicao).toContain(`+${PASSOS_DA_EXPOSICAO_REAL} passos`);
     expect(v.exposicao).toContain('tempo de exposição');
     // o preço que ele aceitou com a foto na mão, dito na frase — "acende",
@@ -452,9 +432,8 @@ describe('2c. a política de luz se declara (Onda 6, D2/D8; reescrita no item 91
   it('com a exposição na MÃO o selo cala a chapa — e declara a mão', () => {
     const naMao = com({ luz: 'real', exposicaoManual: true });
     expect(estadoDoSelo(naMao).exposicao).toBeNull();
-    // e quem fala ali é a linha do registro, que já é desvio
-    expect(estadoDoSelo(naMao).desvios.some((d) => d.chave === 'exp')).toBe(true);
-    expect(estadoDoSelo(naMao).brilho).toBe('assistido');
+    // e quem fala ali é a linha do registro
+    expect(estadoDoSelo(naMao).naImagem.map((d) => d.chave)).toEqual(['exp']);
   });
 
   /**
@@ -516,9 +495,9 @@ describe('2c. a política de luz se declara (Onda 6, D2/D8; reescrita no item 91
   it('a dose do arranque é desvio DECLARADO, e some sozinha no fim da hélice', () => {
     // o filme mostra menos atividade do que a data pede: é assistência,
     // e o selo a nomeia em vez de calar
-    const v = estadoDoSelo(com({ doseDoSol: doseDaDramaturgia(0) }));
-    expect(v.brilho).toBe('assistido');
-    const linha = v.desvios.find((d) => d.chave === 'dose-do-sol')!;
+    const linha = declarados(com({ doseDoSol: doseDaDramaturgia(0) })).find(
+      (d) => d.chave === 'dose-do-sol'
+    )!;
     expect(linha.rotulo).toContain('mais limpo do que a data pede');
     // e não é desfazível por clique: é o roteiro, não o visitante
     expect(linha.volta).toBe('nenhuma');
@@ -526,13 +505,7 @@ describe('2c. a política de luz se declara (Onda 6, D2/D8; reescrita no item 91
     expect(doseDaDramaturgia(DRAMA_T1)).toBe(1);
     expect(doseDaDramaturgia(200)).toBe(1);
     expect(doseDaDramaturgia(undefined)).toBe(1);
-    expect(estadoDoSelo(com({ doseDoSol: 1 })).brilho).toBe('real');
-    // e o clique "voltar ao real" NÃO a apaga (nada a apaga)
-    expect(
-      estadoDoSelo(aoClicarEmBrilho(com({ doseDoSol: 0.2 }))).desvios.some(
-        (d) => d.chave === 'dose-do-sol'
-      )
-    ).toBe(true);
+    expect(declarados(com({ doseDoSol: 1 }))).toEqual([]);
   });
 
   it('a luz do roteiro (F2b) em travessia é desvio DECLARADO; em `real` não há travessia', () => {
@@ -546,12 +519,6 @@ describe('2c. a política de luz se declara (Onda 6, D2/D8; reescrita no item 91
     // movido por ela (`kDaLuz`), então a linha também cala
     expect(travessia(0)).toBeUndefined();
     expect(travessia(0.5, 'real')).toBeUndefined();
-  });
-
-  it('clicar volta ao real: aoClicarEmBrilho escreve `real` e o selo limpa', () => {
-    const limpo = aoClicarEmBrilho(com({ luz: 'assistida' }));
-    expect(limpo.luz).toBe('real');
-    expect(estadoDoSelo(limpo).brilho).toBe('real');
   });
 
   it('a lei da porta: só os dois literais passam (a lição do ?tone=constructor)', () => {
@@ -569,13 +536,12 @@ describe('2c. a política de luz se declara (Onda 6, D2/D8; reescrita no item 91
     // até o item 145. O controle da gaveta Avançado troca o MSAA sem
     // recarregar, e um selo que só olhasse a URL calaria a escolha feita
     // no painel de quem abriu o app sem porta nenhuma.
-    expect(estadoDoSelo(com({ amostras: 0 })).brilho).toBe('assistido');
-    expect(estadoDoSelo(com({ amostras: 4 })).desvios.some((c) => c.chave === 'msaa')).toBe(
-      true
-    );
+    for (const amostras of [0, 4]) {
+      expect(declarados(com({ amostras })).map((c) => c.chave)).toEqual(['msaa']);
+    }
     // e o recíproco: a porta na URL com o estado JÁ de volta ao preset
     // não acusa nada (o mesmo contrato de `?luz=`)
-    expect(estadoDoSelo(com({ portas: ['msaa'], amostras: null })).brilho).toBe('real');
+    expect(declarados(com({ portas: ['msaa'], amostras: null }))).toEqual([]);
   });
 
   it('a nebulosa e a escala de resolução da gaveta também se declaram (item 145)', () => {
@@ -583,65 +549,39 @@ describe('2c. a política de luz se declara (Onda 6, D2/D8; reescrita no item 91
     // dois mudam a IMAGEM (menos passos = menos luz integrada do gás;
     // menos pixels = outra cobertura por amostra), então um selo que os
     // calasse prometeria uma vista que a máquina não desenhou.
-    expect(estadoDoSelo(com({ nebulosa: 'baixa' })).brilho).toBe('assistido');
-    expect(estadoDoSelo(com({ escala: 0.5 })).brilho).toBe('assistido');
     // e o rótulo NOMEIA a escolha — "algo foi mexido" não serve
-    const nebula = estadoDoSelo(com({ nebulosa: 'baixa' })).desvios.find(
-      (c) => c.chave === 'nebula'
-    );
+    const nebula = declarados(com({ nebulosa: 'baixa' })).find((c) => c.chave === 'nebula');
     expect(nebula?.rotulo).toContain('Baixa');
-    const escala = estadoDoSelo(com({ escala: 0.75 })).desvios.find(
-      (c) => c.chave === 'escala'
-    );
+    const escala = declarados(com({ escala: 0.75 })).find((c) => c.chave === 'escala');
     expect(escala?.rotulo).toContain('75%');
     // recíproca: a porta na URL com o estado JÁ de volta ao preset não
     // acusa nada
-    expect(
-      estadoDoSelo(com({ portas: ['nebula', 'escala'], nebulosa: null, escala: null }))
-        .brilho
-    ).toBe('real');
+    expect(declarados(com({ portas: ['nebula', 'escala'], nebulosa: null, escala: null }))).toEqual([]);
   });
 
   it('a porta `?luz=` na URL não é desvio por presença — o estado VIVO manda', () => {
     // `?luz=real` presente com o estado real: nada a declarar (é assim
     // que a volta pode ESCREVER a porta sem sujar o selo)
-    expect(estadoDoSelo(com({ portas: ['luz'], luz: 'real' })).brilho).toBe('real');
+    expect(declarados(com({ portas: ['luz'], luz: 'real' }))).toEqual([]);
   });
 });
 
-describe('3. clicar volta ao real', () => {
-  it('desfazendo o que é desfazível, o selo volta a REAL', () => {
-    const sujo = com({
-      exposicaoManual: true,
-      tom: 'agx',
-      camadasEscondidas: ['noplan', 'nocat'],
-      portas: ['exp', 'tone', 'noplan', 'nobloom', 'chromsat', 't', 'atlas'],
-    });
-    expect(estadoDoSelo(sujo).brilho).toBe('assistido');
-    const limpo = aoClicarEmBrilho(sujo);
-    expect(estadoDoSelo(limpo).brilho).toBe('real');
-    // o que NÃO era desvio fica na URL: voltar ao brilho real não pode
-    // custar ao visitante o instante da viagem nem o modo
-    expect(limpo.portas).toContain('t');
-    expect(limpo.portas).toContain('atlas');
-    expect(limpo.portas).not.toContain('chromsat');
-  });
-
-  it('o que não é desfazível fica declarado — sem fingir que o clique resolveu', () => {
-    // PARTE DA LUZ ASSISTIDA para o clique ter uma IDA a fazer, e é a ida
-    // que este pino mede: desfaz o que é desfazível e o tier CONTINUA na
-    // lista. Ele partia do `luz: 'real'` da fixture — e naquele estado não
-    // sobra nada a desfazer, então o que ele media era o clique MORTO
-    // (o defeito do item 103), não o tier sobrevivendo ao clique vivo.
-    const so = com({ tier: 'performance', luz: 'assistida' });
-    const depois = aoClicarEmBrilho(so);
-    expect(depois.luz).toBe('real');
-    expect(estadoDoSelo(depois).brilho).toBe('assistido');
-    expect(estadoDoSelo(depois).desvios.map((d) => d.chave)).toEqual(['q']);
-  });
-
-  // os controles escolhidos à mão, cada um fora do preset
-  const A_MAO: Partial<EstadoDaVista> = {
+/**
+ * O INTERRUPTOR DA LUZ É DE DUAS VIAS (decisão 3 do dono, 25/08) E SÓ MEXE
+ * NA LUZ (27/12). Quem executa o clique é `voltarAoBrilhoReal`
+ * (`useEspelhoDaUrl.ts`): ele desfaz o que está em `desvios` com volta, e
+ * devolve a assistida quando não há nada. Basta então que essa lista só
+ * tenha a luz, em qualquer estado da vista. Quem clica de verdade, com
+ * mouse, é a prova 20 de `scripts/visual/atlas-smoke.mjs`.
+ */
+describe('3. o que o selo troca é a luz, e nada mais', () => {
+  const MEXIDA: Partial<EstadoDaVista> = {
+    exposicaoManual: true,
+    tom: 'agx',
+    lente: 'redonda',
+    camadasEscondidas: ['noplan', 'nocat'],
+    portas: ['exp', 'nobloom', 'chromsat', 'ar', 'nuvens'],
+    tier: 'performance',
     amostras: 4,
     nebulosa: 'baixa',
     escala: 0.5,
@@ -650,172 +590,68 @@ describe('3. clicar volta ao real', () => {
     particulas: 'metade',
     galaxia: 'classica',
     poeira: 'forte',
+    laboratorio: { ...LABORATORIO_PADRAO, lod: 24 },
+    nuvensComVolume: true,
+    arTabelado: true,
+    ladrilhos: true,
+    relevoDosLadrilhos: true,
+    nuvemFinaDosLadrilhos: true,
+    realceDoRelevo: 2,
+    doseDoSol: 0.2,
+    luzDoRoteiro: 0.5,
   };
+  const desfaz = (e: EstadoDaVista) =>
+    estadoDoSelo(e).desvios.filter((d) => d.volta !== 'nenhuma').map((d) => [d.chave, d.volta]);
 
-  it('solta os controles escolhidos à mão, como o clique de verdade', () => {
-    // o clique (`voltarAoBrilhoReal`) devolve ao preset os oito controles
-    // da gaveta e o laboratório; o oráculo tem de dizer o mesmo
-    const sujo = com({ ...A_MAO, laboratorio: { ...LABORATORIO_PADRAO, lod: 24, filhas: 2 } });
-    const limpo = aoClicarEmBrilho(sujo);
-    expect(limpo).toEqual(LIMPA);
-    expect(estadoDoSelo(limpo).brilho).toBe('real');
-  });
-
-  it('declara o volume das nuvens quando ativo e o remove na volta ao brilho real', () => {
-    const inativo = com({ portas: ['nuvens'], nuvensComVolume: false });
-    const ativo = { ...inativo, nuvensComVolume: true };
-    expect(estadoDoSelo(inativo).desvios.map((d) => d.chave)).not.toContain('nuvens');
-    expect(estadoDoSelo(ativo).desvios).toContainEqual(expect.objectContaining({
-      chave: 'nuvens',
-      volta: 'vivo',
-    }));
-    const limpo = aoClicarEmBrilho(ativo);
-    expect(limpo.portas).not.toContain('nuvens');
-    expect(estadoDoSelo(limpo).desvios.map((d) => d.chave)).not.toContain('nuvens');
-  });
-
-  it('o ar tabelado se declara em uso, desfaz-se ao vivo, e a volta ao brilho real o tira', () => {
-    const ativo = com({ portas: ['ar'], arTabelado: true });
-    expect(estadoDoSelo(com({ portas: ['ar'], arTabelado: false })).desvios.map((d) => d.chave)).not.toContain('ar');
-    expect(estadoDoSelo(ativo).desvios).toContainEqual(expect.objectContaining({ chave: 'ar', volta: 'vivo' }));
-    const limpo = aoClicarEmBrilho(ativo);
-    expect([limpo.arTabelado, limpo.portas]).toEqual([false, []]);
-    expect(estadoDoSelo(limpo).brilho).toBe('real');
-  });
-
-  it('o ar pedido que falhou aparece como linha viva e o clique a apaga', () => {
-    const ativo = com({ arTabeladoFalhou: true });
-    expect(estadoDoSelo(com({ arTabeladoFalhou: false })).desvios.map((d) => d.chave)).not.toContain('arFalhou');
-    expect(estadoDoSelo(com({})).desvios.map((d) => d.chave)).not.toContain('arFalhou');
-    expect(estadoDoSelo(ativo).desvios).toContainEqual(expect.objectContaining({ chave: 'arFalhou', volta: 'vivo' }));
-    const limpo = aoClicarEmBrilho(ativo);
-    expect(limpo.arTabeladoFalhou).toBe(false);
-    expect(estadoDoSelo(limpo).desvios.map((d) => d.chave)).not.toContain('arFalhou');
-  });
-
-  it('os ladrilhos e o chão em 3D se desfazem ao vivo, e a volta ao brilho real os tira', () => {
-    const ativo = com({
-      portas: ['ladrilhos', 'alturas', 'nuvensFinas'], ladrilhos: true, relevoDosLadrilhos: true, nuvemFinaDosLadrilhos: true,
-    });
-    expect(estadoDoSelo(ativo).desvios.filter((d) => ['ladrilhos', 'alturas', 'nuvensFinas'].includes(d.chave)))
-      .toEqual([
-        expect.objectContaining({ chave: 'ladrilhos', volta: 'vivo' }),
-        expect.objectContaining({ chave: 'alturas', volta: 'vivo' }),
-        expect.objectContaining({ chave: 'nuvensFinas', volta: 'vivo' }),
-      ]);
-    const limpo = aoClicarEmBrilho(ativo);
-    expect([limpo.ladrilhos, limpo.relevoDosLadrilhos, limpo.nuvemFinaDosLadrilhos, limpo.portas])
-      .toEqual([false, false, false, []]);
-    expect(estadoDoSelo(limpo).brilho).toBe('real');
-  });
-
-  it('a lista única dos soltos cobre cada linha viva que lê um controle à mão', () => {
-    // cada chave da lista que o clique e o oráculo usam é uma linha `vivo`
-    // do registro, e o campo dela é o que a linha lê
-    expect(Object.keys(FORCADOS_QUE_O_CLIQUE_SOLTA).sort()).toEqual(
-      Object.keys(A_MAO).map((campo) =>
-        Object.entries(FORCADOS_QUE_O_CLIQUE_SOLTA).find(([, c]) => c === campo)?.[0]
-      ).sort()
-    );
-    for (const [chave, campo] of Object.entries(FORCADOS_QUE_O_CLIQUE_SOLTA)) {
-      const linha = REGISTRO.find((c) => c.chave === chave);
-      expect(linha?.volta, chave).toBe('vivo');
-      expect(linha?.desvia(com({ [campo]: A_MAO[campo] })), chave).toBe(true);
+  it('com tudo mexido, a ida alcança só a luz, ao vivo, e a volta arma', () => {
+    for (const resto of [{}, MEXIDA]) {
+      expect(desfaz(com({ ...resto, luz: 'assistida' }))).toEqual([['luz', 'vivo']]);
+      expect(desfaz(com({ ...resto, luz: 'real' }))).toEqual([]);
     }
+  });
+
+  it('trocar a luz não muda o que o selo conta do resto da imagem', () => {
+    const chaves = (luz: EstadoDaVista['luz']) =>
+      estadoDoSelo(com({ ...MEXIDA, luz })).naImagem.map((d) => d.chave);
+    expect(chaves('real')).toEqual(chaves('assistida'));
+    expect(chaves('real')).toEqual(expect.arrayContaining(['exp', 'lente', 'q', 'nuvens', 'chromsat']));
   });
 });
 
-/**
- * A PORTA DE DUAS VIAS (decisão 3 do dono, item 91, 25/08). Até então a
- * linha BRILHO só tinha IDA: chegando em BRILHO REAL ela ficava
- * desabilitada, e a única volta à luz assistida era editar `?luz=` na URL
- * e recarregar. Este bloco cobra o interruptor inteiro — e cobra também
- * onde ele NÃO arma, que é a metade fácil de errar.
- */
-describe('3b. e clicar de novo devolve a assistência — a porta é de duas vias', () => {
-  it('o ciclo fecha: assistida → real → assistida, sem passar por recarga', () => {
-    const inicio = com({ luz: 'assistida' });
-    expect(estadoDoSelo(inicio).brilho).toBe('assistido');
+describe('3b. a tabela "Nesta imagem"', () => {
+  const NA_TERRA = 1.0001 * AU_PARA_PC;
+  const linhas = (e: EstadoDaVista) =>
+    Object.fromEntries(tabelaDaImagem(e).map(({ linha, itens }) => [linha, itens.join('; ')]));
 
-    const real = aoClicarEmBrilho(inicio);
-    expect(real.luz).toBe('real');
-    expect(estadoDoSelo(real).brilho).toBe('real');
-
-    const devolta = aoClicarEmBrilho(real);
-    expect(devolta.luz).toBe('assistida');
-    expect(estadoDoSelo(devolta).brilho).toBe('assistido');
-    // e o estado é o MESMO do início: o interruptor não deixa resíduo
-    expect(devolta).toEqual(inicio);
-  });
-
-  it('o indesfazível NÃO tranca a porta: com o tier baixo a volta arma igual', () => {
-    // ESTE PINO CONGELAVA O DEFEITO, e é a razão de o item 103 existir.
-    // Ele cobrava `aoClicarEmBrilho(...).luz === 'real'` — quer dizer, o
-    // clique NÃO fazendo nada — com o argumento de que oferecer mais
-    // assistência numa linha que ainda diz ASSISTIDO contradiria a
-    // palavra nela. O argumento tinha um preço que ninguém somou: um
-    // desvio de `volta: 'nenhuma'` (o tier abaixo de cinema, a dose do
-    // arranque) NUNCA sai da lista. Com ele de pé o veredito jamais
-    // esvazia, a segunda via jamais arma, e a luz fica presa em `real`
-    // para sempre — a porta de mão única que a decisão 3 do dono existiu
-    // para acabar. Palavras dele em 26/08: *"nao consigo voltar ao modo
-    // anterior nem vice versa"*.
-    //
-    // A LEI CERTA é a frase dela, literal: o que arma a volta é não
-    // haver mais NADA A DESFAZER — e o indesfazível fica fora da conta,
-    // porque clique nenhum o alcança. A honestidade da linha continua
-    // inteira: ela segue dizendo ASSISTIDO e a copy nomeia o que restou.
-    const comTier = com({ tier: 'performance', luz: 'real' });
-    expect(estadoDoSelo(comTier).brilho).toBe('assistido');
-    expect(aoClicarEmBrilho(comTier).luz).toBe('assistida');
-    // e o ciclo FECHA nos dois sentidos com o indesfazível de pé — o que
-    // o dono não conseguia fazer: assistida → real → assistida
-    const real = aoClicarEmBrilho(com({ tier: 'performance', luz: 'assistida' }));
-    expect(real.luz).toBe('real');
-    expect(aoClicarEmBrilho(real).luz).toBe('assistida');
-    // o tier segue declarado o tempo todo: o clique não finge tê-lo curado
-    for (const e of [comTier, real, aoClicarEmBrilho(real)]) {
-      expect(estadoDoSelo(e).desvios.some((d) => d.chave === 'q')).toBe(true);
+  it('cada coisa cai na linha da procedência dela, e as camadas viram uma frase só', () => {
+    const v = linhas(
+      com({
+        distanciaPc: NA_TERRA,
+        luz: 'assistida',
+        lente: 'redonda',
+        nuvensComVolume: true,
+        relevoDosLadrilhos: true,
+        camadasEscondidas: ['noplan', 'nocat'],
+      })
+    );
+    expect(v.medido).toContain('relevo do chão');
+    expect(v.derivado).toContain('altura das nuvens');
+    for (const frase of ['disco do Sol', 'reflexos da lente', 'lado da noite', 'detalhe fino das nuvens']) {
+      expect(v.artistico).toContain(frase);
     }
+    const nomes = CAMADAS.filter((c) => c.flag === 'noplan' || c.flag === 'nocat').map((c) => c.nome);
+    expect(v.ajustado).toBe(`camadas desligadas: ${nomes.join(', ')}`);
   });
 
-  it('desfazer PRIMEIRO, devolver DEPOIS: dois cliques, na ordem certa', () => {
-    // uma vista com exposição na mão E luz assistida: o primeiro clique
-    // desfaz as duas coisas (é a ida), e só o SEGUNDO — já em BRILHO
-    // REAL — devolve a foto.
-    const sujo = com({ luz: 'assistida', exposicaoManual: true, portas: ['exp'] });
-    const um = aoClicarEmBrilho(sujo);
-    expect(um.luz).toBe('real');
-    expect(um.exposicaoManual).toBe(false);
-    expect(estadoDoSelo(um).brilho).toBe('real');
-    const dois = aoClicarEmBrilho(um);
-    expect(dois.luz).toBe('assistida');
-    // e a exposição NÃO volta para a mão: o clique devolve a luz da casa,
-    // não os ajustes que o visitante tinha feito
-    expect(dois.exposicaoManual).toBe(false);
+  it('longe da Terra ela não fala da Terra; os detalhes continuam falando', () => {
+    const emSaturno = com({ distanciaPc: 9.5 * AU_PARA_PC, nuvensComVolume: true, arTabelado: true });
+    expect(Object.values(linhas(emSaturno)).join(' ')).not.toMatch(/nuvens|cor do ar/);
+    expect(estadoDoSelo(emSaturno).naImagem.map((d) => d.chave)).toEqual(['nuvens', 'ar']);
   });
 
-  /*
-   * LÁPIDE DO PINO DE GREP, e ela fica escrita porque a lição é cara.
-   *
-   * Havia aqui um "o HUD e o espelho da URL usam a MESMA guarda do
-   * oráculo" que lia os DOIS arquivos como TEXTO e cobrava
-   * `toContain('const podeReassistir = desvios.length === 0;')` e
-   * `toContain('if (veredito.desvios.length === 0) {')`. Quer dizer: ele
-   * pinava os CARACTERES da guarda errada. Enquanto o dono não conseguia
-   * trocar de modo no app dele, este pino passava verde — e teria
-   * REPROVADO o conserto, porque o conserto muda justamente essas
-   * letras. Um juiz assim não protege a lei: protege a redação de quem
-   * escreveu por último.
-   *
-   * QUEM GUARDA ISTO AGORA mede COMPORTAMENTO, e mede no lugar certo: a
-   * prova 20 de `scripts/visual/atlas-smoke.mjs` abre o Atlas sem
-   * `?shot=2` (com HUD, portanto) e com `?q=alta` (o tier abaixo de
-   * cinema, o desvio indesfazível que trancava a porta), clica na linha
-   * BRILHO com mouse de verdade duas vezes e cobra a luz trocando nos
-   * dois sentidos com a URL acompanhando. Texto-fonte não entra na
-   * conta. O pino puro da guarda é o `it` logo acima, sobre o oráculo.
-   */
+  it('sem nada mexido não há linha de ajustado', () => {
+    expect(tabelaDaImagem(LIMPA).map((l) => l.linha)).toEqual(['medido', 'derivado', 'artistico']);
+  });
 });
 
 describe('4. o eixo ESCALA sai da geometria, não de porta', () => {
@@ -859,11 +695,13 @@ describe('4. o eixo ESCALA sai da geometria, não de porta', () => {
 });
 
 describe('5. a copy do selo', () => {
-  it('é a de D1, verbatim', () => {
-    expect(ESCALA_REAL).toBe('ESCALA REAL');
-    expect(FORA_DE_ESCALA).toBe('FORA DE ESCALA');
-    expect(BRILHO_REAL).toBe('BRILHO REAL');
-    expect(BRILHO_ASSISTIDO).toBe('BRILHO ASSISTIDO');
+  const legenda = (...a: Parameters<typeof legendaDaProcedencia>) => legendaDaProcedencia(...a).join(' · ');
+
+  it('os quatro estados, com o nome que o filme também usa', () => {
+    expect(ESCALA_REAL).toBe('Escala real');
+    expect(FORA_DE_ESCALA).toBe('Fora de escala');
+    expect(LUZ_REAL).toBe('Luz real');
+    expect(LUZ_ASSISTIDA).toBe('Luz assistida');
   });
 
   it('os três tiers de procedência estão nomeados no vocabulário da legenda', () => {
@@ -919,8 +757,8 @@ describe('5. a copy do selo', () => {
    * do selo que ainda não lia estado.
    */
   it('a legenda diz a verdade nos DOIS estados da cartografia', () => {
-    const medida = legendaDaProcedencia(true);
-    const caida = legendaDaProcedencia(false);
+    const medida = legenda(true);
+    const caida = legenda(false);
 
     // com os mapas na mão os três tiers são a legenda inteira
     for (const t of Object.values(PROCEDENCIA)) {
@@ -937,13 +775,13 @@ describe('5. a copy do selo', () => {
     // procedural porque o visitante escolheu. As duas situações
     // imprimiam a MESMA linha — "os mapas não chegaram" acusava a rede
     // de uma decisão dele.
-    const desligada = legendaDaProcedencia(false, true);
+    const desligada = legenda(false, true);
     expect(desligada).toBe(`${medida} · ${CARTOGRAFIA_DESLIGADA}`);
     expect(desligada).not.toBe(caida);
     expect(CARTOGRAFIA_DESLIGADA).toContain('?cart=off');
     expect(CARTOGRAFIA_DESLIGADA).not.toContain('não chegaram');
     // com os mapas na mão a escolha não inventa linha nenhuma
-    expect(legendaDaProcedencia(true, true)).toBe(medida);
+    expect(legenda(true, true)).toBe(medida);
     expect(CARTOGRAFIA_PROCEDURAL).toContain('cartografia');
     expect(CARTOGRAFIA_PROCEDURAL).toContain('procedural');
 
@@ -963,37 +801,37 @@ describe('5. a copy do selo', () => {
    * pura, uma frase por `situacao` (e a de 'ativa' também por `fonte`).
    */
   it('a poeira do Gaia soma uma linha opcional, uma frase por situação, sem mover o texto de hoje', () => {
-    const medida = legendaDaProcedencia(true);
+    const medida = legenda(true);
 
     // sem o parâmetro, byte a byte igual ao que já existia
-    expect(legendaDaProcedencia(true)).toBe(medida);
+    expect(legenda(true)).toBe(medida);
     expect(medida).not.toContain('poeira');
 
-    expect(legendaDaProcedencia(true, false, { situacao: 'ativa', fonte: 'gaia' })).toBe(
+    expect(legenda(true, false, { situacao: 'ativa', fonte: 'gaia' })).toBe(
       `${medida} · ${t('selo.poeiraMedida')}`
     );
-    expect(legendaDaProcedencia(true, false, { situacao: 'ativa', fonte: 'sintetica' })).toBe(
+    expect(legenda(true, false, { situacao: 'ativa', fonte: 'sintetica' })).toBe(
       `${medida} · ${t('selo.poeiraSintetica')}`
     );
     // sem o Gaia pedido, nenhuma frase: o selo de todo visitante fica o
     // de hoje (decisão do dono, 28/09 — "só com o Gaia ligado")
-    expect(legendaDaProcedencia(true, false, { situacao: 'desligada', fonte: null })).toBe(medida);
-    expect(legendaDaProcedencia(true, false, { situacao: 'indisponivel', fonte: null })).toBe(
+    expect(legenda(true, false, { situacao: 'desligada', fonte: null })).toBe(medida);
+    expect(legenda(true, false, { situacao: 'indisponivel', fonte: null })).toBe(
       `${medida} · ${t('selo.poeiraAusente')}`
     );
     // 'inativa' chega com fonte conhecida (o volume existe, só a
     // variante 'antigo' não o lê) — a frase não depende dela
-    expect(legendaDaProcedencia(true, false, { situacao: 'inativa', fonte: 'gaia' })).toBe(
+    expect(legenda(true, false, { situacao: 'inativa', fonte: 'gaia' })).toBe(
       `${medida} · ${t('selo.poeiraInativa')}`
     );
-    expect(legendaDaProcedencia(true, false, { situacao: 'carregando', fonte: null })).toBe(
+    expect(legenda(true, false, { situacao: 'carregando', fonte: null })).toBe(
       `${medida} · ${t('selo.poeiraCarregando')}`
     );
 
     // convive com a cartografia caída, na ordem tiers · cartografia · poeira
-    const caida = legendaDaProcedencia(false);
+    const caida = legenda(false);
     expect(
-      legendaDaProcedencia(false, false, { situacao: 'ativa', fonte: 'gaia' })
+      legenda(false, false, { situacao: 'ativa', fonte: 'gaia' })
     ).toBe(`${caida} · ${t('selo.poeiraMedida')}`);
 
     // e fala inglês como o resto do selo — as frases novas também
@@ -1006,8 +844,8 @@ describe('5. a copy do selo', () => {
     expect(ptInativa).toContain(t('ajustes.gas.antigo'));
     expect(ptInativa).not.toContain('antigo');
     definirIdioma('en');
-    expect(legendaDaProcedencia(true, false, { situacao: 'ativa', fonte: 'gaia' })).toBe(
-      `${legendaDaProcedencia(true)} · ${t('selo.poeiraMedida')}`
+    expect(legenda(true, false, { situacao: 'ativa', fonte: 'gaia' })).toBe(
+      `${legenda(true)} · ${t('selo.poeiraMedida')}`
     );
     expect(t('selo.poeiraMedida')).not.toBe(ptMedida);
     expect(t('selo.poeiraMedida')).toContain('Gaia');
@@ -1021,18 +859,18 @@ describe('5. a copy do selo', () => {
   });
 
   it('o catálogo jovem adiado ganha uma linha enquanto está a caminho, e ela sai ao entrar', () => {
-    const medida = legendaDaProcedencia(true);
+    const medida = legenda(true);
     const carregando = { situacao: 'carregando', fonte: null } as const;
-    expect(legendaDaProcedencia(true, false, undefined, true)).toBe(
+    expect(legenda(true, false, undefined, true)).toBe(
       `${medida} · catálogo de estrelas jovens a caminho`
     );
-    expect(legendaDaProcedencia(true, false, carregando, true)).toBe(
+    expect(legenda(true, false, carregando, true)).toBe(
       `${medida} · ${t('selo.catalogoJovemACaminho')} · ${t('selo.poeiraCarregando')}`
     );
-    expect(legendaDaProcedencia(true, false, undefined, false)).toBe(medida);
+    expect(legenda(true, false, undefined, false)).toBe(medida);
     definirIdioma('en');
-    expect(legendaDaProcedencia(true, false, undefined, true)).toBe(
-      `${legendaDaProcedencia(true)} · young-star catalogue on its way`
+    expect(legenda(true, false, undefined, true)).toBe(
+      `${legenda(true)} · young-star catalog on its way`
     );
     definirIdioma('pt-BR');
   });
@@ -1069,7 +907,7 @@ describe('F3 — o Sol saiu da acusação de escala, sem porta nenhuma', () => {
 
   it('em escala real perto de Sgr A✱ o brilho do disco é declarado de autor; de longe, não', () => {
     const linha = (d: number, camadasEscondidas: string[] = []) =>
-      estadoDoSelo(com({ distanciaPc: 8150, distanciaAoCentroPc: d, camadasEscondidas })).desvios.find(
+      declarados(com({ distanciaPc: 8150, distanciaAoCentroPc: d, camadasEscondidas })).find(
         (c) => c.chave === 'brilho-do-buraco'
       );
     expect(linha(5e-6)?.rotulo).toContain('brilho é artístico');
@@ -1083,9 +921,9 @@ describe('F3 — o Sol saiu da acusação de escala, sem porta nenhuma', () => {
     // código que a leia, e o selo tem de dizer isso em vez de fingir que
     // ela ainda faz alguma coisa — é o mesmo tratamento de qualquer
     // parâmetro inventado na barra de endereço.
-    const v = estadoDoSelo(vista(['solreal']));
-    expect(v.desvios.some((c) => c.chave === 'solreal')).toBe(true);
-    expect(v.desvios.some((c) => c.rotulo.includes('não declarada'))).toBe(true);
+    const v = declarados(vista(['solreal']));
+    expect(v.some((c) => c.chave === 'solreal')).toBe(true);
+    expect(v.some((c) => c.rotulo.includes('não declarada'))).toBe(true);
     // e o REGISTRO não a conhece mais
     expect(REGISTRO.some((c) => c.chave === 'solreal')).toBe(false);
   });

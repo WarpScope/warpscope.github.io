@@ -29,7 +29,7 @@
 //   3. Solver de Kepler com guarda de convergência: Newton–Raphson com
 //      orçamento de 12 iterações + corte em |Δ| < 1e-12 — a mesma
 //      semântica que os oráculos do doador julgaram (confortável até
-//      e ≈ 0,99; nossa maior excentricidade embarcada é 0,23).
+//      e ≈ 0,99; nossa maior excentricidade embarcada é 0,43).
 //
 // COINCIDÊNCIA TEXTUAL DECLARADA (achado da revisão de olhos frescos):
 // os corpos de resolverKepler, perifocalParaEcliptica e
@@ -132,11 +132,10 @@ export function elementosParaCartesiano(params: {
   return perifocalParaEcliptica(xp, yp, OmegaRad, omegaRad, iRad);
 }
 
-// Registro unificado: 20 satélites analíticos + 2 luas de catálogo +
-// 2 TNOs de catálogo (os pais das luas — fechamento da composição
-// heliocêntrica, achado da revisão) + 4 asteroides (ganham parent
-// "sun" aqui — no dado migrado eles são uma tabela achatada, fiel ao
-// doador).
+// Registro unificado: os satélites analíticos + 2 luas de catálogo +
+// 5 transnetunianos (os pais das luas entram pelo fechamento da
+// composição heliocêntrica) + 4 asteroides (ganham parent "sun" aqui —
+// no dado migrado eles são uma tabela achatada, fiel ao doador).
 const CORPOS: Record<string, SatelliteEntry> = {
   ...SATELLITES,
   ...CATALOG_MOONS,
@@ -214,10 +213,10 @@ export function posicaoKepler(bodyId: string, jdTdb: number): PosicaoEcliptica {
  * o acessório de leitura do registro que este módulo monta logo acima.
  *
  * Existe porque a taxa é a única coisa aqui que não é literal de tabela: ela
- * é explícita para os 26 satélites e TNOs (com a procedência `pub`/`fix`
- * anotada entrada a entrada em `elementosOrbitais.ts`) e cai em Kepler III
- * para os quatro asteroides. Quem precisa do período orbital de um corpo —
- * o gerador de `corpos.json`, e por ele a ficha — precisa dessa resolução, e
+ * é explícita para as luas (com a procedência `pub`/`fix` anotada entrada a
+ * entrada em `elementosOrbitais.ts`) e cai em Kepler III para os asteroides e
+ * os transnetunianos. Quem precisa do período orbital de um corpo — a ficha,
+ * o gerador de `corpos.json` — precisa dessa resolução, e
  * copiá-la seria criar a segunda regra de qual taxa vale.
  *
  * `null` para corpo de tabela (que tem efeméride e não elementos) e para id
