@@ -533,6 +533,24 @@ describe('um lugar por nome — ou cabe ali, ou some', () => {
     expect(saturno.ladoEsquerdo).toBe(true);
   });
 
+  it('dois planetas que podem trocar de lado não se revezam: com a câmera parada, nada pisca (27/12)', () => {
+    const { rotulos } = bancada();
+    const em = (key: string, nome: string, dx: number, dy: number, peso: number) => ({
+      ...rotulo(key, nome, 0.5 + dx / 1200, 0.45 + dy / 1200, peso),
+      detalhe: '',
+      comAnel: true,
+      ...(peso === 50 ? { outroLado: true } : {}),
+    });
+    // Saturno e Netuno quase na mesma direção do Sol, como em 2026
+    const ceu = [em('corpo:sun', 'Sol', 0, 0, 100), em('corpo:neptune', 'Netuno', -52, 10, 50), em('corpo:saturn', 'Saturno', -44, 6, 50)];
+    const vistas = new Set<string>();
+    for (let i = 0; i < 24; i++) {
+      rotulos.draw(ceu);
+      if (i >= 8) vistas.add(ceu.map((l) => (l.desenhado ? l.name : '')).join());
+    }
+    expect([...vistas]).toHaveLength(1);
+  });
+
   it('o nome pousa na MESMA ALTURA da âncora: acabaram os traços em diagonal', () => {
     // A TEIA QUE O DONO VIU eram os deslocamentos verticais: um nome que
     // não cabia subia até 102 px e puxava um risco diagonal até o ponto.

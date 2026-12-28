@@ -1427,11 +1427,15 @@ export class LabelCanvas {
     for (const v of this.achados) {
       if (v.dono === label.key) continue;
       // quem perderia a disputa para este nome sai daqui, e o anel vai junto;
-      // só o anel na caixa ainda conta, porque aí o nome dele não sairia
+      // só o anel na caixa ainda conta, porque aí o nome dele não sairia. E
+      // só cede quem não tem outro lugar: dois que trocam de lado um pelo
+      // outro piscavam (sonda de 27/12, 112 de 6000 arranjos)
       const oponente = this.porChave.get(v.dono);
       if (
         menorCede &&
         oponente &&
+        !oponente.outroLado &&
+        !oponente.dirigido &&
         ordemDaDisputa(label, oponente) < 0 &&
         this.achados.some((o) => o.nome === `${v.dono}-texto`)
       ) {
