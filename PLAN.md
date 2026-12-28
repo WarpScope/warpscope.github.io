@@ -2,12 +2,15 @@ WarpScope — Grande revisão, INTEGRAÇÃO das cinco frentes, 27–28/12/2026
 
 ## Integração da grande revisão — leia isto primeiro; abaixo vêm, inteiros, o relato da Engenharia, o marco publicado e o histórico
 - **Onde:** `C:/Github Projects/WarpScope-RG-integracao`, ramo `codex/rg-integracao`, só neste computador, a partir de `7aa404d2`, que é o que está no ar. Nada enviado, nada publicado, nenhum PR. `public/data`, vozes e músicas: intocados. Quem decide publicar é o Felipe, depois de ver a prévia.
-- **O que entrou, por junção que preserva os commits, sem conflito de texto:** Ciência `28346b3f` (`6df1cb43`), Engenharia `a20fb11c` (`09fd82c1`), Arte `e101438b` (`540e09c1`), Visita `44312388` (`83c2ede6`), Interface `02a31a21` (`5553dec2`). Depois, dois commits daqui:
+- **O que entrou, por junção que preserva os commits, sem conflito de texto:** Ciência `28346b3f` (`6df1cb43`), Engenharia `a20fb11c` (`09fd82c1`), Arte `e101438b` (`540e09c1`), Visita `44312388` (`83c2ede6`), Interface `02a31a21` (`5553dec2`). Depois, os commits daqui:
   - `c632059c`, o selo da luz no celular baixo: a junção criou dois defeitos que nenhum ramo tinha sozinho. Deitado, com texto a 120–140 %, a ficha cobria o selo; em pé, com nome comprido, o selo caía sobre o alto do corpo. Só CSS. Em pé, com a ficha aberta, a etiqueta do nome sai (o nome já está na ficha) e volta quando a ficha fecha.
   - `ae7042e4`, o `integracao-v2.patch` da Arte: a pose gravada nos três links da apresentação e dois juízes. O `atlas-smoke` mede o eixo da Terra na tela (tolerância de 2°) em vez de um número da câmera antiga; o `busca-smoke` cobra Netuno a 1 UA de 30. Nenhuma conferência ficou mais frouxa.
-- **Para desfazer uma frente:** `git revert -m 1 <junção>`; os dois commits daqui saem antes.
+  - `9302dea2`, a mesma conta do primeiro escrita como a casa já escreve: o teste da letra que segue o controle de tamanho não reconhecia a outra forma. Nada muda na tela.
+- **Para desfazer uma frente:** `git revert -m 1 <junção>`; os commits daqui saem antes.
 
 ### Provado contra `7aa404d2`, nas mesmas condições
+- **`npm run done` (tipos, estilo e testes):** 4.582 certos, 2 que já eram pulados antes, nenhuma falha.
+- **Pacote:** o final difere do medido só naquela linha de estilo; o resto é igual, arquivo a arquivo.
 - **Juízes, nos dois lados:** busca 52 de 52; voo livre 26 de 26; filme 272 certos e as mesmas 10 falhas dos dois lados; Atlas 199 certos e 2 falhas, contra 197 e 5; acessibilidade 611 de 611 em duas de três passagens, contra 607 e 3.
 - **Falhas que já existiam e continuam:** Atlas, o portal em t=10 no degrau `ceu` e o `noglow` (0,117 %); filme, dez (troca de capítulo, capa sem foto aos 40 s, e a frase final e o selo a 1200 e 820 px).
 - **Falhas que já existiam e a integração consertou:** as três de acessibilidade (abertura a 140 %, nome do botão Filmes, selo com a luz real) e duas do Atlas (Urano).
@@ -17,7 +20,7 @@ WarpScope — Grande revisão, INTEGRAÇÃO das cinco frentes, 27–28/12/2026
 - **Interface, 84 telas em português e inglês:** nenhum texto abaixo de 11 px (eram 175), nenhum cortado (5), nenhum dos 2.034 textos abaixo do contraste de 4,5:1. No teclado, nenhuma parada escondida.
 - **Selo da luz:** tocar no texto não muda a cena; Assistida → Real → Assistida devolve o mesmo estado (na base, não).
 - **Visita:** treze percursos de ida, Voltar, Avançar, recarregar, selo, filme e voo livre, todos no lugar certo.
-- **Viagens:** Lua → Júpiter tinha 41 quadros sem mundo nenhum e agora não tem; vinda e arrasto com o relógio acelerado chegam ao alvo dos dois lados.
+- **Viagens:** Lua → Júpiter tinha 41 quadros sem mundo nenhum e agora não tem; viagem e arrasto com o relógio acelerado chegam ao alvo dos dois lados.
 
 ### Medido, linha simulada (cada par na mesma fila; uma visita de cada, salvo onde dito)
 
