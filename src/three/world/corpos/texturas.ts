@@ -1302,7 +1302,9 @@ export async function carregarCanaisDoCorpo(
   /** o degrau da tela (`degrauPara`); infinito = só o teto do tier */
   degrau = Number.POSITIVE_INFINITY,
   /** a vez da imagem; só vale ligada — desligada, a carga de antes */
-  vez?: VezDaImagem
+  vez?: VezDaImagem,
+  /** a imagem pronta para a tela, antes das outras: `true` a adota, e o lote não a descarta mais */
+  aoPousar?: (canal: string, tex: THREE.Texture) => boolean
 ): Promise<Map<string, THREE.Texture> | null> {
   const { base, maxTextureSize } = opcoes;
   const carregar = opcoes.carregarTextura ?? carregarPelaRede;
@@ -1352,7 +1354,8 @@ export async function carregarCanaisDoCorpo(
           descartarTextura(tex);
           throw erro;
         }
-        return { canal: pedido.canal, tex };
+        const adotada = !cancelado() && !sinal?.aborted && aoPousar?.(pedido.canal, tex) === true;
+        return { canal: pedido.canal, tex, adotada };
       } finally {
         if (segura) umaPorVez!.liberar();
       }
@@ -1362,7 +1365,7 @@ export async function carregarCanaisDoCorpo(
   const chegaram = lote.flatMap((r) => (r.status === 'fulfilled' ? [r.value] : []));
   const caiu = lote.find((r) => r.status === 'rejected');
   if (caiu || cancelado()) {
-    for (const { tex } of chegaram) descartarTextura(tex);
+    for (const { tex, adotada } of chegaram) if (!adotada) descartarTextura(tex);
     if (caiu) throw (caiu as PromiseRejectedResult).reason;
     return null;
   }
@@ -1566,6 +1569,8 @@ export class FilaDeCargas {
     conceder: (soltar: () => void) => void;
   }[] = [];
   private fundoOcupado = false;
+  /** ticks seguidos sem lote no ar nem à espera */
+  private ticksVazia = 0;
 
   /**
    * COM O TERRENO DO FOCO NA TELA (27/12), o que só refina os outros corpos (o
@@ -1576,6 +1581,7 @@ export class FilaDeCargas {
    * Lua afinava em 5 a 11 s, não 2).
    */
   avisarDoTerreno(terreno: TerrenoDoFoco): void {
+    this.ticksVazia = this.lugares.size === 0 ? this.ticksVazia + 1 : 0;
     // com alguém esperando relê a cada tick: a urgência dele muda sem aviso
     if (this.terreno === terreno && this.noFundo.length === 0) return;
     this.terreno = terreno;
@@ -1625,7 +1631,13 @@ export class FilaDeCargas {
     }
   }
 
+  /** a linha está parada; um tick só não basta: entre o piso e o teto de um corpo a fila esvazia por um instante */
+  get ociosa(): boolean {
+    return this.ticksVazia > 1;
+  }
+
   entrar(lugar: LugarNaFila): void {
+    this.ticksVazia = 0;
     lugar.chegada = this.chegadas++;
     lugar.descendo = false;
     lugar.naRede = false;
@@ -1870,8 +1882,8 @@ export class TexturasDoCorpo {
   private estado: EstadoDasTexturas = 'fria';
   /** recargas já gastas depois de falha — ver RECARGAS_ATE_DESISTIR */
   private recargas = 0;
-  /** os texels residentes, dos quais esta casa é a dona */
-  private vivas: THREE.Texture[] = [];
+  /** os texels residentes (canal → a textura na tela), dos quais esta casa é a dona */
+  private vivas = new Map<string, THREE.Texture>();
   private disposto = false;
   private readonly pedido: PedidoDeTexturas;
 
@@ -2023,13 +2035,19 @@ export class TexturasDoCorpo {
    * COM ESTE CORPO NO FOCO DO ATLAS (o clique, a entrada direta) espera os tetos
    * dele saírem da rede (27/12): juntos dividiam a linha e o detalhe só acabava
    * com o ar; um atrás do outro, o detalhe chega antes e o ar, quando já chegava.
+   *
+   * SEM NINGUÉM SEGURANDO O CORPO (o visitante foi embora antes de a vez chegar)
+   * espera a fila esvaziar (27/12): sair da Terra soltava os 6,4 MB na frente das
+   * imagens de Saturno. Com a linha parada ele desce, e a volta o acha pronto.
    */
   async foraDoLote<T>(baixar: () => Promise<T>): Promise<T> {
     const soltar = await this.fila.vezNoFundo(
       () => this.disposto || this.destino,
       undefined,
       () => (this.degrauPedido > PISO_DA_TELA_PX ? -1 : 1),
-      () => this.noFoco && this.destino && this.lugar !== null && !this.lugar.parado && !this.loteForaDaRede
+      () => this.quantosSeguram === 0
+        ? !this.disposto && !this.fila.ociosa
+        : this.noFoco && this.destino && this.lugar !== null && !this.lugar.parado && !this.loteForaDaRede
     );
     try {
       return await baixar();
@@ -2109,6 +2127,8 @@ export class TexturasDoCorpo {
       (seguram.tela ? 1 : 0) + (seguram.foco ? 1 : 0) + (seguram.filme || prazo ? 1 : 0);
     if (!gatilho) {
       this.ninguemSegurava = true;
+      this.destino = false;
+      this.noFoco = false;
       this.aoSoltar(tS);
       return;
     }
@@ -2406,7 +2426,7 @@ export class TexturasDoCorpo {
     // o lote novo é que perde o dono. A carência abaixo julga os velhos.
     if (this.tierEmVoo !== null) this.cancelarEmVoo();
     // nada residente (corpo frio, procedural ou que desistiu): sem relógio
-    if (this.vivas.length === 0) {
+    if (this.vivas.size === 0) {
       this.soltoDesde = null;
       return;
     }
@@ -2433,8 +2453,8 @@ export class TexturasDoCorpo {
   private descarregar(): void {
     this.cancelarEmVoo();
     this.pedido.soltar();
-    for (const t of this.vivas) descartarTextura(t);
-    this.vivas = [];
+    for (const t of this.vivas.values()) descartarTextura(t);
+    this.vivas.clear();
     this.estado = 'fria';
     this.tierVivo = null;
     this.tierEmVoo = null;
@@ -2609,6 +2629,22 @@ export class TexturasDoCorpo {
       if (this.vigia === vigia) this.vigia = null;
       this.fila.sair(lugar);
     };
+    /**
+     * O QUE JÁ DESCEU APARECE (27/12): no foco do Atlas, subindo de degrau, cada
+     * imagem troca a sua assim que está na placa — a cor da Terra esperava as
+     * nuvens, 9 MB, por 45 s numa linha de 3 Mb/s. A que sai é devolvida na hora:
+     * o pico de memória é o de uma imagem, não o do lote. Quem publica recebe
+     * sempre o conjunto inteiro. O filme segue com a troca de uma vez só: lá ela
+     * tem hora marcada.
+     */
+    const aoPousar = (canal: string, tex: THREE.Texture): boolean => {
+      const antes = this.vivas.get(canal);
+      if (!antes || !this.noFoco || this.estado !== 'pronta' || tier !== this.tierVivo) return false;
+      this.vivas.set(canal, tex);
+      publicar(new Map(this.vivas));
+      descartarTextura(antes);
+      return true;
+    };
     void Promise.race([
       carregarCanaisDoCorpo(
         corpo,
@@ -2618,7 +2654,8 @@ export class TexturasDoCorpo {
         () => vencida() || desistiu,
         aborto.signal,
         degrau,
-        this.vez
+        this.vez,
+        aoPousar
       ),
       prazo,
     ])
@@ -2629,7 +2666,7 @@ export class TexturasDoCorpo {
         // `dispose()` do Director ou um clique num terceiro tier — o
         // lote não fica sem dono
         if (vencida()) {
-          for (const t of porCanal.values()) descartarTextura(t);
+          for (const [canal, t] of porCanal) if (this.vivas.get(canal) !== t) descartarTextura(t);
           return;
         }
         // ---- A TROCA DE PONTEIRO: síncrona, sem um `await` no meio ---
@@ -2637,8 +2674,8 @@ export class TexturasDoCorpo {
         // quadro é desenhado, então nenhum material aponta para um texel
         // já devolvido à GPU
         publicar(porCanal);
-        for (const t of this.vivas) descartarTextura(t);
-        this.vivas = [...porCanal.values()];
+        for (const [canal, t] of this.vivas) if (porCanal.get(canal) !== t) descartarTextura(t);
+        this.vivas = porCanal;
         // ---- fim da troca -------------------------------------------
         this.tierRecusado = null;
         this.degrauRecusado = 0;
@@ -2766,7 +2803,7 @@ export class TexturasDoCorpo {
     // o que ainda está descendo para uma cena que morreu para de descer,
     // e o que esperava a vez sai da fila
     this.cancelarEmVoo();
-    for (const t of this.vivas) descartarTextura(t);
-    this.vivas.length = 0;
+    for (const t of this.vivas.values()) descartarTextura(t);
+    this.vivas.clear();
   }
 }

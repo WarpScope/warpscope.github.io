@@ -1,3 +1,51 @@
+WarpScope — Grande revisão, marco 2/3, ENGENHARIA (filas de imagens, carga e desempenho), 27/12/2026
+
+## Engenharia da grande revisão — leia isto primeiro; abaixo vem, inteiro, o marco publicado e o histórico
+- **Onde:** `C:/Github Projects/WarpScope-RG-engenharia`, ramo `codex/rg-engenharia`, só neste computador, a partir de `7aa404d2`. Nada enviado nem publicado. `public/data`, `director.ts`, câmera, `App.tsx`, interface e regras de luz: intocados.
+- **O que mudou, uma tarefa por commit:**
+  1. *Saturno com anel desde a chegada* (`gigante.ts`): o perfil do anel (13 KB, dois arquivos) desce junto da primeira imagem do globo.
+  2. *Primeira ida à galáxia sem travada* (`carregamento.ts`): o primeiro pedido da placa ao navegador (450 ms) sai da viagem e vai para trás da cortina.
+  3. *Terra com relevo cedo* (`terra.ts`, `ladrilhosDoCorpo.ts`, `nuvemFinaDoCorpo.ts`): fora do filme, o limite para pedir o chão mede o chão embaixo da câmera, não o disco inteiro, que numa janela de 900 px nunca passava. O ar definitivo entra fundindo no globo e no chão; ligar e desligar o ar não joga fora o chão baixado; com a Terra no foco, as nuvens finas descem com a mesma urgência do chão.
+  4. *Destino antes do abandonado; detalhe baixado aparece* (`texturas.ts`): o ar da Terra (6,4 MB) de quem já foi embora espera a linha parar; no foco do Atlas cada imagem entra assim que está na placa, sem esperar as outras.
+  5. *Quem sai solta a linha* (`ladrilhosDoCorpo.ts`, `terra.ts`, `lua.ts`): o chão pedido cedo pela Terra segurava a linha meio segundo depois da saída, e Júpiter chegava 0,7 s mais tarde. O que o corpo abandonado ainda não recebeu é cortado no mesmo quadro; o que já chegou fica.
+- **No filme:** o limite novo, a troca imagem por imagem, a prioridade das nuvens e o corte do item 5 só valem no foco do Atlas; o perfil do anel pedido com o globo e o ar que entra fundindo valem também nele.
+
+- **Medido, primeira visita com cache vazio, linha simulada, janela de 1600×900** (controle = `7aa404d2`; segundos a partir do clique; onde há dois números, duas visitas):
+
+| O quê | Linha | Antes | Agora |
+|---|---|---|---|
+| Terra de perto: relevo na tela depois que a cortina abre | 3,2 Mb/s | 79 s | 0,5 a 0,6 s |
+| Terra de perto: relevo na tela depois que a cortina abre | 6 Mb/s | 44 s | 0,3 s |
+| Terra de perto: cor grande na tela | 3,2 Mb/s | 150 s | 106 e 108 s |
+| Terra de perto: tudo pronto | 3,2 Mb/s | 150 s | 149 e 151 s |
+| Terra de perto: tudo pronto | 6 Mb/s | 83 s | 86 s |
+| Telefone emulado, processador 4× mais lento: cor grande | 6 Mb/s | 55 s | 43 s |
+| Telefone emulado: tudo pronto | 6 Mb/s | 62 s | 61 s |
+| Saturno: anel depois do globo | 3,2 Mb/s | 0,5 s | mesmo quadro |
+| Volta à Terra (visita com Júpiter e Saturno): cor grande | 3,2 Mb/s | 49 s | 26 e 27 s |
+| Volta à Terra: tudo pronto | 3,2 Mb/s | 49 e 50 s | 59 e 60 s |
+| Volta à Terra: cor grande / tudo pronto | 6 Mb/s | 24 / 24 s | 14 / 32 s |
+| Terra → Júpiter: globo na tela | 3,2 Mb/s | 0,8 s | 0,8 e 1,3 s |
+| Terra → Júpiter: globo na tela | 6 Mb/s | 0,4 e 0,5 s | 0,6 e 0,7 s |
+| Júpiter → Saturno: globo na tela | 3,2 / 6 Mb/s | 4,1 / 1,2 s | 4,1 e 4,7 / 1,2 e 1,3 s |
+| Lua → Terra: cor grande / tudo pronto | 6 Mb/s | 35 / 40 s | 18 / 39 s |
+| Lua → Terra, telefone emulado: cor grande / mapas todos | 6 Mb/s | 16 / 16 s | já na tela / 15 s |
+| Lua nítida, primeira visita | 6 Mb/s | 34 s | 34 e 35 s |
+| Primeira ida a Betelgeuse: quadro mais longo | 60 Mb/s | 467 e 500 ms | 33 a 50 ms (3 visitas) |
+| Ligar ou desligar o ar: chão de perto na tela | 60 Mb/s | some por mais de 1 s | não some |
+
+- **O que piorou, e por quê:** na visita curta a Terra da volta fica completa 8 a 10 s mais tarde, porque nos 8 s do pouso a linha traz o relevo que se está vendo, e não os 3 MB de mapas grandes que o controle adiantava. A cor, que é o que se vê, chega 10 a 23 s antes. A mesma visita baixa 42 a 44 MB a 3,2 Mb/s, contra 37 e 38; é o relevo a mais. Quem sai da Terra com o relevo ainda descendo pode esperar até 0,5 s a mais por Júpiter ou Saturno: é o que já estava dentro da linha, que ninguém consegue tirar. Essa perda fica: o que a devolvia custava mais caro (a ponte, abaixo).
+- **Memória:** pico das texturas na Terra 1.066 MB contra 1.045 a 1.082 do controle; no telefone, 564 contra 556. No passeio Terra, Lua, Júpiter, Saturno, Betelgeuse, Órion, Sagitário A*, 78 MB a mais do pouso até o fim (1.467 contra 1.389 no pico, em Saturno): são os ladrilhos do chão do pouso, dentro do teto que eles já tinham. Quadro mediano de 16,7 ms nos dois, sem quadro novo acima de 100 ms.
+- **O filme `luz`**, de 0 a 118 s, a 3,2 e a 6 Mb/s, contra o controle: os mesmos corpos com a mesma imagem no primeiro quadro de cada corte, som fora do lugar em nenhuma de cerca de 1.100 leituras, o mesmo pico de memória (511 e 1.023 MB). Das 22 fotos lado a lado, 21 iguais até o grão; a de 73 s a 6 Mb/s difere por um instante de movimento de câmera. Dos 100 aos 296 s, a 6 Mb/s, com o conjunto final: o mesmo em cada corte (Júpiter, Saturno, Plutão, a Terra do fecho), o mesmo pico (825 MB), o mesmo pior quadro (167 ms), som fora do lugar em 10 de 2.033 leituras contra 8 de 1.796 e 11 de 2.024; de 29 fotos, 27 iguais até o grão e duas (100 e 226 s) com um instante de diferença.
+- **Luz real e assistida:** a imagem final é a do controle nas duas. Nada na luz foi tocado.
+- **O ar que chega com o chão já na tela** funde em 2 s: em 14 fotos seguidas, nenhuma muda mais que a vizinha, e os quadros seguem a 16,7 ms (o pior, 16,8).
+- **Conferência, neste ramo:** tipos e estilo limpos; os testes, 4.494 passaram, 2 pulados, nenhuma falha; `npm run build` limpo.
+- **Ponte no `director.ts`, medida e NÃO recomendada:** começar a baixar os mapas grandes da Terra da entrada antes de montar a galáxia (as três linhas de `aplicarTerra` a `adiantarATerra`, para logo depois de `adiantarALua()`). Na volta à Terra devolve quase toda a perda (tudo pronto em 53 s, não 60, a 3,2 Mb/s; 25 a 26, não 32, a 6), mas a cortina abre 1,4 s mais tarde a 3,2 Mb/s (média de 31,1 contra 29,7 s) e 1,3 s a 6 (22,8 contra 21,5), em quatro visitas com ela e seis sem. A cortina é de todos; o fim da volta, de quem volta. Não aplicar assim.
+- **Limites:** linha e telefone simulados neste computador; nada visto em telefone ou rede de verdade. Os ladrilhos da NASA vieram de uma cópia local. A 6 Mb/s, uma visita de cada na Terra de perto e no telefone. Na primeira visita ao telefone emulado pela Lua a cortina abriu em 33 s contra 27 do controle, com a máquina mais carregada (26% contra 2%): uma visita de cada, a repetir na integração. Marte não foi medido; Lua, Júpiter e Saturno, só no passeio a 60 Mb/s e nas visitas acima.
+- **Provas:** `capturas/rg-engenharia/` deste ramo (fora do git): pranchas `prancha-*.jpg`, `entrada-do-ar.gif`, fotos e um `.json` por visita; `filme/`; as ferramentas em `bancada/`. `invalido-v5/` não vale: pacote montado sem o terreno da Lua. As linhas de Júpiter, Saturno e Lua são do conjunto final (`v6-*`); as outras, de antes do item 5 (`v4-*`), que não as toca.
+
+---
+
 WarpScope — Marco de qualidade: o filme em linha lenta, as legendas, o Atlas e a cauda da música, 27/12/2026
 
 ## Marco de qualidade — leia isto primeiro; abaixo vem, inteiro, o estado da Lua e o histórico

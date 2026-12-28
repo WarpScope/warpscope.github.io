@@ -231,6 +231,21 @@ describe('ladrilhos sob demanda do corpo', () => {
     }
   });
 
+  it('o corpo que perde o foco solta a linha na hora, e no filme o pedido tem a carência de 30 quadros', () => {
+    for (const noFoco of [false, true]) {
+      const sinais: AbortSignal[] = [];
+      const b = bancada(8192, 'cinema', (_url, init) => { sinais.push(init.signal!); return new Promise(() => {}); });
+      b.sut.noFoco = noFoco;
+      atualizar(b, VISTA_PERTO, 1);
+      expect(sinais.length).toBeGreaterThan(0);
+      b.sut.noFoco = false;
+      atualizar(b, null, 2);
+      expect(sinais.every((s) => s.aborted)).toBe(noFoco);
+      atualizar(b, null, 31);
+      expect(sinais.every((s) => s.aborted)).toBe(true);
+    }
+  });
+
   it('mostra as malhas só com o programa ligado, sem segurar os pedidos, e ignora a espera de outra faixa', async () => {
     vi.useFakeTimers();
     const compilados: THREE.Material[] = [];
@@ -424,6 +439,29 @@ describe('ladrilhos sob demanda do corpo', () => {
     expect(depois.every((m) => m.material.uniforms.uArNovo!.value === 1)).toBe(true);
     expect(antes.every((m) => m.parent === null)).toBe(true);
     expect(b.chamadas.length).toBe(pedidos);
+  });
+
+  it('a troca que funde deixa a roupa de antes por cima, no mesmo ladrilho, até a troca acabar', async () => {
+    const b = bancada(4096);
+    for (let q = 1; q < 60; q++) {
+      atualizar(b, VISTA_ESTREITA, q);
+      await assentar();
+    }
+    b.sut.prepararRoupa(b.superficie.material.clone(), 'NOVO', true);
+    expect(b.sut.vestirRoupa()).toBe(true);
+    b.sut.fundirRoupa(0.25);
+    atualizar(b, VISTA_ESTREITA, 60);
+    const [novas, saem] = [b.sut['malhas'], [...b.sut['saindo']]];
+    expect(saem).toHaveLength(novas.length);
+    expect(novas.some((m) => m.visible)).toBe(true);
+    saem.forEach((m, i) => {
+      expect(m.visible).toBe(novas[i]!.visible);
+      expect(m.material.uniforms.uMapaLadrilho).toBe(novas[i]!.material.uniforms.uMapaLadrilho);
+      expect([m.material.fragmentShader, m.material.blendAlpha, m.material.depthWrite]).toEqual([GLSL, 0.75, false]);
+    });
+    b.sut.fundirRoupa(1);
+    expect(saem.every((m) => m.parent === null)).toBe(true);
+    expect(b.sut['saindo']).toHaveLength(0);
   });
 
   it('usa a janela e o passo da folha mais grossa durante a descida até a fina chegar', async () => {

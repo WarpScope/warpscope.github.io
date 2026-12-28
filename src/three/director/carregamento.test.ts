@@ -122,6 +122,8 @@ describe('montarCarga: a camada WebGPU só quando querida (19/11/2026)', () => {
     assarCarga.mockReset();
     assarCarga.mockResolvedValue({ poeira: mapa(), estrutura: mapa(), pacote: {} });
     vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const requestAdapter = vi.fn(async () => null);
+    vi.stubGlobal('navigator', { gpu: { requestAdapter } });
     await montarCarga({
       catalogos: null,
       tier: 'performance',
@@ -130,6 +132,8 @@ describe('montarCarga: a camada WebGPU só quando querida (19/11/2026)', () => {
       camadaQuerida: false,
       aoAvancar: () => {},
     });
+    // a parada do primeiro `requestAdapter` fica sob a cortina, não na primeira viagem (27/12)
+    expect(requestAdapter).toHaveBeenCalledOnce();
     // só a principal
     expect(assarCarga).toHaveBeenCalledOnce();
     expect(criar).not.toHaveBeenCalled();
@@ -146,6 +150,7 @@ describe('montarCarga: a camada WebGPU só quando querida (19/11/2026)', () => {
       paraOMotor: 'principal',
       soOMotor: true,
     });
+    vi.unstubAllGlobals();
     vi.restoreAllMocks();
   });
 });

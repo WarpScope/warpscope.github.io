@@ -1474,22 +1474,64 @@ it('sem ?ar=tabela, a Terra funda usa exatamente os textos de hoje e não gera t
   terra.dispose();
 });
 
-it('trocar o ar ao vivo refaz os ladrilhos, que copiam o ar ao nascer, e só declara o ar em uso quando pronto', async () => {
+/** o ar tabelado de mentira que `montarArTabeladoDaTerra` entrega */
+const arDeMentira = () => ({
+  uniformes: { uFusaoDoAr: { value: 1 } } as Record<string, THREE.IUniform>,
+  frags: { superficie: 'S', nuvens: 'N', volume: 'V', atmosfera: 'A', ladrilho: 'L' },
+  ms: 1, origem: 'arquivo', minimoDoEspalhamento: [1, 1, 1], dispose: vi.fn(),
+}) as unknown as Awaited<ReturnType<typeof montarArTabeladoDaTerra>>;
+
+it('ligar e desligar o ar ao vivo troca a roupa do chão de perto sem refazê-lo (27/12)', async () => {
   const { terra } = await terraNaTela('profundidade');
-  const ladrilho = () => terra.group.children.find(
-    (m) => m instanceof THREE.Mesh && (m.material as THREE.ShaderMaterial).vertexShader === LADRILHO_VERT
-  );
-  terra.definirVariante('profundidade', false, { telefone: false, quemSobe: { initTexture: vi.fn() }, alturas: null });
-  const antes = ladrilho();
-  expect(antes).toBeDefined();
-  terra.definirArTabelado(true);
-  expect(terra.estadoDoArTabelado).toBe('gerando');
-  expect(terra.arTabeladoEmUso).toBe(false);
-  expect(terra.group.children).not.toContain(antes);
-  // enquanto o ar gera, nenhum ladrilho nasce: o que nascesse agora seria refeito (e rebaixado) quando ele ficar pronto
-  expect(ladrilho()).toBeUndefined();
-  // descartada antes de a carga voltar: nada é buscado nem aplicado
-  terra.dispose();
+  const info = vi.spyOn(console, 'info').mockImplementation(() => {});
+  let entregar: (ar: Awaited<ReturnType<typeof montarArTabeladoDaTerra>>) => void = () => {};
+  vi.mocked(montarArTabeladoDaTerra).mockImplementationOnce(() => new Promise((ok) => { entregar = ok; }));
+  try {
+    terra.definirVariante('profundidade', false, { telefone: false, quemSobe: { initTexture: vi.fn() }, alturas: null });
+    const chao = terra['ladrilhos']!;
+    const frag = () => new Set(chao['malhas'].map((m) => m.material.fragmentShader));
+    const deHoje = frag();
+    terra.definirArTabelado(true);
+    expect([terra.estadoDoArTabelado, terra.arTabeladoEmUso]).toEqual(['gerando', false]);
+    expect([terra['ladrilhos'], frag()]).toEqual([chao, deHoje]);
+    // desligado na espera: o ar chega, fica guardado, e o chão segue com o de hoje
+    terra.definirArTabelado(false);
+    await flush();
+    entregar(arDeMentira());
+    await flush();
+    expect([terra.estadoDoArTabelado, terra['ladrilhos'], frag()]).toEqual(['pronto', chao, deHoje]);
+    terra.definirArTabelado(true);
+    expect([terra['ladrilhos'], frag()]).toEqual([chao, new Set(['L'])]);
+    terra.definirArTabelado(false);
+    expect([terra['ladrilhos'], frag()]).toEqual([chao, deHoje]);
+  } finally {
+    info.mockRestore();
+    terra.dispose();
+  }
+});
+
+it('numa janela de 900 px o chão de perto também não espera o ar: vale o chão embaixo, não o disco (27/12)', async () => {
+  vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>(() => {})));
+  vi.mocked(montarArTabeladoDaTerra).mockImplementationOnce(() => new Promise(() => {}));
+  const { terra } = await terraNaTela('profundidade');
+  try {
+    terra.definirArTabelado(true);
+    await flush();
+    terra.definirVariante('profundidade', false, { telefone: false, quemSobe: { initTexture: vi.fn() }, alturas: null });
+    const olhando = (raios: number, extra = {}) => quadro(
+      centroPc(JD).add(new THREE.Vector3(RAIO_EQ_TERRA_PC * raios, 0, 0)),
+      { direcaoDaCamera: new THREE.Vector3(-1, 0, 0), fovDeg: 58, screenHPx: 900, meioConeDaTelaRad: 0.6, ...extra }
+    );
+    terra.atualizar(olhando(1.12, { pedidoDoRoteiro: true })); // o filme fica na régua dele
+    terra.atualizar(olhando(1.6)); // daqui o mapa inteiro de 8192 basta
+    expect(terra['ladrilhos']).toBeNull();
+    terra.atualizar(olhando(1.12));
+    expect(terra['ladrilhos']).not.toBeNull();
+    expect(terra.estadoDoArTabelado).toBe('gerando');
+  } finally {
+    terra.dispose();
+    vi.unstubAllGlobals();
+  }
 });
 
 it('com a noite enchendo a tela, o chão de perto não espera o ar tabelado, e o ar o veste sem refazê-lo (22/12)', async () => {

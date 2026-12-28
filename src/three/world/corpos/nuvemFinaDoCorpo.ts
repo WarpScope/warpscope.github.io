@@ -205,6 +205,8 @@ export class NuvemFinaDoCorpo {
   private chaveDaJanela: string | null = null;
   private naJanela: ReadonlySet<string> = new Set();
   private descartado = false;
+  /** o corpo é o foco do Atlas: descem com os ladrilhos do chão, e não atrás deles (`LadrilhosDoCorpo.noFoco`) */
+  noFoco = false;
 
   constructor(opcoes: OpcoesDaNuvemFina) {
     this.opcoes = opcoes;
@@ -361,7 +363,7 @@ export class NuvemFinaDoCorpo {
     try {
       const resposta = await this.opcoes.buscar(`${this.pasta}/${chave}.webp`, {
         signal, mode: 'cors', credentials: 'omit', referrerPolicy: 'no-referrer',
-        priority: 'low', // atrás do som do filme (`pedacosDeSom.ts`)
+        priority: this.noFoco ? 'auto' : 'low', // no filme, atrás do som (`pedacosDeSom.ts`)
       });
       if (!resposta.ok) throw new Error(`HTTP ${resposta.status}`);
       const bytes = await this.opcoes.decodificar(await resposta.blob());

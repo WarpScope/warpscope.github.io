@@ -268,6 +268,13 @@ export async function montarCarga(opts: {
   // a camada querida já: a principal vem também empacotada para o motor
   // (no trabalhador; na thread eram ~0,7 s de quadro parado, 02/12/2026)
   const camadaJa = caminho === 'webgpu' && opts.camadaQuerida;
+  // O PRIMEIRO `requestAdapter` da página para a tela por ~0,45 s, sozinho (27/12,
+  // medido etapa por etapa; o resto do nascimento não aparece). A camada que
+  // nasce depois o faria no meio da primeira viagem para longe: ele sai agora,
+  // sob a cortina, e o adaptador é largado.
+  if (caminho === 'webgpu' && !camadaJa) {
+    void navigator.gpu?.requestAdapter({ powerPreference: 'high-performance' }).catch(() => {});
+  }
   const principal = assarCargaEmWorker(
     { ...pedido, nuvens: pedido.soParticulas, paraOMotor: camadaJa ? 'principal' : undefined },
     aoAvancar,
