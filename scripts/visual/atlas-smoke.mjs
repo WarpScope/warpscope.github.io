@@ -39,7 +39,7 @@
 //
 //     São dois regimes, e o veredito escolhe pelo próprio relógio:
 //     com o jd IGUAL dos dois lados o VETOR relativo à Terra atravessa
-//     em 1 ulp (medido 1,4e-16 em t=10 e 5,1e-16 em t=100, teto 1e-9);
+//     em 1 ulp (medido 1,4e-16 em t=17 e 5,1e-16 em t=100, teto 1e-9);
 //     com o jd ANDANDO só a DISTÂNCIA de enquadramento atravessa
 //     (medido 3,8e-5 em t=250 — 2,3 km em 60.165 —, teto 1e-4), porque
 //     o pouso reconstrói a pose como (direção, distância) contra o eixo
@@ -48,8 +48,9 @@
 //
 //     Os três instantes seguem sendo escolhidos por REGIME, e agora cada
 //     um cai num degrau diferente do pouso — que é o que faz a trinca
-//     valer a pena: t=10 a 0,34 UA do Sol, sem corpo mais perto que ele
-//     (degrau `sistema`); t=100 a 1.911 pc, fora do sistema (degrau
+//     valer a pena: t=17 (era t=10 até o corte de 18/12, que abre em
+//     Órion) a 0,34 UA do Sol, sem corpo mais perto que ele (degrau
+//     `sistema`); t=100 a 1.911 pc, fora do sistema (degrau
 //     `céu`, o que nasceu com esta obra); t=250 na coda, a 10 mil km da
 //     Terra (degrau `corpo`).
 //
@@ -262,7 +263,7 @@ async function principal() {
     // ---- 1, 2 e 3: ida e volta, prontidão, e a abertura reproduzível --
     // Os TRÊS instantes não são redundância — cada um deixa a câmera do
     // filme num regime diferente na hora de cruzar o portal (medido):
-    // t=10 dentro dos 2 pc de casa (o raio em que a LUT do raymarch se
+    // t=17 dentro dos 2 pc de casa (o raio em que a LUT do raymarch se
     // reusa), t=100 a 1.911 pc, e t=250 grampeado no fim (193 s), de
     // volta em casa pela coda e já com o palco quente. Foi essa variedade
     // que denunciou a LUT herdada do trajeto — com um instante só, o gate
@@ -301,7 +302,7 @@ async function principal() {
      *  o piso é o desencontro de 3,8 km entre a Terra do buffer da camada
      *  e o `atlas.alvo` que o pouso enquadra. */
     const TETO_DA_DISTANCIA = 1e-4;
-    for (const T of [10, 100, 250]) {
+    for (const T of [17, 100, 250]) {
       await sessao.ir(`t=${T}&${PIN_DO_TRIO}`);
       const antesFase = await sessao.js('window.__director.captura.fase');
       const antesT = await sessao.js('window.__director.currentTime');
@@ -366,7 +367,7 @@ async function principal() {
     // cabeçalho). Enquanto o portal jogava a pose fora, este número era 1.
     // DESDE 22/11 cada PAR tem de diferir mais de 10× o teto (`julgarPar`): no
     // md5, o pisca de 1/255 sozinho já dava três vistas a um portal parado.
-    for (const [a, b] of [[10, 100], [10, 250], [100, 250]]) {
+    for (const [a, b] of [[17, 100], [17, 250], [100, 250]]) {
       const par = julgarFotos(
         `o portal leva a câmera: a entrada em t=${a} × a de t=${b}`, 'diferente', doAtlas.get(a), doAtlas.get(b)
       );
@@ -941,17 +942,18 @@ async function principal() {
     // fora `t=167` não muda com `nogdust` (0 px) — a extinção por partícula
     // vai para o `brightMat`, que desenha de DENTRO do disco. Em `t=60`
     // (dentro) ela muda 239.331 px (25 % da foto), até 191/255, e a vista assenta em ~9 s
-    // com o par do mesmo estado em 0 px. O `noglow` vai para `t=153`, a vista
-    // `edgeon` (`destravar/xviii-noglow-e-estabilidade.md`): ele só apaga o
-    // halo de perfil e a anã de Sagitário, e no patamar de t=150–153 muda
-    // 29.708 px até 87/255 (3,1 %, 10,5× o "diferente"); em `t=167` eram só
-    // 1.267 px (0,13 %), abaixo dos 10× do teto. As LÂMINAS (`nodisc`)
+    // com o par do mesmo estado em 0 px. O `noglow` vai para `t=140.5`, o
+    // meio do plano de perfil (`edge`; era t=153 até o corte de 19/12, que
+    // hoje é de cima): ele só apaga o halo de perfil e a anã de Sagitário, e
+    // no patamar de t=139–142 muda os mesmos 29.708 px até 87/255 (3,1 %,
+    // 10,5× o "diferente"); em `t=167` eram só 1.267 px (0,13 %), abaixo dos
+    // 10× do teto (`destravar/xviii-noglow-e-estabilidade.md`). As LÂMINAS (`nodisc`)
     // não mudam NENHUMA das vistas medidas (t=30, 60, 100, 130, 145, 167):
     // no modo partículas elas não acendem (`galaxy.ts:1238`, `!soParticulas`,
     // e `:393` as apaga de vez). A cobrança "a camada muda" fica DECLARADA
     // para ela, com o número medido a cada corrida — e se um dia ela mudar a
     // vista, a declaração caducou e reprova.
-    const VISTA_DA_CAMADA = { nodisc: 't=60', nogdust: 't=60', noglow: 't=153' };
+    const VISTA_DA_CAMADA = { nodisc: 't=60', nogdust: 't=60', noglow: 't=140.5' };
     for (const flag of ['nodisc', 'nogdust', 'noglow']) {
       const vista = VISTA_DA_CAMADA[flag];
       await sessao.ir(`${vista}&${PIN}&${flag}=1`);
