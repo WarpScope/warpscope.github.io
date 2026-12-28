@@ -2777,7 +2777,6 @@ export class StellarBody {
       bakeSwapT: 0,
       bakeCycleDt: 0.4,
       camDist: DONOR_FIT,
-      fitDist: DONOR_FIT,
       MACRO_SLOW,
       ROT_SPEED: this.rotSpeed,
       rtType: THREE.HalfFloatType,
@@ -4216,10 +4215,7 @@ ${glslDoGas(gas, rGas, kAch, true)}
     ctx.sunUniforms.uFlare.value.set(ctx.surfFlareDir.x, ctx.surfFlareDir.y, ctx.surfFlareDir.z, sfEnv);
     ctx.sunUniforms.uFlareGeo.value.set(ctx.flareTanDir.x, ctx.flareTanDir.y, ctx.flareTanDir.z, sfSep);
     ctx.sunUniforms.uFlarePerp.value.set(ctx.flarePerpDir.x, ctx.flarePerpDir.y, ctx.flarePerpDir.z, sfLen);
-    ctx.sunUniforms.uFlareRib.value.set(
-      sfRib, 0.01, ctx.flareSeedVal,
-      Math.min(2.6, Math.max(1.0, ctx.fitDist / ctx.camDist))
-    );
+    ctx.sunUniforms.uFlareRib.value.set(sfRib, 0.01, ctx.flareSeedVal);
 
     // --- loops coronais + arcada pós-flare ---
     ctx.updateLoops(delta);
