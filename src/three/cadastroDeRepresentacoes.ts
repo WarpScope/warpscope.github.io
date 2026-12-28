@@ -213,7 +213,7 @@ export const CADASTRO_DE_REPRESENTACOES: readonly RepresentacaoDeclarada[] = [
     fatorDeBrilho: null,
     destino: 'migra',
     migracao: 'M1',
-    emiteGlPointSize: true,
+    emiteGlPointSize: false,
     razao:
       'FECHADO no M1: uFiltroSolar = overrideExpoente e uWorldFade = peso da lei ' +
       '(fator de brilho VIVO 2,7e10^(1−g) pela rampa, §5.8 — por rampa, não por ' +
@@ -418,7 +418,7 @@ export const CADASTRO_DE_REPRESENTACOES: readonly RepresentacaoDeclarada[] = [
     // pendências), unidade própria do vendorizado. Entra com o resto
     // emissivo no M7, onde fonte fora-da-unidade é o assunto do commit.
     migracao: 'M7',
-    emiteGlPointSize: true,
+    emiteGlPointSize: false,
     razao:
       'campo E(x,t) do §5.18, NOMEADO no M1 (estadoDaLei, stellarBody) com ' +
       'critério de visibilidade PRÓPRIO (cone < texel, limboFade) — nunca o LOD ' +

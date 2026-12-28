@@ -119,11 +119,11 @@ describe('o halo de contorno fundido no FILM_SHADER (C6)', () => {
 });
 
 describe('o aquecimento do arranque leva a lente de cinema', () => {
-  it('os quatro materiais de tela do reflexo entram em `warmupMaterials`, com e sem o knee', () => {
+  it('os cinco materiais de tela da lente entram em `warmupMaterials`, com e sem o knee', () => {
     const passeDaLente = new PasseDaLente(new THREE.PerspectiveCamera(50, 16 / 9));
     const ler = Object.getOwnPropertyDescriptor(Post.prototype, 'warmupMaterials')!.get!;
     const knee = { material: new THREE.ShaderMaterial() };
-    expect(passeDaLente.materiaisDeTela).toHaveLength(4);
+    expect(passeDaLente.materiaisDeTela).toHaveLength(5);
     expect(ler.call({ kneeOn: false, knee, passeDaLente })).toEqual(passeDaLente.materiaisDeTela);
     expect(ler.call({ kneeOn: true, knee, passeDaLente })).toEqual([knee.material, ...passeDaLente.materiaisDeTela]);
     passeDaLente.dispose();

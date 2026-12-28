@@ -424,7 +424,7 @@ describe('a Forja desligada não muda nada', () => {
 
   it('o tier leva o assado da regra', () => {
     const r = forjaDe(bet)!;
-    const tier = { fbm: 5, seg: 128, simW: 768, simH: 384, simStep: 1 / 22, prom: 6, chromo: 1024, granFreq: 30, lic7: true, loops: 12, larc: 7, lseg: 36, cstep: 22, cmestep: 16 };
+    const tier = { fbm: 5, seg: 128, simW: 768, simH: 384, simStep: 1 / 22, prom: 6, chromo: 1024, granFreq: 30, lic7: true, loops: 12, larc: 7, lseg: 36, feixe: 5, fios: 40, fseg: 56, cstep: 22, cmestep: 16 };
     expect(tierDaEstrela(tier, bet, r).chromo).toBe(r.assado);
     expect(tierDaEstrela(tier, bet).chromo).toBe(256);
   });

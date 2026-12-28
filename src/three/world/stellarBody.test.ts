@@ -560,7 +560,7 @@ describe('a normal da casca das espículas numa estrela achatada', () => {
 
 describe('um motor, qualquer estrela — os parâmetros novos são neutros no Sol', () => {
   const sunJs = readFileSync(new URL('./sol/sun.js', import.meta.url), 'utf8');
-  const tier = { fbm: 5, seg: 128, simW: 768, simH: 384, simStep: 1 / 26, prom: 7, chromo: 2048, granFreq: 34, lic7: true, loops: 16, larc: 9, lseg: 44, cstep: 36, cmestep: 24 };
+  const tier = { fbm: 5, seg: 128, simW: 768, simH: 384, simStep: 1 / 26, prom: 7, chromo: 2048, granFreq: 34, lic7: true, loops: 16, larc: 9, lseg: 44, feixe: 7, fios: 60, fseg: 72, cstep: 36, cmestep: 24 };
 
   it('o tier do Sol é o MESMO objeto; sem dínamo, o retrato mínimo; laços pela atividade com teto', () => {
     expect(tierDaEstrela(tier, SOL_PARAMS)).toBe(tier);
