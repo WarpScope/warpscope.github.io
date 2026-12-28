@@ -2006,19 +2006,27 @@ async function principal() {
     // "corpo" ele passa a ser o EIXO DO PLANETA — e os dois são coisas
     // bem diferentes: 23,4° de diferença, que é a torção que o visitante
     // via no globo.
-    await sessao.ir('atlas=1&foco=terra&ver=corpo&q=cinema&shot=1');
+    // Desde 27/12 a chegada gira em volta do corpo, e o `camera.up` gira com
+    // ela: mede-se o EIXO COMO ELE SAI NA TELA, onde o globo está. A data é
+    // fixa porque há datas em que os dois polos caem quase na mesma linha.
+    await sessao.ir('atlas=1&foco=terra&ver=corpo&jd=2461402&q=cinema&shot=1');
     await sessao.assentar();
-    const noCorpo = JSON.parse(await sessao.js(`JSON.stringify({
-    degrau: window.__director.escadaViva.degrau,
-    up: window.__director.engine.camera.up.toArray() })`));
+    const noCorpo = JSON.parse(await sessao.js(`(() => {
+    const d = window.__director, c = d.engine.camera, a = d.atlas.alvo;
+    const volta = c.quaternion.clone().invert();
+    const naTela = (v) => v.sub(c.position).applyQuaternion(volta).multiplyScalar(-1 / v.z);
+    const daVertical = (x, y, z) => {
+      const p = naTela(a.clone().set(x, y, z).multiplyScalar(d.atlas.raioDoAlvo / 100).add(a)).sub(naTela(a.clone()));
+      return Math.atan2(p.x, p.y) * 180 / Math.PI; };
+    return JSON.stringify({ degrau: d.escadaViva.degrau,
+      eixo: daVertical(0, 0, 1), ecliptica: daVertical(0, -0.3977, 0.9175) }); })()`));
     // o eixo da Terra em EQUATORIAL J2000 é o próprio polo celeste: (0,0,1)
     // a menos de precessão. O polo da ECLÍPTICA, no mesmo frame, é
-    // (0, −0,3977, 0,9175) — se o `up` fosse ele, o y valeria −0,4.
-    const desvioDoEixo = Math.acos(Math.min(1, Math.abs(noCorpo.up[2]))) * (180 / Math.PI);
+    // (0, −0,3977, 0,9175).
     conferir(
-      noCorpo.degrau === 'corpo' && desvioDoEixo < 1 && Math.abs(noCorpo.up[1]) < 0.05,
-      `no degrau "corpo" o alto da tela é o EIXO DA TERRA, a ${desvioDoEixo.toFixed(2)}° do`
-        + ` polo celeste e não os 23,4° da eclíptica (up=${noCorpo.up.map((v) => v.toFixed(4))})`
+      noCorpo.degrau === 'corpo' && Math.abs(noCorpo.eixo) < 2 && Math.abs(noCorpo.ecliptica) > 10,
+      `no degrau "corpo" quem fica em pé na tela é o EIXO DA TERRA (${noCorpo.eixo.toFixed(2)}° da`
+        + ` vertical), e não o polo da eclíptica (${noCorpo.ecliptica.toFixed(2)}°)`
     );
 
     // ---- 17: O ALVO VIVO com o relógio andando (Onda 7) --------------

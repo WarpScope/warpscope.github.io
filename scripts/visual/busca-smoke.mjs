@@ -38,8 +38,8 @@
 //  8. OS OVERLAYS SÃO DA FASE que os hospeda: sair dela e voltar não os
 //     faz renascer sozinhos, nem com o foco preso dentro deles.
 //  9. OS DEZ CORPOS DO SISTEMA são alvo de verdade: `?foco=terra`
-//     resolve, a paleta os acha pelo nome pt-BR, a escolha enquadra a
-//     ÓRBITA e o clique no rótulo faz o mesmo.
+//     resolve e enquadra a ÓRBITA; a paleta os acha pelo nome pt-BR, e a
+//     escolha chega no CORPO.
 // 10. O ATALHO DO TECLADO (item 8): "/" e Ctrl+K abrem a paleta; o "/"
 //     que abriu não vaza para o campo, e com ela aberta "/" é digitação.
 import { pathToFileURL } from 'node:url';
@@ -725,9 +725,10 @@ async function principal() {
       emNetuno === 'Netuno' && /planeta/.test(listaCorpo) && /UA/.test(listaCorpo),
       `a paleta acha "netuno" e a escolha ENQUADRA ("${listaCorpo}" → "${emNetuno}")`
     );
+    // desde 27/12 a busca chega no CORPO: a câmera fica a 30 UA do Sol, ao lado de Netuno
     conferir(
-      distNetuno > distTerra * 20,
-      `e a órbita dele é outra escala: ${distNetuno.toFixed(0)} UA contra ${distTerra.toFixed(1)}`
+      (await sessao.js('window.__director.escadaViva.degrau')) === 'corpo' && Math.abs(distNetuno - 30) < 1,
+      `e chega NELE, não no mapa da órbita: ${distNetuno.toFixed(1)} UA do Sol contra ${distTerra.toFixed(1)}`
     );
     const urlDoCorpo = await sessao.js('location.search');
     await trocarQualidade(sessao, 'alta');
