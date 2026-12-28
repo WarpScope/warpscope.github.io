@@ -979,7 +979,8 @@
     --selo-desce: 0px;
   }
   .hud-root:has(.atlas-alcas) .atlas-contexto-agora.longo {
-    font-size: clamp(0.6875rem, calc((92vw - var(--selo-largura) - 1.625rem) / 13.8), calc(1.125rem * var(--letra-travada)));
+    --sobra-para-o-nome: calc(92vw - var(--selo-largura) - 1.625rem);
+    font-size: clamp(0.6875rem, calc(var(--sobra-para-o-nome) / 13.8), calc(1.125rem * min(var(--ui), 1.2) / var(--ui)));
   }
   .hud-root:has(.atlas-alcas) .atlas-topo-esquerda,
   .hud-root:has(.atlas-alcas) .atlas-rodape .atlas-selo-resumo {
