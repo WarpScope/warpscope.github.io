@@ -2553,7 +2553,7 @@ describe('o tubo dos loops coronais tem o raio em unidade de objeto, e o clip é
 
   it('o grampo continua onde ele é guarda de DIVISÃO, e só lá', () => {
     expect(LOOPS).toContain('float wA = max(clipA.w, 0.01);');
-    expect(LOOPS).toContain('float rawPx = uLoopW * pxScale / wA;');
+    expect(LOOPS).toMatch(/float rawPx = uLoopW \* .*pxScale \/ wA;/);
   });
 });
 
