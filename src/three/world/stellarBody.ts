@@ -665,6 +665,30 @@ export function taxaDeErupcoesPelaAtividade(nivel: number): number {
   return Number.isFinite(nivel) && nivel > 0 ? Math.min(nivel * nivel, TETO_DA_TAXA_DE_ERUPCOES) : 0;
 }
 
+/** a luz branca dos clarões: um corpo a ~10⁴ K (Kowalski, em Davenport et al. 2014, ApJ 797, 122) */
+const TEFF_DO_CLARAO_K = 1e4;
+
+/**
+ * O CLARÃO DE CADA ESTRELA relativo ao do Sol (que dá 1, 1 e 0 exatos):
+ *  · `ritmo`: quantas vezes mais depressa ele corre. Com a mesma energia a
+ *    duração cai com o campo, τ ∝ B^(−5/3) (Namekata et al. 2017, ApJ 851, 91);
+ *    o campo relativo é o `activityLevel`, já comprimido. Preso a 0,6–2,5;
+ *  · `forca` e `peso` da luz branca: o contraste em 550 nm de um corpo a 10⁴ K
+ *    contra a fotosfera, sobre o do Sol (~66× em Proxima). O brilho leva a
+ *    raiz quinta e a cor a raiz quadrada — COMPRESSÃO ARTÍSTICA declarada.
+ * A FORMA (duas fitas e arcada) é a do Sol: em outra estrela ninguém a viu.
+ */
+export function claraoDaEstrela(teffK: number, nivel: number): { ritmo: number; forca: number; peso: number } {
+  if (teffK === TEFF_SOL_K && nivel === 1) return { ritmo: 1, forca: 1, peso: 0 };
+  const planck = (T: number) => 1 / Math.expm1(14388 / (0.55 * T));
+  const contraste = planck(TEFF_SOL_K) / planck(teffK);
+  return {
+    ritmo: Math.min(2.5, Math.max(0.6, Math.pow(Math.max(nivel, 0), 5 / 3))),
+    forca: Math.pow(contraste, 0.2),
+    peso: Math.max(0, 1 - 1 / Math.sqrt(contraste)),
+  };
+}
+
 /** uma troca de texto com âncora ÚNICA — ausente ou repetida LANÇA */
 function trocarUma(texto: string, ancora: string, novo: string, quem: string): string {
   const i = texto.indexOf(ancora);
@@ -2573,6 +2597,8 @@ export class StellarBody {
   private readonly raioDaBordaDifusa: number;
   /** a frequência das erupções relativa ao Sol (1 = a do Sol, pulada) */
   private readonly taxaDeErupcoes: number;
+  /** o ritmo, a força e a cor do clarão desta estrela */
+  private readonly clarao: ReturnType<typeof claraoDaEstrela>;
   /** o eixo na base da cena (`eixoNaCena`) e o giro em torno dele */
   private readonly qEixo: THREE.Quaternion | null = null;
   private readonly qGiro = new THREE.Quaternion();
@@ -2619,6 +2645,7 @@ export class StellarBody {
     this.raioDaBordaDifusa = this.forja ? this.forja.atmosferaEmRaios : 1;
     this.taxaDeErupcoes =
       !this.semDinamo && params.activityLevel !== 1 ? taxaDeErupcoesPelaAtividade(params.activityLevel) : 1;
+    this.clarao = claraoDaEstrela(params.teffK, params.activityLevel);
     if (params.eixoNaCena) {
       const [ex, ey, ez] = params.eixoNaCena;
       this.qEixo = new THREE.Quaternion().setFromUnitVectors(
@@ -4153,12 +4180,12 @@ ${glslDoGas(gas, rGas, kAch, true)}
         // a frequência DA ESTRELA pela atividade (no Sol, pulado)
         if (this.taxaDeErupcoes !== 1) ctx.surfFlareCooldown /= Math.max(this.taxaDeErupcoes, 1e-3);
       }
-      ctx.surfFlareT += delta;
+      ctx.surfFlareT += delta * this.clarao.ritmo;
     }
     const sfImp = ctx.flareEnvImp(ctx.surfFlareT);
     const sfGrad = ctx.flareEnvGrad(ctx.surfFlareT);
-    let sfEnv = sfImp * 1.7 * ctx.surfFlareAmp;
-    let sfRib = (0.45 * sfImp + 0.85 * sfGrad) * 1.7 * ctx.surfFlareAmp;
+    let sfEnv = sfImp * 1.7 * ctx.surfFlareAmp * this.clarao.forca;
+    let sfRib = (0.45 * sfImp + 0.85 * sfGrad) * 1.7 * ctx.surfFlareAmp * this.clarao.forca;
     if (sfEnv < 0.004) sfEnv = 0;
     if (sfRib < 0.004) sfRib = 0;
     const sfSep = 0.018 + 0.05 * (1.0 - Math.exp(-ctx.surfFlareT * 0.45));
@@ -4167,6 +4194,12 @@ ${glslDoGas(gas, rGas, kAch, true)}
     ctx.sunUniforms.uFlareGeo.value.set(ctx.flareTanDir.x, ctx.flareTanDir.y, ctx.flareTanDir.z, sfSep);
     ctx.sunUniforms.uFlarePerp.value.set(ctx.flarePerpDir.x, ctx.flarePerpDir.y, ctx.flarePerpDir.z, sfLen);
     ctx.sunUniforms.uFlareRib.value.set(sfRib, 0.01, ctx.flareSeedVal);
+    if (this.clarao.peso > 0) {
+      // ⊘ o ganho da paleta, que a fotosfera inteira leva depois (como em `matizarPelaTemperatura`)
+      const [r, g, b] = corpoNegroUnitario(TEFF_DO_CLARAO_K);
+      const P = ctx.paleta.value as THREE.Vector3;
+      ctx.sunUniforms.uLuzDoClarao.value.set(r / P.x, g / P.y, b / P.z, this.clarao.peso);
+    }
 
     // --- loops coronais + arcada pós-flare ---
     ctx.updateLoops(delta);

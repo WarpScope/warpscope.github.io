@@ -384,6 +384,8 @@ export function createSunUniforms(ctx){
     uFlareGeo: { value: new THREE.Vector4(1, 0, 0, 0.02) },
     uFlarePerp: { value: new THREE.Vector4(0, 0, 1, 0.06) },
     uFlareRib: { value: new THREE.Vector3(0, 0.010, 0) },
+    // a cor da luz branca do clarão e o peso dela (0 no Sol): `claraoDaEstrela`
+    uLuzDoClarao: { value: new THREE.Vector4(1, 1, 1, 0) },
     uPlageEm: { value: knob('plageglow') },
     // R1b da régua única: o ganho por canal da paleta inteira, escrito por
     // quadro pela curva viva (`stellarBody.ts`, `porCurva`); 1,1,1 no ACES
@@ -504,6 +506,7 @@ export function createSunMesh(ctx){
     'uniform vec4 uFlareGeo;',
     'uniform vec4 uFlarePerp;',
     'uniform vec3 uFlareRib;',
+    'uniform vec4 uLuzDoClarao;',
     'uniform sampler2D uSimTex;',
     'uniform vec2 uSimTexel;',
     'varying vec3 vNormalW;',
@@ -846,13 +849,13 @@ export function createSunMesh(ctx){
     // e as mesmas células viram fonte HDR extra (>1.0) — o bloom desenha
     // o glow do máximo; termo aditivo ×uMaxK, 0.0 exato no calmo/det
     '  color += vec3(1.0, 0.85, 0.60) * uMaxK * 0.30 * smoothstep(0.95, 1.24, heat);',
-    '  color += vec3(1.0, 0.55, 0.22) * flareGlow * 3.6;',   // pico HDR do flare (~4x, backlog M2 nº5)
+    '  color += mix(vec3(1.0, 0.55, 0.22), uLuzDoClarao.rgb, uLuzDoClarao.w) * flareGlow * 3.6;',   // pico HDR do flare (~4x, backlog M2 nº5)
     // fitas: cromosfera aquecida a ~branco (mais neutra que o flash);
     // HDR um degrau abaixo do núcleo (2.2: acima disso o ACES achata os
     // strands num oval liso) — o bloom desenha o par de riscos. A fita que
     // se apaga desce pela rampa H-alfa: o quase branco fraco sobre a umbra
     // lia como cinza
-    '  color += mix(uCorFria, vec3(1.0, 0.74, 0.46), smoothstep(0.0, 0.8, flareRibG)) * flareRibG * 2.2;',
+    '  color += mix(uCorFria, mix(vec3(1.0, 0.74, 0.46), uLuzDoClarao.rgb, uLuzDoClarao.w), smoothstep(0.0, 0.8, flareRibG)) * flareRibG * 2.2;',
     // --- escurecimento + avermelhamento de limbo (lei linear, u=0.72) ---
     '  float limbU = 0.30;',   // núcleo H-alfa: u≈0.25-0.30 na literatura (bem mais suave que contínuo)
     '  color *= (1.0-limbU) + limbU*mu;',

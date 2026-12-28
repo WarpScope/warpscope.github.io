@@ -53,6 +53,7 @@ import {
   rocheDe,
   rotSpeedFromPeriod,
   taxaDeErupcoesPelaAtividade,
+  claraoDaEstrela,
   forcaDoVeu,
   pesoDaAsaLonga,
   tierDaEstrela,
@@ -570,6 +571,12 @@ describe('um motor, qualquer estrela — os parâmetros novos são neutros no So
     // o regime saturado (nivel ~8) não vira tempestade contínua: teto 6×
     expect(taxaDeErupcoesPelaAtividade(8.2)).toBe(6);
     expect(taxaDeErupcoesPelaAtividade(2.06)).toBeCloseTo(4.24, 2);
+    // e o clarão: o do Sol é o de sempre; o de Proxima, mais curto, mais forte e mais branco
+    expect(claraoDaEstrela(5772, 1)).toEqual({ ritmo: 1, forca: 1, peso: 0 });
+    const proxima = claraoDaEstrela(3054, 2.06);
+    expect(proxima.ritmo).toBe(2.5);
+    expect(proxima.forca).toBeCloseTo(2.25, 1);
+    expect(proxima.peso).toBeCloseTo(0.87, 1);
     // o véu: zero exato sem excesso, e nenhuma estrela passa do teto
     expect(forcaDoVeu(0)).toBe(0);
     expect(forcaDoVeu(0.99)).toBeLessThan(0.5);
