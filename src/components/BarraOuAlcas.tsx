@@ -196,11 +196,12 @@ function trechosDoContexto(
 }
 
 /**
- * A partir daqui o nome não divide a linha com o selo num telefone de
- * 390 px (medido na letra da casa, sobre os 1.822 nomes do app): o selo
- * desce uma linha (`09-celular.css`) e o nome fica inteiro.
+ * No telefone o nome divide a linha com o selo, que desce uma linha quando os
+ * dois não cabem (`09-celular.css`): a partir de 14 letras, em 390 px; com 12
+ * ou 13 ("Sistema Solar"), só em tela mais estreita com a letra grande.
+ * Medido na letra da casa, sobre os 1.822 nomes do app.
  */
-const LETRAS_DO_NOME_COMPRIDO = 14;
+const larguraDoNome = (letras: number) => (letras >= 14 ? ' longo' : letras >= 12 ? ' medio' : '');
 
 function ContextoDoAlvo({
   escada,
@@ -282,7 +283,7 @@ function ContextoDoAlvo({
           ))}
         </span>
       )}
-      <span className={`atlas-contexto-agora${agora.texto.length >= LETRAS_DO_NOME_COMPRIDO ? ' longo' : ''}`}>
+      <span className={`atlas-contexto-agora${larguraDoNome(agora.texto.length)}`}>
         {peca(agora)}
       </span>
     </p>
