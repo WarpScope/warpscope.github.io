@@ -125,9 +125,9 @@ const SIM_DT = 0.6 * MACRO_SLOW;
 // Tiers do original (renderer.js) — só os campos que o núcleo lê.
 // cinema→high, alta→mid, performance→low; ultra fica para depois.
 const TIERS = {
-  low: { fbm: 4, seg: 96, simW: 384, simH: 192, simStep: 1 / 16, prom: 4, chromo: 512, granFreq: 22.0, lic7: false, loops: 8, larc: 5, lseg: 28, fios: 18, fseg: 40, cstep: 0, cmestep: 0 },
-  mid: { fbm: 5, seg: 128, simW: 768, simH: 384, simStep: 1 / 22, prom: 6, chromo: 1024, granFreq: 30.0, lic7: true, loops: 12, larc: 7, lseg: 36, fios: 40, fseg: 56, cstep: 22, cmestep: 26 },
-  high: { fbm: 5, seg: 128, simW: 768, simH: 384, simStep: 1 / 26, prom: 7, chromo: 2048, granFreq: 34.0, lic7: true, loops: 16, larc: 9, lseg: 44, fios: 60, fseg: 72, cstep: 36, cmestep: 38 },
+  low: { fbm: 4, seg: 96, simW: 384, simH: 192, simStep: 1 / 16, prom: 4, chromo: 512, granFreq: 22.0, lic7: false, loops: 8, larc: 5, lseg: 28, feixe: 3, fios: 18, fseg: 40, cstep: 0, cmestep: 0 },
+  mid: { fbm: 5, seg: 128, simW: 768, simH: 384, simStep: 1 / 22, prom: 6, chromo: 1024, granFreq: 30.0, lic7: true, loops: 12, larc: 7, lseg: 36, feixe: 5, fios: 40, fseg: 56, cstep: 22, cmestep: 26 },
+  high: { fbm: 5, seg: 128, simW: 768, simH: 384, simStep: 1 / 26, prom: 7, chromo: 2048, granFreq: 34.0, lic7: true, loops: 16, larc: 9, lseg: 44, feixe: 7, fios: 60, fseg: 72, cstep: 36, cmestep: 38 },
 } as const;
 /**
  * SEGMENTOS DA ESFERA DA FOTOSFERA NO PIOR TIER — a única grandeza do
@@ -624,6 +624,7 @@ interface Tier {
   loops: number;
   larc: number;
   lseg: number;
+  feixe: number;
   cstep: number;
   cmestep: number;
 }

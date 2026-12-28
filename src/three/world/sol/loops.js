@@ -34,7 +34,12 @@ export function createLoops(ctx){
   // superfície (ver `writeLoopSlot`), que o recorta pelo depth.
   // Um único conjunto pré-alocado no tamanho máximo, nunca realocado; só
   // position/aTan/aNor mudam no re-traço.
-  var LOOP_LADOS = 8;
+  var LOOP_LADOS = 6;
+  // E O ARCO É UM FEIXE: vários fios finos em volta da mesma linha de campo,
+  // cada um com o seu brilho e a sua hora (o Hi-C e o TRACE os resolvem em
+  // fios assim), juntos no pé e abertos no alto, como o campo se abre. É a
+  // mesma malha repetida por instância; a luz total é a do tubo único de antes
+  var LOOP_FEIXE = TP.feixe;
   var LOOP_VPTS = LOOP_SEG + 1;                       // pontos da linha central
   var LOOP_NV = LOOP_N * LOOP_VPTS * LOOP_LADOS;
   var loopPositions = new Float32Array(LOOP_NV * 3);
@@ -65,7 +70,15 @@ export function createLoops(ctx){
       }
     }
   })();
-  var loopGeo = new THREE.BufferGeometry();
+  var loopFioAttr = new Float32Array(LOOP_FEIXE * 3);   // lugar no feixe (2) e semente
+  for (var fi = 0; fi < LOOP_FEIXE; fi++){
+    var fr = Math.sqrt(fi/Math.max(1, LOOP_FEIXE - 1));
+    loopFioAttr[fi*3] = fr*Math.cos(fi*2.39996); loopFioAttr[fi*3+1] = fr*Math.sin(fi*2.39996);
+    loopFioAttr[fi*3+2] = (fi*0.754877666 + 0.31) % 1;
+  }
+  var loopGeo = new THREE.InstancedBufferGeometry();
+  loopGeo.instanceCount = LOOP_FEIXE;
+  loopGeo.setAttribute('aFio', new THREE.InstancedBufferAttribute(loopFioAttr, 3));
   loopGeo.setAttribute('position', new THREE.BufferAttribute(loopPositions, 3));
   loopGeo.setAttribute('aTan', new THREE.BufferAttribute(loopTanAttr, 3));
   loopGeo.setAttribute('aNor', new THREE.BufferAttribute(loopNorAttr, 3));
@@ -94,6 +107,7 @@ export function createLoops(ctx){
     'attribute float aParam;',
     'attribute float aLoop;',
     'attribute vec2 aRoda;',
+    'attribute vec3 aFio;',
     'attribute vec3 aTan;',
     'attribute vec3 aNor;',
     'uniform vec2 uRes;',
@@ -106,10 +120,11 @@ export function createLoops(ctx){
     'varying float vWide;',
     'varying float vNV;',
     'varying float vTV;',
-    'varying float vDisco;'
+    'varying float vDisco;',
+    'varying float vFio;'
   ].join('\n');
   var LOOP_TUBO_MAIN = [
-    '  vParam = aParam; vId = aLoop;',
+    '  vParam = aParam; vId = aLoop; vFio = fract(aFio.z + aLoop*0.618);',
     '  int li = int(aLoop + 0.5);',
     '  vCool = uLoopCool[li];',
     // o raio do tubo projetado para pixels, com PISO de 1px (longe ele
@@ -118,9 +133,9 @@ export function createLoops(ctx){
     '  vec4 clipA = projectionMatrix * modelViewMatrix * vec4(position, 1.0);',
     '  float wA = max(clipA.w, 0.01);',
     '  float pxScale = 0.5 * uRes.y * projectionMatrix[1][1];',
-    '  float rawPx = uLoopW * pxScale / wA;',
+    '  float rawPx = uLoopW * ' + Math.sqrt(1/LOOP_FEIXE).toFixed(4) + ' * pxScale / wA;',
     '  float wpx = clamp(rawPx, 1.0, 14.0);',
-    '  vFade = clamp(rawPx / wpx, 0.05, 1.0);',
+    '  vFade = clamp(rawPx / wpx, 0.02, 1.0);',
     // vWide 0→1 conforme o tubo alarga na tela: o fragment usa para
     // AMORTECER o contraste do fluxo (que em 1px lia como cintilação
     // viva, mas num tubo largo vira "salsichas" de brilho)
@@ -130,9 +145,13 @@ export function createLoops(ctx){
     '  vec3 fora = aRoda.x*aNor + aRoda.y*cross(T, aNor);',
     // o pé AFINA e se apaga rente à superfície: o campo aperta ali, e o arco
     // nasce da cromosfera em vez de acabar num corte
-    '  float pe = smoothstep(1.0, 1.035, length(position)/' + SUN_RADIUS.toFixed(4) + ');',
+    '  float alt = length(position)/' + SUN_RADIUS.toFixed(4) + ' - 1.0;',
+    '  float pe = smoothstep(0.0, 0.035, alt);',
     '  vFade *= smoothstep(0.0, 0.35, pe);',
-    '  vec3 p = position + fora * (max(wpx*mix(0.35, 1.0, pe), 1.0) * wA / pxScale);',
+    '  float rolo = (aParam - 0.5)*2.2 + aLoop;',
+    '  vec2 lugar = mat2(cos(rolo), sin(rolo), -sin(rolo), cos(rolo)) * aFio.xy;',
+    '  vec3 fio = position + (lugar.x*aNor + lugar.y*cross(T, aNor))*(uLoopW*mix(0.5, 1.0, pe)*(1.0 + 9.0*alt));',
+    '  vec3 p = fio + fora * (max(wpx*mix(0.35, 1.0, pe), 1.0) * wA / pxScale);',
     '  vec3 vista = normalize((modelViewMatrix * vec4(p, 1.0)).xyz);',
     '  mat3 gira = mat3(modelViewMatrix);',
     '  vNV = -dot(normalize(gira * fora), vista);',
@@ -156,6 +175,22 @@ export function createLoops(ctx){
     'varying float vNV;',
     'varying float vTV;',
     'varying float vDisco;',
+    'varying float vFio;',
+    'float sorte(float i){ return fract(sin(i*127.1 + 311.7)*43758.5453); }',
+    // A CHUVA CORONAL: gás que esfriou no alto do arco e cai pelos fios até os
+    // pés, acelerando, em gotas curtas com rastro (Antolin 2012). Cada metade
+    // de cada fio tem a sua vez, tirada do relógio: nada é guardado
+    'float gota(float seg, float vez){',
+    '  float s = abs(vParam - 0.5)*2.0;',
+    // (inteiro: o valor interpolado treme na última casa, e o sorteio com ele)
+    '  float quem = floor(vFio*997.0 + 0.5) + floor(vId + 0.5)*13.0 + step(0.5, vParam)*7.0;',
+    '  float c = seg/3.6 + vez + sorte(quem)*9.0;',
+    '  float n = floor(c), f = c - n;',
+    '  float cai = step(0.42, sorte(quem + n*3.0 + vez*50.0));',
+    '  float d = 0.10 + 1.0*f*f - s;',
+    '  return cai*smoothstep(-0.025, 0.0, d)*exp(-max(d, 0.0)*mix(26.0, 9.0, f))*smoothstep(0.0, 0.15, f);',
+    '}',
+    'float chuva(float seg){ return gota(seg, 0.0) + gota(seg, 0.47); }',
     'float colunaDoTubo(){',
     '  float s2 = max(1.0 - vTV*vTV, 0.16);',
     '  float nv = max(vNV, 0.0);',
@@ -184,27 +219,34 @@ export function createLoops(ctx){
       'varying float vHot;',
       LOOP_COLUNA_GLSL,
       'void main(){',
-      '  if (vEnv < 0.002) discard;',
+      '  if (vEnv + vCool < 0.002) discard;',
       // plasma escoando pelo tubo (condensação coronal): 2 harmônicas
       // incomensuráveis em sentidos opostos — vivo, sem período audível.
       // De perto (fita larga, vWide→1) o contraste do fluxo amortece:
       // o brilho pulsante que anima um fio de 1px quebraria a fita em
       // salsichas (visto no smoke ribbons-close da Fase 2)
-      '  float f1 = sin(vParam*18.85 - uTime*1.9 + vId*7.31);',
-      '  float f2 = sin(vParam*40.84 + uTime*1.23 + vId*3.17);',
+      '  float fase = vId*7.31 + vFio*29.0;',
+      '  float f1 = sin(vParam*18.85 - uTime*1.9 + fase);',
+      '  float f2 = sin(vParam*40.84 + uTime*1.23 + fase*1.7);',
       '  float fAmp = 1.0 - 0.62*vWide;',
       '  float flow = 0.62 + (0.26*f1 + 0.14*f2)*fAmp;',
       // pés mais brilhantes (coluna emissiva mais densa na base, como
       // o "moss" das imagens TRACE/AIA)
       '  float foot = 1.0 - vParam*(1.0 - vParam)*2.0;',
       '  float bright = flow * (0.55 + 0.45*foot*foot);',
-      '  vec3 col = mix(vec3(1.0, 0.40, 0.12), vec3(1.0, 0.74, 0.40), flow*0.6);',
+      // cada fio acende e apaga na sua hora, e nem todos têm a mesma temperatura
+      '  float aceso = 0.35 + 1.3*vFio*vFio + 0.35*sin(uTime*0.5 + fase*2.3);',
+      '  bright *= max(aceso, 0.08);',
+      '  vec3 col = mix(vec3(1.0, 0.40, 0.12), vec3(1.0, 0.74, 0.40), clamp(flow*0.6 + 0.5*(vFio - 0.5), 0.0, 1.0));',
       // arcada recém-reconectada é quase branca e ESFRIA para a paleta
       '  col = mix(col, vec3(1.25, 1.05, 0.85), vHot);',
       // o arco que esfria deixa de brilhar SOBRE O DISCO na medida em que o
       // gêmeo de absorção o escurece; contra o céu ele segue em emissão
       '  float cede = 1.0 - vDisco*smoothstep(0.04, 0.55, vCool);',
-      '  gl_FragColor = vec4(col * (bright * vEnv * colunaDoTubo() * vFade * cede), 1.0);',
+      // a chuva: pouca nos arcos de todo dia, muita na arcada que esfria
+      '  float muita = smoothstep(0.03, 0.45, vCool);',
+      '  float cai = chuva(uTime) * (0.45*vEnv*(1.0 - vHot) + 1.1*muita) * (1.0 - 0.8*vDisco);',
+      '  gl_FragColor = vec4((col*(bright*vEnv*cede) + vec3(1.0, 0.44, 0.17)*cai) * (colunaDoTubo()*vFade), 1.0);',
       '}'
     ].join('\n'),
     transparent: true,
@@ -247,7 +289,7 @@ export function createLoops(ctx){
       '  float body = 0.72 + 0.18*f1;',
       // absorção de verdade: 1 - exp(-profundidade óptica); só sobre o
       // disco, pela MESMA máscara com que a emissão cede
-      '  float tau = 2.6 * colunaDoTubo() * body * vCool;',
+      '  float tau = (2.0*body*(0.4 + 1.2*vFio) + 3.0*chuva(uTime)) * colunaDoTubo() * vCool;',
       '  gl_FragColor = vec4(uTinta * ((1.0 - exp(-tau)) * 0.70 * vFade * vDisco), 1.0);',
       '}'
     ].join('\n'),
