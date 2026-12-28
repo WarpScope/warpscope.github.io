@@ -1,5 +1,5 @@
 // Serve: dono — o roteiro na tela: legenda inteira nas margens, corte certo e o relógio andando
-// Custo: ~3,7 min (28/12: a capa e o Sol de perto esperam 40 s de relógio cada; era 2,9 em 22/11, só com a capa)
+// Custo: ~3,8 min (28/12: a capa e o Sol de perto esperam 40 s de relógio cada, e a tela final abre nas duas línguas; era 2,9 em 22/11, só com a capa)
 // O JUIZ DO ROTEIRO NA TELA — texto, cortes, responsividade e movimento.
 //
 //   node scripts/visual/filme-smoke.mjs
@@ -35,6 +35,7 @@ const APP = process.env.APP_URL || APP_PADRAO;
  * a frase mais comprida em inglês tem 90 caracteres contra 82 em pt.
  */
 const LANG = process.env.FILME_SMOKE_LANG || '';
+const IDIOMA_DA_CORRIDA = LANG === 'en' ? 'en' : 'pt';
 const comLang = (query) => (LANG ? `lang=${LANG}&${query}` : query);
 const SAIDA = process.env.FILME_SMOKE_SAIDA
   || resolve(tmpdir(), `filme-smoke-${process.pid}.png`);
@@ -376,6 +377,153 @@ async function conferirControles(sessao) {
   );
 }
 
+/**
+ * A TELA FINAL DO GALÁCTICO, nas duas línguas. Os textos estão escritos aqui
+ * de propósito, sem ler as tabelas do app: trocar a frase lá reprova aqui.
+ *
+ * O filme fecha com uma linha e um crédito PRÓPRIOS, sem aspas, desde o corte
+ * de 18/12 (`5c5a2054`). `CITACAO` é o formato antigo (item 108), que o app
+ * ainda sabe encenar (`citacao: true`) e nenhum filme usa: se ela voltar à
+ * tela, volta com tudo o que se cobrava dela — aspas, atribuição, fonte e o
+ * selo científico (`docs/reference/ASSETS.md`, "Fonte da frase de encerramento").
+ */
+const ENCERRAMENTO = {
+  pt: {
+    coda: 'de volta a casa',
+    linha: 'O céu também conta onde estamos.',
+    credito: 'Posições de catálogo e reconstrução da Via Láctea',
+    botoes: ['Reviver a viagem', 'Ficar neste céu', 'Voo livre'],
+  },
+  en: {
+    coda: 'back home',
+    linha: 'The sky tells us where we are, too.',
+    credito: 'Catalog positions and a reconstruction of the Milky Way',
+    botoes: ['Watch it again', 'Stay in this sky', 'Free flight'],
+  },
+};
+// só a 1ª linha e o fecho das aspas: a lista do roteiro pode crescer
+const CITACAO = {
+  abre: { pt: 'Olhe de novo esse ponto.', en: 'Look again at that dot.' },
+  credito: '— Carl Sagan',
+  fonte: 'Pale Blue Dot, 1994',
+  rodape: {
+    pt: 'estrelas nomeadas em posições reais · Via Láctea reconstruída a partir de dados científicos',
+    en: 'named stars in real positions · Milky Way rebuilt from scientific data',
+  },
+};
+const OPACIDADE_CHEIA = 0.95;
+
+/**
+ * O que está na tela final, peça por peça: o texto, a opacidade efetiva (a dela
+ * vezes a de quem a contém), a caixa (do texto desenhado, ou do botão inteiro),
+ * se algum contêiner a corta e se outra coisa a cobre.
+ */
+export const LER_ENCERRAMENTO = `(() => {
+  const veu = document.querySelector('.veil-end');
+  const limpo = (x) => (x || '').replace(/\\s+/g, ' ').trim();
+  const proprio = (e) => [...e.childNodes].filter((n) => n.nodeType === 3);
+  const ler = (papel, sel) => [...(veu?.querySelectorAll(sel) || [])].map((e) => {
+    const botao = papel === 'botao';
+    const nos = botao ? [e] : proprio(e);
+    let caixas = [];
+    if (botao) caixas = [e.getBoundingClientRect()];
+    else for (const n of nos) { const g = document.createRange(); g.selectNodeContents(n); caixas.push(...g.getClientRects()); }
+    const c = caixas.length ? {
+      x0: Math.min(...caixas.map((b) => b.left)), y0: Math.min(...caixas.map((b) => b.top)),
+      x1: Math.max(...caixas.map((b) => b.right)), y1: Math.max(...caixas.map((b) => b.bottom)),
+    } : { x0: 0, y0: 0, x1: 0, y1: 0 };
+    let op = 1; let cortada = e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).overflowX !== 'visible';
+    for (let n = e; n; n = n.parentElement) {
+      const s = getComputedStyle(n);
+      if (s.visibility === 'hidden' || s.display === 'none') op = 0;
+      op *= Number(s.opacity);
+      const b = n.getBoundingClientRect();
+      if (n !== document.documentElement && n !== document.body && (s.overflowX !== 'visible' || s.overflowY !== 'visible')
+        && (c.x0 < b.left - 1 || c.x1 > b.right + 1 || c.y0 < b.top - 1 || c.y1 > b.bottom + 1)) cortada = true;
+    }
+    const dono = botao ? e : veu;
+    const coberta = [0.02, 0.5, 0.98].some((f) => {
+      const alvo = document.elementFromPoint(c.x0 + (c.x1 - c.x0) * f, (c.y0 + c.y1) / 2);
+      return !alvo || !dono.contains(alvo);
+    });
+    return { papel, texto: limpo(nos.map((n) => n.textContent).join('')), op: Number(op.toFixed(3)), caixa: c, cortada, coberta };
+  });
+  return JSON.stringify({ largura: innerWidth, altura: innerHeight, pecas: [
+    ...ler('coda', '.title-kicker'), ...ler('linha', '.encerramento-linha'),
+    ...ler('credito', '.encerramento-credito'), ...ler('fonte', '.encerramento-fonte'),
+    ...ler('rodape', '.title-sub.encerramento-rodape'), ...ler('botao', '.encerramento-botoes button'),
+  ] });
+})()`;
+
+/** Os defeitos da tela final lida por `LER_ENCERRAMENTO` (vazio = inteira). */
+export function julgarEncerramento({ largura, altura, pecas }, idioma) {
+  const esperado = ENCERRAMENTO[idioma];
+  const de = (papel) => pecas.filter((p) => p.papel === papel).map((p) => p.texto);
+  const f = [];
+  const cobrar = (papel, textos) => {
+    const lidos = de(papel);
+    if (JSON.stringify(lidos) !== JSON.stringify(textos)) {
+      f.push(`${papel}: “${lidos.join(' | ') || '—'}”, e o esperado é “${textos.join(' | ') || '—'}”`);
+    }
+  };
+  cobrar('coda', [esperado.coda]);
+  cobrar('botao', esperado.botoes);
+  const linhas = de('linha');
+  const tudo = pecas.map((p) => p.texto).join(' ');
+  const citacao = /[“”"]|Sagan|Pale Blue Dot/.test(tudo) || Object.values(CITACAO.abre).some((x) => tudo.includes(x));
+  if (citacao) {
+    if (!linhas[0]?.startsWith(`“${CITACAO.abre[idioma]}`)) f.push(`a citação não abre com “${CITACAO.abre[idioma]} (“${linhas[0] ?? '—'}”)`);
+    if (!linhas.at(-1)?.endsWith('”')) f.push('a citação não fecha as aspas');
+    if (linhas.some((l) => !l)) f.push('a citação tem linha vazia');
+    cobrar('credito', [CITACAO.credito]);
+    cobrar('fonte', [CITACAO.fonte]);
+    cobrar('rodape', [CITACAO.rodape[idioma]]);
+  } else {
+    cobrar('linha', [esperado.linha]);
+    cobrar('credito', [esperado.credito]);
+  }
+  for (const [i, p] of pecas.entries()) {
+    const nome = `${p.papel} “${p.texto}”`;
+    const { x0, y0, x1, y1 } = p.caixa;
+    if (!(p.op >= OPACIDADE_CHEIA)) f.push(`${nome} não está à vista (opacidade ${p.op})`);
+    if (!(x1 > x0 && y1 > y0)) f.push(`${nome} não ocupa lugar na tela`);
+    if (x0 < -1 || y0 < -1 || x1 > largura + 1 || y1 > altura + 1) f.push(`${nome} sai da tela`);
+    if (p.cortada) f.push(`${nome} está cortada`);
+    if (p.coberta) f.push(`${nome} está coberta por outra coisa`);
+    for (const q of pecas.slice(i + 1)) {
+      if (Math.min(x1, q.caixa.x1) - Math.max(x0, q.caixa.x0) > 1 && Math.min(y1, q.caixa.y1) - Math.max(y0, q.caixa.y0) > 1) {
+        f.push(`${nome} fica em cima de ${q.papel} “${q.texto}”`);
+      }
+    }
+  }
+  return f;
+}
+
+/** Solta os últimos 0,2 s do corte e cobra a tela final que ele abre. */
+async function conferirEncerramento(sessao, largura, idioma) {
+  // A MESMA RÉGUA DO MOVIMENTO: pergunta-se "CHEGOU?", não "passaram 3 s?".
+  // Com o passo grampeado, o que falta são uns poucos quadros — cobrar que
+  // eles caibam num teto curto de parede é cobrar taxa de quadros da máquina.
+  await saltar(sessao, 201.8);
+  await sessao.js('window.__director.togglePause()');
+  const chegouEm = await esperarPor(sessao, "window.__director.captura.fase === 'end'", TETO_DO_MOVIMENTO_MS);
+  const onde = `${largura}px · ${idioma.toUpperCase()}`;
+  conferir(
+    chegouEm !== null,
+    `${onde} · a viagem alcança a tela final` + (chegouEm === null ? '' : ` (em ${(chegouEm / 1000).toFixed(2)} s)`)
+  );
+  // o véu sobe em 3 s (1,4 de espera e 1,6 de fade); quem não chegar reprova na leitura
+  await esperarPor(sessao, `JSON.parse(${LER_ENCERRAMENTO}).pecas.every((p) => p.op >= ${OPACIDADE_CHEIA})`, 8000);
+  const lida = JSON.parse(await sessao.js(LER_ENCERRAMENTO));
+  const f = julgarEncerramento(lida, idioma);
+  const texto = (papel) => lida.pecas.filter((p) => p.papel === papel).map((p) => p.texto).join(' ') || '—';
+  conferir(
+    f.length === 0,
+    `${onde} · tela final inteira e à vista: “${texto('linha')}”, crédito “${texto('credito')}”, `
+      + `${lida.pecas.filter((p) => p.papel === 'botao').length} botões${f.length ? ` — ${f.join('; ')}` : ''}`
+  );
+}
+
 async function julgarLargura(sessao, largura, altura, captura) {
   const frames = [];
   {
@@ -467,51 +615,14 @@ async function julgarLargura(sessao, largura, altura, captura) {
       }
     }
 
-    // OS ÚLTIMOS 0,2 s DO CORTE, e a mesma régua do movimento: pergunta-se
-    // "CHEGOU?", não "passaram 3 s?". Com o passo grampeado, o que falta
-    // são uns poucos quadros — cobrar que eles caibam num teto curto de
-    // parede é cobrar taxa de quadros da máquina outra vez.
-    await saltar(sessao, 201.8);
-    await sessao.js('window.__director.togglePause()');
-    const chegouEm = await esperarPor(
-      sessao,
-      "window.__director.captura.fase === 'end'",
-      TETO_DO_MOVIMENTO_MS
-    );
-    conferir(
-      chegouEm !== null,
-      `${largura}px · a viagem alcança a tela final`
-        + (chegouEm === null ? '' : ` (em ${(chegouEm / 1000).toFixed(2)} s)`)
-    );
-    const final = normalizar(await sessao.js("document.querySelector('.veil-end')?.textContent"));
-    conferir(final.includes('de volta a casa'), `${largura}px · a coda assina a tela final`);
-    // A FRASE EMPRESTADA E O CRÉDITO SÃO UMA COISA SÓ (item 108): a
-    // citação do Pale Blue Dot substituiu a conclusão do Sol em 31/08, e
-    // quem apagar a atribuição reprova aqui — é a regra escrita em
-    // `docs/reference/ASSETS.md` ("Fonte da frase de encerramento")
-    // virada em juiz, e não em promessa.
-    // O QUE SE COBRA É A PRIMEIRA LINHA E O CRÉDITO, não a citação
-    // inteira: o dono pode acrescentar linhas em `encerramento.ts` (é
-    // para isso que aquilo é uma lista), e um juiz que copiasse as
-    // quatro linhas de hoje reprovaria a extensão dele amanhã. As
-    // aspas de fechamento entram no teste porque elas são a prova de
-    // que a última linha da lista, seja qual for, fechou a citação.
-    conferir(
-      final.includes('“Olhe de novo esse ponto.'),
-      `${largura}px · a citação do encerramento abre na tela`
-    );
-    conferir(final.includes('”'), `${largura}px · a citação fecha as aspas`);
-    conferir(
-      final.includes('— Carl Sagan') && final.includes('Pale Blue Dot, 1994'),
-      `${largura}px · a frase emprestada vem com a atribuição`
-    );
-    conferir(
-      final.includes('estrelas nomeadas em posições reais · Via Láctea reconstruída a partir de dados científicos'),
-      `${largura}px · selo científico final está completo`
-    );
+    await conferirEncerramento(sessao, largura, IDIOMA_DA_CORRIDA);
     if (captura === 'compacta') {
       frames.push({ png: await capturar(sessao), rotulo: `TELA FINAL · ${largura}px` });
     }
+    // a outra língua, por recarga: o texto é outro e a largura das linhas também
+    const outra = IDIOMA_DA_CORRIDA === 'pt' ? 'en' : 'pt';
+    await sessao.ir(`lang=${outra === 'pt' ? 'pt-BR' : 'en'}&q=cinema&shot=1&t=201`);
+    await conferirEncerramento(sessao, largura, outra);
     return frames;
   }
 }
