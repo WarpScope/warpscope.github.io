@@ -498,8 +498,10 @@ const VERTICE_TELA = /* glsl */ `
  * OS RAIOS DE UM CLARÃO DE SUPERFÍCIE: seis braços finos (a íris de seis
  * lâminas da Hollywood), com o vermelho mais longo que o azul, e um miolo
  * macio, no lugar do clarão, enquanto dura o flash. Seguem `DISCO_ASSUNTO`
- * como o resto da lente; `?raios=1` os mostra também com a estrela grande no
- * quadro, para o dono decidir se quer essa exceção (28/12).
+ * como o resto da lente: de longe acendem, com a estrela grande no quadro
+ * não — o dono recusou a exceção de perto (28/12); a lente das estrelas
+ * distantes fica como sempre foi. `?raios=1`, que os força de perto, é só
+ * de teste.
  */
 const FRAGMENTO_CLARAO = /* glsl */ `
   precision highp float;
@@ -1070,7 +1072,7 @@ export class PasseDaLente extends Pass {
   }
 
   /** O clarão de superfície da fonte neste quadro (depois de `atualizar`): o lugar na cena, a força (0 = nenhum)
-   *  e se os raios aparecem também com a estrela como assunto do quadro (`?raios=1`). */
+   *  e se os raios são forçados com a estrela como assunto do quadro (`?raios=1`, só de teste). */
   definirClarao(pos: THREE.Vector3, forca: number, luz: THREE.Vector4, sempre: boolean) {
     const f = this.modo === 'nenhuma' ? 0 : sempre ? forca : forca * this.lenteComAFonteDaqui();
     this.forcaDoClarao = f > 0.004 ? f : 0;
