@@ -10,6 +10,8 @@
 //   - src/lib/orbital/analytical/coordUtils.ts — AU_KM e MU_SUN (k²).
 //   - src/data/celestialBodies.ts — vanth e weywot, Kepler de catálogo
 //     (ver CATALOG_MOONS abaixo, com a janela de validade declarada).
+// DESTA CASA, com a fonte no próprio bloco: as nove pequenas de Saturno e
+//   os cinco transnetunianos (CATALOG_TNOS).
 // HYGIEA é a adição da Onda 2: bloco derivado por
 //   scripts/data/atlas/derive-elements-from-fixtures.js (vendorizado)
 // dos fixtures novos hygiea-*.json em src/test/fixtures/horizons/.
@@ -369,47 +371,42 @@ export const SATELLITES: Record<string, SatelliteEntry> = {
 
   // --- Saturnian menores + Hipérion e Febe (item 134/S3) ---
   //
-  // FONTE: `src/data/saturn.ts` do PROJETO SATURN DO AUTOR (MOONS.hyperion,
-  // MINOR_MOONS, PHOEBE_ECLIPTIC), que os transcreve de NASA/JPL Solar System
-  // Dynamics, "Planetary Satellite Mean Orbital Parameters"
-  // (https://ssd.jpl.nasa.gov/sats/elem/). São elementos MÉDIOS na época
-  // J2000, não osculantes de fixture — por isso `epochJD: J2000_JD` e não
-  // EPOCH_2025_JD, e por isso não há tag `pub`/`fix`: a taxa é 360/período
-  // publicado, transcrição direta, sem ajuste local.
+  // O TAMANHO, A FORMA E O PLANO vêm do `src/data/saturn.ts` do PROJETO SATURN
+  // DO AUTOR (MOONS.hyperion, MINOR_MOONS), que os transcreve de NASA/JPL
+  // Solar System Dynamics, "Planetary Satellite Mean Orbital Parameters"
+  // (https://ssd.jpl.nasa.gov/sats/elem/).
   //
-  // MUDANÇA DE FRAME, o único cálculo feito aqui. Ele guarda tudo no frame
-  // EQUATORIAL DE SATURNO (nas menores i = Ω = ω = 0 é a aproximação exata:
-  // a órbita É o plano do equador); esta casa fala eclíptica J2000. A
-  // conversão gira o versor do periastro e a normal da órbita pela base
-  // (nodo do equador de Saturno na equatorial ICRF, polo IAU 40,589°/83,537°)
-  // e re-extrai os três ângulos — a MESMA `eclipticOrbitToSaturnFrame()` dele,
-  // no sentido inverso. DUAS PROVAS antes de colar: (1) a ida do Febe
-  // reproduz os três ângulos que ele publica no lado equatorial
-  // (149,14266°/52,95355°/281,75182°) a 1e-5°; (2) as SETE saturnianas que a
-  // casa já tem, convertidas para o frame dele, batem com a tabela dele em
-  // 0,03° nas cinco internas (Reia 0,308 × 0,333; Titã 0,402 × 0,306; Jápeto
-  // 15,78 × 15,47 — a diferença é médio × osculante, não erro de rotação).
+  // MUDANÇA DE FRAME: ele guarda tudo no frame EQUATORIAL DE SATURNO (nas
+  // menores i = Ω = ω = 0: a órbita É o plano do equador); esta casa fala
+  // eclíptica J2000. A conversão gira o versor do periastro e a normal da
+  // órbita pela base (nodo do equador de Saturno na equatorial ICRF, polo IAU
+  // 40,589°/83,537°) e re-extrai os três ângulos. Prova: as SETE saturnianas
+  // que a casa já tinha, convertidas para o frame dele, batem com a tabela
+  // dele em 0,03° nas cinco internas (Reia 0,308 × 0,333; Titã 0,402 × 0,306).
   //
-  // O QUE ESTES NÚMEROS NÃO SÃO: efeméride. Duas leis a limitam, e as duas
-  // são as mesmas do projeto dele. (a) A PRECESSÃO de nodo e periastro sob o
-  // J2 de Saturno é desprezada — inofensiva nas sete internas (i = 0 no frame
-  // de Saturno: o plano da órbita É o equador, que não precessa) e pequena em
-  // Hipérion (0,43°) e Febe (longe). (b) A FASE é propagada por dois corpos
-  // desde J2000: em 26 anos uma lua de 0,575 dia dá ~16.500 voltas, e o
-  // arredondamento do período publicado na 4ª casa já vale dezenas de graus
-  // de longitude. Para onde a lua ESTÁ, isto não serve; para a órbita, o
-  // tamanho, a inclinação e o sentido, serve — e é o que a tela mostra.
+  // A FASE (revisão de 27/12/2026). Até aqui M0 era 0 — escolha, não medida —
+  // e a lua aparecia em qualquer ponto da órbita: até 180° de erro contra o
+  // JPL. Três casos, conforme o que dois corpos sustentam:
   //
-  // JANO E EPIMETEU: período IGUAL de propósito (decisão dele, §8 do plano
-  // dele) — o par co-orbital dista ~50 km em `a`, menos que a soma dos raios,
-  // e períodos diferentes fariam as malhas se atravessarem. A troca real de
-  // órbitas a cada ~4 anos fica de fora; Epimeteu carrega M0 = 60° nominal
-  // para os dois ficarem separados em longitude.
+  //  1. PÃ, ATLAS, PROMETEU E PANDORA — `fix`: M0 e n são a reta de mínimos
+  //     quadrados da longitude no plano acima contra o JPL Horizons (vetor
+  //     geométrico, TDB, eclíptica J2000, centro 500@699, efeméride SAT415)
+  //     de 2020 a 2025; 2026 a 2030 ficou fora do ajuste e serve de prova. O
+  //     n é SIDERAL: o período da tabela do JPL conta de periastro a
+  //     periastro, e é ele mais a precessão do periastro que dá este n.
+  //  2. FEBE — estado osculante do Horizons (609, SAT441) em 2025-01-01.
+  //  3. HIPÉRION, JANO, EPIMETEU E DAFNIS seguem com fase NOMINAL, porque
+  //     nenhuma elipse fixa os acompanha: Hipérion é sacudido por Titã (4:3);
+  //     Jano e Epimeteu trocam de órbita a cada ~4 anos; Dafnis não tem
+  //     efeméride do JPL depois de 2018-01-17. A ficha diz isso.
   //
-  // FEBE é o único cujo dado nasce JÁ eclíptico: `PHOEBE_ECLIPTIC` dele é a
-  // linha do JPL para satélites irregulares (i = 173,04° ⇒ RETRÓGRADA), e a
-  // conversão só a devolve inalterada — o número que entra aqui é o do JPL,
-  // sem rotação nenhuma no caminho.
+  // Os limites medidos moram em `registroOrbital.ts` e `kepler.test.ts` os
+  // cobra contra a série do Horizons em `src/test/fixtures/horizons-limites.json`.
+  //
+  // JANO E EPIMETEU: período IGUAL de propósito (decisão do autor) — o par
+  // co-orbital dista ~50 km em `a`, menos que a soma dos raios, e períodos
+  // diferentes fariam as malhas se atravessarem. Epimeteu carrega M0 = 60°
+  // nominal para os dois ficarem separados em longitude.
   hyperion: {
     parent: "saturn",
     elements: {
@@ -426,14 +423,15 @@ export const SATELLITES: Record<string, SatelliteEntry> = {
   pan: {
     parent: "saturn",
     elements: {
-      epochJD: J2000_JD,
+      epochJD: EPOCH_2025_JD,
       aAU: 0.000892953886,
       e: 0,
       iDeg: 28.052163,
       OmegaDeg: 169.527509,
       omegaDeg: 320.034463,
-      M0Deg: 0,
-      nDegPerDay: 626.0869565,
+      M0Deg: 315.9354,
+      // fix: Horizons 2020–2025.
+      nDegPerDay: 626.031735,
     },
   },
   daphnis: {
@@ -452,40 +450,43 @@ export const SATELLITES: Record<string, SatelliteEntry> = {
   atlas: {
     parent: "saturn",
     elements: {
-      epochJD: J2000_JD,
+      epochJD: EPOCH_2025_JD,
       aAU: 0.000920267109,
       e: 0,
       iDeg: 28.052163,
       OmegaDeg: 169.527509,
       omegaDeg: 320.034463,
-      M0Deg: 0,
-      nDegPerDay: 598.3048031,
+      M0Deg: 156.3716,
+      // fix: Horizons 2020–2025.
+      nDegPerDay: 598.317155,
     },
   },
   prometheus: {
     parent: "saturn",
     elements: {
-      epochJD: J2000_JD,
+      epochJD: EPOCH_2025_JD,
       aAU: 0.000931697753,
       e: 0,
       iDeg: 28.052163,
       OmegaDeg: 169.527509,
       omegaDeg: 320.034463,
-      M0Deg: 0,
-      nDegPerDay: 587.2756933,
+      M0Deg: 335.9696,
+      // fix: Horizons 2020–2025.
+      nDegPerDay: 587.288128,
     },
   },
   pandora: {
     parent: "saturn",
     elements: {
-      epochJD: J2000_JD,
+      epochJD: EPOCH_2025_JD,
       aAU: 0.000947339687,
       e: 0,
       iDeg: 28.052163,
       OmegaDeg: 169.527509,
       omegaDeg: 320.034463,
-      M0Deg: 0,
-      nDegPerDay: 572.7923628,
+      M0Deg: 311.5842,
+      // fix: Horizons 2020–2025.
+      nDegPerDay: 572.785233,
     },
   },
   janus: {
@@ -517,14 +518,17 @@ export const SATELLITES: Record<string, SatelliteEntry> = {
   phoebe: {
     parent: "saturn",
     elements: {
-      epochJD: J2000_JD,
-      aAU: 0.0865787724,
-      e: 0.1635,
-      iDeg: 173.040001,
-      OmegaDeg: 241.570032,
-      omegaDeg: 342.470032,
-      M0Deg: 0,
-      nDegPerDay: 0.6541767367,
+      epochJD: EPOCH_2025_JD,
+      aAU: 0.086557234,
+      e: 0.178585,
+      iDeg: 172.849252,
+      OmegaDeg: 270.133301,
+      omegaDeg: 11.645328,
+      M0Deg: 262.032526,
+      // pub: 360/550.303910 d, JPL SSD Planetary Satellite Mean Orbital
+      // Parameters (SAT441). A taxa ajustada em dois pontos, regra das outras,
+      // erra 8,7° aqui: um ano é menos que uma volta de Febe.
+      nDegPerDay: 0.654184,
     },
   },
 
@@ -763,89 +767,79 @@ export const CATALOG_MOONS: Record<string, SatelliteEntry> = {
 };
 
 /**
- * Casa: os PAIS heliocêntricos das luas de catálogo acima — Orcus e
- * Quaoar como Kepler de catálogo, copiados verbatim do mesmo
- * `celestialBodies.ts` do doador (orcus ~l.2470, quaoar ~l.2416,
- * `orbit: { a, e, i, O, w, M0, n }`). Entraram na revisão de olhos
- * frescos da Onda 2: sem eles, `posicaoHeliocentrica("vanth")` compunha
- * até o pai e MORRIA em "corpo desconhecido" — a composição recursiva
- * exige fechamento: todo centro citado por um corpo coberto precisa ser
- * ele mesmo coberto.
+ * Casa: os transnetunianos — Orcus e Quaoar, pais das luas de catálogo acima
+ * (a composição heliocêntrica exige fechamento: todo centro citado por um
+ * corpo coberto precisa ser ele mesmo coberto), e Haumea, Makemake e Éris.
  *
- * MESMA janela INDEFINIDA das luas: a, e, i e n são medidos
- * (Orcus P≈245 a → n 0,004°/dia; Quaoar P≈289 a → n 0,0035°/dia — os n
- * do doador batem os períodos publicados), mas Ω/ω/M0 = 0 são
- * FABRICADOS. Órbita plausível, nunca previsão de posição; sem fixture
- * Horizons para julgá-los, por decisão de escopo (os TNOs resolvidos
- * são assunto da Onda 6).
+ * ELEMENTOS OSCULANTES HELIOCÊNTRICOS em 2025-01-01, a mesma época e a mesma
+ * inversão dos asteroides: o vetor de estado geométrico do JPL Horizons (TDB,
+ * eclíptica J2000, centro 500@10; soluções JPL#61, #52, #132, #130 e #103)
+ * invertido com μ☉ = k². Sem `nDegPerDay`: a taxa é Kepler III no `a`.
+ *
+ * O QUE HAVIA ANTES (até 27/12/2026): Orcus e Quaoar com Ω = ω = M0 = 0
+ * fabricados, e Haumea, Makemake e Éris com elementos publicados para outra
+ * data carimbados como J2000 — 114°, 22°, 21° e 6° fora do lugar em 2026. O
+ * limite medido está em `registroOrbital.ts`; `kepler.test.ts` o cobra.
  */
 export const CATALOG_TNOS: Record<string, SatelliteEntry> = {
   orcus: {
     parent: "sun",
     elements: {
-      epochJD: J2000_JD,
-      aAU: 39.4,
-      e: 0.22,
-      iDeg: 20.6,
-      OmegaDeg: 0,
-      omegaDeg: 0,
-      M0Deg: 0,
-      nDegPerDay: 0.004,
+      epochJD: EPOCH_2025_JD,
+      aAU: 39.25818332,
+      e: 0.224097,
+      iDeg: 20.555683,
+      OmegaDeg: 268.387996,
+      omegaDeg: 73.844252,
+      M0Deg: 186.658063,
     },
   },
   quaoar: {
     parent: "sun",
     elements: {
-      epochJD: J2000_JD,
-      aAU: 43.7,
-      e: 0.038,
-      iDeg: 8.0,
-      OmegaDeg: 0,
-      omegaDeg: 0,
-      M0Deg: 0,
-      nDegPerDay: 0.0035,
+      epochJD: EPOCH_2025_JD,
+      aAU: 43.175172698,
+      e: 0.037204,
+      iDeg: 7.991216,
+      OmegaDeg: 189.033366,
+      omegaDeg: 163.622656,
+      M0Deg: 290.72847,
     },
   },
-  // F6: Haumea/Makemake/Éris — elementos heliocêntricos do doador
-  // (celestialBodies.ts), n = Kepler III no a publicado. Sem fixture
-  // Horizons na casa; a nota do registro (família catálogo) cobre.
   haumea: {
     parent: "sun",
     elements: {
-      epochJD: J2000_JD,
-      aAU: 43.218,
-      e: 0.188,
-      iDeg: 28.19,
-      OmegaDeg: 121.9,
-      omegaDeg: 240.2,
-      M0Deg: 217.7,
-      nDegPerDay: 0.0034689,
+      epochJD: EPOCH_2025_JD,
+      aAU: 42.931863339,
+      e: 0.197881,
+      iDeg: 28.208379,
+      OmegaDeg: 121.845996,
+      omegaDeg: 241.020922,
+      M0Deg: 221.106282,
     },
   },
   makemake: {
     parent: "sun",
     elements: {
-      epochJD: J2000_JD,
-      aAU: 45.715,
-      e: 0.159,
-      iDeg: 29.0,
-      OmegaDeg: 79.4,
-      omegaDeg: 298.4,
-      M0Deg: 165.5,
-      nDegPerDay: 0.0031891,
+      epochJD: EPOCH_2025_JD,
+      aAU: 45.408091727,
+      e: 0.162962,
+      iDeg: 29.034605,
+      OmegaDeg: 79.25513,
+      omegaDeg: 296.85817,
+      M0Deg: 168.538043,
     },
   },
   eris: {
     parent: "sun",
     elements: {
-      epochJD: J2000_JD,
-      aAU: 67.781,
-      e: 0.44,
-      iDeg: 44.04,
-      OmegaDeg: 35.8,
-      omegaDeg: 151.4,
-      M0Deg: 205.9,
-      nDegPerDay: 0.0017663,
+      epochJD: EPOCH_2025_JD,
+      aAU: 68.08675518,
+      e: 0.434806,
+      iDeg: 43.790819,
+      OmegaDeg: 36.058453,
+      omegaDeg: 150.704797,
+      M0Deg: 210.765501,
     },
   },
 };

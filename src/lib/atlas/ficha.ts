@@ -72,7 +72,8 @@ import {
 } from './fisicaDoCorpo';
 import { geometriaNoCeu, quemTemGeometriaNoCeu } from './geometriaNoCeu';
 import { IAU_ORIENTATIONS } from './iauOrientation';
-import type { PosicaoEcliptica } from './kepler';
+import { EMENDAS } from './emendasDoEditorial';
+import { elementosDe, type PosicaoEcliptica } from './kepler';
 import { REGISTRO_ORBITAL } from './registroOrbital';
 import { designacaoDeBayer } from './constelacoes';
 import { temperatureFromBV } from './stellarPhysics';
@@ -225,12 +226,24 @@ export interface CorpoNoJson {
 /**
  * A PROSA NA LÍNGUA DE AGORA, com o pt-BR de piso (item 130/F2). Chamada uma
  * vez por montagem de ficha, e o resultado atravessa as duas seções de prosa
- * — nenhuma delas pergunta a língua, que é o que as manteve puras.
+ * — nenhuma delas pergunta a língua, que é o que as manteve puras. As frases
+ * desmentidas saem trocadas daqui (`EMENDAS`).
  */
 function editorialDoIdioma(corpo: CorpoNoJson | null | undefined): EditorialDoCorpo | undefined {
-  const editorial = corpo?.editorial;
-  if (!editorial) return undefined;
-  return idiomaAtual() === 'en' ? (editorial.en ?? editorial.pt) : editorial.pt;
+  if (!corpo?.editorial) return undefined;
+  const { pt, en } = corpo.editorial;
+  const lingua = idiomaAtual() === 'en' && en ? 'en' : 'pt';
+  const cru = lingua === 'en' && en ? en : pt;
+  const emendas = EMENDAS.filter((e) => e.corpo === corpo.id);
+  const emendada = (frase: string) =>
+    emendas.reduce((f, e) => f.replace(e.de[lingua], e.para[lingua]), frase);
+  return {
+    ...cru,
+    description: cru.description && emendada(cru.description),
+    curiosity: cru.curiosity && emendada(cru.curiosity),
+    facts: cru.facts?.map(emendada),
+    records: cru.records?.map(emendada),
+  };
 }
 
 export interface CorposDoAtlas {
@@ -401,7 +414,8 @@ function secaoAgora(entrada: EntradaDaFicha): LinhaDaFicha[] {
     linha(
       registro.centro === 'sun' ? t('ficha.cometa.doSol') : t('ficha.campo.distanciaDe', { pai }),
       distancia,
-      'medido',
+      // sai do modelo de órbita, como a velocidade: conta, não medição
+      'derivado',
       registro.modelo
     ),
     linha(
@@ -419,8 +433,43 @@ function secaoAgora(entrada: EntradaDaFicha): LinhaDaFicha[] {
   ].filter((l): l is LinhaDaFicha => l !== null);
 }
 
+/**
+ * OS RAIOS QUE NÃO SÃO O EQUADOR DO KERNEL (`BODY_AXES`). Nas irregulares a
+ * casa guarda o raio MÉDIO, porque a forma toda mora no mapa de altura; e o
+ * pck00011 não traz raio de Palas, de Hígia nem dos quatro transnetunianos,
+ * medidos por ocultação ou por imagem. Dois são conta: o de Quaoar é o raio
+ * médio de um artigo vezes a razão dos eixos do outro, e o de Makemake, a média
+ * dos eixos de 717 e 711 km. O do Sol (`RAIO_SOL_KM`) é o medido, não os
+ * 695.700 km nominais da IAU.
+ */
+const JPL_SSD = 'JPL SSD, Planetary Satellite Physical Parameters';
+const RAIO_DE_OUTRA_FONTE: Readonly<Record<string, { fonte: string; medio?: true; derivado?: true }>> = {
+  sun: { fonte: 'Emilio et al. 2012' },
+  pan: { fonte: JPL_SSD, medio: true },
+  daphnis: { fonte: 'IAU/WGCCRE, kernel pck00011', medio: true },
+  atlas: { fonte: JPL_SSD, medio: true },
+  prometheus: { fonte: JPL_SSD, medio: true },
+  pandora: { fonte: JPL_SSD, medio: true },
+  janus: { fonte: JPL_SSD, medio: true },
+  epimetheus: { fonte: JPL_SSD, medio: true },
+  hyperion: { fonte: JPL_SSD, medio: true },
+  phoebe: { fonte: JPL_SSD, medio: true },
+  pallas: { fonte: 'Marsset et al. 2020', medio: true },
+  hygiea: { fonte: 'Vernazza et al. 2020', medio: true },
+  haumea: { fonte: 'Ortiz et al. 2017' },
+  makemake: { fonte: 'Brown 2013', medio: true, derivado: true },
+  eris: { fonte: 'Sicardy et al. 2011' },
+  quaoar: { fonte: 'Pereira et al. 2023; Kiss et al. 2024', derivado: true },
+};
+
+/** Sem modelo de rotação no pck00011: o período veio da curva de luz. */
+const ROTACAO_PELA_CURVA_DE_LUZ: ReadonlySet<string> = new Set([
+  'haumea', 'makemake', 'eris', 'quaoar', 'hygiea',
+]);
+
 function secaoFisico(id: string): LinhaDaFicha[] {
   const raio = raioEquatorialKm(id);
+  const outraFonte = RAIO_DE_OUTRA_FONTE[id];
   const raioDaTerra = raioEquatorialKm('earth');
   const g = gravidadeSuperficie(id);
   const escape = velocidadeDeEscape(id);
@@ -429,10 +478,10 @@ function secaoFisico(id: string): LinhaDaFicha[] {
 
   return [
     linha(
-      t('ficha.campo.raio'),
+      t(outraFonte?.medio ? 'ficha.campo.raioMedio' : 'ficha.campo.raio'),
       raio === null ? null : `${numeroDoIdioma(Math.round(raio))} km`,
-      'medido',
-      'IAU/WGCCRE, kernel pck00011',
+      outraFonte?.derivado ? 'derivado' : 'medido',
+      outraFonte?.fonte ?? 'IAU/WGCCRE, kernel pck00011',
       eDaTerra ? undefined : selo(raio, raioDaTerra)
     ),
     linha(
@@ -497,11 +546,23 @@ function secaoAneis(id: string): LinhaDaFicha[] {
   ].filter((l): l is LinhaDaFicha => l !== null);
 }
 
+/**
+ * A ÓRBITA DA FICHA É A QUE A TELA DESENHA: quem anda por elementos lê os
+ * elementos vivos; planeta, Plutão e Lua não os têm e leem o resumo do
+ * `corpos.json`, que o gerador tira da tabela da efeméride.
+ */
+function orbitaDaFicha(id: string, editorial: CorpoNoJson | null | undefined): CorpoNoJson['orbita'] {
+  const orbita = elementosDe(id);
+  if (!orbita) return editorial?.orbita;
+  const { aAU, e } = orbita.elements;
+  return { periodoDias: 360 / orbita.nDegPerDay, minUa: aAU * (1 - e), maxUa: aAU * (1 + e) };
+}
+
 function secaoOrbita(entrada: EntradaDaFicha): LinhaDaFicha[] {
   const { id, jd, fonte, editorial } = entrada;
   if (id === 'sun') return [];
   const registro = REGISTRO_ORBITAL[id];
-  const orbita = editorial?.orbita;
+  const orbita = orbitaDaFicha(id, editorial);
   const linhas: (LinhaDaFicha | null)[] = [];
 
   if (orbita) {
@@ -544,7 +605,10 @@ function secaoOrbita(entrada: EntradaDaFicha): LinhaDaFicha[] {
   }
 
   const iau = IAU_ORIENTATIONS[id];
-  if (iau && iau.spinRateDegPerDay !== 0) {
+  if (id === 'hyperion') {
+    // a IAU não lhe dá modelo de rotação; a cena a gira travada, e diz
+    linhas.push(linha(t('ficha.campo.diaSideral'), t('ficha.valor.rotacaoCaotica'), 'artistico'));
+  } else if (iau && iau.spinRateDegPerDay !== 0) {
     const dia = formatarDuracao(Math.abs(360 / iau.spinRateDegPerDay));
     linhas.push(
       linha(
@@ -555,7 +619,14 @@ function secaoOrbita(entrada: EntradaDaFicha): LinhaDaFicha[] {
             ? t('ficha.valor.retrogrado', { dia })
             : dia,
         'derivado',
-        t('ficha.fonte.rotacaoIau')
+        // Dafnis não tem rotação medida: a casa a supõe travada, como as vizinhas
+        t(
+          ROTACAO_PELA_CURVA_DE_LUZ.has(id)
+            ? 'ficha.fonte.curvaDeLuz'
+            : id === 'daphnis'
+              ? 'ficha.fonte.rotacaoSuposta'
+              : 'ficha.fonte.rotacaoIau'
+        )
       )
     );
   }
@@ -566,9 +637,9 @@ function secaoOrbita(entrada: EntradaDaFicha): LinhaDaFicha[] {
   // `registroOrbital`; aqui só se escolhe a língua de agora.
   if (fonte && jd !== null && jd !== undefined && Number.isFinite(jd)) {
     try {
-      linhas.push(
-        linha(t('ficha.campo.modeloEValidade'), noIdioma(fonte.notaDeValidade(id, jd)), 'medido')
-      );
+      // sem janela, a fase da órbita é uma escolha declarada da casa
+      const procedencia = registro?.janela ? 'derivado' : 'artistico';
+      linhas.push(linha(t('ficha.campo.modeloEValidade'), noIdioma(fonte.notaDeValidade(id, jd)), procedencia));
     } catch {
       // corpo fora do registro: sem nota, sem linha
     }
@@ -729,7 +800,8 @@ function comPartes(
 
 /**
  * A POLÍTICA DA RÉGUA (`matiz`, reguaDosMapas.ts) na língua do selo: a foto
- * em cor verdadeira só tem a média movida para a medida; a tinta é o
+ * em cor verdadeira só tem a média movida para a medida (com
+ * `faixasDoTratamento`, só a média vale, e o selo cai); a tinta é o
  * desenho da foto em cinza tingido pela cor medida, um método declarado;
  * a família esculpida não tem mapa nenhum por baixo.
  */
@@ -844,8 +916,9 @@ function linhaDaCor(
       ? comPartes(linha(rotulo, nota.frase, nota.tier, t('ficha.fonte.bancada')), mapa?.partes)
       : linha(rotulo, t('ficha.cor.foraDaRegua'), null);
   }
-  const politica = TIER_DA_POLITICA[regua.matiz];
-  const daRegua = t(`ficha.cor.${regua.matiz}` as 'ficha.cor.foto', {
+  const politica = regua.faixasDoTratamento ? 'derivado' : TIER_DA_POLITICA[regua.matiz];
+  const metodo = regua.faixasDoTratamento ? 'faixasDoTratamento' : regua.matiz;
+  const daRegua = t(`ficha.cor.${metodo}` as 'ficha.cor.foto', {
     fonte: decimaisDoIdioma(regua.fonteDaCor),
   });
   if (!nota) return linha(rotulo, daRegua, politica);
@@ -1564,6 +1637,21 @@ function nomeDoAglomerado(id: string): string {
   return chave ? t(chave) : id;
 }
 
+/** Alnitak, Alnilam e Mintaka, com as companheiras que o catálogo nomeia. */
+const TRES_MARIAS = /^(Alnitak|Alnilam|Mintaka)( |$)/;
+
+/**
+ * DE QUEM É A PARALAXE. O AT-HYG usa o Gaia quando pode, o Hipparcos em quase
+ * todas as brilhantes (Sirius, Vega, Rigel) e o Gliese em algumas vizinhas, e
+ * `stars_meta.json` não guarda qual: a ficha diz os três, até o dado dizer. As
+ * Três Marias levam a ressalva enquanto o catálogo publicado as puser
+ * separadas; com `ag` no dado, a distância é a do grupo e isto não é lido.
+ */
+function fonteDaDistancia(nome: string): string {
+  if (ehAnfitriaAcrescentada(nome)) return ARQUIVO_DE_EXOPLANETAS();
+  return t(TRES_MARIAS.test(nome) ? 'ficha.fonte.paralaxeDasTresMarias' : 'ficha.fonte.paralaxe');
+}
+
 /**
  * A FICHA DE UMA ESTRELA (item 74; o cabeçalho na parte A, o conteúdo aqui).
  *
@@ -1627,7 +1715,7 @@ export function montarFichaDeEstrela(
             t('ficha.campo.distancia'),
             notaDeDistancia(estrela.d * UA_POR_PC, numeroDoIdioma),
             'medido',
-            t('ficha.fonte.paralaxe')
+            fonteDaDistancia(nome)
           ),
       linha(t('ficha.campo.magnitude'), comCasas(estrela.m, 2), 'medido', CATALOGO),
       piloto && tipoRepetido ? null : linha(t('ficha.campo.tipoEspectral'), estrela.s || null, 'medido', CATALOGO),

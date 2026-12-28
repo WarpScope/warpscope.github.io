@@ -16,7 +16,9 @@
 //   (c) UMA verificação multi-época por família (europa para os
 //       satélites, hygiea para os heliocêntricos). O juiz de regressão
 //       COMPLETO (todas as épocas × todos os corpos) vive com outro
-//       agente — não duplicar.
+//       agente — não duplicar;
+//   (d) o limite que a ficha declara para as pequenas de Saturno e os
+//       transnetunianos, cobrado contra uma série do Horizons.
 // ============================================================
 
 import { describe, expect, it } from 'vitest';
@@ -32,6 +34,7 @@ import {
   resolverKepler,
   type PosicaoEcliptica,
 } from './kepler';
+import { LIMITES_MEDIDOS } from './registroOrbital';
 import {
   ASTEROIDS,
   AU_KM,
@@ -221,14 +224,8 @@ describe('kepler / elementosParaCartesiano', () => {
 
 // Vanth e Weywot são Kepler de catálogo com Ω/ω/M0 fabricados e sem
 // efeméride Horizons — não há fixture que os julgue (declarado no dado).
-// Orcus e Quaoar (os pais, adicionados pela revisão de olhos frescos
-// para fechar a composição heliocêntrica) estão na MESMA categoria: a
-// escala deles é julgada no teste de fechamento de efemerides.test.ts.
-// As nove do item 134/S3 entram pela MESMA porta e por escolha de dado, não
-// por falta: são elementos MÉDIOS J2000 do "Planetary Satellite Mean Orbital
-// Parameters" (declarado no bloco delas em `elementosOrbitais.ts`), e médio
-// não reproduz vetor de estado osculante — fabricar fixture para elas seria
-// inventar a efeméride que a casa declarou não ter.
+// As nove pequenas de Saturno e os cinco transnetunianos têm o juiz deles no
+// bloco (d): uma série do Horizons, em vez de uma fixture por data.
 const SEM_FIXTURE = new Set([
   'vanth',
   'weywot',
@@ -430,5 +427,51 @@ describe('elementosDe — a taxa resolvida, uma vez só', () => {
     expect(elementosDe('earth')).toBeNull();
     expect(elementosDe('moon')).toBeNull();
     expect(elementosDe('nibiru')).toBeNull();
+  });
+});
+
+// ------------------------------------------------------------
+// (d) O limite declarado na ficha, contra uma série do JPL Horizons
+// ------------------------------------------------------------
+
+describe('kepler / o limite que a ficha declara (série do Horizons)', () => {
+  const serie = JSON.parse(
+    fs.readFileSync(path.join(FIXTURES_DIR, '../horizons-limites.json'), 'utf-8')
+  ) as { bodies: Record<string, { epoch?: number[]; vectors: number[][] }> };
+
+  it('todo corpo com limite declarado tem série, e vice-versa', () => {
+    expect(Object.keys(serie.bodies).sort()).toEqual(Object.keys(LIMITES_MEDIDOS).sort());
+  });
+
+  // As datas cobrem a janela inteira do corpo e incluem os dois piores
+  // instantes da série densa (27/12/2026), que é de onde saiu o limite.
+  for (const [id, { graus, distanciaPct, janela }] of Object.entries(LIMITES_MEDIDOS)) {
+    it(`${id}: a até ${graus}° e ${distanciaPct}% da distância, de ${janela.anoInicio} a ${janela.anoFim}`, () => {
+      const { vectors } = serie.bodies[id]!;
+      const ano = (jd: number) => 2000 + (jd - 2451545) / 365.25;
+      expect(ano(vectors[0]![0]!)).toBeLessThan(janela.anoInicio + 1);
+      expect(ano(vectors.at(-1)![0]!)).toBeGreaterThan(janela.anoFim);
+      for (const [jd, x, y, z] of vectors as [number, number, number, number][]) {
+        const p = posicaoKepler(id, jd);
+        const r = Math.hypot(p.x, p.y, p.z);
+        const rJpl = Math.hypot(x, y, z);
+        const cos = (p.x * x + p.y * y + p.z * z) / (r * rJpl);
+        expect((Math.acos(Math.min(1, cos)) * 180) / Math.PI, `JD ${jd}`).toBeLessThan(graus);
+        expect(Math.abs(r / rJpl - 1) * 100, `JD ${jd}`).toBeLessThan(distanciaPct);
+      }
+    });
+  }
+
+  // O piso é a quantização da tabela (e e ângulos com 6 casas): ~a·1e-6.
+  it('os osculantes devolvem o vetor de estado do JPL na própria época', () => {
+    const comEpoca = Object.entries(serie.bodies).filter(([, corpo]) => corpo.epoch);
+    expect(comEpoca.map(([id]) => id).sort()).toEqual(['eris', 'haumea', 'makemake', 'orcus', 'phoebe', 'quaoar']);
+    for (const [id, { epoch }] of comEpoca) {
+      const { epochJD, aAU } = elementosDe(id)!.elements;
+      const [jd, x, y, z] = epoch as [number, number, number, number];
+      expect(jd, id).toBeCloseTo(epochJD, 8);
+      const p = posicaoKepler(id, epochJD);
+      expect(Math.hypot(p.x - x, p.y - y, p.z - z) / aAU, id).toBeLessThan(1.5e-6);
+    }
   });
 });

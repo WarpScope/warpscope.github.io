@@ -653,6 +653,7 @@ export const PT = {
   'ficha.campo.velocidadeOrbital': 'velocidade orbital',
   'ficha.campo.iluminadoDaqui': 'iluminado daqui',
   'ficha.campo.raio': 'raio (equador)',
+  'ficha.campo.raioMedio': 'raio médio',
   'ficha.campo.gravidade': 'gravidade',
   'ficha.campo.escape': 'velocidade de escape',
   'ficha.campo.massa': 'massa',
@@ -677,6 +678,7 @@ export const PT = {
   // as DUAS PONTAS da órbita numa linha só, e o sentido do giro: os dois
   // eram literal em `ficha.ts` até a varredura do 130 os achar
   'ficha.valor.faixa': '{min} a {max}',
+  'ficha.valor.rotacaoCaotica': 'sem valor fixo, a rotação é caótica; na cena, uma volta por órbita',
   'ficha.valor.retrogrado': '{dia} (retrógrado)',
   'ficha.campo.modeloEValidade': 'modelo e validade',
   'ficha.campo.elongacao': 'elongação do Sol',
@@ -728,6 +730,8 @@ export const PT = {
   'ficha.relevo.semMapa': 'sem mapa de relevo: o que se vê é a malha feita por código, sem medida',
   'ficha.relevo.semDefeito': 'mapa de relevo medido; a bancada não achou defeito',
   'ficha.cor.foto': 'foto em cor verdadeira, média medida — {fonte}',
+  'ficha.cor.faixasDoTratamento':
+    'só a cor média é medida; os tons das faixas vêm do tratamento do mapa, não do planeta — {fonte}',
   'ficha.cor.tinta': 'desenho da foto em cinza, tingido com a cor medida — {fonte}',
   'ficha.cor.esculpido': 'cor da família de regolito, sem mapa — {fonte}',
   'ficha.cor.foraDaRegua':
@@ -1003,6 +1007,8 @@ export const PT = {
   'ficha.fonte.dosElementos': 'dos elementos da casa',
   'ficha.fonte.minEMax': 'mín e máx da órbita',
   'ficha.fonte.rotacaoIau': 'do modelo IAU de rotação',
+  'ficha.fonte.curvaDeLuz': 'da curva de luz; a IAU não publica modelo',
+  'ficha.fonte.rotacaoSuposta': 'suposto igual ao período da órbita; a IAU não publica modelo',
   'ficha.fonte.geometrico': 'geométrico, de centro a centro',
   'ficha.fonte.editorial': 'texto editorial, sem fonte citada',
   'ficha.fonte.bancada': 'bancada de texturas',
@@ -1012,7 +1018,9 @@ export const PT = {
   'ficha.parteDoSelo': '{tier} {porcento} %',
   'ficha.fonte.catalogoHyg': 'catálogo HYG/AT-HYG',
   'ficha.fonte.bayerIau': 'Bayer, sigla IAU',
-  'ficha.fonte.paralaxe': 'paralaxe Gaia DR3',
+  'ficha.fonte.paralaxe': 'paralaxe do catálogo AT-HYG: Gaia, Hipparcos ou Gliese',
+  'ficha.fonte.paralaxeDasTresMarias':
+    'paralaxe do Hipparcos, de erro grande; o grupo de estrelas a que as Três Marias pertencem está a ≈ 1.250 anos-luz (Oplištilová et al. 2023)',
   // a estrela de paralaxe imprecisa que recebeu a distância do aglomerado
   'ficha.fonte.distanciaDoAglomerado': 'distância do aglomerado ({aglomerado}), não a da estrela',
   'ficha.aglomerado.pleiades': 'Plêiades',
@@ -1289,7 +1297,7 @@ export const PT = {
   // composta em `lib/atlas/efemerides`). A ficha do objeto imprime esta
   // frase inteira na linha "modelo e validade"; até o item 130/F4 ela era
   // o último parágrafo de tela que só falava português. Os NÚMEROS são a
-  // MEDIÇÃO herdada do doador (3.6°, 5.2°, 7.4°, as janelas) e não se
+  // MEDIÇÃO herdada do doador (3.6°, 5.2°, as janelas) e não se
   // tocam nem na vírgula decimal — quem muda de língua é a prosa. ------
   'efemeride.nota.origemDoSistema':
     'referência de origem do sistema solar',
@@ -1311,8 +1319,6 @@ export const PT = {
     'Kepler de dois corpos a partir dos elementos osculantes de 2025-01-01; pior caso 0.16° em +1 ano da época (um lado só — não há fixture antes da época), sem validação fora dessa faixa',
   'efemeride.nota.plutonianas':
     'Kepler de dois corpos a partir dos elementos osculantes de 2025-01-01; pior caso 0.01° em +1 ano da época (um lado só — não há fixture antes da época), sem validação fora dessa faixa',
-  'efemeride.nota.asteroides':
-    'Kepler de dois corpos a partir dos elementos osculantes de 2025-01-01; ~0.01° perto da época, extrapolado a ~1° nas bordas de 2000/2050 (única conferência longe da época: 7.4° em 1890)',
   'efemeride.nota.luaDeCatalogo':
     'órbita de catálogo por Kepler; orientação do plano e fase FABRICADAS (Ω/ω/M0 = 0) — desenha uma órbita plausível, nunca prevê uma posição',
   'efemeride.anoAC':

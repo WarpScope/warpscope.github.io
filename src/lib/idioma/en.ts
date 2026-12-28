@@ -618,6 +618,7 @@ export const EN: Record<keyof typeof PT, string> = {
   'ficha.campo.velocidadeOrbital': 'orbital speed',
   'ficha.campo.iluminadoDaqui': 'lit from here',
   'ficha.campo.raio': 'radius (equator)',
+  'ficha.campo.raioMedio': 'mean radius',
   'ficha.campo.gravidade': 'gravity',
   'ficha.campo.escape': 'escape velocity',
   'ficha.campo.massa': 'mass',
@@ -639,6 +640,7 @@ export const EN: Record<keyof typeof PT, string> = {
   'ficha.campo.excentricidade': 'eccentricity',
   'ficha.campo.diaSideral': 'sidereal day',
   'ficha.valor.faixa': '{min} to {max}',
+  'ficha.valor.rotacaoCaotica': 'no fixed value, the rotation is chaotic; in the scene, one turn per orbit',
   'ficha.valor.retrogrado': '{dia} (retrograde)',
   'ficha.campo.modeloEValidade': 'model and validity',
   'ficha.campo.elongacao': 'elongation from the Sun',
@@ -685,6 +687,8 @@ export const EN: Record<keyof typeof PT, string> = {
   'ficha.relevo.semMapa': 'no relief map: what you see is the code-made mesh, not a measurement',
   'ficha.relevo.semDefeito': 'measured relief map; the workbench found no flaw',
   'ficha.cor.foto': 'true-color photo, measured mean — {fonte}',
+  'ficha.cor.faixasDoTratamento':
+    'only the mean color is measured; the tones of the bands come from the map’s processing, not from the planet — {fonte}',
   'ficha.cor.tinta': "the photo's pattern in gray, tinted with the measured color — {fonte}",
   'ficha.cor.esculpido': 'regolith-family color, no map — {fonte}',
   'ficha.cor.foraDaRegua':
@@ -960,6 +964,8 @@ export const EN: Record<keyof typeof PT, string> = {
   'ficha.fonte.dosElementos': 'from the house orbital elements',
   'ficha.fonte.minEMax': 'min and max of the orbit',
   'ficha.fonte.rotacaoIau': 'from the IAU rotation model',
+  'ficha.fonte.curvaDeLuz': 'from the light curve; the IAU publishes no model',
+  'ficha.fonte.rotacaoSuposta': 'assumed equal to the orbital period; the IAU publishes no model',
   'ficha.fonte.geometrico': 'geometric, center to center',
   'ficha.fonte.editorial': 'editorial text, no source cited',
   'ficha.fonte.bancada': 'texture workbench',
@@ -969,7 +975,9 @@ export const EN: Record<keyof typeof PT, string> = {
   'ficha.parteDoSelo': '{tier} {porcento} %',
   'ficha.fonte.catalogoHyg': 'HYG/AT-HYG catalog',
   'ficha.fonte.bayerIau': 'Bayer, IAU abbreviation',
-  'ficha.fonte.paralaxe': 'Gaia DR3 parallax',
+  'ficha.fonte.paralaxe': 'parallax from the AT-HYG catalog: Gaia, Hipparcos or Gliese',
+  'ficha.fonte.paralaxeDasTresMarias':
+    'Hipparcos parallax, with a large error; the star group that Orion’s Belt belongs to is ≈ 1,250 light-years away (Oplištilová et al. 2023)',
   // the star with an imprecise parallax that took its cluster's distance
   'ficha.fonte.distanciaDoAglomerado': 'distance of the cluster ({aglomerado}), not of the star',
   'ficha.aglomerado.pleiades': 'Pleiades',
@@ -1259,8 +1267,6 @@ export const EN: Record<keyof typeof PT, string> = {
     'two-body Kepler from the osculating elements of 2025-01-01; worst case 0.16° at +1 year from the epoch (one side only — there is no fixture before the epoch), no validation outside that range',
   'efemeride.nota.plutonianas':
     'two-body Kepler from the osculating elements of 2025-01-01; worst case 0.01° at +1 year from the epoch (one side only — there is no fixture before the epoch), no validation outside that range',
-  'efemeride.nota.asteroides':
-    'two-body Kepler from the osculating elements of 2025-01-01; ~0.01° near the epoch, extrapolated to ~1° at the 2000/2050 edges (the only check far from the epoch: 7.4° in 1890)',
   'efemeride.nota.luaDeCatalogo':
     'catalog orbit by Kepler; plane orientation and phase FABRICATED (Ω/ω/M0 = 0) — draws a plausible orbit, never predicts a position',
   'efemeride.anoAC':
