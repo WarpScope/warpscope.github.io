@@ -520,6 +520,19 @@ describe('um lugar por nome — ou cabe ali, ou some', () => {
     expect(lados).toEqual([true, true, true]);
   });
 
+  it('o nome menor que chegou antes não segura o outro lado do planeta (27/12)', () => {
+    // voando até Haumea, o de Plutão já estava escrito onde o de Saturno cabia
+    const { rotulos } = bancada();
+    const sol = { ...rotulo('corpo:sun', 'Sol', 0.5, 0.45, 100), comAnel: true };
+    const saturno = { ...rotulo('corpo:saturn', 'Saturno', 0.5 - 60 / 1200, 0.45, 50), comAnel: true, outroLado: true };
+    const plutao = { ...rotulo('corpo:pluto', 'Plutão', 0.5 - 180 / 1200, 0.45, 28), comAnel: true };
+    rotulos.draw([sol, plutao]);
+    expect(plutao.desenhado).toBe(true);
+    for (let i = 0; i < 3; i++) rotulos.draw([sol, saturno, plutao]);
+    expect([saturno.desenhado, plutao.desenhado]).toEqual([true, false]);
+    expect(saturno.ladoEsquerdo).toBe(true);
+  });
+
   it('o nome pousa na MESMA ALTURA da âncora: acabaram os traços em diagonal', () => {
     // A TEIA QUE O DONO VIU eram os deslocamentos verticais: um nome que
     // não cabia subia até 102 px e puxava um risco diagonal até o ponto.

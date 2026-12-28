@@ -1370,14 +1370,17 @@ export class LabelCanvas {
       // os dois quando um escreve à esquerda.
       // O que ele evita é ESPAÇO OCUPADO por quem está vivo — o
       // perdedor da disputa não reserva nada, e por isso não conta aqui.
-      busca: for (let lado = 0; lado < 2; lado++) {
-        const esq = lado === 0 ? ladoPreferido : !ladoPreferido;
+      // SEM VAGA NOS DOIS LADOS, o céu navegado dá uma segunda volta em que
+      // o nome MENOR que chegou antes cede (27/12): Plutão, já escrito onde
+      // Saturno cabia, tirava Saturno da tela.
+      busca: for (let lado = 0; lado < (label.dirigido ? 2 : 4); lado++) {
+        const esq = lado % 2 === 0 ? ladoPreferido : !ladoPreferido;
         // o outro lado só é vaga se o texto couber nele inteiro (a borda)
-        if (lado === 1 && desvioDe(esq) !== 0) continue;
+        if (lado % 2 === 1 && desvioDe(esq) !== 0) continue;
         for (const passo of label.dirigido ? DESLOCAMENTOS_DIRIGIDOS : MESMA_LINHA) {
           const y = ancoraY + passo * k;
           const tentativa = caixaEm(esq, y);
-          if (this.ocupado(tentativa, 8 * k, label.key) || this.sobreDisco(label, tentativa)) continue;
+          if (this.ocupado(tentativa, 8 * k, label, lado > 1) || this.sobreDisco(label, tentativa)) continue;
           const traco: Rect = {
             left: Math.min(ancoraX, ancoraX + (esq ? -1 : 1) * 10 * k),
             right: Math.max(ancoraX, ancoraX + (esq ? -1 : 1) * 10 * k),
@@ -1412,8 +1415,8 @@ export class LabelCanvas {
     };
   }
 
-  /** há alguém VIVO nesta caixa? (a busca de linha alternativa do filme) */
-  private ocupado(r: Rect, folga: number, dono: string): boolean {
+  /** há alguém VIVO nesta caixa? (a busca de outra vaga, acima) */
+  private ocupado(r: Rect, folga: number, label: StarLabel, menorCede: boolean): boolean {
     if (this.reservadas.some((rect) => intersects(r, rect, folga))) return true;
     this.achados.length = 0;
     this.consulta.left = r.left - folga;
@@ -1422,7 +1425,18 @@ export class LabelCanvas {
     this.consulta.bottom = r.bottom + folga;
     this.arvore.consultar(this.consulta, this.achados);
     for (const v of this.achados) {
-      if (v.dono === dono) continue;
+      if (v.dono === label.key) continue;
+      // quem perderia a disputa para este nome sai daqui, e o anel vai junto;
+      // só o anel na caixa ainda conta, porque aí o nome dele não sairia
+      const oponente = this.porChave.get(v.dono);
+      if (
+        menorCede &&
+        oponente &&
+        ordemDaDisputa(label, oponente) < 0 &&
+        this.achados.some((o) => o.nome === `${v.dono}-texto`)
+      ) {
+        continue;
+      }
       // quem está escondido não reserva — MAS quem já foi POSTO neste
       // quadro reserva mesmo carregando o veredito velho: ele ainda vai
       // ser julgado hoje, e dois assuntos do roteiro não podem escolher a
