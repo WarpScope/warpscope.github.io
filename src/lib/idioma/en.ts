@@ -1074,7 +1074,7 @@ export const EN: Record<keyof typeof PT, string> = {
   // ---- layers, families and quality --------------------------------
   'familia.Galáxia': 'Galaxy',
   'familia.Estrelas': 'Stars',
-  'familia.Sistema solar': 'Solar system',
+  'familia.Sistema solar': 'Solar System',
   'camada.nogal': 'Galaxy (everything)',
   'camada.nodisc': 'Disk slices',
   'camada.nogdust': 'Extinction per particle',

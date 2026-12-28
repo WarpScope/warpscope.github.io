@@ -1120,7 +1120,7 @@ export const PT = {
   // ---- as camadas, as famílias e a qualidade (`three/atlasConfig.ts`)
   'familia.Galáxia': 'Galáxia',
   'familia.Estrelas': 'Estrelas',
-  'familia.Sistema solar': 'Sistema solar',
+  'familia.Sistema solar': 'Sistema Solar',
   'camada.nogal': 'Galáxia (tudo)',
   'camada.nodisc': 'Lâminas do disco',
   'camada.nogdust': 'Extinção por partícula',
