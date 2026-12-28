@@ -100,7 +100,9 @@ export function createLoops(ctx){
     // resolução do viewport (px) e raio do tubo em unidades de OBJETO
     // (~0.006 R☉; a régua do `w` é a de `cirurgiaDosArcos`)
     uRes: { value: new THREE.Vector2(2, 2) },
-    uLoopW: { value: SUN_RADIUS * 0.0060 }
+    uLoopW: { value: SUN_RADIUS * 0.0060 },
+    // o rumo da linha neutra do clarão: por ele a arcada se abre em cortina
+    uPil: { value: new THREE.Vector3() }
   };
   // o vertex dos DOIS materiais (emissão e absorção vestem o mesmo tubo)
   var LOOP_TUBO_ATTRS = [
@@ -112,6 +114,7 @@ export function createLoops(ctx){
     'attribute vec3 aNor;',
     'uniform vec2 uRes;',
     'uniform float uLoopW;',
+    'uniform vec3 uPil;',
     'uniform float uLoopCool[' + LOOP_N + '];',
     'varying float vParam;',
     'varying float vId;',
@@ -127,15 +130,21 @@ export function createLoops(ctx){
     '  vParam = aParam; vId = aLoop; vFio = fract(aFio.z + aLoop*0.618);',
     '  int li = int(aLoop + 0.5);',
     '  vCool = uLoopCool[li];',
+    // cada fio tem a sua altura, a sua grossura (poucos grossos e ralos, que
+    // leem como névoa entre os finos) e, na arcada, o seu lugar ao longo da
+    // linha neutra: sem isso cada feixe lia como um gomo, todos iguais
+    '  vec3 acaso = fract(aFio.z*vec3(3.71, 7.93, 5.17) + aLoop*vec3(0.383, 0.711, 0.547));',
+    '  float grosso = mix(0.6, 2.6, acaso.y*acaso.y*acaso.y);',
+    '  float arcada = step(' + (LOOP_AMB - 0.5).toFixed(1) + ', aLoop);',
     // o raio do tubo projetado para pixels, com PISO de 1px (longe ele
     // degenera na linha fina; o brilho sub-pixel vira fade de energia em
     // vFade, sem cintilar) e teto de 14px
     '  vec4 clipA = projectionMatrix * modelViewMatrix * vec4(position, 1.0);',
     '  float wA = max(clipA.w, 0.01);',
     '  float pxScale = 0.5 * uRes.y * projectionMatrix[1][1];',
-    '  float rawPx = uLoopW * ' + Math.sqrt(1/LOOP_FEIXE).toFixed(4) + ' * pxScale / wA;',
+    '  float rawPx = uLoopW * ' + Math.sqrt(1/LOOP_FEIXE).toFixed(4) + ' * grosso * pxScale / wA;',
     '  float wpx = clamp(rawPx, 1.0, 14.0);',
-    '  vFade = clamp(rawPx / wpx, 0.02, 1.0);',
+    '  vFade = clamp(rawPx / wpx, 0.02, 1.0) / grosso;',
     // vWide 0→1 conforme o tubo alarga na tela: o fragment usa para
     // AMORTECER o contraste do fluxo (que em 1px lia como cintilação
     // viva, mas num tubo largo vira "salsichas" de brilho)
@@ -151,6 +160,8 @@ export function createLoops(ctx){
     '  float rolo = (aParam - 0.5)*2.2 + aLoop;',
     '  vec2 lugar = mat2(cos(rolo), sin(rolo), -sin(rolo), cos(rolo)) * aFio.xy;',
     '  vec3 fio = position + (lugar.x*aNor + lugar.y*cross(T, aNor))*(uLoopW*mix(0.5, 1.0, pe)*(1.0 + 9.0*alt));',
+    '  fio += position*(alt*(acaso.x - 0.5)*mix(0.35, 0.6, arcada));',
+    '  fio += uPil*(arcada*(acaso.z - 0.5)*' + (SUN_RADIUS*0.034).toFixed(4) + ');',
     '  vec3 p = fio + fora * (max(wpx*mix(0.35, 1.0, pe), 1.0) * wA / pxScale);',
     '  vec3 vista = normalize((modelViewMatrix * vec4(p, 1.0)).xyz);',
     '  mat3 gira = mat3(modelViewMatrix);',
@@ -188,9 +199,12 @@ export function createLoops(ctx){
     '  float n = floor(c), f = c - n;',
     '  float cai = step(0.42, sorte(quem + n*3.0 + vez*50.0));',
     '  float d = 0.10 + 1.0*f*f - s;',
-    '  return cai*smoothstep(-0.025, 0.0, d)*exp(-max(d, 0.0)*mix(26.0, 9.0, f))*smoothstep(0.0, 0.15, f);',
+    // a cabeça é macia, o rastro se rompe em grumos, e nenhuma gota é igual a outra
+    '  float grumo = 0.62 + 0.38*sin(s*83.0 + quem*1.7)*sin(s*37.0 + quem);',
+    '  return cai*(0.3 + 0.9*sorte(quem + n*5.0))*grumo*smoothstep(-0.06, 0.012, d)*exp(-max(d, 0.0)*mix(20.0, 7.0, f))*smoothstep(0.0, 0.2, f);',
     '}',
-    'float chuva(float seg){ return gota(seg, 0.0) + gota(seg, 0.47); }',
+    // (mais fina que o fio: só o miolo dele)
+    'float chuva(float seg){ float m = max(vNV, 0.0); m *= m; return (gota(seg, 0.0) + gota(seg, 0.47))*m*m; }',
     'float colunaDoTubo(){',
     '  float s2 = max(1.0 - vTV*vTV, 0.16);',
     '  float nv = max(vNV, 0.0);',
@@ -272,7 +286,8 @@ export function createLoops(ctx){
     // gás), pela curva viva: `stellarBody.ts`
     uTinta: ctx.tintaDosArcos,
     uRes: loopUniforms.uRes,
-    uLoopW: loopUniforms.uLoopW
+    uLoopW: loopUniforms.uLoopW,
+    uPil: loopUniforms.uPil
   };
   var loopAbsMaterial = new THREE.ShaderMaterial({
     uniforms: loopAbsUniforms,
@@ -601,7 +616,7 @@ export function createLoops(ctx){
   // esfriam de branco-quente para a paleta coronal
   var arcStates = [];
   (function initArcStates(){
-    for (var i = 0; i < LOOP_ARC; i++) arcStates.push({ ok: false, delay: 0, off: 0 });
+    for (var i = 0; i < LOOP_ARC; i++) arcStates.push({ ok: false, delay: 0, off: 0, largo: 1 });
   })();
   ctx.lastArcAbsMax = 0;   // FASE 4: pico corrente da arcada escura (QA)
   ctx.arcQueueN = 0;
@@ -633,10 +648,15 @@ export function createLoops(ctx){
     // reinicia o lote (arcQueueN/arcAtt), CANCELANDO só as arcadas em voo;
     // o job AMBIENTE (loopJob) fica intocado — pausa e retoma, não reinicia.
     snapshotChargesTo(arcSnapChg);
+    loopUniforms.uPil.value.copy(arcSeedTan);
     for (var i = 0; i < LOOP_ARC; i++){
       var st = arcStates[i];
       st.ok = false;
-      st.off = ((LOOP_ARC > 1 ? i/(LOOP_ARC-1) : 0.5) - 0.5) * 0.16 + (loopRand() - 0.5)*0.015;
+      // o vão entre um arco e o outro e a largura de cada um mudam de arco
+      // para arco e de clarão para clarão (da semente dele, sem gastar sorteio)
+      var acaso = Math.sin((i + 1)*12.9898 + ctx.flareSeedVal*0.7)*43758.5453; acaso -= Math.floor(acaso);
+      st.largo = 0.7 + 0.9*((acaso*7.13) % 1);
+      st.off = ((LOOP_ARC > 1 ? i/(LOOP_ARC-1) : 0.5) - 0.5) * 0.16 + (acaso - 0.5)*0.022 + (loopRand() - 0.5)*0.015;
       st.delay = i*0.10 + loopRand()*0.05;
       loopEnvArr[LOOP_AMB + i] = 0;
       loopCoolArr[LOOP_AMB + i] = 0;
@@ -669,7 +689,7 @@ export function createLoops(ctx){
     var i = LOOP_ARC - ctx.arcQueueN;
     var st = arcStates[i];
     var att = arcAtt;
-    var across = -0.06 - 0.03*att;
+    var across = -0.06*st.largo - 0.03*att;
     arcSeedOut.copy(arcSeedBase)
       .addScaledVector(arcSeedTan, st.off + (att > 0 ? (loopRand() - 0.5)*0.02 : 0))
       .addScaledVector(arcSeedPerp, across)
