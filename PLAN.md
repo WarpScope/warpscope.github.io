@@ -31,9 +31,10 @@ WarpScope — O motor das estrelas: os eventos (clarões, arcos, proeminências,
 - **Seis raios na lente:** só durante o flash, no lugar do clarão, na força que o visitante escolheu; com a lente desligada, nada. **É a única exceção à regra do dono de 13/10** (a lente some quando o Sol é o assunto): falta ele dizer se fica.
 
 ### Validação no app normal (28/12)
-- **Com e sem lente, relógio normal e a 11,6 dias por segundo, no Sol e em Proxima:** `r3/grade-sol.mp4`, `r3/grade-proxima.mp4`. É da lente só a estrela de seis pontas do flash; arcos, fitas, corda e casca são iguais nos dois lados. O relógio acelerado muda manchas e regiões, não o ritmo do evento.
+- **Com e sem lente, relógio normal e a 11,6 dias por segundo, no Sol e em Proxima:** `r7/grade-sol.mp4` (o estado final), `r3/grade-proxima.mp4`. É da lente só a estrela de seis pontas do flash; arcos, fitas, corda e casca são iguais nos dois lados. O relógio acelerado muda manchas e regiões, não o ritmo do evento.
 - **Pausa, retomada, 1x, 2x, 4x, saltos e volta**, pelos controles reais, no filme `luz` (`r6/luz.*`) e no Atlas (`r5/atlas.*`): cerca de 1.500 quadros em cada, nenhum salto na idade do clarão ou da ejeção. O plasma segue vivo com o filme pausado, como já era; longe do Sol o relógio dele para e retoma de onde estava. O filme `luz` segue sem ejeção.
 - **Sol ativo, na data do filme solar (`jd=2461051`):** a bancada usa uma data calma (`2461403`), em que a rede do disco quase some; repetido com o Sol ativo, arcos, fitas, corda e casca leem igual (`ativo-5190` antes, `ativo-5192` depois).
+- **Outra estrela de tipo solar, Ran:** o mesmo motor, sem ajuste. O antes era um anel com pontinhos e uma escada de traços; o depois é nuvem com corda, fitas e feixes (`ran-v2-5190` antes, `ran-v2-5192` depois; as pastas `ran-*` sem `v2` fotografaram o planeta dela, por engano meu no alvo).
 - **Nomes sobre o disco:** era da bancada, que fotografava no meio da rampa de saída de 750 ms. No app, 0 de 107 quadros em Proxima e 2 de 109 no Sol, na cauda da rampa (`r1/`).
 - **Disco liso de Proxima:** é o desenho de verdade, não a foto. Fica para o experimento de superfície, noutra cópia.
 
