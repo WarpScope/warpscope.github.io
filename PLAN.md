@@ -13,16 +13,44 @@ WarpScope — O motor das estrelas: os eventos (clarões, arcos, proeminências,
 - **Ejeção:** o desenho era um plano de 7 raios, menor que a bolha a menos de uns dez raios do Sol, e a cortava em linha reta. Agora é uma esfera que a envolve. Prova: `b14-antes` e `b14-novo` (5 raios, 52°, 6,8 s). O corte só aparece com a câmera voltada para o centro do Sol: olhando para a bolha, o plano antigo girava junto e a cobria.
 - **Filamento sobre o disco:** o canal escuro serpenteia e, onde saía pela lateral do seu cartão, acabava numa borda reta (`b10-*/mancha`). Agora afina antes da lateral.
 
-### Etapa 2, o desenho (antes de construir)
-- **O que se vê hoje:** uma rosquinha borrada com pontinhos soltos; a proeminência fica parada e sobe uma bola separada; nada aparece na frente do disco; as partículas são integradas passo a passo, e por isso guardam o caminho (`cmePtsTick`).
-- **A ideia:** cada uma das 4 regiões ativas ganha o seu filamento, uma corda de fios deitada na linha neutra entre as manchas (é onde eles vivem de verdade). Quando a região solta uma ejeção, é ESSA corda que sobe: mesma malha, mesmos fios, sem troca de imagem. Depois ela some e se refaz em alguns segundos.
-- **Forma, uma conta só:** o eixo é o arco de círculo que passa pelos dois pés e pelo ápice (o toro parcial preso ao Sol, de Chen 1989 e Démoulin e Priest). Com o ápice baixo é um filamento deitado; com o ápice alto vira o bulbo com as pernas presas no Sol. Ápice `H(t) = cx(t) - 0,34 rho(t)` da cinemática que já existe: 1,035 R em t=0, que é a altura do filamento quieto. Os pés ficam nos ganchos em J das fitas. Os fios são hélices em volta do eixo, com número de voltas conservado; o topo gira ao subir (regra do hemisfério, a mesma das fitas).
-- **Luz, uma conta só:** fundo x e^-tau + S x (1 - e^-tau). O mesmo gás fica escuro sobre o disco e brilhante contra o céu, sem interruptor. O clarão o aquece; a expansão o rarefaz; a matéria escorre pelas pernas.
-- **Frente e vão:** a casca raymarchada fica, com a forma de casquinha de sorvete (cone com topo redondo, o modelo usual das ejeções) no lugar da bola, e fios finos por cima dela, na mesma malha instanciada. O domínio cresce de 3,3 para cerca de 5 R, para a ejeção sumir por diluição e não numa borda.
-- **Sai:** as partículas por transform feedback (`buildCmeParticles`, `cirurgiaDasParticulas`) e o núcleo gaussiano. Os fios que escorrem ocupam o lugar delas, e o estado passa a ser função do relógio do evento.
-- **Sorteios:** nenhuma corrente partilhada muda de ordem. O desvio aleatório do ponto do clarão (até 1,7 grau) deixa de ser aplicado, mas os três sorteios continuam sendo tirados; a prévia do menu já não o tinha.
-- **Observado:** filamento entre as manchas, fitas dos dois lados, torção, rotação do topo, três partes, pernas presas. **Nosso:** o tempo comprimido, o número de fios, a curva exata, e tudo isso em outras estrelas.
-- **Prova pedida:** quadros vizinhos antes e depois de t=0 com a mesma diferença que dois quadros quietos; altura do ápice contínua; clipe no limbo e no disco; pausa, salto e velocidade dão a mesma imagem para o mesmo relógio do evento.
+### Etapa 2, a grande erupção (`c0fa953c`, `940b83f1`, `72c7c628`, `b715046a`, `a09dd55c`)
+- **A corda (`sol/cordas.js`):** cada região ativa tem o seu filamento, uma corda de fios deitada na linha neutra entre as manchas. Quando a região solta uma ejeção, é essa mesma malha que sobe, presa pelos dois pés; depois ela some e se refaz. Antes, a proeminência ficava parada e subia uma bola separada.
+- **Uma luz só:** fundo x e^-tau + S x (1 - e^-tau). O mesmo gás é escuro sobre o disco e aceso contra o céu.
+- **A casca:** a forma de casquinha de sorvete das ejeções observadas (Thernisien 2011), com frente clara, vão escuro e pernas presas, até 5 raios. Corda e casca partilham o esqueleto e o relógio (`cme.js`); nenhuma guarda o caminho.
+- **Convivência:** o cartão de proeminência que cairia na mesma linha neutra cede o lugar à corda; o sorteio dele não muda.
+- **Diluição:** no app normal, em movimento, a corda acabava como fios de cabelo soltos e a casca cobria a tela de cinza ao passar pela câmera. Agora perdem densidade enquanto se espalham e, no fim, o fio alarga e fica ralo na mesma conta: a ponta vista de frente lê como fumaça (`clipes-final/ejecao-disco.mp4` é o antes, `clipes-final-v2/` o depois).
+- **Rejeitado:** partículas soltas (guardavam o caminho e liam como purpurina), a primeira casca em bola, a corda com luz que saltava no lançamento.
+
+### Etapa 3, arcos e chuva (`02087e13`, `de91c8d4`)
+- **Arcos em feixes:** cada arco são 3, 5 ou 7 fios (conforme a qualidade) que se abrem no alto. Fio a fio mudam altura, grossura e lugar na linha neutra, e a arcada lê como cortina.
+- **Chuva coronal:** o gás que esfria cai pelos fios em grumos, tirada do relógio do clarão.
+- **Rejeitado:** fileira de feixes iguais (lia como gomos com o mesmo vão), gotas em forma de cápsula, brilho tremido das gotas.
+
+### Etapa 4, anãs vermelhas e o clarão na lente (`d0aa6869`, `2507eddc`)
+- **`claraoDaEstrela(teffK, nivel)`** dá ritmo, força e brancura do clarão a cada estrela; no Sol devolve exatamente 1, 1, 0. Fontes: Namekata 2017 (arXiv 1710.11325) e Kowalski 2014 (1411.3723); TRAPPIST-1 mostra clarões mais frios (2210.11103), e isso não entrou.
+- **Seis raios na lente:** só durante o flash, no lugar do clarão, na força que o visitante escolheu; com a lente desligada, nada. **É a única exceção à regra do dono de 13/10** (a lente some quando o Sol é o assunto): falta ele dizer se fica.
+
+### Validação no app normal (28/12)
+- **Com e sem lente, relógio normal e a 11,6 dias por segundo, no Sol e em Proxima:** `r3/grade-sol.mp4`, `r3/grade-proxima.mp4`. É da lente só a estrela de seis pontas do flash; arcos, fitas, corda e casca são iguais nos dois lados. O relógio acelerado muda manchas e regiões, não o ritmo do evento.
+- **Pausa, retomada, 1x, 2x, 4x, saltos e volta**, pelos controles reais, no filme `luz` (`r6/luz.*`) e no Atlas (`r5/atlas.*`): cerca de 1.500 quadros em cada, nenhum salto na idade do clarão ou da ejeção. O plasma segue vivo com o filme pausado, como já era; longe do Sol o relógio dele para e retoma de onde estava. O filme `luz` segue sem ejeção.
+- **Sol ativo, na data do filme solar (`jd=2461051`):** a bancada usa uma data calma (`2461403`), em que a rede do disco quase some; repetido com o Sol ativo, arcos, fitas, corda e casca leem igual (`ativo-5190` antes, `ativo-5192` depois).
+- **Nomes sobre o disco:** era da bancada, que fotografava no meio da rampa de saída de 750 ms. No app, 0 de 107 quadros em Proxima e 2 de 109 no Sol, na cauda da rampa (`r1/`).
+- **Disco liso de Proxima:** é o desenho de verdade, não a foto. Fica para o experimento de superfície, noutra cópia.
+
+### Custo (28/12; tempo na placa por quadro, mediana, antes → depois; um navegador por vez)
+| 1920×1080 | Sol quieto | ejeção 2,5 s | ejeção 5 s | arcada 2 s | arcada 6 s |
+|---|---|---|---|---|---|
+| cinema | 5,80 → 5,77 ms | 7,29 → 6,07 | 7,14 → 7,01 | 5,90 → 5,79 | 6,12 → 5,88 |
+| alta | 5,79 → 5,80 ms | 7,43 → 6,09 | 7,49 → 6,42 | 5,83 → 5,67 | 5,89 → 5,90 |
+
+- A ejeção ficou mais barata e o resto empata. Mesmas texturas (61 e 62), geometrias 54/57 → 55/56, um programa a mais; a memória oscila entre 130 e 190 MB nos dois lados, conforme a hora da limpeza do navegador.
+- **Celular emulado** (412×915, leve e alta): entre 4 e 7 ms nos dois lados, sem diferença que passe da variação da própria medida (a placa baixa o relógio com tela tão pequena). Números em `n2-*` e `n3-*`; a primeira corrida de `alta` no antes saiu contaminada e foi refeita.
+
+### Observado, nosso e limites
+- **Observado:** filamento entre as manchas, fitas dos dois lados, torção, rotação do topo, três partes, pernas presas, chuva pelos arcos, clarão curto e quase branco nas anãs vermelhas. **Nosso:** o tempo comprimido, o número de fios, as curvas exatas, a queda de densidade ajustada pelo olho, e tudo isso em outras estrelas.
+- **Qualidade leve:** corda com menos fios, sem ejeção, como já era.
+- **Não feito:** em anãs vermelhas o campo forte deve segurar muitas ejeções; o motor não faz isso.
+- **De perto (3 raios)** a casca ainda passa pela câmera como um véu tênue. **Falta** ver num celular de verdade: o daqui é emulado, com a placa do computador.
 
 # Grande revisão, INTEGRAÇÃO das cinco frentes, 27–28/12/2026 — publicada em 28/12 (PR 13, `52b23eb5`)
 
