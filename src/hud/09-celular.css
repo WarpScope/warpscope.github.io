@@ -353,7 +353,7 @@
      como a de baixo entra na fileira. O toque cresce para 44 px por
      baixo, no vão até a linha do nome. */
   .hud-root:has(.atlas-alcas) .controls-bar {
-    top: calc(min(0.5rem, 0.8vh) + env(safe-area-inset-top));
+    top: calc(min(0.5rem, 0.6vh) + env(safe-area-inset-top));
     max-width: none;
   }
   .atlas-portas {
