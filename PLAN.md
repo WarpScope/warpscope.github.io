@@ -9,10 +9,10 @@ WarpScope — Grande revisão, INTEGRAÇÃO das cinco frentes, 27–28/12/2026
 - **Para desfazer uma frente:** `git revert -m 1 <junção>`; os commits daqui saem antes.
 
 ### Provado contra `7aa404d2`, nas mesmas condições
-- **`npm run done` (tipos, estilo e testes):** 4.582 certos, 2 que já eram pulados antes, nenhuma falha.
-- **Pacote:** o final difere do medido só naquela linha de estilo; o resto é igual, arquivo a arquivo. Montado com os dados da Terra e servido com os da Lua, passou inteiro no juiz do pacote (entrada, os quatro links, modo leve, Atlas; 768 pedidos, nenhum perdido). O nome comprido foi refeito nele: 40 telas, nenhuma sobreposição.
-- **Juízes, nos dois lados:** busca 52 de 52; voo livre 26 de 26; filme 272 certos e as mesmas 10 falhas dos dois lados; Atlas 199 certos e 2 falhas, contra 197 e 5; acessibilidade 611 de 611 em duas de três passagens, contra 607 e 3.
-- **Falhas que já existiam e continuam:** Atlas, o portal em t=10 no degrau `ceu` e o `noglow` (0,117 %); filme, dez (troca de capítulo, capa sem foto aos 40 s, e a frase final e o selo a 1200 e 820 px).
+- **`npm run done` (tipos, estilo e testes):** 4.585 certos (28/12), 2 que já eram pulados antes, nenhuma falha.
+- **Pacote:** o final difere do medido só naquela linha de estilo e, desde 28/12, na linha da legenda (abaixo); o resto é igual, arquivo a arquivo. Montado com os dados da Terra e servido com os da Lua, passou inteiro no juiz do pacote (entrada, os quatro links, modo leve, Atlas; 768 pedidos, nenhum perdido). O nome comprido foi refeito nele: 40 telas, nenhuma sobreposição.
+- **Juízes, nos dois lados:** busca 52 de 52; voo livre 26 de 26; filme 272 certos e as mesmas 10 falhas dos dois lados; Atlas 199 certos e 2 falhas, contra 197 e 5 (depois da correção do verificador: filme 276 e as 8 da tela final, Atlas 201 e nenhuma); acessibilidade 611 de 611 em duas de três passagens, contra 607 e 3.
+- **As 12 falhas que já existiam, vistas uma a uma no pacote (28/12):** quatro eram do verificador e foram corrigidas, e uma delas escondia um defeito visível, também consertado; as outras oito são uma escolha do Felipe e continuam reprovando de propósito.
 - **Falhas que já existiam e a integração consertou:** as três de acessibilidade (abertura a 140 %, nome do botão Filmes, selo com a luz real) e duas do Atlas (Urano).
 - **Intermitentes:** a folha do celular "sobe em 7 amostras", uma vez em três; repetida vinte vezes de cada lado, deu 17 de 17 em todas. No Atlas, o degrau sistema→sistema apareceu uma vez, na base.
 - **45 vistas paradas de filme e voo:** 26 idênticas, 12 com até um tom. O resto tem causa conhecida: enquadramento novo da Arte, Prometeu no lugar certo dentro do anel F, e a ordem em que o chão da Terra chega.
@@ -21,6 +21,14 @@ WarpScope — Grande revisão, INTEGRAÇÃO das cinco frentes, 27–28/12/2026
 - **Selo da luz:** tocar no texto não muda a cena; Assistida → Real → Assistida devolve o mesmo estado (na base, não).
 - **Visita:** treze percursos de ida, Voltar, Avançar, recarregar, selo, filme e voo livre, todos no lugar certo.
 - **Viagens:** Lua → Júpiter tinha 41 quadros sem mundo nenhum e agora não tem; viagem e arrasto com o relógio acelerado chegam ao alvo dos dois lados.
+
+### As 12 falhas antigas (última verificação do marco 3, 28/12)
+- **Tela final do galáctico (8 falhas, 4 em cada largura): à espera do Felipe.** O juiz cobra a frase e o crédito de Carl Sagan e o rodapé científico. O filme novo os trocou de propósito em 18/12 (`5c5a2054`) por "O céu também conta onde estamos." e "Posições de catálogo e reconstrução da Via Láctea". No pacote, por clique, PT e EN, 1200 e 820: frase cheia aos 3,4 s do fim, crédito aos 4,9, botões aos 5,9, tudo dentro da tela. O rodapé não existe mais ali. O juiz não mudou: só ele diz se Sagan volta (o texto e o estilo seguem no app; é o `encerramento` do galáctico em `filme.ts`). `docs/reference/ASSETS.md` ainda descreve a frase como a do galáctico.
+- **"Ir à galáxia" (1): o juiz lia 3 s depois do salto, num vão sem legenda, e escondia um defeito visível.** Com "menos movimento" pedido no sistema, a frase do buraco negro ficava 6,2 s sobre a cena nova. Uma linha em `Director.play` a tira, a mesma que o app já usa ao sair para o voo livre; antes e depois no pacote, PT 1200 e EN 820 (`filme-final/prancha-menos-movimento.jpg`). Sem esse pedido no sistema ela já sumia no quadro em que a cena muda. O juiz agora cobra a frase velha fora da tela e a primeira do roteiro depois do salto.
+- **Capa (1): o juiz esperava o Sol, mas ela abre nas Três Marias.** Agora são duas cenas, com os mesmos pisos: a capa, com as três estrelas no lugar, e o Sol de perto, onde fica a ejeção que um dia apagou a cena. No pacote, capa aos 2 e aos 41 s: luz 15,2 e 15,2, 56 e 57 estrelas.
+- **Portal (1) e `noglow` (1), no Atlas: instantes do corte antigo.** O portal entra em t=17, os mesmos 0,34 UA do Sol que t=10 tinha; o `noglow` é medido em t=140,5, de perfil, onde muda 29.708 pontos, exatamente os da vista antiga (em t=153, hoje de cima, 0,1 % da tela).
+- **As cobranças pegam uma quebra**, posta só na página de teste: o apagão antigo do Sol (786 estrelas → 0), a capa apagada, a capa no filme errado, o defeito da legenda de volta e a legenda que não troca reprovam. No Atlas, os instantes antigos são a própria contraprova.
+- **Não revisto:** outros instantes do corte antigo que passam (a prova 18 do Atlas entra por t=10; `ab-identidade.mjs` chama t=153 de perfil).
 
 ### Medido, linha simulada (cada par na mesma fila; uma visita de cada, salvo onde dito)
 
@@ -55,7 +63,8 @@ WarpScope — Grande revisão, INTEGRAÇÃO das cinco frentes, 27–28/12/2026
 ### Propostas que ficaram de fora, à espera de decisão
 - `selo-no-voo-livre.patch` (Interface): o selo também no voo livre. Por ordem, não aplicado; as tarjas do voo livre ficam.
 - A ponte da Engenharia em `director.ts` (adiantar os mapas da Terra): medida e não recomendada.
-- Da Interface, sem efeito visível: ordem do Tab no rodapé, código morto em `voltarAoBrilhoReal`, a reserva do topo medida em vez de fixa, grafia britânica nas fichas em inglês, o roteiro de aparelhos, `blueNoise.ts` fora de UTF-8; e as dez falhas antigas do `filme-smoke`.
+- Da Interface, sem efeito visível: ordem do Tab no rodapé, código morto em `voltarAoBrilhoReal`, a reserva do topo medida em vez de fixa, grafia britânica nas fichas em inglês, o roteiro de aparelhos, `blueNoise.ts` fora de UTF-8.
+- A frase de Sagan e o rodapé no fim do galáctico: voltam ou não (acima).
 
 - **Provas:** `capturas/rg-integracao/` deste ramo (fora do git; não sobrescrever): `QUADRO.md`, `pranchas/`, `clipes/`, `registros/`, as fotos por frente e as ferramentas.
 
