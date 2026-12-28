@@ -1743,11 +1743,12 @@ async function principal() {
     // "saco" de até 5, permitido mas não exigido; os corpos e as outras 12
     // estrelas continuam exigidos um a um. Piso 16: o medido, para o
     // veredito não afrouxar além do que já se viu.
-    // RE-PINADO EM 27/12: Urano entra. Com os nomes numa família só, a
-    // caixa dele deixou de encostar na marca do Sol.
+    // RE-PINADO EM 27/12: Urano e Saturno entram. Com os nomes numa família
+    // só, a caixa de Urano deixou de encostar na marca do Sol; e Saturno
+    // escreve à esquerda, onde Alnair, menor, chegava antes e o tirava.
     const NA_ABERTURA_MIN = 16;
     const NA_ABERTURA_MAX = 20;
-    const CORPOS_COM_NOME = ['neptune', 'pluto', 'sun', 'uranus'];
+    const CORPOS_COM_NOME = ['neptune', 'pluto', 'saturn', 'sun', 'uranus'];
     const corposDaAbertura = [...nomesDaAbertura.corpos].sort();
     const bateOsCorpos =
       corposDaAbertura.length === CORPOS_COM_NOME.length
@@ -1790,8 +1791,9 @@ async function principal() {
     // lado). As doze de baixo continuam exigidas uma a uma; as cinco
     // formam um "saco" — permitidas, não exigidas, e nada fora das duas
     // listas passa.
+    // (E EM 27/12 são onze: Alnair cedeu o lugar a Saturno.)
     const ESTRELAS_ESTAVEIS_DA_ABERTURA = [
-      'Aldhanab', 'Alnair', 'Ankaa', 'Arkab Posterior', 'Cervantes', 'Fomalhaut',
+      'Aldhanab', 'Ankaa', 'Arkab Posterior', 'Cervantes', 'Fomalhaut',
       'Lang-Exster', 'Peacock', 'Rukbat', 'Sargas', 'Tiaki', 'ε Ind',
     ];
     const ESTRELAS_CONTESTADAS_DA_ABERTURA = ['Safina', 'Shaula', 'Skat', 'δ Pav', 'Lesath'];
@@ -1828,10 +1830,10 @@ async function principal() {
     // designação de Bayer (ε Ind) não muda.
     // RECALIBRADO EM 08/09 (mesma causa do veredito de cima): das cinco
     // contestadas, quatro são nome próprio (Safina, Shaula, Skat, Lesath) e
-    // uma é Bayer (δ Pav) — as próprias estáveis (11) continuam exigidas ao
-    // número certo mais de 0 a 4 do saco; a Bayer estável (ε Ind) é sempre
-    // exigida, δ Pav é permitida.
-    const PROPRIAS_ESTAVEIS_DA_ABERTURA = 11;
+    // uma é Bayer (δ Pav) — as próprias estáveis (dez, desde que Alnair
+    // saiu) continuam exigidas ao número certo mais de 0 a 4 do saco; a
+    // Bayer estável (ε Ind) é sempre exigida, δ Pav é permitida.
+    const PROPRIAS_ESTAVEIS_DA_ABERTURA = 10;
     const PROPRIAS_CONTESTADAS_DA_ABERTURA = 4;
     const BAYER_ESTAVEL_DA_ABERTURA = ['ε Ind'];
     const BAYER_CONTESTADA_DA_ABERTURA = ['δ Pav'];
@@ -1944,8 +1946,8 @@ async function principal() {
     // ele que diz que a tela guarda os que estão LONGE do nó (Netuno e
     // Plutão, nas órbitas de fora) e cala os que se empilham sobre o
     // clarão. Trocar Netuno por Júpiter seria outra lei, não outro número.
-    // (re-pinado em 27/12: Urano cabe, pela mesma causa da abertura)
-    const NO_TETO = ['neptune', 'pluto', 'sun', 'uranus'];
+    // (re-pinado em 27/12: Urano e Saturno cabem, pela mesma causa da abertura)
+    const NO_TETO = ['neptune', 'pluto', 'saturn', 'sun', 'uranus'];
     // e o total, que desde a revogação do orçamento (item 125, F3) já não
     // é o número de corpos: as estrelas de fundo que não colidem ficam
     // (re-pinado em 04/09, item 132: 17 — as mesmas catorze estrelas da
@@ -3064,11 +3066,13 @@ async function principal() {
     // E DESDE 04/09 (item 132) O ALVO É NETUNO: a 390×844 Plutão perde a
     // caixa para Netuno pela lei do Eyes (peso 50 contra 28, a caixa de um
     // a 8 px da do outro) — medido: Plutão cortado por 'disputa' com Netuno
-    // desenhado cruzando a caixa dele. Netuno é o corpo com nome que sobra
-    // no céu do telefone (com o Sol); se a ficha aberta cobrir o rótulo
-    // dele, a prova falha com a frase própria em vez de trocar de alvo.
-    const ALVO_DO_TOQUE = 'corpo:neptune';
-    const NOME_DO_ALVO = 'Netuno';
+    // desenhado cruzando a caixa dele. Se a ficha aberta cobrir o rótulo do
+    // alvo, a prova falha com a frase própria em vez de trocar de alvo.
+    //
+    // E DESDE 27/12 É URANO: Saturno, mais perto, ganhou o lugar de Netuno a
+    // 390×844, e Urano é o nome com mais céu em volta.
+    const ALVO_DO_TOQUE = 'corpo:uranus';
+    const NOME_DO_ALVO = 'Urano';
     const rotulosNoCeu = async () => JSON.parse(await sessao.js(`JSON.stringify(
     window.__director.rotulos.alvos
       .filter((l) => l.desenhado === true && l.opacity >= 0.15)
@@ -3120,7 +3124,7 @@ async function principal() {
       // o alvo escolhido SUBIU de propósito para escapar da folha, e o ponto
       // de antes do toque (onde o dedo tocou) fica DENTRO da folha de hoje —
       // que ainda não é a compacta do Lote 5, e por isso é mais alta que o
-      // teto que a câmera já respeita. O alvo continua sendo Netuno; o que
+      // teto que a câmera já respeita. O alvo continua o mesmo; o que
       // muda é ESPERAR o rótulo aparecer de novo — e não `esperarAlvoAssentar`
       // (que exige posição ESTÁVEL entre duas leituras, a régua certa para um
       // alvo que ainda está migrando de degrau, não para este: a câmera já
