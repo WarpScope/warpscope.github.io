@@ -4,7 +4,7 @@
 // números dos casos são os MEDIDOS na capa a 1200×900 (q=cinema, pt-BR):
 // a ponta com o conserto (c88ecf0a) e a cópia sem ele (92740eaa).
 import { describe, it, expect } from 'vitest';
-import { julgarCapaAcesa, medirQuadroDaCapa } from './filme-smoke.mjs';
+import { contarNoLugar, julgarCapaAcesa, medirQuadroDaCapa } from './filme-smoke.mjs';
 
 const ACESA = {
   inicio: { luz: 89.2, estrelas: 95, relogio: 2.04, solPx: 672.3 },
@@ -31,7 +31,36 @@ describe('o veredito da capa', () => {
   });
 });
 
+describe('o veredito da capa das Três Marias (desde 28/12)', () => {
+  // medida a 1200×900 no filme que abre em Órion: Sol a 55,6 pc, sem ejeção
+  const CAPA = {
+    inicio: { luz: 15.2, estrelas: 58, relogio: 2.05, solPx: 0, trio: 3 },
+    fim: { luz: 15.2, estrelas: 56, relogio: 40.55, solPx: 0, trio: 3 },
+  };
+  const julgar = (muda = {}) => julgarCapaAcesa({ cena: 'capa', ...CAPA, ...muda });
+
+  it('passa a capa acesa com o trio à vista, e a mesma leitura não serve de prova do Sol', () => {
+    expect(julgar()).toEqual([]);
+    expect(julgarCapaAcesa(CAPA)).toEqual([expect.stringContaining('o Sol não está grande')]);
+  });
+
+  it('reprova a cena errada, o apagão e o relógio parado', () => {
+    expect(julgar({ inicio: { ...CAPA.inicio, trio: 0 }, fim: { ...CAPA.fim, trio: 0 } })).toEqual([
+      expect.stringContaining('as Três Marias não estão à vista'),
+    ]);
+    expect(julgar({ fim: { luz: 0, estrelas: 0, relogio: 40.55, solPx: 0, trio: 0 } })).toHaveLength(3);
+    expect(julgar({ fim: CAPA.inicio })).toEqual([expect.stringContaining('o relógio da capa não andou')]);
+  });
+});
+
 describe('a medida do quadro', () => {
+  it('acha a estrela onde ela se projeta, e só ali', () => {
+    const W = 40, H = 20, C = 3;
+    const data = new Uint8Array(W * H * C).fill(8);
+    data.fill(200, (5 * W + 5) * C, (5 * W + 5) * C + C);
+    expect(contarNoLugar(data, W, H, C, [{ x: 6.6, y: 4.2 }, { x: 25, y: 5 }, { x: -50, y: 5 }])).toBe(1);
+  });
+
   it('conta os pontos fora do Sol e não conta o brilho difuso nem o que está no disco', () => {
     const W = 40, H = 20, C = 3;
     const data = new Uint8Array(W * H * C).fill(8);

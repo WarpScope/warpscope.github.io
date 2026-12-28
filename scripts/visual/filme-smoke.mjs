@@ -1,5 +1,5 @@
 // Serve: dono — o roteiro na tela: legenda inteira nas margens, corte certo e o relógio andando
-// Custo: 2,9 min (medido 22/11 com a capa sem shot, que espera 40 s de relógio do Sol; era 1,4 em 30/08, F5c do item 113)
+// Custo: ~3,7 min (28/12: a capa e o Sol de perto esperam 40 s de relógio cada; era 2,9 em 22/11, só com a capa)
 // O JUIZ DO ROTEIRO NA TELA — texto, cortes, responsividade e movimento.
 //
 //   node scripts/visual/filme-smoke.mjs
@@ -356,15 +356,23 @@ async function conferirControles(sessao) {
       + `(t=${tempoDepoisDoReveal.toFixed(2)} contra revealTime=${revealTime.toFixed(2)})`
   );
   // `revealTime` em si é o "único trecho em que nada que dependa do
-  // relógio está em quadro" (journey.ts) — de propósito, sem legenda.
-  // Anda mais 3 s, ainda dentro do Ato IV, para ler o capítulo que o
-  // salto abre.
-  await sessao.js(`window.__director.seek(${tempoDepoisDoReveal + 3})`);
+  // relógio está em quadro" (journey.ts) — de propósito, sem legenda, e o
+  // vão muda com o corte: a frase velha tem de sair da tela ali (o `shot=1`
+  // a mostra a pleno, como o movimento reduzido), e a que o salto abre se lê
+  // na PRIMEIRA janela do roteiro depois dele (`JANELAS`), não a uma
+  // distância fixa (3 s caem no vão desde o corte de 19/12).
+  const legendaNoSalto = await lerLegenda(sessao);
+  conferir(
+    legendaNoSalto.title === '',
+    `Ir à galáxia tira da tela a legenda de antes ("${antesDoReveal.title || '—'}" → "${legendaNoSalto.title || '—'}")`
+  );
+  const abre = JANELAS.find((j) => j.title && j.t > revealTime);
+  await sessao.js(`window.__director.seek(${abre.t})`);
   await sessao.assentar();
   const legendaDepoisDoReveal = await lerLegenda(sessao);
   conferir(
-    legendaDepoisDoReveal.title !== '' && legendaDepoisDoReveal.title !== antesDoReveal.title,
-    `e o capítulo muda ("${antesDoReveal.title || '—'}" → "${legendaDepoisDoReveal.title || '—'}")`
+    antesDoReveal.title !== '' && legendaDepoisDoReveal.title === abre.title && abre.title !== antesDoReveal.title,
+    `e o capítulo muda ("${antesDoReveal.title || '—'}" → "${legendaDepoisDoReveal.title || '—'}"; t=${abre.t} pede "${abre.title}")`
   );
 }
 
@@ -514,9 +522,17 @@ async function julgarLargura(sessao, largura, altura, captura) {
  * Sol da capa nunca chegava à 1ª ejeção de massa (~8,7 s de Sol), e foi
  * ela que apagou a cena de vez na regressão de `8a054fbe` (o `resetState`
  * da CME deixava a profundidade invertida limpando em 1; consertado em
- * `c88ecf0a`). Aqui a capa abre SEM `shot`, o HUD sai por CSS (a mesma
+ * `c88ecf0a`). Aqui a cena abre SEM `shot`, o HUD sai por CSS (a mesma
  * regra do `SO_A_CENA` do `estabilidade-temporal`) e o quadro é medido
- * duas vezes: com 2 s de relógio do Sol e quando ele passa de 40 s.
+ * duas vezes: com 2 s de relógio e quando ele passa de 40 s.
+ *
+ * SÃO DUAS CENAS DESDE 28/12 (`CENAS_DA_CAPA`), com os mesmos pisos. A capa
+ * abre no 1º quadro do filme padrão, que em 18/12 (`5c5a2054`) deixou o Sol
+ * e foi para as Três Marias: ali não há Sol nem ejeção, e a cobrança é pelo
+ * relógio da capa (`cartazS`) com o trio à vista. A ejeção que apagava a
+ * cena continua cobrada onde o Sol é grande e há estrelas em volta: o corpo
+ * do Sol no Atlas (a capa de `?filme=solar` tem o Sol de fora a fora, sem
+ * estrela para contar).
  *
  * AS DUAS MEDIDAS (`medirQuadroDaCapa`), no quadro sem HUD:
  *  - `luz`: a média de (R+G+B)/3 do quadro, 0..255;
@@ -531,11 +547,13 @@ async function julgarLargura(sessao, largura, altura, captura) {
 export const PISO_DA_ESTRELA = 30;
 export const CONTRASTE_DA_ESTRELA = 15;
 export const FATOR_DA_COROA = 1.15;
-/** o relógio do Sol (s) que a medida final espera, e o teto da espera */
+/** o relógio da cena (s) que a medida final espera, e o teto da espera */
 export const RELOGIO_DA_CAPA_S = 40;
 const TETO_DA_ESPERA_DA_CAPA_MS = 75000;
-/** a capa só cobra com o Sol grande na tela (o disco, em px de CSS) */
+/** a cena do Sol só cobra com ele grande na tela (o disco, em px de CSS) */
 export const SOL_GRANDE_PX = 100;
+/** a capa só cobra com as Três Marias desenhadas: um pico a até tantos px de onde cada uma se projeta */
+const RAIO_DA_PROCURA_PX = 4;
 /** a fração da luz e das estrelas do início que o quadro final tem de manter */
 export const FRACAO_QUE_FICA = 0.5;
 /** o mínimo de estrelas no quadro inicial: abaixo disso a medida não diz nada */
@@ -576,17 +594,36 @@ export function medirQuadroDaCapa(data, largura, altura, canais, sol) {
   return { luz: soma / L.length, estrelas };
 }
 
+/** Quantos dos `pontos` ({ x, y } em px) têm um pico de estrela onde se projetam. */
+export function contarNoLugar(data, largura, altura, canais, pontos) {
+  const R = RAIO_DA_PROCURA_PX;
+  return pontos.filter((ponto) => {
+    const [px, py] = [Math.round(ponto.x), Math.round(ponto.y)];
+    for (let y = Math.max(0, py - R); y <= Math.min(altura - 1, py + R); y++) {
+      for (let x = Math.max(0, px - R); x <= Math.min(largura - 1, px + R); x++) {
+        const i = (y * largura + x) * canais;
+        if ((data[i] + data[i + 1] + data[i + 2]) / 3 >= PISO_DA_ESTRELA) return true;
+      }
+    }
+    return false;
+  }).length;
+}
+
 /**
- * O VEREDITO, puro: `inicio` e `fim` = { luz, estrelas, relogio, solPx }.
- * Devolve as falhas (vazio = a capa ficou acesa). Relógio parado ou Sol
- * pequeno reprovam: sem eles a cobrança passaria sem ter olhado.
+ * O VEREDITO, puro: `inicio` e `fim` = { luz, estrelas, relogio, solPx, trio }.
+ * Devolve as falhas (vazio = a cena ficou acesa). Relógio parado ou a cena
+ * errada (Sol pequeno em 'sol', trio incompleto em 'capa') reprovam: sem
+ * eles a cobrança passaria sem ter olhado.
  */
-export function julgarCapaAcesa({ inicio, fim }) {
+export function julgarCapaAcesa({ inicio, fim, cena = 'sol' }) {
   const f = [];
   if (!(fim.relogio >= RELOGIO_DA_CAPA_S && fim.relogio > inicio.relogio)) {
-    f.push(`o relógio do Sol não andou até ${RELOGIO_DA_CAPA_S} s (${inicio.relogio} → ${fim.relogio})`);
+    f.push(`o relógio ${cena === 'sol' ? 'do Sol' : 'da capa'} não andou até ${RELOGIO_DA_CAPA_S} s (${inicio.relogio} → ${fim.relogio})`);
   }
-  if (!(Math.min(inicio.solPx, fim.solPx) >= SOL_GRANDE_PX)) {
+  if (cena === 'capa' && !(inicio.trio === 3 && fim.trio === 3)) {
+    f.push(`as Três Marias não estão à vista (${inicio.trio} → ${fim.trio} de 3)`);
+  }
+  if (cena === 'sol' && !(Math.min(inicio.solPx, fim.solPx) >= SOL_GRANDE_PX)) {
     f.push(`o Sol não está grande na tela (${inicio.solPx} → ${fim.solPx} px, piso ${SOL_GRANDE_PX})`);
   }
   if (!(inicio.estrelas >= ESTRELAS_NO_INICIO)) {
@@ -601,39 +638,62 @@ export function julgarCapaAcesa({ inicio, fim }) {
   return f;
 }
 
-const LER_SOL_DA_CAPA = `(() => {
+const CENAS_DA_CAPA = {
+  capa: { relogio: 'window.__director.cartazS', nome: 'capa sem shot' },
+  sol: {
+    relogio: 'window.__director.sun.ctx.elapsed',
+    nome: 'o Sol de perto, sem shot,',
+    // pela capa, e não por `?foco=sol`: com o Sol vivo o Atlas não assenta e `ir` estouraria o teto
+    noAtlas: "window.__director.focarNoCorpo('sun', 'corpo')",
+  },
+};
+
+const lerCenaDaCapa = (relogio) => `(() => {
   const d = window.__director; const cam = d.engine.camera; const c = d.sun && d.sun.ctx;
+  const E = window.__estrelasDoFilme.ESTRELAS_DO_FILME;
+  const naTela = (p) => { const v = p.clone().project(cam); return { x: (v.x + 1) / 2 * innerWidth, y: (1 - v.y) / 2 * innerHeight }; };
   const w = d.sun.group.getWorldPosition(new cam.position.constructor());
   const dist = w.distanceTo(cam.position);
   const solPx = 2 * Math.atan(d.solRaioPc / dist) * innerHeight / (2 * Math.tan(cam.fov * Math.PI / 360));
-  const v = w.clone().project(cam);
-  return JSON.stringify({ relogio: c ? c.elapsed : null, cme: c ? c.cmeCount : null, fase: d.phase, solPx,
-    x: (v.x + 1) / 2 * innerWidth, y: (1 - v.y) / 2 * innerHeight });
+  return JSON.stringify({ relogio: ${relogio}, cme: c ? c.cmeCount : null, fase: d.phase, solPx, ...naTela(w),
+    trio: ['Alnitak', 'Alnilam', 'Mintaka'].map((n) => naTela(E[n])) });
 })()`;
 
-async function medirCapa(sessao) {
-  const sol = JSON.parse(await sessao.js(LER_SOL_DA_CAPA));
+async function medirCapa(sessao, relogio) {
+  const lida = JSON.parse(await sessao.js(lerCenaDaCapa(relogio)));
   const { data, info } = await sharp(await capturar(sessao)).raw().toBuffer({ resolveWithObject: true });
-  const m = medirQuadroDaCapa(data, info.width, info.height, info.channels, { x: sol.x, y: sol.y, raioPx: sol.solPx / 2 });
-  return { ...m, relogio: +Number(sol.relogio).toFixed(2), solPx: +sol.solPx.toFixed(1), cme: sol.cme, fase: sol.fase };
+  const m = medirQuadroDaCapa(data, info.width, info.height, info.channels, { x: lida.x, y: lida.y, raioPx: lida.solPx / 2 });
+  return {
+    ...m, relogio: +Number(lida.relogio).toFixed(2), solPx: +lida.solPx.toFixed(1), cme: lida.cme, fase: lida.fase,
+    trio: contarNoLugar(data, info.width, info.height, info.channels, lida.trio),
+  };
 }
 
-/** A cobrança no navegador: a capa sem `shot`, 40 s de Sol, as duas medidas. */
-export async function conferirCapaAcesa(sessao) {
+/** A cobrança no navegador, numa das `CENAS_DA_CAPA`: sem `shot`, 40 s do relógio dela, as duas medidas. */
+export async function conferirCapaAcesa(sessao, cena) {
+  const { relogio, nome, noAtlas } = CENAS_DA_CAPA[cena];
   await sessao.send('Emulation.setDeviceMetricsOverride', { width: 1200, height: 900, deviceScaleFactor: 1, mobile: false });
   await sessao.ir(comLang('q=cinema'));
+  if (noAtlas) {
+    await sessao.js('window.__director.entrarNoAtlas()');
+    await esperarPor(sessao, "window.__director.phase === 'atlas'", 10000);
+    await sessao.js(noAtlas);
+  }
   await sessao.js("(() => { const s = document.createElement('style');"
     + " s.textContent = '.hud-root > *:not(.scene-canvas){display:none !important}';"
     + ' document.head.appendChild(s); return true; })()');
-  // o pronto chega antes do 1º quadro da capa (o relógio do Sol ainda em 0 e
-  // o quadro preto): a medida inicial espera 2 s de Sol desenhado
-  await esperarPor(sessao, '(window.__director.sun.ctx.elapsed >= 2)', TETO_DA_ESPERA_DA_CAPA_MS);
-  const inicio = await medirCapa(sessao);
-  await esperarPor(sessao, `(window.__director.sun.ctx.elapsed >= ${RELOGIO_DA_CAPA_S + 0.5})`, TETO_DA_ESPERA_DA_CAPA_MS);
-  const fim = await medirCapa(sessao);
-  const f = julgarCapaAcesa({ inicio, fim });
-  const leitura = (m) => `relógio ${m.relogio} s · Sol ${m.solPx} px · luz ${m.luz.toFixed(1)} · ${m.estrelas} estrelas · CME ${m.cme} · fase ${m.fase}`;
-  conferir(f.length === 0, `capa sem shot depois de ${RELOGIO_DA_CAPA_S} s de Sol: a cena não apagou`
+  // onde estão as Três Marias: o módulo do app, como a curva do `atlas-smoke`
+  await sessao.js("void import('/src/three/cinematic/filmes/estelar/estrelas.ts').then((m) => { window.__estrelasDoFilme = m; })");
+  await esperarPor(sessao, '!!window.__estrelasDoFilme', 10000);
+  // o pronto chega antes do 1º quadro da cena (o relógio ainda em 0 e o
+  // quadro preto): a medida inicial espera 2 s de cena desenhada
+  await esperarPor(sessao, `(${relogio} >= 2)`, TETO_DA_ESPERA_DA_CAPA_MS);
+  const inicio = await medirCapa(sessao, relogio);
+  await esperarPor(sessao, `(${relogio} >= ${RELOGIO_DA_CAPA_S + 0.5})`, TETO_DA_ESPERA_DA_CAPA_MS);
+  const fim = await medirCapa(sessao, relogio);
+  const f = julgarCapaAcesa({ inicio, fim, cena });
+  const leitura = (m) => `relógio ${m.relogio} s · Sol ${m.solPx} px · trio ${m.trio} · luz ${m.luz.toFixed(1)} · ${m.estrelas} estrelas · CME ${m.cme} · fase ${m.fase}`;
+  conferir(f.length === 0, `${nome} depois de ${RELOGIO_DA_CAPA_S} s: a cena não apagou`
     + ` — início: ${leitura(inicio)}; fim: ${leitura(fim)}${f.length ? ` — ${f.join('; ')}` : ''}`);
   return { inicio, fim, falhas: f };
 }
@@ -656,7 +716,7 @@ if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) 
   const sessao = await abrirSessao({ janela: '1200x900', app: APP, prefixo: 'filme' });
   try {
     await conferirControles(sessao);
-    await conferirCapaAcesa(sessao);
+    for (const cena of Object.keys(CENAS_DA_CAPA)) await conferirCapaAcesa(sessao, cena);
     const frames = await julgarLargura(sessao, 1200, 900, 'todas');
     frames.push(...await julgarLargura(sessao, 820, 900, 'compacta'));
     await salvarFolha(frames);
