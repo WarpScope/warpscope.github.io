@@ -1,7 +1,7 @@
-WarpScope — O motor das estrelas: os eventos (clarões, arcos, proeminências, ejeções), desde 28/12/2026
+WarpScope — O motor das estrelas: os eventos e a superfície numa candidata só, desde 28/12/2026
 
 ## Eventos estelares — leia isto primeiro; abaixo vêm a grande revisão (publicada) e o histórico
-- **Onde:** `C:/Github Projects/WarpScope-Eventos`, ramo `eventos-estelares`, só neste computador, a partir de `52b23eb5`, que é o que está no ar. Pedido do Felipe (28/12): "ok de continuidade para que o motor de estrelas seja o melhor possivel". Sem envio e sem publicação; nada em `public/data`, nada na Lua nem na câmera dela.
+- **Onde:** a CANDIDATA ÚNICA é `C:/Github Projects/WarpScope-Superficie`, ramo `superficie-uma-pele`; os eventos sozinhos ficam parados como referência em `C:/Github Projects/WarpScope-Eventos`, ramo `eventos-estelares` (`e891338a`). Os dois só neste computador, a partir de `52b23eb5`, que é o que está no ar. Pedido do Felipe (28/12): "ok de continuidade para que o motor de estrelas seja o melhor possivel". Sem envio e sem publicação; nada em `public/data`, nada na Lua nem na câmera dela.
 - **Etapas:** 1) acertar o que já existe (arcos, pés, emenda das proeminências, corte da ejeção, fitas, raios do clarão); 2) a grande erupção: a proeminência que torce, solta-se e vira o miolo da ejeção, com a continuidade provada; 3) arcos em feixes, chuva de plasma, fitas curvas; 4) clarões próprios das anãs vermelhas.
 - **Regras:** uma física só no Atlas, no voo e nos filmes; o estado de cada evento é função do relógio dele (salto, pausa e velocidade dão a mesma imagem); o que é observado e o que é extrapolado se diz.
 - **Provas:** `capturas/eventos-sol-1228/` no repositório principal (fora do git): fotos e clipes de antes e depois na mesma pose e relógio, e a bancada em `ferramentas/`.
@@ -28,7 +28,7 @@ WarpScope — O motor das estrelas: os eventos (clarões, arcos, proeminências,
 
 ### Etapa 4, anãs vermelhas e o clarão na lente (`d0aa6869`, `2507eddc`)
 - **`claraoDaEstrela(teffK, nivel)`** dá ritmo, força e brancura do clarão a cada estrela; no Sol devolve exatamente 1, 1, 0. Fontes: Namekata 2017 (arXiv 1710.11325) e Kowalski 2014 (1411.3723); TRAPPIST-1 mostra clarões mais frios (2210.11103), e isso não entrou.
-- **Seis raios na lente:** só durante o flash, no lugar do clarão, na força que o visitante escolheu; com a lente desligada, nada. **É a única exceção à regra do dono de 13/10** (a lente some quando o Sol é o assunto): falta ele dizer se fica.
+- **Seis raios na lente:** só durante o flash, no lugar do clarão, na força que o visitante escolheu; com a lente desligada, nada. Na candidata eles seguem a regra do dono de 13/10 e somem com a lente quando a estrela é o assunto (`59a743c6`); `?raios=1` os mostra também de perto, para ele decidir.
 
 ### Validação no app normal (28/12)
 - **Com e sem lente, relógio normal e a 11,6 dias por segundo, no Sol e em Proxima:** `r7/grade-sol.mp4` (o estado final), `r3/grade-proxima.mp4`. É da lente só a estrela de seis pontas do flash; arcos, fitas, corda e casca são iguais nos dois lados. O relógio acelerado muda manchas e regiões, não o ritmo do evento.
@@ -36,9 +36,25 @@ WarpScope — O motor das estrelas: os eventos (clarões, arcos, proeminências,
 - **Sol ativo, na data do filme solar (`jd=2461051`):** a bancada usa uma data calma (`2461403`), em que a rede do disco quase some; repetido com o Sol ativo, arcos, fitas, corda e casca leem igual (`ativo-5190` antes, `ativo-5192` depois).
 - **Outra estrela de tipo solar, Ran:** o mesmo motor, sem ajuste. O antes era um anel com pontinhos e uma escada de traços; o depois é nuvem com corda, fitas e feixes (`ran-v2-5190` antes, `ran-v2-5192` depois; as pastas `ran-*` sem `v2` fotografaram o planeta dela, por engano meu no alvo).
 - **Nomes sobre o disco:** era da bancada, que fotografava no meio da rampa de saída de 750 ms. No app, 0 de 107 quadros em Proxima e 2 de 109 no Sol, na cauda da rampa (`r1/`).
-- **Disco liso de Proxima:** é o desenho de verdade, não a foto. Fica para o experimento de superfície, noutra cópia.
+- **Disco liso de Proxima:** é o desenho de verdade, não a foto. Resolvido na superfície, abaixo.
 
-### Custo (28/12; tempo na placa por quadro, mediana, antes → depois; um navegador por vez)
+### Superfície, uma pele só (`9bf58896`)
+Referência partilhada: `capturas/pesquisa-sol-1228/SINTESE.md`, da sessão "WarpScope · Pesquisa do Sol e das estrelas". Estado de cada achado:
+
+| Achado da pesquisa | Estado | Decisão e prova |
+|---|---|---|
+| Ao aproximar, o Sol troca de pele | feito | A rede existe em toda distância e as fibrilas somam-se a ela, cada camada quando a sua finura cabe no pixel. Semelhança entre longe e perto (28° contra 58°, 2 raios): Sol calmo 0,20 / 0,51 / 0,73 → 0,87 / 0,98 / 1,00 (fino, médio, grosso); ativo 0,14 / 0,36 / 0,84 → 0,89 / 0,98 / 1,00. Clipe `v1/{antes,depois}/voo-calmo.mp4` |
+| O Sol calmo quase sem rede | feito | Força mínima `PISO_DA_REDE` = 0,55 da do pico solar. A rede do Sol calmo é observada; o realce é artístico |
+| Risco de "vidro rachado" | feito | De perto, 60 % da rede vem do assado varrido pelo campo. A primeira versão (`pele1/`) tinha veios brancos; `pele2/` e `pele3/`, não |
+| A borda clareia onde deveria escurecer | feito | O anel claro virou um fio no contorno. Sol calmo, centro = 100: antes 92 a 0,9 do raio e 114 no contorno; agora 82 e 102 (`pele3/`, `ferramentas/borda.py`) |
+| Estrelas de tipo solar parecidas demais | em parte | A força da rede segue a atividade que o app já calcula (`pisoDaRede`): Proxima 2,05 vezes a do Sol. Ran e Tau Ceti saem com 1 porque a ficha não tem o giro medido; pôr esse número é dado novo e espera o Felipe |
+| Luz visível (bolhas, fáculas) | fora | É outro modo de observação e uma obra maior; não se mistura com o H-alfa |
+
+- **Com a câmera parada** (acompanhando o giro, 1,4 e 2,4 raios): o plasma escoa, sem congelar e sem chuvisco (`v1/*/plasma-*.mp4`, `ferramentas/tremor.py` e `corte.py`).
+- **Rejeitado:** a rede só do assado calmo (os veios); força da rede igual para toda estrela.
+- **Limite:** na qualidade leve a rede quase não se lê, só as fibrilas (o assado dela tem um quarto do tamanho); e o fio do contorno ainda chega a 107.
+
+### Custo (28/12; só os eventos; tempo na placa por quadro, mediana, antes → depois; um navegador por vez)
 | 1920×1080 | Sol quieto | ejeção 2,5 s | ejeção 5 s | arcada 2 s | arcada 6 s |
 |---|---|---|---|---|---|
 | cinema | 5,80 → 5,77 ms | 7,29 → 6,07 | 7,14 → 7,01 | 5,90 → 5,79 | 6,12 → 5,88 |
