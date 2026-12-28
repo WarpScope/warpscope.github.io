@@ -7,6 +7,7 @@ import type { NamedStar } from '../config';
 const {
   cenaDaAbertura,
   chegadaDaVisita,
+  comOLugarDe,
   enderecoDaEntrada,
   entradaPedida,
   lerChegada,
@@ -128,6 +129,15 @@ describe('a chegada da visita', () => {
     expect(portasDaEntrada(16 / 9, 'performance').lente).toBeUndefined();
     expect(portasDaEntrada(16 / 9, 'alta').lente).toBe('redonda');
     expect(portasDaEntrada(16 / 9, 'cinema').lente).toBe('redonda');
+  });
+});
+
+describe('o endereço de uma volta (useHistorico)', () => {
+  it('traz o lugar da entrada antiga e fica com as preferências de agora', () => {
+    expect(comOLugarDe('?lang=en&luz=real&foco=venus&d=3&filme=solar', '?entrada=terra&d=9&luz=assistida')).toBe(
+      '?lang=en&luz=real&d=9&entrada=terra'
+    );
+    expect(comOLugarDe('?foco=venus', '')).toBe('');
   });
 });
 

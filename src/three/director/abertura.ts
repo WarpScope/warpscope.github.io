@@ -212,6 +212,23 @@ export function semPortaDaEntrada(search: string): string | null {
   return resto ? `?${resto}` : '';
 }
 
+/**
+ * O ENDEREÇO DE UMA VOLTA (`useHistorico`): o lugar de uma entrada antiga do
+ * histórico com as preferências de agora (luz, camadas, qualidade, língua),
+ * que são da visita e não do lugar.
+ */
+export function comOLugarDe(agora: string, entrada: string): string {
+  const query = new URLSearchParams(agora);
+  const daEntrada = new URLSearchParams(entrada);
+  for (const porta of [...PORTAS_DO_LUGAR, 'fov', 'freeze', 'entrada', 'filme']) {
+    const valor = daEntrada.get(porta);
+    if (valor === null) query.delete(porta);
+    else query.set(porta, valor);
+  }
+  const resto = query.toString();
+  return resto ? `?${resto}` : '';
+}
+
 let chegada: ChegadaDaVisita | null = null;
 
 /**
