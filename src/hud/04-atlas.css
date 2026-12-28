@@ -296,7 +296,7 @@
   background: var(--fundo-painel);
 }
 .atlas-regua > .hud-btn:disabled {
-  opacity: 0.55;
+  opacity: 0.7;
   cursor: default;
 }
 .atlas-regua > .hud-btn:disabled:hover {
