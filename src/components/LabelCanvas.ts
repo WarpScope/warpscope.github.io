@@ -741,8 +741,9 @@ export class LabelCanvas {
   private readonly achados: ValorDaArvore[] = [];
   /** quem já teve a caixa POSTA na árvore neste quadro */
   private readonly colocados = new Set<string>();
-  /** o lado em que cada nome da lista foi POSTO da última vez, entre quadros */
-  private readonly ladoPosto = new Map<string, boolean>();
+  /** o lado em que cada nome da lista foi POSTO da última vez, entre quadros
+   *  (`undefined` = só a marca, com os nomes desligados) */
+  private readonly ladoPosto = new Map<string, boolean | undefined>();
   /** o retângulo inflado da consulta, reusado (a folga vive aqui) */
   private readonly consulta: Rect = { left: 0, right: 0, top: 0, bottom: 0 };
 
@@ -963,7 +964,8 @@ export class LabelCanvas {
       if (!p.candidato) {
         // P9: quem já está escondido por OUTRA causa sai da disputa E
         // tem a marca da disputa LIMPA — não gasta vaga, não derruba
-        // ninguém, e volta a ser julgado do zero quando reaparecer.
+        // ninguém, e volta a ser julgado do zero quando reaparecer. Só o
+        // lado fica na memória: é nele que o nome esvai.
         this.esquecer(label.key);
         this.veredito.delete(label.key);
         continue;
@@ -973,8 +975,9 @@ export class LabelCanvas {
       this.arvore.inserir(label.key, label.key, p.caixaDoIcone!);
       if (p.caixaDoTexto) this.arvore.inserir(`${label.key}-texto`, label.key, p.caixaDoTexto);
       else this.arvore.remover(`${label.key}-texto`);
-      if (this.ladoPosto.get(label.key) !== p.esquerda) mudou = true;
-      this.ladoPosto.set(label.key, p.esquerda);
+      const lado = p.caixaDoTexto ? p.esquerda : undefined;
+      if (this.ladoPosto.get(label.key) !== lado) mudou = true;
+      this.ladoPosto.set(label.key, lado);
     }
 
     // ── 2) A DISPUTA (a segunda passada, sobre os mesmos 20) ─────

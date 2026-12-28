@@ -578,6 +578,14 @@ describe('um lugar por nome — ou cabe ali, ou some', () => {
     expect([...vistas]).toEqual(['Sol Netuno - Saturno']);
   });
 
+  it('religados os nomes, o planeta escreve do lado dele: a marca sozinha não tem lado (27/12)', () => {
+    const { rotulos } = bancada();
+    const marte = { ...rotulo('corpo:mars', 'Marte', 0.8, 0.45, 50), detalhe: '', comAnel: true, outroLado: true };
+    rotulos.draw([{ ...marte, icone: true }]);
+    rotulos.draw([marte]);
+    expect([marte.desenhado, marte.ladoEsquerdo]).toEqual([true, true]);
+  });
+
   it('o nome pousa na MESMA ALTURA da âncora: acabaram os traços em diagonal', () => {
     // A TEIA QUE O DONO VIU eram os deslocamentos verticais: um nome que
     // não cabia subia até 102 px e puxava um risco diagonal até o ponto.
