@@ -840,7 +840,10 @@
 .abertura-cartaz {
   container: cartaz / inline-size;
   width: 100%;
-  margin-top: clamp(2rem, 7vh, 6rem);
+  /* com a letra a 140% os quatro filmes passavam do pé da tela de notebook
+     (1178 × 802): quem cede é o vão, como no cartão do fim (no tamanho
+     normal nada muda) */
+  margin-top: max(1.25rem, calc(clamp(2rem, 7vh, 6rem) * min(1, 2.6 - 1.6 * var(--ui))));
 }
 .abertura-cartaz h2 {
   display: flex;
