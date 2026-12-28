@@ -966,6 +966,8 @@ export const PT = {
   'ficha.estrela.brilhoDoGas': 'a medida de emissão do vento, (Ṁ/v∞)²/R³, vale {x} vez(es) a de Rigel',
   'ficha.estrela.gasEmVolta':
     'mostrado como num filtro estreito do hidrogênio (Hα), que o realça, com o piso de 1 % de um instrumento; o brilho, a forma do halo e a cor trazida para a tela são escolha',
+  'ficha.estrela.gasQueSobe':
+    'as nuvens que sobem das regiões quentes são desenho: há sinais de gás assim em Betelgeuse e em μ Cephei, mas a forma, a quantidade, o ritmo e a cor são escolha, não medida',
   'ficha.campo.pontoMaisQuente': 'ponto mais quente',
   'ficha.estrela.veu':
     'mais radiante que o Sol: o disco aparece numa exposição mais baixa e a luz que sobra vira um véu em volta dele, como numa câmera — a força e o alcance do véu são escolha',

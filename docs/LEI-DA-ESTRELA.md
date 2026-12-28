@@ -1389,10 +1389,12 @@ luminosidade. Cada camada do corpo é função contínua deles.
      que clareia o disco embaixo delas: ali o gás é mais denso e vai mais
      alto. O desenho sobe 0,03 R por segundo de tela. Troca os fiapos, um
      ruído lido só no contorno, que não andava e não vinha de nada da estrela
-     (`?pele=0` os guarda). OBSERVADO: a ejeção focada de Betelgeuse
-     atribuída a uma célula quente (Kervella et al. 2018, arXiv 1711.07983) e
-     plasma quente que passa do contorno em μ Cep (López Ariste et al. 2023,
-     arXiv 2301.01326) — lidos em resumo, não no texto inteiro. ARTÍSTICO: a
+     (`?pele=0` os guarda). OBSERVADO E INTERPRETADO: em Betelgeuse,
+     a mancha quente e a pluma são observadas e a ligação delas com uma célula
+     de convecção é proposta dos autores (Kervella et al. 2018, arXiv
+     1711.07983); em μ Cep, o plasma acima do contorno é deduzido por modelo da
+     luz polarizada, não visto em imagem (López Ariste et al. 2023, arXiv
+     2301.01326) — lidos em resumo, não no texto inteiro. ARTÍSTICO: a
      forma das nuvens, a densidade, o ritmo e a cor (o vermelho do disco, com
      o mesmo TiO). O piso da borda do disco (`frenteDaAtmosfera`) segue o
      brilho deste gás.
