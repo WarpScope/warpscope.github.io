@@ -24,7 +24,7 @@ export function createCME(ctx){
   // e custo idênticos ao baseline.
   // ---------------------------------------------------------------
   var CME_STEPS = TP.cmestep | 0;
-  var CME_ROUT = 3.30;              // a marcha vai além do cvol (2.88)
+  var CME_ROUT = 5.0;               // até onde a frente chega antes de sumir
   ctx.cmeT = 999, ctx.cmeAmp = 0, ctx.cmeCooldown = 0, ctx.cmeCount = 0;
   ctx.cmeKilled = false;            // kill-switch do auto-tune (padrão cvolKilled)
   var cmeDir = new THREE.Vector3(0, 0, 1);
@@ -54,7 +54,7 @@ export function createCME(ctx){
   // de expansão ~26° (rho cresce 0.45/R percorrido — CMEs típicas têm
   // 25-35°); brilho superficial dilui com a expansão (conservação de
   // massa na casca) e a frente esmaece ao alcançar a borda do domínio.
-  var cmeGeomOut = { d:0, cx:0, rho:0, front:0, env:0 };
+  var cmeGeomOut = { d:0, cx:0, rho:0, front:0, env:0, fo:1 };
   function cmeGeomAt(t){
     var d = cmeDist(t);
     var rho = 0.16 + 0.45*d;
@@ -63,9 +63,9 @@ export function createCME(ctx){
     rise = rise*rise*(3.0 - 2.0*rise);
     var dil = Math.pow(0.16/rho, 0.88);
     var front = cx + rho;
-    var fo = 1.0 - Math.min(1, Math.max(0, (front - 2.75)/0.50));
+    var fo = 1.0 - THREE.MathUtils.smoothstep(front, 0.68*CME_ROUT, CME_ROUT);
     cmeGeomOut.d = d; cmeGeomOut.cx = cx; cmeGeomOut.rho = rho;
-    cmeGeomOut.front = front;
+    cmeGeomOut.front = front; cmeGeomOut.fo = fo;
     cmeGeomOut.env = rise * dil * fo;
     return cmeGeomOut;
   }

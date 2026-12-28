@@ -228,7 +228,7 @@ export function createCordas(ctx){
       uN[i].set(st.n.x, st.n.y, st.n.z, H);
       uT[i].set(st.t.x, st.t.y, st.t.z, ctx.giroDoTopo(st.n, tv));
       uG[i].set(b, R, R*arco, R*arco + (perna ? b*COS - FUNDO : 0));
-      uF[i].set(a, sul*Math.PI*1.2, 1.5*ligada*st.env*peso*Math.pow(A0/a, 0.45)*(1 - suave(geom.front, 2.75, 3.25)), 0.35*sobe);
+      uF[i].set(a, sul*Math.PI*1.2, 1.5*ligada*st.env*peso*Math.pow(A0/a, 0.45)*geom.fo, 0.35*sobe);
       uL[i].set(0.18 + 0.34*q + (0.38*esfria)*suave(tv, 0, 1.4), Math.min(1, 0.45*q), 0, 0);
       if (uF[i].z > 0.003) algum = true;
     }
