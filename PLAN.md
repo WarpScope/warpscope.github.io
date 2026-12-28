@@ -1,7 +1,19 @@
-WarpScope — Grande revisão, INTEGRAÇÃO das cinco frentes, 27–28/12/2026
+WarpScope — O motor das estrelas: os eventos (clarões, arcos, proeminências, ejeções), desde 28/12/2026
 
-## Integração da grande revisão — leia isto primeiro; abaixo vêm, inteiros, o relato da Engenharia, o marco publicado e o histórico
-- **Onde:** `C:/Github Projects/WarpScope-RG-integracao`, ramo `codex/rg-integracao`, só neste computador, a partir de `7aa404d2`, que é o que está no ar. Nada enviado, nada publicado, nenhum PR. `public/data`, vozes e músicas: intocados. Quem decide publicar é o Felipe, depois de ver a prévia.
+## Eventos estelares — leia isto primeiro; abaixo vêm a grande revisão (publicada) e o histórico
+- **Onde:** `C:/Github Projects/WarpScope-Eventos`, ramo `eventos-estelares`, só neste computador, a partir de `52b23eb5`, que é o que está no ar. Pedido do Felipe (28/12): "ok de continuidade para que o motor de estrelas seja o melhor possivel". Sem envio e sem publicação; nada em `public/data`, nada na Lua nem na câmera dela.
+- **Etapas:** 1) acertar o que já existe (arcos, pés, emenda das proeminências, corte da ejeção, fitas, raios do clarão); 2) a grande erupção: a proeminência que torce, solta-se e vira o miolo da ejeção, com a continuidade provada; 3) arcos em feixes, chuva de plasma, fitas curvas; 4) clarões próprios das anãs vermelhas.
+- **Regras:** uma física só no Atlas, no voo e nos filmes; o estado de cada evento é função do relógio dele (salto, pausa e velocidade dão a mesma imagem); o que é observado e o que é extrapolado se diz.
+- **Provas:** `capturas/eventos-sol-1228/` no repositório principal (fora do git): fotos e clipes de antes e depois na mesma pose e relógio, e a bancada em `ferramentas/`.
+
+### Etapa 1, o que entrou
+- **Arcos:** eram fitas chatas viradas para a câmera; onde o arco apontava para quem olha, a fita dobrava e virava uma estrelinha, e o pé acabava num corte quadrado. Agora são tubos, com o brilho da espessura atravessada, pé que afina rente à superfície, e escurecem ao esfriar sobre o disco, na tinta dos filamentos (o mesmo gás).
+- **Proeminência em arco:** os dois lados do dreno se encontravam num corte reto no topo, que crescia com o tempo. Fundem-se.
+
+# Grande revisão, INTEGRAÇÃO das cinco frentes, 27–28/12/2026 — publicada em 28/12 (PR 13, `52b23eb5`)
+
+## Integração da grande revisão; abaixo vêm, inteiros, o relato da Engenharia, o marco publicado e o histórico
+- **Onde:** `C:/Github Projects/WarpScope-RG-integracao`, ramo `codex/rg-integracao`, só neste computador, a partir de `7aa404d2`, que é o que está no ar. Publicado em 28/12 pelo PR 13, `52b23eb5`. `public/data`, vozes e músicas: intocados.
 - **O que entrou, por junção que preserva os commits, sem conflito de texto:** Ciência `28346b3f` (`6df1cb43`), Engenharia `a20fb11c` (`09fd82c1`), Arte `e101438b` (`540e09c1`), Visita `44312388` (`83c2ede6`), Interface `02a31a21` (`5553dec2`). Depois, os commits daqui:
   - `c632059c`, o selo da luz no celular baixo: a junção criou dois defeitos que nenhum ramo tinha sozinho. Deitado, com texto a 120–140 %, a ficha cobria o selo; em pé, com nome comprido, o selo caía sobre o alto do corpo. Só CSS. Em pé, com a ficha aberta, a etiqueta do nome sai (o nome já está na ficha) e volta quando a ficha fecha.
   - `ae7042e4`, o `integracao-v2.patch` da Arte: a pose gravada nos três links da apresentação e dois juízes. O `atlas-smoke` mede o eixo da Terra na tela (tolerância de 2°) em vez de um número da câmera antiga; o `busca-smoke` cobra Netuno a 1 UA de 30. Nenhuma conferência ficou mais frouxa.

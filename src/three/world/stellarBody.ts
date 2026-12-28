@@ -1918,33 +1918,29 @@ export function cirurgiaDaCoroaOcultavel(vertexShader: string, raioPc: number): 
 }
 
 // ============================================================
-// AS FITAS DOS LAÇOS NA RÉGUA DO DOADOR, por cirurgia de texto.
+// OS TUBOS DOS LAÇOS NA RÉGUA DO DOADOR, por cirurgia de texto.
 //
-// As duas fitas de `sol/loops.js` (emissão e absorção) medem a largura em
-// px com números do doador, onde o raio era 2,2 unidades de MUNDO: o piso
-// `max(clip.w, 0.01)`, a meia-largura `uLoopW` (0,0132) e o `aTan` — os
-// dois últimos em unidades de OBJETO. Aqui o grupo leva a escala do raio em
+// Os dois materiais de `sol/loops.js` (emissão e absorção) medem a largura
+// em px com números do doador, onde o raio era 2,2 unidades de MUNDO: o
+// piso `max(clip.w, 0.01)` e o raio `uLoopW` (0,0132), este em unidades de
+// OBJETO. Aqui o grupo leva a escala do raio em
 // parsec (Sol ~1,03e-8, Proxima ~1,6e-9) e o `w` de um laço vale ~1e-8 a
 // 1e-7: o piso pega SEMPRE. Medido (Sol a 3 raios, 1600×813, P11 1,80):
-// `rawPx` = 0,0132·733/0,01 ≈ 970 → teto de 14 px, e o rumo da fita na tela
-// (`dS`, também dividido pelo piso) cai a ~0 → `nrm` fixo em (0, 1): toda
-// fita expande na VERTICAL da tela, 14 px — os blocos "quadrados" na borda,
-// no Sol e em toda estrela. Na conta certa a mesma fita tem ~1,2 px.
+// `rawPx` = 0,0132·733/0,01 ≈ 970 → teto de 14 px, quando na conta certa o
+// mesmo laço tem ~1,2 px.
 //
-// O CONSERTO põe o clip das duas pontas na régua do doador, dividindo-o
-// pela escala do grupo logo depois de calculado. Clip é homogêneo: x, y, z
-// e w divididos pelo mesmo número positivo são o MESMO ponto (mesmo pixel,
-// mesma profundidade z/w, mesmo recorte, a mesma interpolação), e o `w`
-// passa a estar na unidade de `uLoopW`, de `aTan` e do piso — o shader do
-// doador inteiro volta a valer como foi escrito, em qualquer estrela.
+// O CONSERTO põe o clip do ponto central na régua do doador, dividindo-o
+// pela escala do grupo logo depois de calculado: o `w` passa a estar na
+// unidade de `uLoopW` e do piso — o shader do doador volta a valer como foi
+// escrito, em qualquer estrela.
 // ============================================================
 
 /** a marca da cirurgia — e o detector de aplicação dupla */
 const MARCA_DAS_FITAS = 'fitasNaReguaDoDoador';
-const ANCORA_DAS_FITAS = '  vec4 clipB = projectionMatrix * modelViewMatrix * vec4(position + aTan, 1.0);\n';
+const ANCORA_DAS_FITAS = '  vec4 clipA = projectionMatrix * modelViewMatrix * vec4(position, 1.0);\n';
 
 /**
- * Reescreve o vertex de uma fita de `sol/loops.js` para a régua do doador:
+ * Reescreve o vertex dos laços de `sol/loops.js` para a régua do doador:
  * `escala` é a do grupo (raio em pc / 2,2). Âncora ausente, repetida ou
  * cirurgia já aplicada LANÇA (nunca no-op silencioso).
  */
@@ -1956,7 +1952,7 @@ export function cirurgiaDasFitas(vertexShader: string, escala: number): string {
     vertexShader,
     ANCORA_DAS_FITAS,
     `${ANCORA_DAS_FITAS}  float ${MARCA_DAS_FITAS} = ${literalGlsl(1 / escala)};\n` +
-      `  clipA *= ${MARCA_DAS_FITAS}; clipB *= ${MARCA_DAS_FITAS};\n`,
+      `  clipA *= ${MARCA_DAS_FITAS};\n`,
     'cirurgiaDasFitas'
   );
 }
@@ -1983,13 +1979,13 @@ export function cirurgiaDaNormalDasEspiculas(vertexShader: string, k: number): s
 // ============================================================
 // AS PARTÍCULAS DA EJEÇÃO NA RÉGUA DO DOADOR, por cirurgia de texto.
 //
-// O mesmo piso das fitas, no rastro das partículas de `sol/cme.js`: o rumo
+// O mesmo piso dos laços, no rastro das partículas de `sol/cme.js`: o rumo
 // e o comprimento do risco na tela saem de `c1.xy/max(abs(c1.w), 1e-4)`, e
 // aqui o `w` vale ~1e-8 a 1e-7 pc. Medido (Sol a 3 raios, 4 s de ejeção,
 // 2.033 partículas vivas, w mediano 6,7e-8): estiramento mediano 5,5e-4
 // contra 0,90 na conta certa (~1.600× menor), e 415 delas com o rumo preso
 // em (1, 0) — a ejeção saía em pontos redondos, no Sol e em toda estrela.
-// O CONSERTO é o das fitas: o clip das duas pontas (a partícula e a
+// O CONSERTO é o mesmo: o clip das duas pontas (a partícula e a
 // partícula adiantada) vai à régua do doador antes do piso. Homogêneo: o
 // mesmo pixel e a mesma profundidade; só o piso volta a valer como foi
 // escrito.
@@ -2726,6 +2722,7 @@ export class StellarBody {
       corQuente: { value: SOL_NO_ACES.corQuente.clone() },
       corDoLimbo: { value: SOL_NO_ACES.limbo.clone() },
       tintaDaAbsorcao: { value: SOL_FORA_DO_ACES.absorcao.clone() },
+      tintaDosArcos: { value: SOL_NO_ACES.ganho.clone() },
       paletaDaCoroa: { value: SOL_NO_ACES.ganho.clone() },
       getControl: (name: string) => kn[name] ?? 0,
       getAppliedControl: (name: string) => kn[name] ?? 0,
@@ -3054,7 +3051,7 @@ export class StellarBody {
     // o aquecimento compila, e não o que o primeiro quadro trocaria
     ctx.absMesh.material = porCurva(ctx.renderer.toneMapping, ctx.absMat, ctx.absMatTingido);
     createLoops(ctx);
-    // as duas fitas dos laços na régua do doador (ver `cirurgiaDasFitas`)
+    // os dois tubos dos laços na régua do doador (ver `cirurgiaDasFitas`)
     for (const o of ctx.loopGroup.children) {
       const m = o.material as THREE.ShaderMaterial;
       m.vertexShader = cirurgiaDasFitas(m.vertexShader, this.scale);
@@ -4068,6 +4065,7 @@ ${glslDoGas(gas, rGas, kAch, true)}
     ctx.paletaDaCoroa.value.copy(porCurva(tom, SOL_NO_ACES.ganho, SOL_FORA_DO_ACES.coroa));
     if (!this.semDinamo) {
       ctx.absMesh.material = porCurva(tom, ctx.absMat, ctx.absMatTingido);
+      ctx.tintaDosArcos.value.copy(porCurva(tom, SOL_NO_ACES.ganho, SOL_FORA_DO_ACES.absorcao));
       ctx.coronaOuter.material.color
         .copy(porCurva(tom, SOL_NO_ACES.coroaExterna, SOL_FORA_DO_ACES.coroaExterna))
         .multiplyScalar(this.pesoDaLei);

@@ -527,19 +527,20 @@ describe('F4 — a coroa testa profundidade contra os globos, na frente do próp
   });
 });
 
-describe('as fitas dos laços na régua do doador (o piso de w de 0,01 pegava sempre)', () => {
-  const CLIP_B = '  vec4 clipB = projectionMatrix * modelViewMatrix * vec4(position + aTan, 1.0);';
-  const fita = ['void main(){', '  vec4 clipA = projectionMatrix * modelViewMatrix * vec4(position, 1.0);', CLIP_B,
+describe('os tubos dos laços na régua do doador (o piso de w de 0,01 pegava sempre)', () => {
+  const CLIP_A = '  vec4 clipA = projectionMatrix * modelViewMatrix * vec4(position, 1.0);';
+  const fita = ['void main(){', CLIP_A,
     '  float wA = max(clipA.w, 0.01);', '}'].join('\n');
 
-  it('AGULHA: as duas fitas do vendorizado têm a âncora, e o clip das duas pontas vai a 1/escala antes do piso', () => {
+  it('AGULHA: o vertex do vendorizado, que os dois materiais vestem, tem a âncora, e o clip vai a 1/escala antes do piso', () => {
     const js = readFileSync(new URL('./sol/loops.js', import.meta.url), 'utf8');
-    expect(js.split(`'${CLIP_B}',`)).toHaveLength(3);
+    expect(js.split(`'${CLIP_A}',`)).toHaveLength(2);
+    expect(js.split('LOOP_TUBO_MAIN,')).toHaveLength(3);
     const escala = RAIO_SOL_PC / 2.2;
     const novo = cirurgiaDasFitas(fita, escala);
     const k = literalGlsl(1 / escala);
     expect(Math.fround(Number(k))).toBe(Math.fround(1 / escala));
-    expect(novo.indexOf(`clipA *= fitasNaReguaDoDoador; clipB *= fitasNaReguaDoDoador;`)).toBeGreaterThan(novo.indexOf(CLIP_B));
+    expect(novo.indexOf('clipA *= fitasNaReguaDoDoador;')).toBeGreaterThan(novo.indexOf(CLIP_A));
     expect(novo.indexOf('fitasNaReguaDoDoador')).toBeLessThan(novo.indexOf('max(clipA.w, 0.01)'));
     expect(novo).toContain(`float fitasNaReguaDoDoador = ${k};`);
     expect(() => cirurgiaDasFitas(novo, escala)).toThrow(/cirurgiaDasFitas/);

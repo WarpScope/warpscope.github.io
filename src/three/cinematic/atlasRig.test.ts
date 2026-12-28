@@ -2540,22 +2540,18 @@ describe('o degrau do CORPO DO SOL', () => {
 // Só aparecia VIVO porque `?shot=` congela o tempo visual do Sol e
 // nenhum loop chega a nascer nas capturas (pendência 11).
 // ============================================================
-describe('a fita dos loops coronais volta ao clip com o w certo', () => {
+describe('o tubo dos loops coronais tem o raio em unidade de objeto, e o clip é o do próprio vértice', () => {
   const LOOPS = readFileSync(
     new URL('../world/sol/loops.js', import.meta.url),
     'utf8'
   );
 
-  it('as DUAS fitas (emissiva e absorção) expandem pelo w do vértice', () => {
-    const usos = LOOPS.split('nrm * (aSide * wpx * 2.0 / uRes) * clipA.w;').length - 1;
-    expect(usos).toBe(2);
-    // e nenhuma sobrou com o grampeado — é a linha que fazia a faixa
-    expect(LOOPS).not.toContain('nrm * (aSide * wpx * 2.0 / uRes) * wA;');
+  it('o anel abre em espaço de OBJETO e só então vai ao clip: nenhum `w` escala a posição', () => {
+    expect(LOOPS.split("'  gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);'").length - 1).toBe(1);
+    expect(LOOPS).not.toMatch(/clipA\.xy \+=/);
   });
 
   it('o grampo continua onde ele é guarda de DIVISÃO, e só lá', () => {
-    // `wA`/`wB` seguem protegendo os quocientes (vértice atrás da
-    // câmera); o que mudou é o caminho de volta para clip
     expect(LOOPS).toContain('float wA = max(clipA.w, 0.01);');
     expect(LOOPS).toContain('float rawPx = uLoopW * pxScale / wA;');
   });
