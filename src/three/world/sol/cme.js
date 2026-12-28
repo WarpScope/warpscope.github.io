@@ -705,7 +705,7 @@ export function createCME(ctx){
     }
   }
   ctx.cmeMesh = cmeMesh; ctx.cmeUniforms = cmeUniforms; ctx.cmeInvRot = cmeInvRot;
-  ctx.cmeDir = cmeDir; ctx.cmeGeomAt = cmeGeomAt; ctx.cmePts = cmePts;
+  ctx.cmeDir = cmeDir; ctx.cmeAxis = cmeAxis; ctx.cmeGeomAt = cmeGeomAt; ctx.cmePts = cmePts;
   ctx.launchCME = launchCME; ctx.maybeLaunchCME = maybeLaunchCME;
   ctx.updateCME = updateCME; ctx.CME_STEPS = CME_STEPS; ctx.CME_PTS_N = CME_PTS_N;
 }

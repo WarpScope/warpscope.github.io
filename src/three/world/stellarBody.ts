@@ -112,6 +112,7 @@ import { createCoronaRays } from './sol/coronaRays.js';
 import { createSpicules } from './sol/spicules.js';
 import { createProminences } from './sol/prominences.js';
 import { createLoops } from './sol/loops.js';
+import { createCordas } from './sol/cordas.js';
 import { createCoronaVolume } from './sol/coronaVolume.js';
 import { createCME } from './sol/cme.js';
 
@@ -124,9 +125,9 @@ const SIM_DT = 0.6 * MACRO_SLOW;
 // Tiers do original (renderer.js) — só os campos que o núcleo lê.
 // cinema→high, alta→mid, performance→low; ultra fica para depois.
 const TIERS = {
-  low: { fbm: 4, seg: 96, simW: 384, simH: 192, simStep: 1 / 16, prom: 4, chromo: 512, granFreq: 22.0, lic7: false, loops: 8, larc: 5, lseg: 28, cstep: 0, cmestep: 0, cmen: 0 },
-  mid: { fbm: 5, seg: 128, simW: 768, simH: 384, simStep: 1 / 22, prom: 6, chromo: 1024, granFreq: 30.0, lic7: true, loops: 12, larc: 7, lseg: 36, cstep: 22, cmestep: 16, cmen: 1024 },
-  high: { fbm: 5, seg: 128, simW: 768, simH: 384, simStep: 1 / 26, prom: 7, chromo: 2048, granFreq: 34.0, lic7: true, loops: 16, larc: 9, lseg: 44, cstep: 36, cmestep: 24, cmen: 2048 },
+  low: { fbm: 4, seg: 96, simW: 384, simH: 192, simStep: 1 / 16, prom: 4, chromo: 512, granFreq: 22.0, lic7: false, loops: 8, larc: 5, lseg: 28, fios: 18, fseg: 40, cstep: 0, cmestep: 0, cmen: 0 },
+  mid: { fbm: 5, seg: 128, simW: 768, simH: 384, simStep: 1 / 22, prom: 6, chromo: 1024, granFreq: 30.0, lic7: true, loops: 12, larc: 7, lseg: 36, fios: 40, fseg: 56, cstep: 22, cmestep: 16, cmen: 1024 },
+  high: { fbm: 5, seg: 128, simW: 768, simH: 384, simStep: 1 / 26, prom: 7, chromo: 2048, granFreq: 34.0, lic7: true, loops: 16, larc: 9, lseg: 44, fios: 60, fseg: 72, cstep: 36, cmestep: 24, cmen: 2048 },
 } as const;
 /**
  * SEGMENTOS DA ESFERA DA FOTOSFERA NO PIOR TIER — a única grandeza do
@@ -3053,6 +3054,7 @@ export class StellarBody {
       m.vertexShader = cirurgiaDasFitas(m.vertexShader, this.scale);
     }
     createFlares(ctx);
+    createCordas(ctx);
     // a primeira erupção também na frequência da estrela (no Sol, pulado)
     if (this.taxaDeErupcoes !== 1) ctx.surfFlareCooldown /= Math.max(this.taxaDeErupcoes, 1e-3);
 
@@ -3497,7 +3499,7 @@ ${glslDoGas(gas, rGas, kAch, true)}
         this.outraCor &&
         m !== ctx.sunMesh.material &&
         !coroa.has(m) &&
-        m.blending === THREE.AdditiveBlending
+        (m.blending === THREE.AdditiveBlending || m === ctx.cordaMesh?.material)
       ) {
         m.fragmentShader = cirurgiaDaMatiz(m.fragmentShader);
         m.uniforms.uMatizDaCamada = this.matizDaCamada;
@@ -4049,6 +4051,7 @@ ${glslDoGas(gas, rGas, kAch, true)}
     this.pesoDasCamadas.value = this.pesoDaLei;
     if (!this.semDinamo) {
       ctx.spiculeUniforms.uWorldFade.value = this.pesoDaLei;
+      ctx.cordaUniforms.uWorldFade.value = this.pesoDaLei;
       ctx.coronaRaysUniforms.uRayBoost.value = this.kn.ray;
       ctx.coronaRaysUniforms.uHalo.value = this.kn.halo;
     }
@@ -4224,6 +4227,9 @@ ${glslDoGas(gas, rGas, kAch, true)}
     }
     ctx.updateCME(delta);
 
+    // --- a corda de cada região: quieta, ou subindo com a ejeção ---
+    ctx.updateCordas(this.limboFade);
+
     // --- proeminências: ciclo de vida, campo, agitação, orientação ---
     // os renascimentos cujos bytes chegaram, na ordem em que foram pedidos
     // (uma leitura que falhou — contexto perdido — lê na hora)
@@ -4288,6 +4294,8 @@ ${glslDoGas(gas, rGas, kAch, true)}
         ps.orient[oi] = (1.0 - 0.5 * nv) * ek * ek * (3 - 2 * ek);
       }
       ps.orientNorm = 1.05 / Math.max(0.45, ps.orient[0] + ps.orient[1]);
+      const cede = ctx.cedeACorda(ps.meshes[0].userData.dir);
+      ps.orientNorm *= cede;
       if (ctx.FPROM_K > 0.001) {
         ps.flat.visible = true;
         const facingF = this.promWorldTmp
@@ -4302,7 +4310,7 @@ ${glslDoGas(gas, rGas, kAch, true)}
         fu.uPTime.value = ps.drift;
         fu.uTime.value = ctx.elapsed;
         fu.uAbsorb.value =
-          Math.min(1.0, ctx.FPROM_K) * 0.45 * sF * Math.min(1.0, ps.fieldK) * this.limboFade;
+          Math.min(1.0, ctx.FPROM_K) * 0.45 * sF * Math.min(1.0, ps.fieldK) * cede * this.limboFade;
       } else if (ps.flat.visible) ps.flat.visible = false;
     });
     ctx.prominenceMeshes.forEach((m: any) => {
