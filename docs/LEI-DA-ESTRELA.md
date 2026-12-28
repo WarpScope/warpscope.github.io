@@ -1327,6 +1327,24 @@ luminosidade. Cada camada do corpo é função contínua deles.
      perto dos polos. A fotosfera só amostra e desenha a faixa por pixel
      (meia largura de 4–10 % da célula, mais estreita que a do Sol — Ludwig &
      Kučinskas 2012); uma oitava fina por pixel só de perto.
+   - *Células por pixel (28/12):* o desenho do traço saiu do assado. De
+     perto a faixa de largura igual em volta de toda célula lia como couro
+     rachado (Betelgeuse, Antares) e porcelana trincada (Altair). Agora uma
+     função só, `celulasDaConveccao`, desenha a célula na fotosfera, em
+     qualquer distância: a faixa abre e escurece onde três células se
+     encontram e quase some no meio da aresta, como na granulação observada
+     do Sol; o topo varia de célula a célula. O assado guarda só o que é
+     liso (o escoamento e as células quentes), em 512 texels. As
+     supergigantes somam a mesma função em 0,5 R, no lugar da turbulência
+     fina. A fração escura segue a regra de 0,51 a 0,42 e para aí: Altair
+     pediria 0,37, e com o topo no branco da tela só a rede sobrava. A forma
+     da faixa e essa parada são ARTÍSTICAS. `?pele=0` guarda o desenho de
+     antes.
+   - *As de dínamo com gravidade baixa (28/12):* Procyon, Pollux e Capella
+     levavam a pele magnética do Sol inteira. `pesoDasFibrilas` a reduz
+     (1 no Sol e nas anãs mais frias; Procyon ~0,3, Capella ~0,1, Pollux
+     ~0,06) e a mesma célula ocupa o lugar, no tamanho da regra do grânulo.
+     O peso é EXTRAPOLADO: ninguém resolveu a cromosfera dessas estrelas.
    - *Instrumento (volta 5):* as gigantes são vistas pelo MESMO instrumento
      do Sol — imagem de banda estreita colorizada, como toda foto de
      telescópio solar e como as imagens reais de Betelgeuse, Antares e π¹ Gru:

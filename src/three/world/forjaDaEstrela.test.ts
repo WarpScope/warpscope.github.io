@@ -39,6 +39,7 @@ import {
   cirurgiaDaEstrela,
   cirurgiaDoAssado,
   cirurgiaDoSmear,
+  calibracaoDasCelulas,
   glslDoAssadoDaForja,
   cirurgiasDaFotosfera,
   forjaDe,
@@ -315,6 +316,17 @@ describe('a Forja desligada não muda nada', () => {
     expect(cirurgiasDaFotosfera(sunJs, sunJs, comDinamo, forjaDe(comDinamo))).toEqual(
       cirurgiasDaFotosfera(sunJs, sunJs, comDinamo, null)
     );
+  });
+
+  it('células por pixel: o assado só leva os campos suaves e a fotosfera desenha a célula', () => {
+    const r = { ...forjaDe(bet)!, porPixel: true };
+    expect(glslDoAssadoDaForja(r)).not.toContain('celulaDaForja');
+    expect(glslDoAssadoDaForja(r)).toContain('gl_FragColor = vec4(quente, ');
+    const c = cirurgiasDaFotosfera(sunJs, sunJs, bet, r)!.fragment;
+    // a supergigante soma a mesma conta na escala das células enormes
+    expect(c.split('celulasDaConveccao(q / ').length - 1).toBe(2);
+    expect(calibracaoDasCelulas(0.9).k).toBe(0);
+    expect(calibracaoDasCelulas(0.1).k).toBe(0.75);
   });
 
   it('bake plano, a convecção dela no lugar da granulação viva, sem relevo', () => {

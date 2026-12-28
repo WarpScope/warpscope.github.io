@@ -63,7 +63,7 @@ import {
   radianciaDeTela,
   radianciaVisivelDeCorpoNegro,
 } from '../luzDaCasa';
-import type { Achatamento } from '../../lib/atlas/estrelasVisitaveis';
+import { TEFF_SEM_ENVELOPE_K, type Achatamento } from '../../lib/atlas/estrelasVisitaveis';
 import {
   C2_UM_K,
   LAMBDA_DOS_CANAIS_UM,
@@ -77,6 +77,9 @@ import {
   type ManchaNaBanda,
   type RazoesDaRegiao,
   type RegiaoNaSuperficie,
+  celulaNaTelaEmRaios,
+  celulaRealEmRaios,
+  fracaoEscura,
   pesoDaLisa,
   pesoDasCelulasQuentes,
   regraDaForja,
@@ -719,6 +722,24 @@ export function pisoDaRede(nivel: number): number {
 export const REDE_VARRIDA = 0.8;
 /** A força das fibrilas na qualidade leve: o traço de cinco amostras sai mais curto e contrastado, e cobria a rede e a plage */
 export const FIBRILAS_NA_LEVE = 0.6;
+/**
+ * QUANTO DA PELE É MAGNÉTICA (0 a 1; 1 no Sol e nas anãs mais frias que ele):
+ * as fibrilas são campo, e sem este peso toda estrela de dínamo saía com a
+ * penugem do Sol. Cai em linha reta até as fronteiras do dínamo de tipo solar
+ * (`temDinamoSolar`): a Teff em que o envelope convectivo acaba e o log g das
+ * gigantes do grupo vermelho, de campo da ordem de 1 G. O que sai das
+ * fibrilas volta como a granulação da própria estrela. A forma da queda é
+ * ARTÍSTICA.
+ */
+const LOG_G_SEM_FIBRILAS = 2.5;
+const LOG_G_DAS_FIBRILAS = 4.4;
+export function pesoDasFibrilas(teffK: number, logG: number = LOG_G_DAS_FIBRILAS): number {
+  const preso = (x: number) => Math.min(1, Math.max(0, x));
+  return (
+    preso((TEFF_SEM_ENVELOPE_K - teffK) / (TEFF_SEM_ENVELOPE_K - TEFF_SOL_K)) *
+    preso((logG - LOG_G_SEM_FIBRILAS) / (LOG_G_DAS_FIBRILAS - LOG_G_SEM_FIBRILAS))
+  );
+}
 
 /**
  * O assado (`sol/chromo.js`) com o piso da rede, e a rede em GRÃOS: as
@@ -751,10 +772,29 @@ export function cirurgiaDaPeleNoAssado(fragment: string, piso: number): string {
  * de fibrilas entra quando a sua finura cabe no pixel DAQUELE ponto (a régua
  * das fitas, `fcab`), e não por uma distância única para o disco.
  */
-export function cirurgiaDaPele(fragment: string, piso: number, fibrilas: number): string {
+export function cirurgiaDaPele(
+  fragment: string,
+  piso: number,
+  fibrilas: number,
+  calma?: { campo: number; granulacao: number; celula: number; fracao: number }
+): string {
   const quem = 'cirurgiaDaPele';
-  let f = trocarUma(
-    fragment,
+  let f = fragment;
+  if (calma) {
+    // o filamento é campo também: sem isto a estrela calma levava os contornos fechados dele
+    f = trocarUma(f, '  float fil = st.g * ', `  float fil = ${literalGlsl(calma.campo)} * st.g * `, quem);
+    const freq = literalGlsl(1 / calma.celula);
+    f = trocarUma(
+      f,
+      '  float fibC = st.a*2.0 - 1.0;',
+      `  float fibC = st.a*2.0 - 1.0;\n  heat += ${literalGlsl(calma.granulacao)} * mu * celulasDaConveccao(sp * ${freq}, t, length(fwidth(sp)) * ${freq});`,
+      quem
+    );
+    const i = f.lastIndexOf('void main(){');
+    f = f.slice(0, i) + glslDasCelulas(calma.fracao) + f.slice(i);
+  }
+  f = trocarUma(
+    f,
     '  float kNear = clamp(close*1.2 + 0.15, 0.0, 1.0);',
     '  vec3 cabe = 1.0 - smoothstep(0.35, 0.90, vec3(1.45, 3.5, 7.0)*uGranFreq*length(fwidth(sp)));\n' +
       // a proximidade é a do pixel de frente (a área vezes mu): de raspão ele estica, e o chão rasante passava por distante
@@ -1033,7 +1073,10 @@ export function cirurgiaDaEstrela(
     // a leitura do assado usa o `snoise` do vendorizado: entra antes do main
     const i = f.lastIndexOf('void main(){');
     if (i < 0) throw new Error(`${quem}: a âncora \`void main(){\` sumiu do vendorizado (sol/sun.js)`);
-    f = f.slice(0, i) + glslDaForjaNaFotosfera(o.forja, calibracaoDaForja(o.forja.fracaoEscura, o.forja.desordem)) + f.slice(i);
+    const conveccao = o.forja.porPixel
+      ? glslDasCelulasNaFotosfera(o.forja)
+      : glslDaForjaNaFotosfera(o.forja, calibracaoDaForja(o.forja.fracaoEscura, o.forja.desordem));
+    f = f.slice(0, i) + conveccao + f.slice(i);
   }
   if ((o.continuo ?? 0) > 0) {
     // a temperatura no centro do disco (μ = 1) é a régua: o centro sai como
@@ -1285,9 +1328,7 @@ export function glslDoAssadoDaForja(
   const v3 = (v: readonly [number, number, number]) => `normalize(vec3(${L(-v[0])}, ${L(v[1])}, ${L(v[2])}))`;
   const g0 = eixos ? v3(eixos.g0) : 'normalize(vec3(0.62, 0.35, -0.70))';
   const g1 = eixos ? v3(eixos.g1) : 'normalize(cross(g0, vec3(0.0, 1.0, 0.0)))';
-  const quentes =
-    wq > 0
-      ? `
+  const manchas = `
   // as células quentes enormes, levadas pelo mesmo escoamento
   // nos seis vértices de um octaedro girado: de qualquer lado, uma a três no disco
   float quente = 0.0;
@@ -1305,7 +1346,10 @@ export function glslDoAssadoDaForja(
     bool maior = i < 2;
     float raio = maior ? ${L(LARGURA_DA_MANCHA_MAIOR_EM_RAIOS / 1.8)} : ${L(0.5 * CELULA_PROFUNDA_EM_RAIOS)} + ${L(0.25 * CELULA_PROFUNDA_EM_RAIOS)} * h.x;
     quente = max(quente, (maior ? 1.0 : 0.7 + 0.3 * h.y) * (1.0 - smoothstep(0.5 * raio, 1.3 * raio, length(q - dir))));
-  }
+  }`;
+  const quentes =
+    wq > 0
+      ? `${manchas}
   // a turbulência fina, enrolada por um domínio torcido
   vec3 tq = q * ${L(1.2 / cel)} + 5.0;
   tq += 0.9 * vec3(snoise(tq * 0.45 + 1.3), snoise(tq * 0.45 + 7.9), snoise(tq * 0.45 + 4.6));
@@ -1317,8 +1361,52 @@ export function glslDoAssadoDaForja(
   a.x = mix(a.x, ${L(cal.m)}, ${L(0.6 * alisa * wq)} * quente) + ${L(cal.s)} * (${L(zQuente * wq)} * quente + ${L(TURBULENCIA_DAS_SUPERGIGANTES * w * 3)} * tb);
   a.w *= 1.0 - ${L(0.85 * alisa * wq)} * quente;`
       : '';
+  // o campo que a simulação transporta e o escoamento, o rotacional dele
+  const escoamento = /* glsl */ `
+// o campo que a simulação transporta, numa direção (a convenção do assado)
+float simDaForja(vec3 d) {
+  return texture2D(uSimTex, vec2(fract(atan(d.z, d.x) / 6.28318530718), asin(clamp(d.y, -1.0, 1.0)) / 3.14159265359 + 0.5)).r;
+}
+// o escoamento: o rotacional do campo transportado, tangente à esfera
+vec3 escoamentoDaForja(vec3 p) {
+  vec3 e = normalize(vec3(p.z, 0.0, -p.x) + vec3(1e-4, 0.0, 0.0));
+  vec3 n = cross(p, e);
+  float h = 50.2654825 * uSimTexel.x;
+  vec3 g = e * (simDaForja(normalize(p + h * e)) - simDaForja(normalize(p - h * e)))
+         + n * (simDaForja(normalize(p + h * n)) - simDaForja(normalize(p - h * n)));
+  return cross(p, g) / (2.0 * h);
+}
+`;
+  const cabeca = /* glsl */ `
+void main(){
+  float lon = vUv.x * 6.28318530718;
+  float lat = (vUv.y - 0.5) * 3.14159265359;
+  vec3 sp = vec3(cos(lat) * cos(lon), sin(lat), cos(lat) * sin(lon));
+  float t = uTime;
+  // perto dos polos a simulação (equirretangular) se espreme num leque: o
+  // passo some com cos(latitude), de 37° a 84°
+  float passo = ${L(passo)} * smoothstep(0.1, 0.8, cos(lat));
+  vec3 q = normalize(sp + passo * escoamentoDaForja(sp));
+  q = normalize(q + passo * escoamentoDaForja(q));
+  vec3 lesteT = vec3(-sin(lon), 0.0, cos(lon));
+  vec3 norteT = vec3(-sin(lat) * cos(lon), cos(lat), -sin(lat) * sin(lon));`;
+  // as células por pixel (`glslDasCelulasNaFotosfera`): o assado leva só os
+  // campos suaves, a célula quente e o passo do escoamento
+  if (forja.porPixel) {
+    return (
+      GLSL_RUIDO_DA_FORJA +
+      escoamento +
+      cabeca +
+      (wq > 0 ? manchas : '\n  float quente = 0.0;') +
+      `
+  gl_FragColor = vec4(quente, dot(q - sp, lesteT), dot(q - sp, norteT), 0.0);
+}
+`
+    );
+  }
   return (
     GLSL_RUIDO_DA_FORJA +
+    escoamento +
     /* glsl */ `
 // a lente: o domínio aumentado (célula maior) ou encolhido de lugar para lugar
 vec3 lenteDaForja(vec3 p) {
@@ -1334,19 +1422,6 @@ vec3 lenteDaForja(vec3 p) {
     if (s < 1.0) desl += r * (0.8 * hashDaForja(cc + 71.3).x - 0.3) * (1.0 - s) * (1.0 - s);
   }
   return p - 3.0 * desl;
-}
-// o campo que a simulação transporta, numa direção (a convenção do assado)
-float simDaForja(vec3 d) {
-  return texture2D(uSimTex, vec2(fract(atan(d.z, d.x) / 6.28318530718), asin(clamp(d.y, -1.0, 1.0)) / 3.14159265359 + 0.5)).r;
-}
-// o escoamento: o rotacional do campo transportado, tangente à esfera
-vec3 escoamentoDaForja(vec3 p) {
-  vec3 e = normalize(vec3(p.z, 0.0, -p.x) + vec3(1e-4, 0.0, 0.0));
-  vec3 n = cross(p, e);
-  float h = 50.2654825 * uSimTexel.x;
-  vec3 g = e * (simDaForja(normalize(p + h * e)) - simDaForja(normalize(p - h * e)))
-         + n * (simDaForja(normalize(p + h * n)) - simDaForja(normalize(p - h * n)));
-  return cross(p, g) / (2.0 * h);
 }
 // x: o miolo; y: φ = F2 − F1; w: a escuridão da faixa; gF: o gradiente de φ
 vec4 celulaDaForja(vec3 p, float t, out vec3 gF) {
@@ -1394,23 +1469,14 @@ vec4 celulaDaForja(vec3 p, float t, out vec3 gF) {
   v += dentro * (0.1 * crista * crista * crista - 0.08 * dobra * dobra * dobra);
   return vec4(v, d2 - d1, 0.0, esc);
 }
-void main(){
-  float lon = vUv.x * 6.28318530718;
-  float lat = (vUv.y - 0.5) * 3.14159265359;
-  vec3 sp = vec3(cos(lat) * cos(lon), sin(lat), cos(lat) * sin(lon));
-  float t = uTime;
-  // perto dos polos a simulação (equirretangular) se espreme num leque: o
-  // passo some com cos(latitude), de 37° a 84°
-  float passo = ${L(passo)} * smoothstep(0.1, 0.8, cos(lat));
-  vec3 q = normalize(sp + passo * escoamentoDaForja(sp));
-  q = normalize(q + passo * escoamentoDaForja(q));
+${cabeca}
   vec3 gF;
   vec4 a = celulaDaForja(q / ${L(cel)} + 17.0, t * ${L(forja.ritmo)}, gF);${quentes}
   // o VETOR ATÉ A BORDA, no plano tangente (leste, norte), em células:
   // −φ∇φ/|∇φ|². Dos dois lados da borda ele aponta para ela e passa por
   // zero linearmente, então a leitura bilinear (e a troca suave entre dois
   // assados) o reconstrói sem o pontilhado de |distância|
-  vec2 gT = vec2(dot(gF, vec3(-sin(lon), 0.0, cos(lon))), dot(gF, vec3(-sin(lat) * cos(lon), cos(lat), -sin(lat) * sin(lon))));
+  vec2 gT = vec2(dot(gF, lesteT), dot(gF, norteT));
   vec2 vb = -a.y * gT / max(dot(gT, gT), 1e-4);
   vb *= min(1.0, 1.0 / max(length(vb), 1e-6));
   gl_FragColor = vec4(a.x, vb, min(1.0, a.w));
@@ -1483,6 +1549,139 @@ float conveccaoDoAssado(vec4 a, vec3 sp, float t) {
   return filtro * (v - ${L(cal.m)}) / ${L(cal.s)};
 }
 `;
+}
+
+/**
+ * AS CÉLULAS DA CONVECÇÃO POR PIXEL, uma conta só para toda estrela que não
+ * leva a pele magnética do Sol inteira: z com média 0 e desvio 1, sem costura
+ * nem dente em distância nenhuma. A forma é ARTÍSTICA, guiada pelas
+ * simulações 3D (Freytag et al. 2012; Ludwig & Kučinskas 2012); cada traço:
+ *  · CONTORNO ROÍDO: o domínio torcido em duas escalas miúdas — grânulo é
+ *    célula de fluido, não ladrilho;
+ *  · DESCIDA QUE ABRE E SOME: larga e escura no encontro de três células
+ *    (F3 − F1), estreita e rala no meio do lado, com largura e fundura que
+ *    variam ao longo do contorno: a rede não fecha, e não lê como rachadura;
+ *  · BRILHO DE CÉLULA A CÉLULA, com passagem suave de uma à vizinha, a subida
+ *    mais clara no meio e uma variação larga de região para região;
+ *  · `k` (0 a 0,75) achata os topos e abre a FRAÇÃO ESCURA da regra
+ *    (`fracaoEscura`): 0,51 a 0,42. Para além disso (Altair pede 0,37) o topo
+ *    chapado estoura junto no branco da tela e só a rede sobra, em veios de
+ *    mármore: a fração para em 0,42, ARTÍSTICO, declarado.
+ * O pixel: a descida não afina abaixo de ~1 px (clareia na proporção) e a
+ * célula de menos de ~2 px é a média (0).
+ */
+const TABELA_DAS_CELULAS = [
+  { k: 0, fracao: 0.5112, m: 0.6132, s: 0.2578 },
+  { k: 0.25, fracao: 0.4887, m: 0.6053, s: 0.2345 },
+  { k: 0.5, fracao: 0.4584, m: 0.5975, s: 0.213 },
+  { k: 0.75, fracao: 0.4235, m: 0.59, s: 0.194 },
+] as const;
+
+/** o `k` de uma fração escura e a normalização dele (medidos na GPU em 28/12, 2048 × 1024, peso cos lat) */
+export function calibracaoDasCelulas(fracao: number): CalibracaoDaForja {
+  const T = TABELA_DAS_CELULAS;
+  let i = 1;
+  while (i < T.length - 1 && fracao < T[i]!.fracao) i++;
+  const a = T[i - 1]!;
+  const b = T[i]!;
+  const x = Math.min(1, Math.max(0, (a.fracao - fracao) / (a.fracao - b.fracao)));
+  const m = (u: number, v: number) => u + x * (v - u);
+  return { k: m(a.k, b.k), m: m(a.m, b.m), s: m(a.s, b.s) };
+}
+
+/** a largura do assado quando ele só leva campos suaves (a célula quente e o escoamento), em texels */
+const ASSADO_SUAVE = 512;
+
+/** `celulasDaConveccao(p, t, px)`: p em células, px o tamanho do pixel em células; pede o `snoise` do vendorizado */
+function glslDasCelulas(fracao: number): string {
+  const { k, m, s } = calibracaoDasCelulas(fracao);
+  const L = (x: number) => literalGlsl(x);
+  return (
+    GLSL_RUIDO_DA_FORJA +
+    /* glsl */ `
+float celulasDaConveccao(vec3 p, float t, float px) {
+  float filtro = 1.0 - smoothstep(0.25, 0.5, px);
+  if (filtro <= 0.0) return 0.0;
+  p += 0.42 * sin(p.yzx * 0.9 + t * 0.05) + 0.16 * sin(p.zxy * 2.1 + 4.1);
+  p += 0.34 * (valorDaForja(p * 2.3 + 1.3) - 0.5) + 0.15 * (valorDaForja(p * 5.7 + 2.1) - 0.5);
+  vec3 c = floor(p);
+  vec3 f = p - c;
+  float d1 = 8.0;
+  float d2 = 8.0;
+  float d3 = 8.0;
+  float sw = 0.0;
+  float sb = 0.0;
+  for (int i = -1; i <= 1; i++)
+  for (int j = -1; j <= 1; j++)
+  for (int l = -1; l <= 1; l++) {
+    vec3 o = vec3(float(i), float(j), float(l));
+    vec3 h = hashDaForja(c + o);
+    float d = length(o + 0.5 + 0.4 * sin(6.2831853 * h + t * 0.3 * (0.5 + h)) - f) / (0.85 + 0.3 * h.y);
+    float w = exp(-6.0 * d);
+    sw += w;
+    sb += w * h.x;
+    if (d < d1) { d3 = d2; d2 = d1; d1 = d; }
+    else if (d < d2) { d3 = d2; d2 = d; }
+    else if (d < d3) { d3 = d; }
+  }
+  float encontro = 1.0 - smoothstep(0.0, 0.45, d3 - d1);
+  vec3 nn = clamp(0.5 + 1.7 * (valorDaForja(p * 1.1 + 3.7) - 0.5), 0.0, 1.0);
+  float larg = ${L(1 - 0.25 * k)} * mix(0.09, 0.36, encontro) * (0.55 + 0.9 * nn.x);
+  float larga = max(larg, 1.2 * px);
+  float fundura = clamp(mix(0.38, 1.0, encontro) * (0.5 + 0.8 * nn.y), 0.0, 1.0) * larg / larga;
+  float descida = exp(-pow(max(d2 - d1, 0.0) / larga, 1.4));
+  float brilho = 0.72 + ${L(0.66 - 0.56 * k)} * (sb / sw - 0.5)
+    + ${L(0.62 - 0.5 * k)} * (valorDaForja(p * 0.42 + 21.0).x - 0.5)
+    + ${L(0.24 - 0.2 * k)} * exp(-d1 * d1 / 0.2);
+  float fino = 1.0 - smoothstep(0.04, 0.1, px);
+  float dentro = 0.09 * snoise(p * 2.9 + vec3(0.0, 0.0, t * 0.04));
+  if (fino > 0.0) dentro += 0.05 * fino * snoise(p * 6.1 + vec3(0.0, 0.0, t * 0.06));
+  float v = brilho * (1.0 - 0.8 * fundura * descida) + ${L(1 - 0.6 * k)} * dentro * (1.0 - descida);
+  return filtro * (v - ${L(m)}) / ${L(s)};
+}
+`
+  );
+}
+
+/**
+ * A convecção da Forja com as células por pixel: do assado vêm só os campos
+ * suaves (`porPixel` em `glslDoAssadoDaForja`) — a célula quente (R) e o passo do
+ * escoamento (G leste, B norte, em rad), no referencial do assado (o x
+ * trocado). Nas supergigantes, as poucas células enormes de
+ * `CELULA_PROFUNDA_EM_RAIOS` são a MESMA conta noutra escala, somadas às
+ * comuns com o peso da escala profunda (desvio 1 mantido).
+ */
+function glslDasCelulasNaFotosfera(forja: RegraDaForja): string {
+  const L = (x: number) => literalGlsl(x);
+  const cel = forja.celulaNaTelaEmRaios;
+  const delta = forja.contrasteNaTela / 4;
+  const wq = pesoDasCelulasQuentes(forja);
+  const alisa = forja.picoDaRegra > 0 ? Math.min(1, Math.max(0, forja.picoQuente / forja.picoDaRegra)) : 0;
+  const w = Math.min(1, Math.max(0, forja.pesoProfundo));
+  const n = Math.hypot(w, 1 - 0.5 * w);
+  return (
+    glslDasCelulas(forja.fracaoEscura) +
+    /* glsl */ `
+float conveccaoDoAssado(vec4 a, vec3 sp, float t) {
+  float px = length(fwidth(sp));
+  vec3 p = vec3(-sp.x, sp.yz);
+  vec3 leste = normalize(vec3(-p.z, 0.0, p.x) + vec3(1e-5, 0.0, 0.0));
+  vec3 q = normalize(p + a.y * leste + a.z * cross(leste, p));
+  float z = celulasDaConveccao(q / ${L(cel)} + 17.0, t * ${L(forja.ritmo)}, px / ${L(cel)});${
+    w > 0
+      ? `
+  z = ${L((1 - 0.5 * w) / n)} * z + ${L(w / n)} * celulasDaConveccao(q / ${L(CELULA_PROFUNDA_EM_RAIOS)} + 3.0, t * ${L(1 / 6)}, px / ${L(CELULA_PROFUNDA_EM_RAIOS)});`
+      : ''
+  }${
+    wq > 0 && delta > 0
+      ? `
+  z = z * (1.0 - ${L(0.6 * alisa * wq)} * a.x) + ${L((wq * forja.picoQuente) / delta)} * a.x;`
+      : ''
+  }
+  return z;
+}
+`
+  );
 }
 
 /**
@@ -2768,7 +2967,10 @@ export class StellarBody {
     this.rotSpeed = rotSpeedFromPeriod(params.rotPeriodDays);
     this.outraCor = params.teffK !== TEFF_SOL_K;
     this.semDinamo = !params.dinamo;
-    this.forja = forjaDe(params);
+    const forja = forjaDe(params);
+    // as células por pixel; `?pele=0` devolve o assado inteiro de antes
+    const porPixel = new URLSearchParams(window.location.search).get('pele') !== '0';
+    this.forja = forja && porPixel ? { ...forja, porPixel, assado: ASSADO_SUAVE } : forja;
     this.raioDaBordaDifusa = this.forja ? this.forja.atmosferaEmRaios : 1;
     this.taxaDeErupcoes =
       !this.semDinamo && params.activityLevel !== 1 ? taxaDeErupcoesPelaAtividade(params.activityLevel) : 1;
@@ -3026,16 +3228,29 @@ export class StellarBody {
     this.operarAFotosfera(ctx);
     if (pele) {
       const mat = ctx.sunMesh.material as THREE.ShaderMaterial;
-      mat.fragmentShader = cirurgiaDaPele(mat.fragmentShader, pisoDaRede(params.activityLevel), tier.lic7 ? 1 : FIBRILAS_NA_LEVE);
+      const magnetica = pesoDasFibrilas(params.teffK, params.logG);
+      mat.fragmentShader = cirurgiaDaPele(
+        mat.fragmentShader,
+        pisoDaRede(params.activityLevel),
+        magnetica * (tier.lic7 ? 1 : FIBRILAS_NA_LEVE),
+        magnetica < 1
+          ? {
+              campo: magnetica,
+              granulacao: (1 - magnetica) * GRANULACAO_VIVA * Math.max(0, params.contrasteRelativoAoSol ?? 1),
+              celula: celulaNaTelaEmRaios(celulaRealEmRaios(params.teffK, params.logG ?? LOG_G_DAS_FIBRILAS, params.radiusPc / RAIO_DO_SOL_NA_CENA)),
+              fracao: fracaoEscura(params.teffK),
+            }
+          : undefined
+      );
     }
     ctx.sunInvRot = new THREE.Matrix3();
     // sem dínamo a atmosfera magnética inteira (coroa, CME, espículas,
     // proeminências, laços, erupções) NEM NASCE
     if (!this.semDinamo) this.criarAAtmosfera(ctx);
-    if (pele) cirurgiaDaCoroaNaSilhueta(ctx.coronaRays.material as THREE.ShaderMaterial, params.radiusPc);
     // o passo do sim escreve a textura viva também nas espículas
     // (`granulation.js`): sem elas, um ralo no lugar
     else ctx.spiculeUniforms = { uSimTex: { value: null } };
+    if (pele) cirurgiaDaCoroaNaSilhueta(ctx.coronaRays.material as THREE.ShaderMaterial, params.radiusPc);
     ctx.sunMesh.rotation.z = params.tiltRad;
 
     const concluir = () => {
