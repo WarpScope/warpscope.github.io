@@ -2838,6 +2838,11 @@ const FAMILIAS_DA_VIDA: Record<string, number> = { regiao: 1, mancha: 2 };
  */
 const LIMIAR_DE_REASSAR = 7.2;
 
+/** a taxa em que as rampas largas do lapso já valem por inteiro (`cycleEasingFor`) */
+const TAXA_DAS_RAMPAS_LARGAS = 9;
+/** quanto dura a troca de rampa ao acelerar ou soltar o relógio */
+const SEGUNDOS_DO_LAPSO = 1;
+
 /**
  * Os passos de relaxamento do Br que estabelecem um retrato — os mesmos
  * no `prime` síncrono e no re-bake fatiado, porque é a IGUALDADE da
@@ -2886,6 +2891,8 @@ export class StellarBody {
   private readonly rotSpeed: number;
   private ctx: any;
   private lastTime = -1;
+  private taxaPedida = 1;
+  private taxaDoLapso = 1;
   private simAccum = 0;
   private chromoAccum = 0;
   private scale: number;
@@ -4350,11 +4357,21 @@ ${glslDoGas(gas, rGas, kAch, true)}
    * plage/faculae viram pop no limbo assim que o relógio do Atlas
    * acelera. Taxa 1 (relógio parado, ao vivo, filme, foto) devolve 0 e o
    * Sol é o de sempre, bit a bit.
+   *
+   * A troca de rampa leva `SEGUNDOS_DO_LAPSO`: de um quadro para o outro,
+   * apertar o acelerador tirava até metade da força de uma mancha.
    */
   escreverLapso(taxa: number) {
     if (!Number.isFinite(taxa)) return;
-    const lapso = ((Math.max(1, taxa) - 1) / 39) ** 2;
-    this.ctx.LAPSE_K = lapso >= 1 ? 1 : lapso;
+    this.taxaPedida = Math.min(TAXA_DAS_RAMPAS_LARGAS, Math.max(1, taxa));
+  }
+
+  /** a taxa anda até a pedida; o corpo que nasce com o relógio correndo já nasce nela */
+  private andarOLapso(delta: number, nascendo: boolean) {
+    const passo = nascendo ? Infinity : ((TAXA_DAS_RAMPAS_LARGAS - 1) * delta) / SEGUNDOS_DO_LAPSO;
+    const falta = this.taxaPedida - this.taxaDoLapso;
+    this.taxaDoLapso += Math.sign(falta) * Math.min(Math.abs(falta), passo);
+    this.ctx.LAPSE_K = ((this.taxaDoLapso - 1) / 39) ** 2;
   }
 
   /**
@@ -4425,6 +4442,7 @@ ${glslDoGas(gas, rGas, kAch, true)}
     const ctx = this.ctx;
     ctx.camera = camera;
     const delta = this.lastTime < 0 ? 0 : Math.min(Math.max(time - this.lastTime, 0), 0.1);
+    this.andarOLapso(delta, this.lastTime < 0);
     this.lastTime = time;
 
     // (o relógio RÁPIDO — `ctx.elapsed` — só anda DEPOIS do retorno de

@@ -68,6 +68,7 @@ import {
   corDeLinhas,
 } from './stellarBody';
 import { uvMeshVertex } from './sol/common.js';
+import { cycleEasingFor, cycleMultiplierFor } from './sol/cycle.js';
 import { achatamentoDe, estrelaVisitavelPorNome } from '../../lib/atlas/estrelasVisitaveis';
 import { pesoDaLisa, type RegiaoNaSuperficie } from './forjaDaEstrela';
 import { gasDaEstrela } from './ventoDaEstrela';
@@ -446,6 +447,34 @@ describe('F2 — o filtro solar: clamp, cache e no-op de porta fechada', () => {
     expect(s.ctx.sunUniforms.uFiltroSolar.value).toBe(0.6);
     escrever(s, Number.POSITIVE_INFINITY);
     expect(s.ctx.sunUniforms.uFiltroSolar.value).toBe(0.6);
+  });
+});
+
+describe('o lapso do relógio — a troca de rampa não salta', () => {
+  const metodos = StellarBody.prototype as unknown as {
+    escreverLapso(this: unknown, taxa: number): void;
+    andarOLapso(this: unknown, delta: number, nascendo: boolean): void;
+  };
+  const corpo = () => ({ taxaPedida: 1, taxaDoLapso: 1, ctx: { LAPSE_K: 0 } });
+  const suavizacao = (c: ReturnType<typeof corpo>) => cycleEasingFor(cycleMultiplierFor(c.ctx.LAPSE_K));
+
+  it('acelerar leva um segundo até as rampas largas, e soltar volta ao zero exato', () => {
+    const c = corpo();
+    metodos.escreverLapso.call(c, 1e7);
+    metodos.andarOLapso.call(c, 0.1, false);
+    expect(suavizacao(c)).toBeCloseTo(0.1, 6);
+    for (let i = 0; i < 10; i++) metodos.andarOLapso.call(c, 0.1, false);
+    expect(suavizacao(c)).toBeCloseTo(1, 6);
+    metodos.escreverLapso.call(c, 1);
+    for (let i = 0; i < 11; i++) metodos.andarOLapso.call(c, 0.1, false);
+    expect(c.ctx.LAPSE_K).toBe(0);
+  });
+
+  it('o corpo que nasce com o relógio correndo já nasce nas rampas largas', () => {
+    const c = corpo();
+    metodos.escreverLapso.call(c, 1e7);
+    metodos.andarOLapso.call(c, 0, true);
+    expect(suavizacao(c)).toBeCloseTo(1, 6);
   });
 });
 
