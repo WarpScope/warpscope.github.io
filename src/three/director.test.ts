@@ -887,6 +887,18 @@ describe('o salto da câmera chega ao palco: o seek e o corte declarado estalam 
     expect(tick(true)).toBe(true);
     expect(tick()).toBe(false);
   });
+
+  it('a troca de alvo que VIAJA não é salto para o clarão: a estrela tapada não pisca no globo de partida', () => {
+    const CHAMADA = FONTE.slice(FONTE.indexOf('this.solNoQuadro.atualizarCorpoEClarao({'));
+    const conta = CHAMADA.match(/\n\s+salto: (.+),\n/);
+    expect(conta, 'o `salto` sumiu da chamada do clarão').not.toBeNull();
+    const salto = (phase: string, animando: boolean) =>
+      new Function(`return ${conta![1]};`).call({ quadroDoPalco: { salto: true }, phase, atlas: { animando } });
+    expect(salto('atlas', true)).toBe(false);
+    expect(salto('atlas', false)).toBe(true);
+    // o filme que salta com a viagem do Atlas largada no meio continua saltando
+    expect(salto('journey', true)).toBe(true);
+  });
 });
 
 describe('o giro do aparelho na chegada pela Terra: recompõe enquanto ela é intocada, com ou sem animação (15/12)', () => {

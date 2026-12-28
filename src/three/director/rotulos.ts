@@ -475,6 +475,9 @@ export class Rotulos {
         o.chave = `${CHAVE_DE_COMETA}${c.id}`;
         this.oclusoresDeRotulo.push(o);
       }
+      // ...e OS ANÕES E ASTEROIDES (27/12/2026), no centro onde o palco os
+      // desenha: "Zosma" e "Denebola" eram escritas sobre o globo de Ceres
+      this.somarOclusores(HELIO_SEM_PONTO, this.helioPosParaRotulo);
     }
     if (!planetas) return;
     this.somarOclusores(CORPOS_DO_SISTEMA, planetas.posicoes);

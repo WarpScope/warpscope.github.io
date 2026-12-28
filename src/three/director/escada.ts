@@ -47,7 +47,7 @@ import type { Planetas } from '../world/planetas/planetas';
 import type { FreeRoam } from '../cinematic/cameraRig';
 import type { CorpoBuscavel, LugarBuscavel } from '../../lib/buscaEstrelas';
 import { nomeDoLugar } from '../../lib/buscaEstrelas';
-import type { AlvoEmFoco } from '../../lib/alvoEmFoco';
+import { chaveDoAlvo, type AlvoEmFoco } from '../../lib/alvoEmFoco';
 import { LUGARES_DA_BUSCA, poseDePertoDaEstrelaS, poseDoLugar, type PoseDoLugar } from '../world/lugaresDoCeu';
 import { poseDaSonda } from '../world/sondas';
 import {
@@ -68,11 +68,12 @@ import type { MaquinaDoTempo } from './maquinaDoTempo';
 import type { MotorEfemerides } from '../../lib/atlas/efemerides';
 import { meioConeDaTela } from '../world/corpos/texturas';
 import type { Rotulos } from './rotulos';
-import type { PoseDoLink } from '../cinematic/atlasRig';
+import type { PoseDoLink, SoloDoAlvo } from '../cinematic/atlasRig';
 import {
   AtlasRig,
   K_PISO_DO_CORPO,
   orbitaMaisExterna,
+  raioDaChegadaEstelar,
   raioDeEnquadramentoEstelar,
 } from '../cinematic/atlasRig';
 import { EX, EZ, GAL } from '../world/baseGalactica';
@@ -142,16 +143,17 @@ function paraPc(p: { x: number; y: number; z: number }): THREE.Vector3 {
  *    a lente (`LENTE_MINIMA_DA_LUNETA_GRAUS`);
  *  · fora de `BODY_AXES`, nenhum solo — o rig cai no raio de
  *    enquadramento, como sempre.
+ * O raio MÉDIO vai junto: é ele que diz onde o horizonte cai
+ * (`inclinacaoDoHorizonte`).
  */
-export function soloDoCorpo(
-  id: string,
-  solRaioPc: number
-): { pisoRaio: number | null; kDoPiso?: number; luneta?: boolean } {
+export function soloDoCorpo(id: string, solRaioPc: number): SoloDoAlvo {
   if (id === 'sun') return { pisoRaio: solRaioPc, luneta: true };
   if (!BODY_AXES[id]) return { pisoRaio: null };
+  const { a, b, c } = raiosDoRochosoPc(id);
   return {
-    pisoRaio: raiosDoRochosoPc(id).a * fatorDoRaioMaximo(id),
+    pisoRaio: a * fatorDoRaioMaximo(id),
     kDoPiso: id === 'earth' ? K_PISO_DA_TERRA : K_PISO_DO_CORPO,
+    raioMedio: Math.cbrt(a * b * c),
   };
 }
 
@@ -280,6 +282,16 @@ export class Escada {
    *  acompanha o material enquanto o relógio corre, não através de um salto */
   private escolhaDoAnel: EscolhaDoPontoDoAnel | null = null;
   private saltosDaEscolha = 0;
+  /** ...e a mesma contagem para a CHEGADA num corpo (`AtlasRig.recompor`):
+   *  a pose anda com o corpo, e só um salto da data a refaz */
+  private saltosDaChegada = 0;
+  /** O MUNDO QUE A CÂMERA ESTÁ DEIXANDO (27/12/2026): o alvo anunciado antes
+   *  deste, ou ele mesmo, com a câmera assentada. Numa viagem com o relógio
+   *  correndo a partida anda com ele, senão ele some no primeiro quadro */
+  private alvoDeixado: AlvoEmFoco | null = null;
+  private alvoAnunciado: AlvoEmFoco | null = null;
+  /** o instante do último alvo recomposto — de onde se mede o passo dele */
+  private jdDoAlvo = Number.NaN;
   /** a SONDA em foco — id de `lib/sondas.ts`; `null` também apaga um cometa */
   get focoSonda(): string | null {
     return this.pequeno?.tipo === 'sonda' ? this.pequeno.id : null;
@@ -489,13 +501,10 @@ export class Escada {
    * `null` quer dizer "ainda não dá para enquadrar" (lua ou anão sem
    * efeméride carregada), e quem chama pede a fonte.
    */
-  private receitaDoCorpo(id: string): {
+  private receitaDoCorpo(id: string): SoloDoAlvo & {
     alvo: THREE.Vector3;
     raio: number;
     eixoDe: THREE.Vector3;
-    pisoRaio: number | null;
-    kDoPiso?: number;
-    luneta?: boolean;
     ver: VerDaEscada;
   } | null {
     if (id === 'sun') {
@@ -546,6 +555,7 @@ export class Escada {
       pisoRaio: r.pisoRaio,
       kDoPiso: r.kDoPiso,
       luneta: r.luneta,
+      raioMedio: r.raioMedio,
       // a re-mira desliza (item 110) — mesma guarda das trocas de degrau
       rampa: this.rampaDaEscada(),
     });
@@ -789,9 +799,10 @@ export class Escada {
           luneta: true,
         });
       } else {
-        this.atlas.focar(pos, centroGalactico ? RAIO_DO_CENTRO_GALACTICO_PC : raioEstelar, pos, {
+        const quadro = centroGalactico ? RAIO_DO_CENTRO_GALACTICO_PC : raioDaChegadaEstelar(pos.length());
+        this.atlas.focar(pos, quadro, pos, {
           rampa: this.rampaDaEscada(),
-          ...(centroGalactico ? { polo: GAL.NGP, pisoRaio: raioEstelar } : {}),
+          ...(centroGalactico ? { polo: GAL.NGP, pisoRaio: raioEstelar } : { regua: raioEstelar }),
           ...(piloto ? { pisoRaio: raioDaEstrelaPc(piloto), luneta: true } : {}),
         });
       }
@@ -1114,6 +1125,12 @@ export class Escada {
   }
 
   private emitirEscada() {
+    // o mesmo alvo anunciado de novo (a órbita e, nela, o corpo; outra língua)
+    // não é outro mundo deixado
+    const alvo = this.alvoVivo();
+    const chave = (a: AlvoEmFoco | null) => a && chaveDoAlvo(a);
+    if (chave(alvo) !== chave(this.alvoAnunciado)) this.alvoDeixado = this.alvoAnunciado;
+    this.alvoAnunciado = alvo;
     this.events.onEscada(this.escada);
   }
 
@@ -1308,7 +1325,7 @@ export class Escada {
    * eclíptica — que é o que o Atlas sempre fez.
    */
   /** o solo da câmera deste corpo — ver `soloDoCorpo` */
-  private soloDe(id: string): { pisoRaio: number | null; kDoPiso?: number; luneta?: boolean } {
+  private soloDe(id: string): SoloDoAlvo {
     return soloDoCorpo(id, this.solRaioPc);
   }
 
@@ -1407,9 +1424,9 @@ export class Escada {
       rampa: this.rampaDaEscada(),
       // o eixo do PLANETA no alto da tela, não o da eclíptica (Onda 7)
       polo: this.poloDoCorpo(id),
-      // corpo com anel chega pela face que o Sol ilumina (12/11/2026); o
-      // anel mora no equador, então o polo dele é o do corpo
-      poloDoAnel: id in ANEIS_CITADOS ? this.poloDoCorpo(id) : null,
+      // chega com a luz de lado, e corpo com anel pela face que o Sol
+      // ilumina; o anel mora no equador, então o polo dele é o do corpo
+      chegada: { anel: id in ANEIS_CITADOS ? this.poloDoCorpo(id) : null },
       ...this.soloDe(id),
     });
     this.enquadrarAgora();
@@ -1866,9 +1883,36 @@ export class Escada {
    * do mesmo enquadramento, sessenta vezes por segundo.
    */
   recomporAlvo() {
+    const { saltos, jdVivo } = this.maquinaDoTempo;
+    const chegar = saltos !== this.saltosDaChegada;
+    this.saltosDaChegada = saltos;
+    if (this.atlas.emViagem) {
+      const antes = this.posicaoNoInstante(this.alvoDeixado, this.jdDoAlvo);
+      const agora = this.posicaoNoInstante(this.alvoDeixado, jdVivo);
+      if (antes && agora) this.atlas.levarAPartida(agora.sub(antes));
+    } else {
+      this.alvoDeixado = this.alvoAnunciado;
+    }
+    this.jdDoAlvo = jdVivo;
     const e = this.enquadreVivo();
     if (!e) return;
-    this.atlas.recompor(e.alvo, e.raio, e.eixoDe, { pai: e.pai, polo: e.polo });
+    this.atlas.recompor(e.alvo, e.raio, e.eixoDe, {
+      pai: e.pai,
+      polo: e.polo,
+      chegar,
+      rampa: this.rampaDaEscada(),
+    });
+  }
+
+  /** onde um alvo do sistema solar está num instante; `null` = não anda com o relógio */
+  private posicaoNoInstante(alvo: AlvoEmFoco | null, jd: number): THREE.Vector3 | null {
+    const ef = this.maquinaDoTempo.efemeride;
+    if (!alvo || !ef || !Number.isFinite(jd)) return null;
+    if (alvo.classe === 'corpo') {
+      return alvo.id === 'sun' ? null : paraPc(ef.posicaoHeliocentrica(alvo.id, jd));
+    }
+    if (alvo.classe === 'lugar' || alvo.classe === 'estrela') return null;
+    return this.objetoPequeno(alvo.id)?.pose(jd)?.alvo ?? null;
   }
 
   /** o mesmo alvo vivo, com a câmera parada no mundo em volta dele (`AtlasRig.recomporSemMover`) */
@@ -1894,13 +1938,13 @@ export class Escada {
    * sem esta linha o Esc não fazia NADA e o visitante ficava preso
    * junto ao corpo, com o único caminho de volta sendo rolar a roda
    * cinquenta vezes. Um Esc devolve o ENQUADRAMENTO do degrau em que se
-   * está (`pinarDistancia(null)` é a conta pura, bit a bit); o Esc
-   * seguinte sobe a escada, como sempre.
+   * está (`AtlasRig.desfazerOZoom`, a conta pura, bit a bit, ao fim de um
+   * recuo); o Esc seguinte sobe a escada, como sempre.
    */
   subirDegrau(): boolean {
     if (this.phase !== 'atlas') return false;
     if (this.atlas.distanciaEstaPinada) {
-      this.atlas.pinarDistancia(null);
+      this.atlas.desfazerOZoom(this.rampaDaEscada());
       this.pinoDeBoot = null;
       this.camDoBoot = null;
       this.enquadrarAgora();
@@ -2304,6 +2348,7 @@ export class Escada {
       pisoRaio: p.pisoRaio,
       kDoPiso: p.kDoPiso,
       luneta: p.luneta,
+      raioMedio: p.raioMedio,
     });
     this.enquadrarAgora();
     this.focoCorpoId = p.corpoId;
@@ -2316,16 +2361,13 @@ export class Escada {
   }
 
   /** os três degraus do pouso — ver `pousarDoFilme` */
-  private alvoDoPouso(posicao: THREE.Vector3): {
+  private alvoDoPouso(posicao: THREE.Vector3): SoloDoAlvo & {
     degrau: 'corpo' | 'sistema' | 'ceu';
     alvo: THREE.Vector3;
     raio: number;
     eixoDe: THREE.Vector3;
     corpoId: string | null;
     polo: THREE.Vector3 | null;
-    pisoRaio: number | null;
-    kDoPiso?: number;
-    luneta?: boolean;
   } {
     const distancia = posicao.length();
     // A FRONTEIRA: a esfera do sistema. Fora dela nem o corpo nem o
@@ -2389,15 +2431,12 @@ export class Escada {
    * projetados DENTRO do Atlas (`projectCorpos`), e quem pergunta aqui
    * ainda está no filme.
    */
-  private corpoMaisPerto(posicao: THREE.Vector3): {
+  private corpoMaisPerto(posicao: THREE.Vector3): SoloDoAlvo & {
     alvo: THREE.Vector3;
     raio: number;
     eixoDe: THREE.Vector3;
     corpoId: string;
     polo: THREE.Vector3 | null;
-    pisoRaio: number | null;
-    kDoPiso?: number;
-    luneta?: boolean;
   } | null {
     const aoSol = posicao.length();
     let melhor: { id: string; centro: THREE.Vector3; d: number } | null = null;

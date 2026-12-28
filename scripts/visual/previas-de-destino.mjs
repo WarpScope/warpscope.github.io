@@ -40,9 +40,9 @@ const DESTINOS = [
   { id: 'earth', foco: 'earth', ver: 'corpo', d: 4 },
   { id: 'moon', foco: 'moon', ver: 'corpo', d: 4 },
   { id: 'mars', foco: 'mars', ver: 'corpo', d: 4 },
-  // d=10: o disco ainda tem tamanho de planeta e a órbita de Io cabe na
-  // largura; em d=14 Júpiter virava uma bolinha de gude (visto na 1ª rodada).
-  { id: 'jupiter', foco: 'jupiter', ver: 'corpo', d: 10 },
+  // d=7: com a ficha aberta o disco ocupa um terço da altura livre; a 10
+  // ficava com um quarto, o menor dos planetas da lista
+  { id: 'jupiter', foco: 'jupiter', ver: 'corpo', d: 7 },
   { id: 'saturn', foco: 'saturn', ver: 'corpo' },
   { id: 'pluto', foco: 'pluto', ver: 'corpo', d: 5 },
   { id: 'sirius', foco: 'sirius' },

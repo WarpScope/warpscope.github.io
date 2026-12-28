@@ -100,7 +100,7 @@ describe('destinosDaBusca', () => {
 
   it('o cartão leva aonde a prévia dele foi tirada: o corpo à distância dela, Sgr A✱ ao buraco de perto', () => {
     // a mesma tabela de `scripts/visual/previas-de-destino.mjs` (`d`, `ver`)
-    expect(sistema.map((d) => d.raios)).toEqual([4, 4, 4, 10, 0, 5, undefined, undefined]);
+    expect(sistema.map((d) => d.raios)).toEqual([4, 4, 4, 7, 0, 5, undefined, undefined]);
     expect(galaxia.filter((d) => d.raios !== undefined).map((d) => [d.id, d.raios])).toEqual([['sagittarius-a', 0]]);
     expect(estrelas.every((d) => d.raios === undefined)).toBe(true);
   });
@@ -113,6 +113,15 @@ describe('destinosDaBusca', () => {
     const digitado = resolverFoco('Sgr A*', indice);
     expect(digitado && chegadaDaEntrada(digitado.entrada)).toBe(0);
     expect(chegadaDoDestino('via-lactea')).toBeUndefined();
+  });
+
+  it('um mundo fora da tabela chega no corpo dele, e a sonda, o cometa e o exoplaneta no quadro próprio', () => {
+    // "Netuno" + Enter mostrava o mapa da órbita, com o planeta a 0,003 px
+    const chegadaDe = (classe: string) =>
+      chegadaDaEntrada({ tipo: 'corpo', corpo: { id: 'fora-da-tabela', nome: 'x', classe, rUA: 1 } });
+    for (const classe of ['planeta', 'anão', 'asteroide', 'lua']) expect(chegadaDe(classe), classe).toBe(0);
+    for (const classe of ['sonda', 'cometa', 'cometa interestelar', 'exoplaneta'])
+      expect(chegadaDe(classe), classe).toBeUndefined();
   });
 
   it('o primeiro de cada categoria é o principal', () => {

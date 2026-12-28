@@ -12,6 +12,7 @@
 import * as THREE from 'three';
 import { AU_PARA_PC, eclipticaParaEquatorial } from '../../lib/atlas/frameGalactico';
 import { FOV_DA_CASA } from '../luzDaCasa';
+import { GAL } from '../world/baseGalactica';
 import { RETRATO_2026 } from '../world/planetas/retrato2026';
 import type { RetanguloUtil } from './retanguloDoAtlas';
 
@@ -734,6 +735,116 @@ export function direcaoDaLua(
     .normalize();
 }
 
+/**
+ * A CHEGADA COM VOLUME (27/12/2026): de que lado a câmera nasce quando
+ * alguém PEDE um corpo. O repouso fica a 30° do Sol, sempre do mesmo lado
+ * e com a luz subindo de baixo da tela: doze mundos com a mesma cara, 93%
+ * do disco aceso, relevo e curvatura apagados. A chegada põe a luz DE LADO
+ * e tira o resto da geometria de verdade daquele corpo naquela data:
+ *
+ *  · a câmera sai `ALTURA_DA_CHEGADA_GRAUS` do plano da órbita, para o
+ *    lado em que o Sol fica um pouco ACIMA dela na tela; num corpo com
+ *    anel o plano é o do anel e o lado é o da face acesa, que assim
+ *    aparece aberta;
+ *  · dos dois lados da linha do Sol, vale o que chega mais perto de pôr o
+ *    coração da galáxia atrás do corpo;
+ *  · a fase (o ângulo Sol–corpo–câmera) parte de `FASE_DA_CHEGADA_GRAUS` e
+ *    anda na faixa `[FASE_MINIMA…, MAX_SOLAR_DEVIATION_GRAUS]` rumo a ele
+ *    só quando isso o traz para o quadro.
+ *
+ * O REPOUSO NÃO MUDA: ele continua sendo a âncora de todo giro guardado
+ * (`?cam=`, as poses dos lugares). A chegada é um giro sobre ele
+ * (`AtlasRig.giroDaChegada`).
+ */
+export const FASE_DA_CHEGADA_GRAUS = 55;
+export const FASE_MINIMA_DA_CHEGADA_GRAUS = 45;
+export const ALTURA_DA_CHEGADA_GRAUS = 15;
+/** a que distância da mira o coração da galáxia começa a mandar na fase, e onde manda de todo */
+const CORACAO_LONGE_GRAUS = 70;
+const CORACAO_NO_QUADRO_GRAUS = 35;
+
+/**
+ * A SOLEIRA DO EQUINÓCIO (12/11/2026): com o Sol a menos de 1° do plano do
+ * anel as duas faces estão quase igualmente no escuro, e quem escolhe o
+ * lado é a luz na tela, como num corpo sem anel.
+ */
+export const SOLEIRA_DO_EQUINOCIO_RAD = Math.PI / 180;
+
+const _paraOSol = new THREE.Vector3();
+const _aoLongoDoPlano = new THREE.Vector3();
+const _paraForaDoPlano = new THREE.Vector3();
+const _deLado = new THREE.Vector3();
+
+export function direcaoDaChegada(
+  doSolAoAlvo: THREE.Vector3,
+  polo: THREE.Vector3,
+  poloDoAnel: THREE.Vector3 | null,
+  out: THREE.Vector3
+): THREE.Vector3 {
+  const sol = _paraOSol.copy(doSolAoAlvo).negate();
+  const plano = poloDoAnel ?? POLO_ECLIPTICO;
+  // a base do plano de fase: ao longo do plano de referência e para fora dele
+  const ao = _aoLongoDoPlano.crossVectors(plano, sol.normalize());
+  if (ao.lengthSq() < 1e-12) return direcaoDeRepouso(doSolAoAlvo, polo, out);
+  ao.normalize();
+  const fora = _paraForaDoPlano.crossVectors(sol, ao);
+  const alturaDoSol = sol.dot(plano);
+  const temFaceAcesa =
+    poloDoAnel !== null && Math.abs(alturaDoSol) >= Math.sin(SOLEIRA_DO_EQUINOCIO_RAD);
+  const rumoFora = temFaceAcesa ? Math.sign(alturaDoSol) : fora.dot(polo) > 0 ? -1 : 1;
+  const rumoAoLado = ao.dot(GAL.DIR_GC) > 0 ? -1 : 1;
+  const altura = ALTURA_DA_CHEGADA_GRAUS * GRAU;
+  const lado = _deLado
+    .copy(ao)
+    .multiplyScalar(rumoAoLado * Math.cos(altura))
+    .addScaledVector(fora, rumoFora * Math.sin(altura));
+  // o arco Sol→lado e o coração da galáxia: a fase que mais o aproxima da
+  // mira, e o quanto ela o aproxima
+  const a = -sol.dot(GAL.DIR_GC);
+  const b = -lado.dot(GAL.DIR_GC);
+  const melhor = THREE.MathUtils.clamp(
+    a < 0 && b < 0 ? Math.PI : Math.atan2(b, a),
+    FASE_MINIMA_DA_CHEGADA_GRAUS * GRAU,
+    MAX_SOLAR_DEVIATION_GRAUS * GRAU
+  );
+  const peso = THREE.MathUtils.smoothstep(
+    a * Math.cos(melhor) + b * Math.sin(melhor),
+    Math.cos(CORACAO_LONGE_GRAUS * GRAU),
+    Math.cos(CORACAO_NO_QUADRO_GRAUS * GRAU)
+  );
+  const fase = THREE.MathUtils.lerp(FASE_DA_CHEGADA_GRAUS * GRAU, melhor, peso);
+  out.copy(sol).multiplyScalar(Math.cos(fase)).addScaledVector(lado, Math.sin(fase));
+  return grampearNoPolo(out, polo);
+}
+
+/**
+ * ...e a de uma LUA. O repouso dela já tem lei própria — o pai ao fundo
+ * (`direcaoDaLua`) — e quase sempre chega de lado; quando o mundo-pai cai
+ * bem atrás da lua com o Sol nas costas da câmera, a lua lia chapada. Aqui
+ * a fase só ganha o piso: a câmera se afasta do Sol pelo mesmo rumo em que
+ * já estava, o que tira o pai do centro o mínimo possível. Com a luz já de
+ * lado, é o próprio repouso, bit a bit.
+ */
+export function direcaoDaChegadaNaLua(
+  doSolAoAlvo: THREE.Vector3,
+  repouso: THREE.Vector3,
+  out: THREE.Vector3
+): THREE.Vector3 {
+  const sol = _paraOSol.copy(doSolAoAlvo).negate();
+  if (sol.lengthSq() < 1e-30) return out.copy(repouso);
+  sol.normalize();
+  const piso = FASE_MINIMA_DA_CHEGADA_GRAUS * GRAU;
+  const cosseno = repouso.dot(sol);
+  if (cosseno <= Math.cos(piso)) return out.copy(repouso);
+  const lado = _deLado.copy(repouso).addScaledVector(sol, -cosseno);
+  if (lado.lengthSq() < 1e-12) return out.copy(repouso);
+  return out
+    .copy(sol)
+    .multiplyScalar(Math.cos(piso))
+    .addScaledVector(lado.normalize(), Math.sin(piso))
+    .normalize();
+}
+
 /** Polo da eclíptica no frame da cena (equatorial J2000). */
 export const POLO_ECLIPTICO = (() => {
   const v = eclipticaParaEquatorial([0, 0, 1]);
@@ -869,6 +980,16 @@ export function upDoAtlas(
  */
 export function raioDeEnquadramentoEstelar(distanciaAoSolPc: number): number {
   return THREE.MathUtils.clamp(distanciaAoSolPc * 0.08, 0.8, 9);
+}
+
+/**
+ * ...e o do quadro em que se CHEGA a ela (27/12/2026): a mesma lei sem o
+ * piso. Com ele a câmera parava a 2,6 pc de Alfa Centauri, que está a 1,3 pc
+ * de casa — mais longe dela do que se partiu. A régua do `?d=` continua a de
+ * cima.
+ */
+export function raioDaChegadaEstelar(distanciaAoSolPc: number): number {
+  return Math.min(distanciaAoSolPc * 0.08 || Infinity, raioDeEnquadramentoEstelar(distanciaAoSolPc));
 }
 
 /**
