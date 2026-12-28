@@ -436,7 +436,14 @@ esculpida.
 
 ## Fonte da frase de encerramento (item 108)
 
-O véu do fim do filme fecha com uma frase que **não é da casa**:
+**A que versão isto se aplica.** Ao encerramento com a citação, que o filme
+galáctico usou de 31/08/2026 até o corte de 18/12/2026 (`5c5a2054`). O corte
+vigente fecha com frase e crédito da casa ("O céu também conta onde estamos.",
+"Posições de catálogo e reconstrução da Via Láctea") e não cita ninguém. O app
+ainda sabe encenar a citação (`citacao: true` em `Filme.encerramento`): se um
+filme voltar a usá-la, a fonte e a obrigação de crédito abaixo valem inteiras.
+
+Nesse formato, o véu do fim do filme fecha com uma frase que **não é da casa**:
 
 - **"Olhe de novo esse ponto. É aqui. É o nosso lar. Somos nós."** —
   Carl Sagan, *Pale Blue Dot: A Vision of the Human Future in Space*
@@ -454,7 +461,7 @@ O véu do fim do filme fecha com uma frase que **não é da casa**:
 - Quem trocar a frase troca frase e crédito juntos: frase sem crédito na
   tela é o defeito que esta seção existe para não deixar acontecer, e
   `scripts/visual/filme-smoke.mjs` reprova a tela final sem a linha do
-  crédito.
+  crédito, na citação e no corte vigente.
 
 ## O som do filme `luz` (24/12/2026)
 
