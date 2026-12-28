@@ -13,6 +13,17 @@ WarpScope — O motor das estrelas: os eventos (clarões, arcos, proeminências,
 - **Ejeção:** o desenho era um plano de 7 raios, menor que a bolha a menos de uns dez raios do Sol, e a cortava em linha reta. Agora é uma esfera que a envolve. Prova: `b14-antes` e `b14-novo` (5 raios, 52°, 6,8 s). O corte só aparece com a câmera voltada para o centro do Sol: olhando para a bolha, o plano antigo girava junto e a cobria.
 - **Filamento sobre o disco:** o canal escuro serpenteia e, onde saía pela lateral do seu cartão, acabava numa borda reta (`b10-*/mancha`). Agora afina antes da lateral.
 
+### Etapa 2, o desenho (antes de construir)
+- **O que se vê hoje:** uma rosquinha borrada com pontinhos soltos; a proeminência fica parada e sobe uma bola separada; nada aparece na frente do disco; as partículas são integradas passo a passo, e por isso guardam o caminho (`cmePtsTick`).
+- **A ideia:** cada uma das 4 regiões ativas ganha o seu filamento, uma corda de fios deitada na linha neutra entre as manchas (é onde eles vivem de verdade). Quando a região solta uma ejeção, é ESSA corda que sobe: mesma malha, mesmos fios, sem troca de imagem. Depois ela some e se refaz em alguns segundos.
+- **Forma, uma conta só:** o eixo é o arco de círculo que passa pelos dois pés e pelo ápice (o toro parcial preso ao Sol, de Chen 1989 e Démoulin e Priest). Com o ápice baixo é um filamento deitado; com o ápice alto vira o bulbo com as pernas presas no Sol. Ápice `H(t) = cx(t) - 0,34 rho(t)` da cinemática que já existe: 1,035 R em t=0, que é a altura do filamento quieto. Os pés ficam nos ganchos em J das fitas. Os fios são hélices em volta do eixo, com número de voltas conservado; o topo gira ao subir (regra do hemisfério, a mesma das fitas).
+- **Luz, uma conta só:** fundo x e^-tau + S x (1 - e^-tau). O mesmo gás fica escuro sobre o disco e brilhante contra o céu, sem interruptor. O clarão o aquece; a expansão o rarefaz; a matéria escorre pelas pernas.
+- **Frente e vão:** a casca raymarchada fica, com a forma de casquinha de sorvete (cone com topo redondo, o modelo usual das ejeções) no lugar da bola, e fios finos por cima dela, na mesma malha instanciada. O domínio cresce de 3,3 para cerca de 5 R, para a ejeção sumir por diluição e não numa borda.
+- **Sai:** as partículas por transform feedback (`buildCmeParticles`, `cirurgiaDasParticulas`) e o núcleo gaussiano. Os fios que escorrem ocupam o lugar delas, e o estado passa a ser função do relógio do evento.
+- **Sorteios:** nenhuma corrente partilhada muda de ordem. O desvio aleatório do ponto do clarão (até 1,7 grau) deixa de ser aplicado, mas os três sorteios continuam sendo tirados; a prévia do menu já não o tinha.
+- **Observado:** filamento entre as manchas, fitas dos dois lados, torção, rotação do topo, três partes, pernas presas. **Nosso:** o tempo comprimido, o número de fios, a curva exata, e tudo isso em outras estrelas.
+- **Prova pedida:** quadros vizinhos antes e depois de t=0 com a mesma diferença que dois quadros quietos; altura do ápice contínua; clipe no limbo e no disco; pausa, salto e velocidade dão a mesma imagem para o mesmo relógio do evento.
+
 # Grande revisão, INTEGRAÇÃO das cinco frentes, 27–28/12/2026 — publicada em 28/12 (PR 13, `52b23eb5`)
 
 ## Integração da grande revisão; abaixo vêm, inteiros, o relato da Engenharia, o marco publicado e o histórico
