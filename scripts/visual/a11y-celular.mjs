@@ -103,8 +103,7 @@ const MEDIR_CELULAR = `(() => {
     // sempre importou — que o topo declarado (SAIDA_FRACAO, em
     // retanguloDoAtlas) responda por UMA caixa encostada no alto, e não
     // por uma barra pendurada mais abaixo com céu morto acima dela. O CSS
-    // a ancora em top: 0.5rem, que na tela de 568 px com a letra a 140%
-    // chega a 1,97% da altura; 2% é o teto.
+    // a ancora em min(0.5rem, 0.6vh), 0,6% da altura; 2% é o teto.
     barraNoTopo: Boolean(barra && barra.getBoundingClientRect().top <= H * 0.02),
     // AS TARJAS NÃO PINTAM NADA AQUI — a prova direta da decisão do dono.
     // O que se mede é ALTURA e não presença: os dois nós continuam no

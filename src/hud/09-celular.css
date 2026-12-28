@@ -65,30 +65,29 @@
      `.atlas-bussola`, que mora na linha de baixo.
      QUEM CEDE LARGURA, nesta ordem: a seta do selo; o "Escala real" dele,
      em tela estreita ou com a letra grande, e sempre que a linha já diz
-     "notas" (só o que está no normal pode sair: "Fora de escala" fica). Se
-     o nome é comprido e os dois ainda não cabem, o selo desce para a linha de
-     baixo. A conta usa `rem`, que cresce com o texto, então um número só vale
-     para a tela estreita e para a letra grande. */
+     "notas" (só o que está no normal pode sair: "Fora de escala" fica). O
+     selo só desce para a linha de baixo, que passa da reserva da câmera
+     (`retanguloDoAtlas.ts`), com um nome de 14 letras ou mais, ou com "Fora de
+     escala". A conta usa `rem`, que cresce com o texto, então um número só vale
+     para a tela estreita e para a letra grande; a letra dos dois para de
+     crescer em 120%, como a das portas e a das abas. */
   .hud-root:has(.atlas-alcas) {
     --sobra-para-a-escala: max(0px, calc((100vw - 22rem) * 99));
     --sobra-para-a-seta: max(0px, calc((100vw - 23.25rem) * 99));
-    --selo-largura: calc(min(4.5rem, var(--sobra-para-a-escala)) + min(1.125rem, var(--sobra-para-a-seta)) + 6.1875rem);
+    --letra-travada: calc(min(var(--ui), 1.2) / var(--ui));
+    --selo-largura: calc(1.25rem + (min(4.5rem, var(--sobra-para-a-escala)) + 4.9375rem) * var(--letra-travada) + min(1.125rem, var(--sobra-para-a-seta)));
+    /* "Real light · notes", a mais larga das linhas com "notas" */
+    --selo-com-notas: calc(1.25rem + 6.0625rem * var(--letra-travada));
     --selo-desce: 0px;
   }
-  /* "Real light · notes", a mais larga das linhas com "notas" */
   .hud-root:has(.atlas-alcas):has(.atlas-selo-resumo-texto > :nth-child(5)) {
-    --selo-largura: calc(min(1.125rem, var(--sobra-para-a-seta)) + 7.3125rem);
-  }
-  /* "Sistema Solar" ao lado do selo pede 8,8rem mais o nome, que para de
-     crescer em 120%. Vale para as duas luzes: trocar a luz não move o selo */
-  .hud-root:has(.atlas-alcas):has(.atlas-contexto > .atlas-contexto-agora.medio) {
-    --selo-desce: clamp(0px, calc((8.8rem + 8.02rem * min(var(--ui), 1.2) / var(--ui) - 92vw) * 99), 2.5rem);
+    --selo-largura: calc(var(--selo-com-notas) + min(1.125rem, var(--sobra-para-a-seta)));
   }
   /* "Fora de escala" (longe de casa, por Sagittarius A✱) é mais larga que
      "Escala real" e não sai da linha: a seta cede */
   .hud-root:has(.atlas-alcas):has(.atlas-selo-resumo-texto > .desvio:first-child) {
     --sobra-para-a-seta: 0px;
-    --selo-largura: 11.875rem;
+    --selo-largura: calc(1.25rem + 10.625rem * var(--letra-travada));
     --selo-desce: clamp(0px, calc((24rem - 100vw) * 99), 2.5rem);
   }
   .hud-root:has(.atlas-alcas):has(.atlas-contexto > .atlas-contexto-agora.longo) {
@@ -108,6 +107,13 @@
   .hud-root:has(.atlas-alcas) .atlas-contexto-agora {
     margin-top: 0;
     font-size: calc(1.25rem * min(var(--ui), 1.2) / var(--ui));
+  }
+  /* "Sistema Solar" (6,4 em) encolhe até o que sobra ao lado do selo, na tela
+     estreita com a letra grande. A sobra é a da linha mais larga das duas
+     luzes: trocar a luz não muda o tamanho do nome */
+  .hud-root:has(.atlas-alcas) .atlas-contexto-agora.medio {
+    --sobra-para-o-nome: calc(92vw - var(--selo-com-notas) - 1.625rem);
+    font-size: clamp(0.75rem, calc(var(--sobra-para-o-nome) / 6.5), calc(1.25rem * min(var(--ui), 1.2) / var(--ui)));
   }
   .hud-root:has(.atlas-alcas) .atlas-contexto-agora.longo {
     font-size: calc(1.125rem * min(var(--ui), 1.2) / var(--ui));
@@ -131,6 +137,7 @@
   .hud-root:has(.atlas-alcas) .atlas-selo-resumo {
     gap: 0;
     padding: 0 0.625rem;
+    font-size: calc(0.75rem * min(var(--ui), 1.2) / var(--ui));
   }
   /* (na linha de baixo, sozinho, o selo tem lugar para a seta) */
   .hud-root:has(.atlas-alcas) .atlas-selo-seta {

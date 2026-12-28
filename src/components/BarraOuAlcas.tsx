@@ -196,10 +196,10 @@ function trechosDoContexto(
 }
 
 /**
- * No telefone o nome divide a linha com o selo, que desce uma linha quando os
- * dois não cabem (`09-celular.css`): a partir de 14 letras, em 390 px; com 12
- * ou 13 ("Sistema Solar"), só em tela mais estreita com a letra grande.
- * Medido na letra da casa, sobre os 1.822 nomes do app.
+ * No telefone o nome divide a linha com o selo (`09-celular.css`). A partir de
+ * 14 letras os dois não cabem em 390 px, e o selo desce uma linha; com 12 ou 13
+ * ("Sistema Solar") é a letra do nome que encolhe, em tela estreita com a letra
+ * grande. Medido na letra da casa, sobre os 1.824 nomes do app.
  */
 const larguraDoNome = (letras: number) => (letras >= 14 ? ' longo' : letras >= 12 ? ' medio' : '');
 
