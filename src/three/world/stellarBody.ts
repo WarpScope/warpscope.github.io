@@ -712,8 +712,10 @@ export const PISO_DA_REDE = 0.55;
 export function pisoDaRede(nivel: number): number {
   return Math.min(1, PISO_DA_REDE * Math.max(0, nivel));
 }
-/** Quanto da rede, onde as fibrilas finas cabem, vem do assado varrido pelo campo: sem isso o miolo dela lê de perto como rachadura */
-export const REDE_VARRIDA = 0.6;
+/** Quanto da rede, dos filamentos e da plage, bem de perto, vem do assado varrido pelo campo: sem isso a rede lê de perto como rachadura */
+export const REDE_VARRIDA = 0.8;
+/** A força das fibrilas na qualidade leve: o traço de cinco amostras sai mais curto e contrastado, e cobria a rede e a plage */
+export const FIBRILAS_NA_LEVE = 0.6;
 
 /** o assado (`sol/chromo.js`) com o piso da rede */
 export function cirurgiaDaPeleNoAssado(fragment: string, piso: number): string {
@@ -731,13 +733,13 @@ export function cirurgiaDaPeleNoAssado(fragment: string, piso: number): string {
  * de fibrilas entra quando a sua finura cabe no pixel DAQUELE ponto (a régua
  * das fitas, `fcab`), e não por uma distância única para o disco.
  */
-export function cirurgiaDaPele(fragment: string, piso: number): string {
+export function cirurgiaDaPele(fragment: string, piso: number, fibrilas: number): string {
   const quem = 'cirurgiaDaPele';
   let f = trocarUma(
     fragment,
     '  float kNear = clamp(close*1.2 + 0.15, 0.0, 1.0);',
-    '  vec3 cabe = 1.0 - smoothstep(0.35, 0.90, vec3(1.45, 3.5, 7.0)*uGranFreq*length(fwidth(sp)));\n' +
-      `  vec4 pesoDoAssado = vec4(${literalGlsl(REDE_VARRIDA)}*cabe.z, cabe.xxx);`,
+    '  vec4 cabe = 1.0 - smoothstep(0.35, 0.90, vec4(1.45, 3.5, 7.0, 14.0)*uGranFreq*length(fwidth(sp)));\n' +
+      `  vec4 pesoDoAssado = vec4(vec3(${literalGlsl(REDE_VARRIDA)}*cabe.w), cabe.x);`,
     quem
   );
   f = trocarUma(
@@ -758,10 +760,12 @@ export function cirurgiaDaPele(fragment: string, piso: number): string {
     `0.31 + 0.39*max(uMaxK, ${literalGlsl(piso)})`,
     quem
   );
-  f = trocarUma(f, 'fibC * mix(0.055, 0.12, close)', 'fibC * mix(0.055, 0.12, cabe.x)', quem);
+  f = trocarUma(f, 'fibC * mix(0.055, 0.12, close)', `fibC * mix(0.055, 0.12, cabe.x) * ${literalGlsl(fibrilas)}`, quem);
   f = trocarUma(f, '  if (close > 0.003){', '  if (cabe.y > 0.003){', quem);
-  f = trocarUma(f, 'close * fibF * 0.16', 'cabe.y * fibF * 0.16', quem);
+  f = trocarUma(f, 'close * fibF * 0.16', `cabe.y * fibF * 0.16 * ${literalGlsl(fibrilas)}`, quem);
   f = trocarUma(f, '    float closer = 1.0 - smoothstep(3.5, 4.8, uCamDist);', '    float closer = cabe.z;', quem);
+  // o filamento segue a coisa mais escura do disco também sobre a rede acesa
+  f = trocarUma(f, '  heat *= 1.0 - fil*0.55;', '  heat *= 1.0 - fil*0.75;', quem);
   // a cromosfera do limbo é um FIO no contorno: larga como era, ela invertia a borda (114 % do centro)
   return trocarUma(f, 'uCorDoLimbo * pow(1.0-mu, 3.5)', 'uCorDoLimbo * pow(1.0-mu, 14.0)', quem);
 }
@@ -2971,7 +2975,7 @@ export class StellarBody {
     this.operarAFotosfera(ctx);
     if (pele) {
       const mat = ctx.sunMesh.material as THREE.ShaderMaterial;
-      mat.fragmentShader = cirurgiaDaPele(mat.fragmentShader, pisoDaRede(params.activityLevel));
+      mat.fragmentShader = cirurgiaDaPele(mat.fragmentShader, pisoDaRede(params.activityLevel), tier.lic7 ? 1 : FIBRILAS_NA_LEVE);
     }
     ctx.sunInvRot = new THREE.Matrix3();
     // sem dínamo a atmosfera magnética inteira (coroa, CME, espículas,
