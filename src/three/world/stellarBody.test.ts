@@ -687,9 +687,9 @@ describe('um motor, qualquer estrela — os parâmetros novos são neutros no So
 
   it('uma pele só: as âncoras existem UMA vez no vendorizado, também depois da cirurgia de outra estrela', () => {
     expect([0, 1, 9].map(pisoDaRede)).toEqual([0, PISO_DA_REDE, 1]);
-    expect(cirurgiaDaPeleNoAssado(chromoJs, pisoDaRede(1))).toContain('max(uMaxK, 0.550000)');
+    expect(cirurgiaDaPeleNoAssado(chromoJs, pisoDaRede(1))).toContain('max(uMaxK, 0.400000)');
     for (const f of [sunJs, cirurgiaDaEstrela(sunJs, { contraste: 0.1, bordaU: 0.5, avermelhamento: 0 })])
-      expect(cirurgiaDaPele(f, pisoDaRede(1), 1)).toContain('float closer = cabe.z;');
+      expect(cirurgiaDaPele(f, pisoDaRede(1), 1)).toContain('float closer = cabe.z * fios;');
   });
 
   it('a ponta do pico: a fotosfera de uma quente a leva, a de peso 0 sai a de antes', () => {

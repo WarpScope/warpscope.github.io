@@ -707,7 +707,10 @@ function trocarUma(texto: string, ancora: string, novo: string, quem: string): s
  * realce é artístico. Brilho extra, branco do pico, borda, manchas e
  * clarões seguem a data.
  */
-export const PISO_DA_REDE = 0.55;
+export const PISO_DA_REDE = 0.4;
+/** a força das fibrilas com o disco inteiro na tela, contra a de perto: a
+ *  força toda cobria a região clara (medida: clara ÷ mosqueado 6,3 → 2,5) */
+export const FIBRILAS_DE_LONGE = 0.25;
 /** O piso da rede de cada estrela: a rede é magnética, e segue a atividade relativa (`activityLevel`, 1 no Sol) até a do pico solar */
 export function pisoDaRede(nivel: number): number {
   return Math.min(1, PISO_DA_REDE * Math.max(0, nivel));
@@ -717,14 +720,29 @@ export const REDE_VARRIDA = 0.8;
 /** A força das fibrilas na qualidade leve: o traço de cinco amostras sai mais curto e contrastado, e cobria a rede e a plage */
 export const FIBRILAS_NA_LEVE = 0.6;
 
-/** o assado (`sol/chromo.js`) com o piso da rede */
+/**
+ * O assado (`sol/chromo.js`) com o piso da rede, e a rede em GRÃOS: as
+ * bordas de célula eram linhas retas, finas e fechadas, e liam como vidro
+ * rachado. A rede real é de tufos interrompidos (as fotos em H-alfa); aqui
+ * a borda ondula e o brilho falha ao longo dela.
+ */
 export function cirurgiaDaPeleNoAssado(fragment: string, piso: number): string {
-  return trocarUma(
+  const quem = 'cirurgiaDaPeleNoAssado';
+  let f = trocarUma(
     fragment,
-    '(0.075 + 0.265*uMaxK)',
-    `(0.075 + 0.265*max(uMaxK, ${literalGlsl(piso)}))`,
-    'cirurgiaDaPeleNoAssado'
+    '  vec2 sg = worleyF1F2(sp*23.0 + ',
+    '  vec3 onda = vec3(snoise(sp*31.0 + vec3(2.1)), snoise(sp*31.0 + vec3(8.4)), snoise(sp*31.0 + vec3(15.7)));\n' +
+      `  vec2 sg = worleyF1F2(sp*23.0 + 0.3*onda + `,
+    quem
   );
+  f = trocarUma(
+    f,
+    '  network *= 0.6 + 0.4*(snoise(sp*7.0 + vec3(1.3))*0.5+0.5);',
+    '  network *= 0.6 + 0.4*(snoise(sp*7.0 + vec3(1.3))*0.5+0.5);\n' +
+      `  network *= mix(1.0, 1.5*smoothstep(0.25, 0.80, snoise(sp*47.0 + vec3(5.6))*0.5+0.5), 0.6);`,
+    quem
+  );
+  return trocarUma(f, '(0.075 + 0.265*uMaxK)', `(0.075 + 0.265*max(uMaxK, ${literalGlsl(piso)}))`, quem);
 }
 
 /**
@@ -742,6 +760,8 @@ export function cirurgiaDaPele(fragment: string, piso: number, fibrilas: number)
       // a proximidade é a do pixel de frente (a área vezes mu): de raspão ele estica, e o chão rasante passava por distante
       '  float deFrente = 1.414*sqrt(length(cross(dFdx(sp), dFdy(sp)))*mu);\n' +
       '  float perto = 1.0 - smoothstep(0.35, 0.90, 14.0*uGranFreq*deFrente);\n' +
+      // a força das fibrilas segue o tamanho da estrela na tela, e não o do pixel: cobrem a região clara quando o disco cabe inteiro
+      `  float fios = mix(${literalGlsl(fibrilas * FIBRILAS_DE_LONGE)}, ${literalGlsl(fibrilas)}, 1.0 - smoothstep(5.0, 7.6, uCamDist));\n` +
       `  vec4 pesoDoAssado = vec4(vec3(${literalGlsl(REDE_VARRIDA)}*perto), cabe.x);`,
     quem
   );
@@ -763,14 +783,40 @@ export function cirurgiaDaPele(fragment: string, piso: number, fibrilas: number)
     `0.31 + 0.39*max(uMaxK, ${literalGlsl(piso)})`,
     quem
   );
-  f = trocarUma(f, 'fibC * mix(0.055, 0.12, close)', `fibC * mix(0.055, 0.12, cabe.x) * ${literalGlsl(fibrilas)}`, quem);
+  f = trocarUma(f, 'fibC * mix(0.055, 0.12, close)', 'fibC * mix(0.055, 0.12, cabe.x) * fios', quem);
   f = trocarUma(f, '  if (close > 0.003){', '  if (cabe.y > 0.003){', quem);
-  f = trocarUma(f, 'close * fibF * 0.16', `cabe.y * fibF * 0.16 * ${literalGlsl(fibrilas)}`, quem);
-  f = trocarUma(f, '    float closer = 1.0 - smoothstep(3.5, 4.8, uCamDist);', '    float closer = cabe.z;', quem);
+  f = trocarUma(f, 'close * fibF * 0.16', 'cabe.y * fibF * 0.16 * fios', quem);
+  f = trocarUma(f, '    float closer = 1.0 - smoothstep(3.5, 4.8, uCamDist);', '    float closer = cabe.z * fios;', quem);
   // de longe o filamento segue a coisa mais escura do disco sobre a rede acesa; de perto essa força lia como risco
   f = trocarUma(f, '  heat *= 1.0 - fil*0.55;', '  heat *= 1.0 - fil*mix(0.75, 0.55, perto);', quem);
   // a cromosfera do limbo é um FIO no contorno: larga como era, ela invertia a borda (114 % do centro)
   return trocarUma(f, 'uCorDoLimbo * pow(1.0-mu, 3.5)', 'uCorDoLimbo * pow(1.0-mu, 14.0)', quem);
+}
+
+/**
+ * O plano da coroa (`sol/coronaRays.js`) nasce na SILHUETA da estrela. Ele
+ * começava a 0,92 raio, por cima do disco, e de perto a silhueta cresce por
+ * perspectiva (1,15 raio a 2 raios do centro): era a faixa lavada da borda.
+ */
+export function cirurgiaDaCoroaNaSilhueta(material: THREE.ShaderMaterial, raioPc: number): void {
+  const quem = 'cirurgiaDaCoroaNaSilhueta';
+  material.vertexShader =
+    'varying float vSilhueta;\n' +
+    trocarUma(
+      material.vertexShader,
+      'void main(){',
+      `void main(){\n  float senoDoDisco = ${literalGlsl(raioPc)} / length(modelViewMatrix[3].xyz);\n` +
+        '  vSilhueta = inversesqrt(max(1.0 - senoDoDisco*senoDoDisco, 0.01));',
+      quem
+    );
+  material.fragmentShader =
+    'varying float vSilhueta;\n' +
+    trocarUma(
+      trocarUma(material.fragmentShader, 'r <= diskR*0.92 ||', 'r <= diskR*0.985*vSilhueta ||', quem),
+      'smoothstep(diskR*0.92, diskR*1.06, r)',
+      'smoothstep(diskR*0.985*vSilhueta, diskR*1.02*vSilhueta, r)',
+      quem
+    );
 }
 
 /**
@@ -2984,6 +3030,7 @@ export class StellarBody {
     // sem dínamo a atmosfera magnética inteira (coroa, CME, espículas,
     // proeminências, laços, erupções) NEM NASCE
     if (!this.semDinamo) this.criarAAtmosfera(ctx);
+    if (pele) cirurgiaDaCoroaNaSilhueta(ctx.coronaRays.material as THREE.ShaderMaterial, params.radiusPc);
     // o passo do sim escreve a textura viva também nas espículas
     // (`granulation.js`): sem elas, um ralo no lugar
     else ctx.spiculeUniforms = { uSimTex: { value: null } };
