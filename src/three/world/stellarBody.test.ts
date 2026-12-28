@@ -37,6 +37,10 @@ import {
   cirurgiaDasFitas,
   cirurgiaDaNormalDasEspiculas,
   cirurgiaDaEstrela,
+  cirurgiaDaPele,
+  cirurgiaDaPeleNoAssado,
+  pisoDaRede,
+  PISO_DA_REDE,
   cirurgiasDaFotosfera,
   eixosDasCelulasQuentes,
   forjaDe,
@@ -560,6 +564,7 @@ describe('a normal da casca das espículas numa estrela achatada', () => {
 
 describe('um motor, qualquer estrela — os parâmetros novos são neutros no Sol', () => {
   const sunJs = readFileSync(new URL('./sol/sun.js', import.meta.url), 'utf8');
+  const chromoJs = readFileSync(new URL('./sol/chromo.js', import.meta.url), 'utf8');
   const tier = { fbm: 5, seg: 128, simW: 768, simH: 384, simStep: 1 / 26, prom: 7, chromo: 2048, granFreq: 34, lic7: true, loops: 16, larc: 9, lseg: 44, feixe: 7, fios: 60, fseg: 72, cstep: 36, cmestep: 24 };
 
   it('o tier do Sol é o MESMO objeto; sem dínamo, o retrato mínimo; laços pela atividade com teto', () => {
@@ -678,6 +683,13 @@ describe('um motor, qualquer estrela — os parâmetros novos são neutros no So
     expect(c).toContain('pow((mu + 0.6666667)/1.6666667, 0.25)');
     expect(c).toContain('granulacaoViva(sp * uGranFreq, t, mu)');
     expect(cirurgiaDaEstrela(sunJs, { semDinamo: true, contraste: 0 })).not.toContain('granulacaoViva');
+  });
+
+  it('uma pele só: as âncoras existem UMA vez no vendorizado, também depois da cirurgia de outra estrela', () => {
+    expect([0, 1, 9].map(pisoDaRede)).toEqual([0, PISO_DA_REDE, 1]);
+    expect(cirurgiaDaPeleNoAssado(chromoJs, pisoDaRede(1))).toContain('max(uMaxK, 0.550000)');
+    for (const f of [sunJs, cirurgiaDaEstrela(sunJs, { contraste: 0.1, bordaU: 0.5, avermelhamento: 0 })])
+      expect(cirurgiaDaPele(f, pisoDaRede(1))).toContain('float closer = cabe.z;');
   });
 
   it('a ponta do pico: a fotosfera de uma quente a leva, a de peso 0 sai a de antes', () => {

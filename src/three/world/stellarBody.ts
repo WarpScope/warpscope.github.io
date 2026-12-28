@@ -699,6 +699,74 @@ function trocarUma(texto: string, ancora: string, novo: string, quem: string): s
 }
 
 /**
+ * UMA PELE SÓ (28/12; `?pele=0` mostra a de antes): a rede de supergranulação visível em
+ * toda data e distância, e as fibrilas SOMADAS a ela. Antes, a aproximação
+ * trocava a rede pelo assado varrido (`uChromoTex`), e fora do máximo solar o
+ * achatamento de tom quase a apagava. `PISO_DA_REDE` é a força mínima da rede
+ * na escala de `uMaxK` (0 calmo, 1 pico): a rede do Sol calmo é observada, o
+ * realce é artístico. Brilho extra, branco do pico, borda, manchas e
+ * clarões seguem a data.
+ */
+export const PISO_DA_REDE = 0.55;
+/** O piso da rede de cada estrela: a rede é magnética, e segue a atividade relativa (`activityLevel`, 1 no Sol) até a do pico solar */
+export function pisoDaRede(nivel: number): number {
+  return Math.min(1, PISO_DA_REDE * Math.max(0, nivel));
+}
+/** Quanto da rede, onde as fibrilas finas cabem, vem do assado varrido pelo campo: sem isso o miolo dela lê de perto como rachadura */
+export const REDE_VARRIDA = 0.6;
+
+/** o assado (`sol/chromo.js`) com o piso da rede */
+export function cirurgiaDaPeleNoAssado(fragment: string, piso: number): string {
+  return trocarUma(
+    fragment,
+    '(0.075 + 0.265*uMaxK)',
+    `(0.075 + 0.265*max(uMaxK, ${literalGlsl(piso)}))`,
+    'cirurgiaDaPeleNoAssado'
+  );
+}
+
+/**
+ * A fotosfera (`sol/sun.js`) com uma pele só. As âncoras são os trechos que
+ * a `cirurgiaDaEstrela` preserva, porque esta roda depois dela. Cada camada
+ * de fibrilas entra quando a sua finura cabe no pixel DAQUELE ponto (a régua
+ * das fitas, `fcab`), e não por uma distância única para o disco.
+ */
+export function cirurgiaDaPele(fragment: string, piso: number): string {
+  const quem = 'cirurgiaDaPele';
+  let f = trocarUma(
+    fragment,
+    '  float kNear = clamp(close*1.2 + 0.15, 0.0, 1.0);',
+    '  vec3 cabe = 1.0 - smoothstep(0.35, 0.90, vec3(1.45, 3.5, 7.0)*uGranFreq*length(fwidth(sp)));\n' +
+      `  vec4 pesoDoAssado = vec4(${literalGlsl(REDE_VARRIDA)}*cabe.z, cabe.xxx);`,
+    quem
+  );
+  f = trocarUma(
+    f,
+    '  vec4 st = mix(mix(texture2D(uChromoFarP, buv), texture2D(uChromoTexP, buv), kNear),',
+    '  vec4 st = mix(mix(texture2D(uChromoFarP, buv), texture2D(uChromoTexP, buv), pesoDoAssado),',
+    quem
+  );
+  f = trocarUma(
+    f,
+    'mix(texture2D(uChromoFar,  buv), texture2D(uChromoTex,  buv), kNear), uBakeMix);',
+    'mix(texture2D(uChromoFar,  buv), texture2D(uChromoTex,  buv), pesoDoAssado), uBakeMix);',
+    quem
+  );
+  f = trocarUma(
+    f,
+    'mix(0.31, 0.26, close) + uMaxK*mix(0.39, 0.20, close)',
+    `0.31 + 0.39*max(uMaxK, ${literalGlsl(piso)})`,
+    quem
+  );
+  f = trocarUma(f, 'fibC * mix(0.055, 0.12, close)', 'fibC * mix(0.055, 0.12, cabe.x)', quem);
+  f = trocarUma(f, '  if (close > 0.003){', '  if (cabe.y > 0.003){', quem);
+  f = trocarUma(f, 'close * fibF * 0.16', 'cabe.y * fibF * 0.16', quem);
+  f = trocarUma(f, '    float closer = 1.0 - smoothstep(3.5, 4.8, uCamDist);', '    float closer = cabe.z;', quem);
+  // a cromosfera do limbo é um FIO no contorno: larga como era, ela invertia a borda (114 % do centro)
+  return trocarUma(f, 'uCorDoLimbo * pow(1.0-mu, 3.5)', 'uCorDoLimbo * pow(1.0-mu, 14.0)', quem);
+}
+
+/**
  * A FOTOSFERA DE OUTRA ESTRELA, por cirurgia de texto no fragment de
  * `sol/sun.js` (molde de `cirurgiaDaFotosfera`; cada âncora lança se sumir).
  * Só entra o que a instância pede — o Sol não passa por aqui:
@@ -2674,6 +2742,8 @@ export class StellarBody {
     kn.cycle *= params.activityLevel;
     const q = new URLSearchParams(window.location.search);
     this.leituraNaHora = q.has('shot');
+    // só quem tem a rede e as fibrilas do Sol: sem dínamo e com Forja a pele é outra
+    const pele = q.get('pele') !== '0' && !this.semDinamo && !this.forja;
     for (const k of Object.keys(kn)) {
       const v = Number.parseFloat(q.get(params.knobPrefix + k) ?? '');
       if (Number.isFinite(v)) kn[k] = v;
@@ -2833,6 +2903,7 @@ export class StellarBody {
       ctx.cirurgiaDoAssado = (f: string) => cirurgiaDoAssado(f, forja, eixos);
       ctx.cirurgiaDoSmear = cirurgiaDoSmear;
     }
+    if (pele) ctx.cirurgiaDoAssado = (f: string) => cirurgiaDaPeleNoAssado(f, pisoDaRede(params.activityLevel));
     ctx.chromo = semDesenhar(renderer, adiarMontagem, () => createChromo(ctx));
     if (this.forja) this.assadoSoDaConveccao(ctx);
     createSunMesh(ctx);
@@ -2898,6 +2969,10 @@ export class StellarBody {
     // A FOTOSFERA DE OUTRA ESTRELA (contraste, borda, sem dínamo, forma
     // achatada + gravidade): só o que a instância pede — o Sol não passa
     this.operarAFotosfera(ctx);
+    if (pele) {
+      const mat = ctx.sunMesh.material as THREE.ShaderMaterial;
+      mat.fragmentShader = cirurgiaDaPele(mat.fragmentShader, pisoDaRede(params.activityLevel));
+    }
     ctx.sunInvRot = new THREE.Matrix3();
     // sem dínamo a atmosfera magnética inteira (coroa, CME, espículas,
     // proeminências, laços, erupções) NEM NASCE
