@@ -125,9 +125,9 @@ const SIM_DT = 0.6 * MACRO_SLOW;
 // Tiers do original (renderer.js) — só os campos que o núcleo lê.
 // cinema→high, alta→mid, performance→low; ultra fica para depois.
 const TIERS = {
-  low: { fbm: 4, seg: 96, simW: 384, simH: 192, simStep: 1 / 16, prom: 4, chromo: 512, granFreq: 22.0, lic7: false, loops: 8, larc: 5, lseg: 28, fios: 18, fseg: 40, cstep: 0, cmestep: 0, cmen: 0 },
-  mid: { fbm: 5, seg: 128, simW: 768, simH: 384, simStep: 1 / 22, prom: 6, chromo: 1024, granFreq: 30.0, lic7: true, loops: 12, larc: 7, lseg: 36, fios: 40, fseg: 56, cstep: 22, cmestep: 16, cmen: 1024 },
-  high: { fbm: 5, seg: 128, simW: 768, simH: 384, simStep: 1 / 26, prom: 7, chromo: 2048, granFreq: 34.0, lic7: true, loops: 16, larc: 9, lseg: 44, fios: 60, fseg: 72, cstep: 36, cmestep: 24, cmen: 2048 },
+  low: { fbm: 4, seg: 96, simW: 384, simH: 192, simStep: 1 / 16, prom: 4, chromo: 512, granFreq: 22.0, lic7: false, loops: 8, larc: 5, lseg: 28, fios: 18, fseg: 40, cstep: 0, cmestep: 0 },
+  mid: { fbm: 5, seg: 128, simW: 768, simH: 384, simStep: 1 / 22, prom: 6, chromo: 1024, granFreq: 30.0, lic7: true, loops: 12, larc: 7, lseg: 36, fios: 40, fseg: 56, cstep: 22, cmestep: 26 },
+  high: { fbm: 5, seg: 128, simW: 768, simH: 384, simStep: 1 / 26, prom: 7, chromo: 2048, granFreq: 34.0, lic7: true, loops: 16, larc: 9, lseg: 44, fios: 60, fseg: 72, cstep: 36, cmestep: 38 },
 } as const;
 /**
  * SEGMENTOS DA ESFERA DA FOTOSFERA NO PIOR TIER — a única grandeza do
@@ -626,7 +626,6 @@ interface Tier {
   lseg: number;
   cstep: number;
   cmestep: number;
-  cmen: number;
 }
 
 /**
@@ -1592,7 +1591,7 @@ export function cirurgiaDaMatiz(fragment: string): string {
   if (fim < 0 || fragment.lastIndexOf('void main') < 0 || fragment.includes('uMatizDaCamada')) {
     throw new Error('cirurgiaDaMatiz: fragment sem `main` ou já com a matiz');
   }
-  // GLSL3 (as partículas da CME) escreve num `out vec4`, não no gl_FragColor
+  // GLSL3 (a casca da CME) escreve num `out vec4`, não no gl_FragColor
   const saida = /\bout\s+(?:(?:highp|mediump|lowp)\s+)?vec4\s+(\w+)\s*;/.exec(fragment)?.[1] ?? 'gl_FragColor';
   return (
     'uniform vec3 uMatizDaCamada;\n' +
@@ -1971,43 +1970,6 @@ export function cirurgiaDaNormalDasEspiculas(vertexShader: string, k: number): s
     ANCORA_DA_NORMAL_DAS_ESPICULAS,
     `  vNormalW = normalize(mat3(modelMatrix) * (normal * vec3(1.0, ${literalGlsl(1 / (k * k))}, 1.0)));`,
     'cirurgiaDaNormalDasEspiculas'
-  );
-}
-
-// ============================================================
-// AS PARTÍCULAS DA EJEÇÃO NA RÉGUA DO DOADOR, por cirurgia de texto.
-//
-// O mesmo piso dos laços, no rastro das partículas de `sol/cme.js`: o rumo
-// e o comprimento do risco na tela saem de `c1.xy/max(abs(c1.w), 1e-4)`, e
-// aqui o `w` vale ~1e-8 a 1e-7 pc. Medido (Sol a 3 raios, 4 s de ejeção,
-// 2.033 partículas vivas, w mediano 6,7e-8): estiramento mediano 5,5e-4
-// contra 0,90 na conta certa (~1.600× menor), e 415 delas com o rumo preso
-// em (1, 0) — a ejeção saía em pontos redondos, no Sol e em toda estrela.
-// O CONSERTO é o mesmo: o clip das duas pontas (a partícula e a
-// partícula adiantada) vai à régua do doador antes do piso. Homogêneo: o
-// mesmo pixel e a mesma profundidade; só o piso volta a valer como foi
-// escrito.
-// ============================================================
-
-/** a marca da cirurgia — e o detector de aplicação dupla */
-const MARCA_DAS_PARTICULAS = 'particulasNaReguaDoDoador';
-const ANCORA_DAS_PARTICULAS = '  vec4 c1 = projectionMatrix * mv2;\n';
-
-/**
- * Reescreve o vertex das partículas de `sol/cme.js` para a régua do
- * doador: `escala` é a do grupo (raio em pc / 2,2). Âncora ausente,
- * repetida ou cirurgia já aplicada LANÇA (nunca no-op silencioso).
- */
-export function cirurgiaDasParticulas(vertexShader: string, escala: number): string {
-  if (vertexShader.includes(MARCA_DAS_PARTICULAS)) {
-    throw new Error('cirurgiaDasParticulas: a régua do doador já foi aplicada neste material');
-  }
-  return trocarUma(
-    vertexShader,
-    ANCORA_DAS_PARTICULAS,
-    `${ANCORA_DAS_PARTICULAS}  float ${MARCA_DAS_PARTICULAS} = ${literalGlsl(1 / escala)};\n` +
-      `  gl_Position *= ${MARCA_DAS_PARTICULAS}; c1 *= ${MARCA_DAS_PARTICULAS};\n`,
-    'cirurgiaDasParticulas'
   );
 }
 
@@ -2734,7 +2696,7 @@ export class StellarBody {
       DET: false,
       subToggle: {
         sim: true, bake: true, corona: true, corona3d: true,
-        loops: true, spots: true, prom: true, cme: true, cmepts: true,
+        loops: true, spots: true, prom: true, cme: true,
       },
       eduEvent: () => false,
       diagEvent: () => {},
@@ -3025,18 +2987,6 @@ export class StellarBody {
     for (const plano of [ctx.coronaRays, ctx.coronaVol, ctx.cmeMesh]) {
       if (plano) coroaOcultavel(plano.material as THREE.ShaderMaterial, params.radiusPc);
     }
-    // partículas do CME: -mv.z em parsec de volta à régua do doador
-    // meshes NASCE [null, null] (cme.js) e o tier low nunca as preenche
-    // (cmen=0 desliga o subsistema inteiro) — sem o m?. o construtor
-    // estourava em ?q=performance. Ficou escondido porque o ?q= só era
-    // aplicado DEPOIS do init: o tier low nunca tinha rodado.
-    for (const m of ctx.cmePts?.meshes ?? []) {
-      if (m?.material?.uniforms?.uZScale) m.material.uniforms.uZScale.value = 1 / this.scale;
-    }
-    // e o rastro delas na régua do doador (ver `cirurgiaDasParticulas`):
-    // um material só, partilhado pelas duas malhas
-    const particulas = ctx.cmePts?.ptsMat as THREE.ShaderMaterial | undefined;
-    if (particulas) particulas.vertexShader = cirurgiaDasParticulas(particulas.vertexShader, this.scale);
     createSpicules(ctx);
   }
 
@@ -3469,7 +3419,7 @@ ${glslDoGas(gas, rGas, kAch, true)}
   private girarPeloEixo(ctx: any) {
     this.qGiro.setFromAxisAngle(EIXO_Y, this.giro);
     const q = ctx.sunMesh.quaternion.copy(this.qEixo!).multiply(this.qGiro);
-    for (const m of [ctx.prominenceGroup, ctx.spiculeMesh, ctx.loopGroup, ...(ctx.cmePts?.meshes ?? [])]) {
+    for (const m of [ctx.prominenceGroup, ctx.spiculeMesh, ctx.loopGroup]) {
       if (m) m.quaternion.copy(q);
     }
   }
@@ -4220,11 +4170,7 @@ ${glslDoGas(gas, rGas, kAch, true)}
     // --- loops coronais + arcada pós-flare ---
     ctx.updateLoops(delta);
 
-    // --- CME: relógio, casca e partículas (episódico; custo ~zero fora) ---
-    if (ctx.cmePts?.on && !this.qEixo) {
-      ctx.cmePts.meshes[0].rotation.y = ctx.sunMesh.rotation.y;
-      ctx.cmePts.meshes[1].rotation.y = ctx.sunMesh.rotation.y;
-    }
+    // --- CME: relógio e casca (episódico; custo ~zero fora) ---
     ctx.updateCME(delta);
 
     // --- a corda de cada região: quieta, ou subindo com a ejeção ---
@@ -4438,8 +4384,6 @@ ${glslDoGas(gas, rGas, kAch, true)}
     this.quadsDasCenas.length = 0;
     // o mapa do sprite da coroa externa: material.dispose() não o leva
     free(ctx.coronaOuter?.material?.map);
-    // programa, VAOs, transform feedback e buffers crus das ejeções
-    ctx.cmePts?.dispose?.();
     // Data3DTexture da coroa volumétrica: material.dispose() NÃO dispõe
     // texturas, e esta não pertence a nenhum material do traverse.
     free(ctx.cvolTex);

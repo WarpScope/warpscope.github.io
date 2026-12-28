@@ -36,7 +36,6 @@ import {
   cirurgiaDaCoroaOcultavel,
   cirurgiaDasFitas,
   cirurgiaDaNormalDasEspiculas,
-  cirurgiaDasParticulas,
   cirurgiaDaEstrela,
   cirurgiasDaFotosfera,
   eixosDasCelulasQuentes,
@@ -558,29 +557,9 @@ describe('a normal da casca das espículas numa estrela achatada', () => {
   });
 });
 
-describe('o rastro das partículas da ejeção na régua do doador (o piso de w de 1e-4 pegava sempre)', () => {
-  const C1 = '  vec4 c1 = projectionMatrix * mv2;';
-  const PISO = '  vec2 sd = c1.xy/max(abs(c1.w), 1e-4) - gl_Position.xy/max(abs(gl_Position.w), 1e-4);';
-
-  it('AGULHA: o vendorizado tem a âncora uma vez, e as duas pontas vão a 1/escala antes do piso', () => {
-    const js = readFileSync(new URL('./sol/cme.js', import.meta.url), 'utf8');
-    expect(js.split(`'${C1}',`)).toHaveLength(2);
-    const vert = ['void main(){', '  gl_Position = projectionMatrix * mv;', C1, PISO, '}'].join('\n');
-    const escala = RAIO_SOL_PC / 2.2;
-    const novo = cirurgiaDasParticulas(vert, escala);
-    const k = literalGlsl(1 / escala);
-    expect(novo).toContain(`float particulasNaReguaDoDoador = ${k};`);
-    const conta = novo.indexOf('gl_Position *= particulasNaReguaDoDoador; c1 *= particulasNaReguaDoDoador;');
-    expect(conta).toBeGreaterThan(novo.indexOf(C1));
-    expect(conta).toBeLessThan(novo.indexOf(PISO));
-    expect(() => cirurgiaDasParticulas(novo, escala)).toThrow(/cirurgiaDasParticulas/);
-    expect(() => cirurgiaDasParticulas('void main(){ }', escala)).toThrow(/cirurgiaDasParticulas/);
-  });
-});
-
 describe('um motor, qualquer estrela — os parâmetros novos são neutros no Sol', () => {
   const sunJs = readFileSync(new URL('./sol/sun.js', import.meta.url), 'utf8');
-  const tier = { fbm: 5, seg: 128, simW: 768, simH: 384, simStep: 1 / 26, prom: 7, chromo: 2048, granFreq: 34, lic7: true, loops: 16, larc: 9, lseg: 44, cstep: 36, cmestep: 24, cmen: 2048 };
+  const tier = { fbm: 5, seg: 128, simW: 768, simH: 384, simStep: 1 / 26, prom: 7, chromo: 2048, granFreq: 34, lic7: true, loops: 16, larc: 9, lseg: 44, cstep: 36, cmestep: 24 };
 
   it('o tier do Sol é o MESMO objeto; sem dínamo, o retrato mínimo; laços pela atividade com teto', () => {
     expect(tierDaEstrela(tier, SOL_PARAMS)).toBe(tier);
@@ -979,19 +958,17 @@ describe('a região pela data: o céu de uma época vira lugar na estrela, e nad
 describe('o dispose do corpo estelar leva o que mora fora do group', () => {
   // sem WebGL o construtor não roda: o dispose recebe um corpo à mão com
   // as peças que antes ficavam sem dono a cada visita e troca de qualidade
-  it('os materiais das cenas de quad, o mapa da coroa externa e os objetos crus das ejeções', () => {
+  it('os materiais das cenas de quad e o mapa da coroa externa', () => {
     const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial());
     const mapa = new THREE.Texture();
     const coroa = new THREE.Sprite(new THREE.SpriteMaterial({ map: mapa }));
     const group = new THREE.Group();
     group.add(coroa);
-    const cmePts = { dispose: vi.fn() };
     const descartados = vi.fn();
     for (const x of [quad.geometry, quad.material, mapa]) x.addEventListener('dispose', descartados);
-    const corpo = { ctx: { coronaOuter: coroa, cmePts }, group, quadsDasCenas: [quad] };
+    const corpo = { ctx: { coronaOuter: coroa }, group, quadsDasCenas: [quad] };
     StellarBody.prototype.dispose.call(corpo as unknown as StellarBody);
     expect(descartados).toHaveBeenCalledTimes(3);
-    expect(cmePts.dispose).toHaveBeenCalledOnce();
     expect(corpo.quadsDasCenas).toHaveLength(0);
   });
 });

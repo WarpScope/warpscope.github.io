@@ -8,15 +8,9 @@ import * as THREE from 'three';
 export function createCordas(ctx){
   var TP = ctx.TP, SUN_RADIUS = ctx.SUN_RADIUS, pairStates = ctx.pairStates;
   var N = pairStates.length, FIOS = TP.fios, SEG = TP.fseg, LADOS = 5;
-  // A FORMA, uma conta só: a "casquinha de sorvete" das ejeções (Thernisien
-  // 2011) — duas pernas radiais a ±α do eixo e o arco tangente às duas, com o
-  // ápice em H. O α sai de exigir que, no ápice do filamento quieto (H0), esse
-  // mesmo arco corte a superfície nos dois pés (±PE): baixo ele é um arco
-  // deitado de 2·PE; alto, o bulbo de ~26° de meio-ângulo, com as pernas presas.
-  var PE = 0.17, FUNDO = 0.97;
-  var H0 = ctx.cmeGeomAt(0).cx - 0.34*ctx.cmeGeomAt(0).rho;
-  var SEN = (H0*H0 + 1 - 2*H0*Math.cos(PE))/(H0*H0 - 1);
-  var COS = Math.sqrt(1 - SEN*SEN);
+  // a forma (pés, seno e cosseno do meio-ângulo) é a da casca: `cme.js`
+  var PE = ctx.formaDaCorda.PE, SEN = ctx.formaDaCorda.SEN, COS = ctx.formaDaCorda.COS;
+  var FUNDO = 0.97, H0 = ctx.apiceDaCorda(0);
   var A0 = 0.012;          // raio da corda quieta (~8 mil km), em raios da estrela
   var REFAZ = 9;           // s até o filamento se refazer depois de ir embora
 
@@ -30,7 +24,7 @@ export function createCordas(ctx){
     uT: { value: uT },                   // xyz = eixo na linha neutra, w = giro do topo
     uG: { value: uG },                   // centro do arco, raio, meio arco, meio comprimento
     uF: { value: uF },                   // raio da corda, torção, espessura óptica, escoamento
-    uL: { value: uL }                    // x = brilho, y = quão branco, z = semente
+    uL: { value: uL }                    // x = brilho, y = quão branco
   };
 
   // o tubo de um fio: (posição ao longo, giro em volta), repetido por instância
@@ -103,7 +97,12 @@ export function createCordas(ctx){
       '  vec3 b = cos(g)*b0 - sin(g)*cT.xyz;',
       '  float q = aFio.y*cF.x*mix(0.4, 1.0, sobe);',
       '  float volta = aFio.x + cF.y*x + 0.35*sin(x*4.0 + aFio.z);',
-      '  return p.x*cN.xyz + p.y*t + q*(cos(volta)*(fora.x*cN.xyz + fora.y*t) + sin(volta)*b);',
+      // a linha neutra não é reta: um S (invertido no norte) e um serpentear
+      // miúdo; e um fio em cada cinco é farpa, sai do eixo e desce ao lado
+      '  float serpe = 0.016*sign(cF.y)*sin(3.1416*x) + 0.0045*sin(x*9.0 + cN.x*17.0);',
+      '  float solta = x - aTrecho.y;',
+      '  serpe += (fract(aFio.z*0.618) > 0.8 ? 0.11 : 0.0)*(fract(aFio.z*0.37) > 0.5 ? 1.0 : -1.0)*max(solta, 0.0)*max(solta, 0.0)*max(1.0 - 3.0*cF.w, 0.0);',
+      '  return p.x*cN.xyz + p.y*t + serpe*b + q*(cos(volta)*(fora.x*cN.xyz + fora.y*t) + sin(volta)*b);',
       '}',
       'void main(){',
       '  int c = int(aTrecho.x + 0.5);',
@@ -131,6 +130,8 @@ export function createCordas(ctx){
       // o trecho do fio: as pernas se enchem quando a matéria escorre
       '  float d = abs(x - aTrecho.y) - 3.0*cF.w;',
       '  vTau = cF.z/finura * (1.0 - smoothstep(0.6*aTrecho.z, aTrecho.z, d));',
+      // os pés entram na superfície desbotando, sem ponta cortada
+      '  vTau *= smoothstep(1.004, 1.022, length(P));',
       '  vX = x*cG.w;',
       '  vSemente = aFio.z;',
       '  vEscoa = cF.w;',
@@ -162,8 +163,10 @@ export function createCordas(ctx){
       '  float tau = vTau*coluna*(0.10 + 2.6*smoothstep(0.38, 0.85, m));',
       '  float a = 1.0 - exp(-tau);',
       // UMA LEI para o disco e para o céu: fundo·e^-τ + S·(1 − e^-τ). O S é o
-      // mesmo em todos os fios de uma corda, e por isso a ordem não importa
-      '  vec3 S = mix(vec3(1.0, 0.36, 0.12), vec3(1.25, 0.98, 0.72), vLuz.y)*vLuz.x;',
+      // mesmo em todos os fios de uma corda na mesma altura dela (os nós claros
+      // são da corda, não do fio), e por isso a ordem quase não importa
+      '  vec3 S = mix(vec3(1.0, 0.36, 0.12), vec3(1.25, 0.98, 0.72), vLuz.y)*vLuz.x',
+      '    *(0.6 + 0.9*no(vX*3.5 + uTime*0.12));',
       '  gl_FragColor = vec4(S*a, a)*uWorldFade;',
       '}'
     ].join('\n'),
@@ -187,7 +190,7 @@ export function createCordas(ctx){
   // hora em que a última foi embora
   var estados = [], voando = -1, vistos = ctx.cmeCount;
   for (var e = 0; e < N; e++) estados.push({
-    n: new THREE.Vector3(0, 0, 1), t: new THREE.Vector3(1, 0, 0), p: new THREE.Vector3(), env: 0, foi: -1e9
+    n: new THREE.Vector3(0, 0, 1), t: new THREE.Vector3(1, 0, 0), p: new THREE.Vector3(), env: 0, nasce: 0, foi: -1e9
   });
   var suave = THREE.MathUtils.smoothstep;
   function updateCordas(peso){
@@ -202,6 +205,7 @@ export function createCordas(ctx){
       }
       estados[voando].n.copy(ctx.cmeDir);
       estados[voando].t.copy(ctx.cmeAxis);
+      estados[voando].nasce = estados[voando].env;
     }
     if (voando >= 0 && ctx.cmeT > 900){ estados[voando].foi = ctx.elapsed; voando = -1; }
     var algum = false;
@@ -210,21 +214,22 @@ export function createCordas(ctx){
       var ps = pairStates[i], voa = i === voando, tv = voa ? ctx.cmeT : 0;
       if (!voa){ ctx.meioDoPar(ps, st.n); ctx.molduraDaPIL(st.n, st.p, st.t); }
       var vida = suave(Math.abs(ps.lead.w/ps.baseQ), 0.25, 0.55);
-      st.env = voa ? 1 : vida*suave(ctx.elapsed - st.foi, 0, REFAZ);
-      var geom = ctx.cmeGeomAt(tv), H = geom.cx - 0.34*geom.rho, sobe = H - H0;
+      st.env = voa ? Math.max(st.nasce, suave(tv, 0, 0.8)) : vida*suave(ctx.elapsed - st.foi, 0, REFAZ);
+      var geom = ctx.cmeGeomAt(tv), H = ctx.apiceDaCorda(tv), sobe = H - H0;
       var esfria = voa ? Math.exp(-tv*0.45) : 0;
       var sul = st.n.y < 0 ? -1 : 1;
-      // o clarão desta região aquece a corda, solte ela a ejeção ou não
+      // o clarão desta região aquece a corda, solte ela a ejeção ou não; o
+      // clarão acende num quadro, a corda demora mais de um segundo
       var q = st.n.dot(ctx.surfFlareDir) > 0.995
-        ? (ctx.flareEnvImp(ctx.surfFlareT)*1.6 + ctx.flareEnvGrad(ctx.surfFlareT)*0.5)*ctx.surfFlareAmp : 0;
+        ? (ctx.flareEnvImp(ctx.surfFlareT)*1.6 + ctx.flareEnvGrad(ctx.surfFlareT)*0.5)*ctx.surfFlareAmp*suave(ctx.surfFlareT, 0, 1.4) : 0;
       var b = H/(1 + SEN), R = b*SEN, a = A0 + 0.12*sobe;
       var perna = b*COS > FUNDO, arco = perna ? Math.PI/2 + Math.asin(SEN)
         : Math.acos((FUNDO*FUNDO - b*b - R*R)/(2*b*R));
       uN[i].set(st.n.x, st.n.y, st.n.z, H);
-      uT[i].set(st.t.x, st.t.y, st.t.z, 1.2*sul*suave(sobe, 0, 1.1));
+      uT[i].set(st.t.x, st.t.y, st.t.z, ctx.giroDoTopo(st.n, tv));
       uG[i].set(b, R, R*arco, R*arco + (perna ? b*COS - FUNDO : 0));
       uF[i].set(a, sul*Math.PI*1.2, 1.5*ligada*st.env*peso*Math.pow(A0/a, 0.45)*(1 - suave(geom.front, 2.75, 3.25)), 0.35*sobe);
-      uL[i].set(0.13 + 0.5*q + (0.04 + 0.45*esfria)*Math.min(1, tv/0.8), Math.min(1, 0.6*q), 0, 0);
+      uL[i].set(0.18 + 0.34*q + (0.38*esfria)*suave(tv, 0, 1.4), Math.min(1, 0.45*q), 0, 0);
       if (uF[i].z > 0.003) algum = true;
     }
     mesh.visible = algum;
