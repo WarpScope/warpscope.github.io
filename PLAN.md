@@ -37,14 +37,14 @@ WarpScope — Grande revisão, INTEGRAÇÃO das cinco frentes, 27–28/12/2026
 | Cache cheio, visitas seguintes, 6 Mb/s (três e duas) | 9,6 a 9,8 s | 9,6 s |
 | Filme `luz` pronto para iniciar, 3,2 Mb/s (três de cada) | 31,8 a 33,8 s | 33,7 a 34,5 s |
 | Primeira ida a Betelgeuse: quadro mais longo | 449 ms | 50 ms |
-| Placa de vídeo no passeio: na Lua / em Saturno / na galáxia | 1.806 / 1.085 / 1.220 MB | 1.717 / 1.157 / 1.390 MB |
+| Placa de vídeo no passeio: na Lua / em Júpiter (o pico, duas visitas) / em Saturno / na galáxia | 1.806 / 1.900 / 1.085 / 1.220 MB | 1.717 / 1.750 / 1.157 / 1.390 MB |
 | Quadro mediano | 16,7 ms | 16,7 ms |
 
 - **O que piorou, e por quê:**
   - Júpiter e Saturno aparecem 1 a 1,7 s depois: a viagem nova é mais longa e o destino entra em quadro mais tarde. A imagem já está pronta; é direção, não rede.
   - A Terra da volta fica completa 8 a 9 s depois, porque o relevo do lugar passa na frente. A cor chega 10 a 24 s antes.
   - Na primeira visita com cache cheio logo depois da fria, a cortina fica 2 s a mais. Isolado: é o primeiro pedido da placa ao navegador (2,1 s nessa visita, 0,04 s nas outras). Hoje esse custo cai no meio da primeira viagem à galáxia, à vista; agora cai com a cortina fechada.
-  - Ao chegar à galáxia a placa guarda 170 MB a mais, do chão do pouso, dentro do teto que ele já tinha. A leitura da placa em Júpiter falhou no lado integrado; o pico do passeio não foi comparado.
+  - Ao chegar à galáxia a placa guarda 170 MB a mais, do chão do pouso, dentro do teto que ele já tinha. No pico do passeio, em Júpiter, guarda 150 MB a menos.
 
 ### Limites
 - Celular e rede são simulados neste computador; nada visto em aparelho de verdade nem em Safari. Ladrilhos da NASA vieram de cópia local.
