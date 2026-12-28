@@ -720,7 +720,7 @@ export function pisoDaRede(nivel: number): number {
 }
 /** Quanto da rede, dos filamentos e da plage, bem de perto, vem do assado varrido pelo campo: sem isso a rede lê de perto como rachadura */
 export const REDE_VARRIDA = 0.8;
-/** A força das fibrilas na qualidade leve: o traço de cinco amostras sai mais curto e contrastado, e cobria a rede e a plage */
+/** A força das fibrilas na qualidade leve, só com o disco inteiro na tela: o traço de cinco amostras sai mais curto e contrastado, e cobria a rede e a plage; de perto a força é a cheia */
 export const FIBRILAS_NA_LEVE = 0.6;
 /**
  * QUANTO DA PELE É MAGNÉTICA (0 a 1; 1 no Sol e nas anãs mais frias que ele):
@@ -776,6 +776,7 @@ export function cirurgiaDaPele(
   fragment: string,
   piso: number,
   fibrilas: number,
+  leve: boolean,
   calma?: { campo: number; granulacao: number; celula: number; fracao: number }
 ): string {
   const quem = 'cirurgiaDaPele';
@@ -801,7 +802,7 @@ export function cirurgiaDaPele(
       '  float deFrente = 1.414*sqrt(length(cross(dFdx(sp), dFdy(sp)))*mu);\n' +
       '  float perto = 1.0 - smoothstep(0.35, 0.90, 14.0*uGranFreq*deFrente);\n' +
       // a força das fibrilas segue o tamanho da estrela na tela, e não o do pixel: cobrem a região clara quando o disco cabe inteiro
-      `  float fios = mix(${literalGlsl(fibrilas * FIBRILAS_DE_LONGE)}, ${literalGlsl(fibrilas)}, 1.0 - smoothstep(5.0, 7.6, uCamDist));\n` +
+      `  float fios = mix(${literalGlsl(fibrilas * FIBRILAS_DE_LONGE * (leve ? FIBRILAS_NA_LEVE : 1))}, ${literalGlsl(fibrilas)}, 1.0 - smoothstep(${leve ? '4.4, 7.4' : '5.0, 7.6'}, uCamDist));\n` +
       `  vec4 pesoDoAssado = vec4(vec3(${literalGlsl(REDE_VARRIDA)}*perto), cabe.x);`,
     quem
   );
@@ -3310,7 +3311,8 @@ export class StellarBody {
       mat.fragmentShader = cirurgiaDaPele(
         mat.fragmentShader,
         pisoDaRede(params.activityLevel),
-        magnetica * (tier.lic7 ? 1 : FIBRILAS_NA_LEVE),
+        magnetica,
+        !tier.lic7,
         magnetica < 1
           ? {
               campo: magnetica,

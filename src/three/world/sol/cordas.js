@@ -70,6 +70,7 @@ export function createCordas(ctx){
       'varying float vSemente;',
       'varying float vEscoa;',
       'varying vec2 vLuz;',
+      'varying vec2 vManso;',
       // o fio em x (−1 e +1 nos pés, 0 no ápice), em raios da estrela
       'vec3 oFio(float x, vec4 cN, vec4 cT, vec4 cG, vec4 cF){',
       '  float lado = x < 0.0 ? -1.0 : 1.0;',
@@ -95,13 +96,17 @@ export function createCordas(ctx){
       '  vec3 b0 = cross(cN.xyz, cT.xyz);',
       '  vec3 t = cos(g)*cT.xyz + sin(g)*b0;',
       '  vec3 b = cos(g)*b0 - sin(g)*cT.xyz;',
-      '  float q = aFio.y*cF.x*mix(0.4, 1.0, sobe);',
+      // quieta, a corda é um filamento: afina nas pontas e serpenteia, cada
+      // região do seu jeito; subindo, o campo a estica e ela vira o arco limpo
+      '  float quieta = max(1.0 - 3.0*cF.w, 0.0), sua = dot(cN.xyz, vec3(17.0, 29.0, 11.0));',
+      '  float q = aFio.y*cF.x*mix(0.4, 1.0, sobe)*mix(1.0, 1.25 - 0.95*x*x, quieta);',
       '  float volta = aFio.x + cF.y*x + 0.35*sin(x*4.0 + aFio.z);',
       // a linha neutra não é reta: um S (invertido no norte) e um serpentear
       // miúdo; e um fio em cada cinco é farpa, sai do eixo e desce ao lado
       '  float serpe = 0.016*sign(cF.y)*sin(3.1416*x) + 0.0045*sin(x*9.0 + cN.x*17.0);',
+      '  serpe += quieta*(0.018*sign(cF.y)*sin(3.1416*x) + 0.030*sin(sua)*(x*x - 0.3) + 0.013*sin(x*5.3 + sua*1.7) + 0.006*sin(x*14.0 + sua*2.9));',
       '  float solta = x - aTrecho.y;',
-      '  serpe += (fract(aFio.z*0.618) > 0.8 ? 0.11 : 0.0)*(fract(aFio.z*0.37) > 0.5 ? 1.0 : -1.0)*max(solta, 0.0)*max(solta, 0.0)*max(1.0 - 3.0*cF.w, 0.0);',
+      '  serpe += (fract(aFio.z*0.618) > 0.8 ? 0.11 : 0.0)*(fract(aFio.z*0.37) > 0.5 ? 1.0 : -1.0)*max(solta, 0.0)*max(solta, 0.0)*quieta;',
       '  return p.x*cN.xyz + p.y*t + serpe*b + q*(cos(volta)*(fora.x*cN.xyz + fora.y*t) + sin(volta)*b);',
       '}',
       'void main(){',
@@ -139,6 +144,7 @@ export function createCordas(ctx){
       '  vSemente = aFio.z;',
       '  vEscoa = cF.w;',
       '  vLuz = uL[c].xy;',
+      '  vManso = vec2(max(1.0 - 3.0*cF.w, 0.0), dot(cN.xyz, vec3(17.0, 29.0, 11.0)));',
       '  gl_Position = projectionMatrix * mv;',
       '}'
     ].join('\n'),
@@ -152,6 +158,7 @@ export function createCordas(ctx){
       'varying float vSemente;',
       'varying float vEscoa;',
       'varying vec2 vLuz;',
+      'varying vec2 vManso;',
       'float sorte(float i){ return fract(sin(i*127.1 + 311.7)*43758.5453); }',
       'float no(float x){ float i = floor(x), f = x - i; f = f*f*(3.0 - 2.0*f); return mix(sorte(i), sorte(i + 1.0), f); }',
       'void main(){',
@@ -164,11 +171,15 @@ export function createCordas(ctx){
       '  float rumo = fract(vSemente*0.37) > 0.5 ? 1.0 : -1.0;',
       '  float m = no(vX*16.0 + rumo*uTime*0.35 + vSemente)*0.5 + no((abs(vX) - vEscoa)*6.0 + vSemente*1.7)*0.5;',
       '  float tau = vTau*coluna*(0.10 + 2.6*smoothstep(0.38, 0.85, m));',
+      // a matéria do filamento quieto está em nós, com vãos por onde se vê o
+      // disco: contínua de ponta a ponta, ela lia como uma fita
+      '  float nos = smoothstep(0.30, 0.68, no(vX*30.0 + vManso.y + 0.6*sin(vSemente) + uTime*0.03));',
+      '  tau *= mix(1.0, 0.10 + 1.15*nos, vManso.x);',
       '  float a = 1.0 - exp(-tau);',
       // UMA LEI para o disco e para o céu: fundo·e^-τ + S·(1 − e^-τ). O S é o
       // mesmo em todos os fios de uma corda na mesma altura dela (os nós claros
       // são da corda, não do fio), e por isso a ordem quase não importa
-      '  vec3 S = mix(vec3(1.0, 0.36, 0.12), vec3(1.25, 0.98, 0.72), vLuz.y)*vLuz.x',
+      '  vec3 S = mix(mix(vec3(1.0, 0.36, 0.12), vec3(0.84, 0.35, 0.05), vManso.x), vec3(1.25, 0.98, 0.72), vLuz.y)*vLuz.x',
       '    *(0.6 + 0.9*no(vX*3.5 + uTime*0.12));',
       '  gl_FragColor = vec4(S*a, a)*uWorldFade;',
       '}'

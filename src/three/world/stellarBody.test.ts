@@ -691,13 +691,15 @@ describe('um motor, qualquer estrela — os parâmetros novos são neutros no So
     expect([0, 1, 9].map(pisoDaRede)).toEqual([0, PISO_DA_REDE, 1]);
     expect(cirurgiaDaPeleNoAssado(chromoJs, pisoDaRede(1))).toContain('max(uMaxK, 0.400000)');
     for (const f of [sunJs, cirurgiaDaEstrela(sunJs, { contraste: 0.1, bordaU: 0.5, avermelhamento: 0 })])
-      expect(cirurgiaDaPele(f, pisoDaRede(1), 1)).toContain('float closer = cabe.z * fios;');
+      expect(cirurgiaDaPele(f, pisoDaRede(1), 1, false)).toContain('float closer = cabe.z * fios;');
     // as fibrilas são campo: inteiras no Sol e nas anãs; a F quente e a gigante calma levam a própria granulação
     expect([[5772, 4.438], [5084, 4.6], [3000, 5.2]].map(([t, g]) => pesoDasFibrilas(t!, g))).toEqual([1, 1, 1]);
     expect(pesoDasFibrilas(6550, 4.03)).toBeLessThan(0.4);
     expect(pesoDasFibrilas(4715, 2.62)).toBeLessThan(0.1);
-    expect(cirurgiaDaPele(sunJs, 0.4, 1)).not.toContain('celulasDaConveccao');
-    expect(cirurgiaDaPele(sunJs, 0.4, 0.3, { campo: 0.3, granulacao: 0.08, celula: 1 / 30, fracao: 0.45 })).toContain('celulasDaConveccao(sp * ');
+    // a leve só desconta as fibrilas com o disco inteiro: de perto a força é a cheia, como na cinema
+    expect(cirurgiaDaPele(sunJs, 0.4, 1, true)).toMatch(/float fios = mix\(0\.15\d*, 1\.0/);
+    expect(cirurgiaDaPele(sunJs, 0.4, 1, false)).not.toContain('celulasDaConveccao');
+    expect(cirurgiaDaPele(sunJs, 0.4, 0.3, false, { campo: 0.3, granulacao: 0.08, celula: 1 / 30, fracao: 0.45 })).toContain('celulasDaConveccao(sp * ');
   });
 
   it('a ponta do pico: a fotosfera de uma quente a leva, a de peso 0 sai a de antes', () => {

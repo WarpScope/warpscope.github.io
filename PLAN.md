@@ -15,6 +15,7 @@ WarpScope — O motor das estrelas: os eventos e a superfície numa candidata s�
 
 ### Etapa 2, a grande erupção (`c0fa953c`, `940b83f1`, `72c7c628`, `b715046a`, `a09dd55c`)
 - **A corda (`sol/cordas.js`):** cada região ativa tem o seu filamento, uma corda de fios deitada na linha neutra entre as manchas. Quando a região solta uma ejeção, é essa mesma malha que sobe, presa pelos dois pés; depois ela some e se refaz. Antes, a proeminência ficava parada e subia uma bola separada.
+- **A corda quieta:** ao lado de toda mancha ela lia como uma fita marrom, chapada e quase reta. Agora serpenteia, afina nas pontas, tem a matéria em nós com vãos e o ocre da mancha (123/78/6 contra 120/77/10); subindo, estica e vira o mesmo arco de antes, sem salto (`corda/antes` contra `corda/v3`, clipes em `corda/v3`). A linha neutra real é sinuosa e a matéria é desigual; o desenho de cada uma é nosso.
 - **Uma luz só:** fundo x e^-tau + S x (1 - e^-tau). O mesmo gás é escuro sobre o disco e aceso contra o céu.
 - **A casca:** a forma de casquinha de sorvete das ejeções observadas (Thernisien 2011), com frente clara, vão escuro e pernas presas, até 5 raios. Corda e casca partilham o esqueleto e o relógio (`cme.js`); nenhuma guarda o caminho.
 - **Convivência:** o cartão de proeminência que cairia na mesma linha neutra cede o lugar à corda; o sorteio dele não muda.
@@ -39,14 +40,14 @@ WarpScope — O motor das estrelas: os eventos e a superfície numa candidata s�
 - **Disco liso de Proxima:** é o desenho de verdade, não a foto. Resolvido na superfície, abaixo.
 
 ### Superfície, uma pele só (`9bf58896`, revista em `7dc1a648`, `fb4a6b45`, `0b94c7b9`)
-Referência partilhada: `capturas/pesquisa-sol-1228/SINTESE.md` e `PARECER-9bf58896.md`, da sessão "WarpScope · Pesquisa do Sol e das estrelas". O que ela pediu e o que foi feito:
+Referência partilhada: `capturas/pesquisa-sol-1228/SINTESE.md`, `PARECER-9bf58896.md` e `PARECER-34012a78.md`, da sessão "WarpScope · Pesquisa do Sol e das estrelas". **Superfície do Sol, de Ran e de Proxima aceita no `34012a78`, com as contas refeitas por ela; não revisou as estrelas típicas, o gás das gigantes, o par da lente nem o custo final.** O que ela pediu e o que foi feito:
 
 | Item do parecer | Estado | Decisão e prova |
 |---|---|---|
-| O fundo engole a região clara, e o Sol calmo ficou tão marcado quanto o ativo | feito no calmo e na leve; em parte no ativo | Com o disco inteiro as fibrilas valem um quarto da força. Região clara contra o fundo, no ar → revista → agora: calmo 6,3 → 2,5 → **4,1**; leve 5,6 → 1,4 → **3,7**; ativo 2,8 → 2,0 → **2,2**, abaixo do "perto de 2,8" pedido: subir mais tirava a continuidade entre longe e perto. Fundo fino e grosso: calmo 2,00 e 2,96 %, ativo 2,39 e 3,77 %, o ativo de novo à frente. `pele1/*-0` contra `pele10/` e `pele11/*-1`; `v1/leve-antes` contra `v6/leve2` |
+| O fundo engole a região clara, e o Sol calmo ficou tão marcado quanto o ativo | feito no calmo e na leve; em parte no ativo | Com o disco inteiro as fibrilas valem um quarto da força. Região clara contra o fundo, no ar → revista → agora: calmo 6,3 → 2,5 → **4,1**; leve 5,6 → 1,4 → **3,7**; ativo 2,8 → 2,0 → **2,2**, abaixo do "perto de 2,8" pedido: subir mais tirava a continuidade entre longe e perto. Na leve o desconto das fibrilas vale só com o disco inteiro: de perto ele lavava o celular (contraste 3,0 no ar → 2,0 → **3,4**; `final/antes/cel` contra `corda/v1/cel`). Fundo fino e grosso: calmo 2,00 e 2,96 %, ativo 2,39 e 3,77 %, o ativo de novo à frente. `pele1/*-0` contra `repostas-34012a78/calmo` e `/ativo`; `v1/leve-antes` contra `repostas-34012a78/leve` |
 | O claro do contorno é faixa, não fio | feito | A causa era a coroa, pintada por cima do disco desde 0,92 do raio. Nasce agora no contorno que a câmera vê (vale fora do centro do quadro e no filme `luz`). Centro = 100: calmo 83 a 0,90 e 77 a 0,97, 94 no contorno; Ran 73, 62, 83; Proxima 77, 67, 96. `v4/luz-fotos-pub` contra `v6/luz-fotos2` |
 | Movimento: 3 s não provam | feito | 30 s parado, acompanhando o giro, de perto e com o disco inteiro: sem salto, pulso nem repetição. O plasma se move, de perto igual à versão publicada. `v6/trinta/` e `v6/trinta-pub/` |
-| Contornos fechados em Ran e no Sol ativo | feito | A rede é de grãos interrompidos, não de linhas. `v6/ran`, `pele11/ativo-1` |
+| Contornos fechados em Ran e no Sol ativo | feito | As linhas ficaram mais suaves e interrompidas; no Sol ativo, junto à borda, ainda restam algumas ligadas. `final/depois/ran`, `final/depois/ativo` |
 | Fios que deslizam ao longo do campo | adiado | Melhoria, não condição, como o parecer diz |
 | Luz visível (bolhas, fáculas) | fora | Outro modo de observação e uma obra maior; não se mistura com o H-alfa |
 
