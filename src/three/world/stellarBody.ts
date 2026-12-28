@@ -794,27 +794,29 @@ export function cirurgiaDaPele(fragment: string, piso: number, fibrilas: number)
 }
 
 /**
- * O plano da coroa (`sol/coronaRays.js`) nasce na SILHUETA da estrela. Ele
- * começava a 0,92 raio, por cima do disco, e de perto a silhueta cresce por
- * perspectiva (1,15 raio a 2 raios do centro): era a faixa lavada da borda.
+ * O plano da coroa (`sol/coronaRays.js`) nasce na SILHUETA da estrela: ele
+ * começava a 0,92 raio, por cima do disco, e era a faixa lavada da borda. O
+ * contorno é o do raio de visão deste ponto (a que distância do centro ele
+ * passa) e não o do plano: de perto e com a câmera de lado os dois diferem.
  */
 export function cirurgiaDaCoroaNaSilhueta(material: THREE.ShaderMaterial, raioPc: number): void {
   const quem = 'cirurgiaDaCoroaNaSilhueta';
+  const raio = literalGlsl(1 / raioPc);
   material.vertexShader =
-    'varying float vSilhueta;\n' +
+    'varying vec3 vDaCamera;\nvarying vec3 vCentroDaEstrela;\n' +
     trocarUma(
       material.vertexShader,
       'void main(){',
-      `void main(){\n  float senoDoDisco = ${literalGlsl(raioPc)} / length(modelViewMatrix[3].xyz);\n` +
-        '  vSilhueta = inversesqrt(max(1.0 - senoDoDisco*senoDoDisco, 0.01));',
+      `void main(){\n  vCentroDaEstrela = modelViewMatrix[3].xyz * ${raio};\n` +
+        `  vDaCamera = (modelViewMatrix * vec4(position, 1.0)).xyz * ${raio};`,
       quem
     );
   material.fragmentShader =
-    'varying float vSilhueta;\n' +
+    'varying vec3 vDaCamera;\nvarying vec3 vCentroDaEstrela;\n' +
     trocarUma(
-      trocarUma(material.fragmentShader, 'r <= diskR*0.92 ||', 'r <= diskR*0.985*vSilhueta ||', quem),
+      material.fragmentShader,
       'smoothstep(diskR*0.92, diskR*1.06, r)',
-      'smoothstep(diskR*0.985*vSilhueta, diskR*1.02*vSilhueta, r)',
+      'smoothstep(0.985, 1.02, length(cross(normalize(vDaCamera), vCentroDaEstrela)))',
       quem
     );
 }
