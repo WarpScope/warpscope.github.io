@@ -26,6 +26,8 @@
 // são assadas uma vez por receita, na CPU, com o MESMO hash do renderizador
 // de referência — nada de sin-hash na GPU, que difere de placa para placa.
 //
+// (Uma exceção às duas regras abaixo: os raios de um CLARÃO de superfície, `FRAGMENTO_CLARAO`.)
+//
 // REGRA DO DISCO: nada da lente cobre o disco resolvido do Sol — brilho, raios,
 // risco, fantasmas, anéis e sujeira (máscara 0 dentro, subindo em ~5 px no
 // limbo; entre 1 e 3 px de raio o disco entra em rampa); o lóbulo justo do brilho
@@ -494,6 +496,33 @@ const VERTICE_TELA = /* glsl */ `
   void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }
 `;
 
+/**
+ * OS RAIOS DE UM CLARÃO DE SUPERFÍCIE: seis braços finos (a íris de seis
+ * lâminas da Hollywood), com o vermelho mais longo que o azul, e um miolo
+ * macio, no lugar do clarão. É o ÚNICO elemento da lente que aparece com a
+ * estrela grande e por cima do disco — a luz é um ponto muito mais forte que
+ * ele, e dura o flash (28/12; os outros seguem `DISCO_ASSUNTO`).
+ */
+const FRAGMENTO_CLARAO = /* glsl */ `
+  precision highp float;
+  uniform vec4 uClarao;         // lugar (frações da altura), força, giro
+  uniform vec4 uLuzDoClarao;    // a cor da luz branca do clarão e o peso dela (0 no Sol)
+  uniform float uAspecto;
+  uniform vec3 uTransmitancia;
+  in vec2 vUv;
+  out vec4 cor;
+  void main() {
+    vec2 d = (vUv - 0.5) * vec2(uAspecto, 1.0) - uClarao.xy;
+    float r = length(d);
+    float setor = mod(atan(d.y, d.x) - uClarao.w, 1.0471976) - 0.5235988;
+    float fora = r * sin(setor) / (0.0016 + 0.006 * r);
+    vec3 raios = exp(-fora * fora) * exp(-vec3(9.0, 11.5, 15.0) * r);
+    vec3 miolo = vec3(exp(-r * 34.0));
+    vec3 luz = mix(vec3(1.0, 0.86, 0.66) * uTransmitancia, uLuzDoClarao.rgb, uLuzDoClarao.w);
+    cor = vec4((raios * 0.75 + miolo * 0.55) * uClarao.z * luz, 0.0);
+  }
+`;
+
 /** Os finos (brilho, raios, risco) e, no quadro, a soma do alvo macio e da sujeira. Com LUZ: só os finos, alargados. */
 const FRAGMENTO_FINOS = /* glsl */ `
   precision highp float;
@@ -785,6 +814,10 @@ export class PasseDaLente extends Pass {
   private readonly quadBorraoH: FullScreenQuad;
   private readonly quadBorraoV: FullScreenQuad;
   private readonly quadFinal: FullScreenQuad;
+  private readonly quadClarao: FullScreenQuad;
+  /** o clarão de superfície deste quadro (`definirClarao`) */
+  private readonly posDoClarao = new THREE.Vector3();
+  private forcaDoClarao = 0;
   private readonly alvoMacio = alvoHdr('PasseDaLente.macio');
   private readonly alvoLuz = alvoHdr('PasseDaLente.luz');
   private readonly alvoLuz2 = alvoHdr('PasseDaLente.luz2');
@@ -890,6 +923,7 @@ export class PasseDaLente extends Pass {
     this.quadFinal = new FullScreenQuad(
       material(VERTICE_TELA, FRAGMENTO_FINOS, { uLarguraMinima: { value: LARGURA_MINIMA_PX } })
     );
+    this.quadClarao = new FullScreenQuad(material(VERTICE_TELA, FRAGMENTO_CLARAO, { uClarao: v4(), uLuzDoClarao: v4() }));
   }
 
   /**
@@ -900,7 +934,7 @@ export class PasseDaLente extends Pass {
    * do filme galáctico).
    */
   get materiaisDeTela(): THREE.Material[] {
-    return [this.quadLuz, this.quadBorraoH, this.quadBorraoV, this.quadFinal].map((q) => q.material);
+    return [this.quadLuz, this.quadBorraoH, this.quadBorraoV, this.quadFinal, this.quadClarao].map((q) => q.material);
   }
 
   /** Fantasmas e anel compilados com a geometria e a câmera de verdade; quem chama amarra um alvo (saída linear, como no quadro). */
@@ -1037,6 +1071,25 @@ export class PasseDaLente extends Pass {
     this.enabled = this.amplitude > 0;
   }
 
+  /** O clarão de superfície da fonte neste quadro (depois de `atualizar`): o lugar na cena e a força (0 = nenhum). */
+  definirClarao(pos: THREE.Vector3, forca: number, luz: THREE.Vector4) {
+    this.forcaDoClarao = this.modo !== 'nenhuma' && forca > 0.004 ? forca : 0;
+    if (this.forcaDoClarao === 0) return;
+    this.posDoClarao.copy(pos);
+    (this.quadClarao.material as THREE.ShaderMaterial).uniforms.uLuzDoClarao.value.copy(luz);
+    this.enabled = true;
+  }
+
+  private desenharClarao(renderer: THREE.WebGLRenderer, alvo: THREE.WebGLRenderTarget) {
+    const p = this.sol.copy(this.posDoClarao).applyMatrix4(this.camera.matrixWorldInverse);
+    if (!(p.z < 0)) return;
+    p.applyMatrix4(this.camera.projectionMatrix);
+    const u = (this.quadClarao.material as THREE.ShaderMaterial).uniforms.uClarao.value as THREE.Vector4;
+    u.set((p.x * this.largura) / this.altura / 2, p.y / 2, this.forcaDoClarao * this.multiplicador, 0.2);
+    renderer.setRenderTarget(alvo);
+    this.quadClarao.render(renderer);
+  }
+
   /** Recebe px de BUFFER do composer; o alvo macio é a metade, o da luz tem 128 linhas. */
   setSize(largura: number, altura: number) {
     this.largura = Math.max(1, largura);
@@ -1112,6 +1165,12 @@ export class PasseDaLente extends Pass {
     readBuffer: THREE.WebGLRenderTarget
   ) {
     if (this.modo === 'nenhuma') return;
+    if (this.forcaDoClarao > 0) {
+      const limpava = renderer.autoClear;
+      renderer.autoClear = false;
+      this.desenharClarao(renderer, readBuffer);
+      renderer.autoClear = limpava;
+    }
     const gpu = this.naGpu.get(this.modo);
     if (!gpu || !this.prepararQuadro(gpu, renderer.toneMappingExposure, renderer.toneMapping)) return;
     const limpavaSozinho = renderer.autoClear;
@@ -1146,7 +1205,7 @@ export class PasseDaLente extends Pass {
     }
     this.malhaDoAnel.geometry.dispose();
     for (const m of this.materiais) m.dispose();
-    for (const q of [this.quadLuz, this.quadBorraoH, this.quadBorraoV, this.quadFinal]) q.dispose();
+    for (const q of [this.quadLuz, this.quadBorraoH, this.quadBorraoV, this.quadFinal, this.quadClarao]) q.dispose();
     this.alvoMacio.dispose();
     this.alvoLuz.dispose();
     this.alvoLuz2.dispose();

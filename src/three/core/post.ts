@@ -1405,6 +1405,11 @@ export class Post {
     this.passeDaLente.atualizar(dUA, politica, roteiro, visibilidade, transmitancia, fonte);
   }
 
+  /** O clarão de superfície que acende os raios da lente (o Director, logo depois de `atualizarLente`). */
+  definirClaraoNaLente(pos: THREE.Vector3, forca: number, luz: THREE.Vector4) {
+    this.passeDaLente.definirClarao(pos, forca, luz);
+  }
+
   private galaxyMode = 0;
   private forcedAmt: number | null = null;
   private betaDaPorta: number | null = null;

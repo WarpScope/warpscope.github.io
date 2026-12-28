@@ -1095,6 +1095,13 @@ export class EstrelasNoQuadro {
     return f;
   }
 
+  /** o corpo da candidata que é a fonte da lente */
+  corpoDaFonte(candidata: CandidataVisitada | null): StellarBody | null {
+    for (const p of this.pilotos)
+      for (const s of [p.principal, p.companheira]) if (s && s.clarao === candidata) return s.corpo.corpo;
+    return null;
+  }
+
   private passo(
     s: Superficie,
     pos: THREE.Vector3,

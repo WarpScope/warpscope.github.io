@@ -2599,6 +2599,10 @@ export class StellarBody {
   private readonly taxaDeErupcoes: number;
   /** o ritmo, a força e a cor do clarão desta estrela */
   private readonly clarao: ReturnType<typeof claraoDaEstrela>;
+  /** a luz do clarão deste quadro para a lente (o flash, e um pouco das fitas) */
+  private brilhoDoClarao = 0;
+  /** a cor da luz branca do clarão (luminância 1) e o peso dela (0 no Sol) */
+  readonly luzDoClarao = new THREE.Vector4(1, 1, 1, 0);
   /** o eixo na base da cena (`eixoNaCena`) e o giro em torno dele */
   private readonly qEixo: THREE.Quaternion | null = null;
   private readonly qGiro = new THREE.Quaternion();
@@ -2646,6 +2650,7 @@ export class StellarBody {
     this.taxaDeErupcoes =
       !this.semDinamo && params.activityLevel !== 1 ? taxaDeErupcoesPelaAtividade(params.activityLevel) : 1;
     this.clarao = claraoDaEstrela(params.teffK, params.activityLevel);
+    this.luzDoClarao.set(...corpoNegroUnitario(TEFF_DO_CLARAO_K), this.clarao.peso);
     if (params.eixoNaCena) {
       const [ex, ey, ez] = params.eixoNaCena;
       this.qEixo = new THREE.Quaternion().setFromUnitVectors(
@@ -4188,6 +4193,7 @@ ${glslDoGas(gas, rGas, kAch, true)}
     let sfRib = (0.45 * sfImp + 0.85 * sfGrad) * 1.7 * ctx.surfFlareAmp * this.clarao.forca;
     if (sfEnv < 0.004) sfEnv = 0;
     if (sfRib < 0.004) sfRib = 0;
+    this.brilhoDoClarao = sfEnv + 0.15 * sfRib;
     const sfSep = 0.018 + 0.05 * (1.0 - Math.exp(-ctx.surfFlareT * 0.45));
     const sfLen = 0.055 + 0.04 * (1.0 - Math.exp(-ctx.surfFlareT * 0.45));
     ctx.sunUniforms.uFlare.value.set(ctx.surfFlareDir.x, ctx.surfFlareDir.y, ctx.surfFlareDir.z, sfEnv);
@@ -4196,9 +4202,9 @@ ${glslDoGas(gas, rGas, kAch, true)}
     ctx.sunUniforms.uFlareRib.value.set(sfRib, 0.01, ctx.flareSeedVal);
     if (this.clarao.peso > 0) {
       // ⊘ o ganho da paleta, que a fotosfera inteira leva depois (como em `matizarPelaTemperatura`)
-      const [r, g, b] = corpoNegroUnitario(TEFF_DO_CLARAO_K);
+      const L = this.luzDoClarao;
       const P = ctx.paleta.value as THREE.Vector3;
-      ctx.sunUniforms.uLuzDoClarao.value.set(r / P.x, g / P.y, b / P.z, this.clarao.peso);
+      ctx.sunUniforms.uLuzDoClarao.value.set(L.x / P.x, L.y / P.y, L.z / P.z, L.w);
     }
 
     // --- loops coronais + arcada pós-flare ---
@@ -4376,6 +4382,24 @@ ${glslDoGas(gas, rGas, kAch, true)}
     const tom = ctx.renderer.toneMapping;
     this.corTmp.copy(porCurva(tom, SOL_NO_ACES.limbo, SOL_FORA_DO_ACES.limbo)).multiply(P);
     matizDe(this.corTmp, T, this.matizDaCamada.value);
+  }
+
+  /**
+   * O CLARÃO PARA A LENTE (`PasseDaLente.definirClarao`): escreve em `pos` o
+   * lugar dele na cena e devolve a força. Zero do outro lado da estrela, cheia
+   * de frente, e cai com a distância a partir de ~8 raios (a luz que chega).
+   */
+  claraoNaLente(camera: THREE.Camera, pos: THREE.Vector3): number {
+    if (!(this.brilhoDoClarao > 0) || !this.group.visible) return 0;
+    const malha = this.ctx.sunMesh as THREE.Object3D;
+    malha.localToWorld(pos.copy(this.ctx.surfFlareDir).multiplyScalar(DONOR_RADIUS));
+    const centro = malha.getWorldPosition(this.corTmp);
+    const raio = pos.distanceTo(centro);
+    const normal = this.matizTmp.copy(pos).sub(centro).divideScalar(raio);
+    const paraCamera = centro.copy(camera.position).sub(pos);
+    const d = paraCamera.length();
+    const frente = THREE.MathUtils.smoothstep(paraCamera.dot(normal) / d, 0.04, 0.3);
+    return (this.brilhoDoClarao * frente) / (1 + (d / (8 * raio)) ** 2);
   }
 
   dispose() {

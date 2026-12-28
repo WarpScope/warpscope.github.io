@@ -1510,6 +1510,7 @@ export class Director {
   /** a luz que a lente acendeu no quadro anterior e a fonte dela — o
    *  clarão cede a ela o halo do campo da MESMA estrela (world/clarao.ts) */
   private readonly luzDaLente: LuzDaLenteNoQuadro = { fracao: 0, candidata: null, naTela: 0 };
+  private readonly posDoClarao = new THREE.Vector3();
   /** rascunho da projeção da fonte da lente (o véu do clarão) */
   private readonly ndcDaFonte = new THREE.Vector3();
   /** a força da lente de Ajustes, em % (o passe a guarda; aqui para o clarão ceder a ela) */
@@ -6006,6 +6007,13 @@ export class Director {
       this.visibilidadeDoSol,
       fonte ? fonte.tinta : this.solNoQuadro.transmitanciaDoSolVisto,
       fonte
+    );
+    // o clarão de superfície que a fonte está dando agora acende os raios dele
+    const corpoDaFonte = (fonte && this.estrelasNoQuadro?.corpoDaFonte(fonte.candidata)) || this.sun;
+    this.post.definirClaraoNaLente(
+      this.posDoClarao,
+      corpoDaFonte.claraoNaLente(cam, this.posDoClarao) * this.visibilidadeDoSol,
+      corpoDaFonte.luzDoClarao
     );
     // o clarão lê a MESMA amplitude que o passe acabou de receber (a lei
     // dele, `amplitudeDaLente`, × a força), 0 com a lente desligada
