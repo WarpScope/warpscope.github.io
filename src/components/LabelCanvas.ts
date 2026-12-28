@@ -741,6 +741,8 @@ export class LabelCanvas {
   private readonly achados: ValorDaArvore[] = [];
   /** quem já teve a caixa POSTA na árvore neste quadro */
   private readonly colocados = new Set<string>();
+  /** o lado em que cada nome da lista foi POSTO da última vez, entre quadros */
+  private readonly ladoPosto = new Map<string, boolean>();
   /** o retângulo inflado da consulta, reusado (a folga vive aqui) */
   private readonly consulta: Rect = { left: 0, right: 0, top: 0, bottom: 0 };
 
@@ -905,6 +907,7 @@ export class LabelCanvas {
     this.detalhesQueCabem.clear();
     if (labels.length === 0) {
       this.veredito.clear();
+      this.ladoPosto.clear();
       this.caixas.clear();
     this.marcas.clear();
       this.arvore = new QuadtreeDeRotulos(this.width, this.height);
@@ -923,10 +926,11 @@ export class LabelCanvas {
     // já não projeta continuaria derrubando vizinho por quadros a fio. E
     // ANTES da geometria: senão, no 1º quadro depois de um corte, o
     // assunto novo foge da caixa de quem saiu e nasce 34 px acima
-    for (const chave of this.veredito.keys()) {
+    for (const chave of this.ladoPosto.keys()) {
       if (!this.porChave.has(chave)) {
         this.esquecer(chave);
         this.veredito.delete(chave);
+        this.ladoPosto.delete(chave);
       }
     }
 
@@ -945,6 +949,7 @@ export class LabelCanvas {
     this.indiceDoRodizio = (inicio + janela) % labels.length;
     const plano = this.plano;
     plano.length = 0;
+    let mudou = false;
     for (let i = 0; i < labels.length; i++) {
       const label = labels[i];
       // A MARCA QUE O CLIQUE LÊ (pendência 30). Ela nasce `false` aqui e
@@ -968,10 +973,11 @@ export class LabelCanvas {
       this.arvore.inserir(label.key, label.key, p.caixaDoIcone!);
       if (p.caixaDoTexto) this.arvore.inserir(`${label.key}-texto`, label.key, p.caixaDoTexto);
       else this.arvore.remover(`${label.key}-texto`);
+      if (this.ladoPosto.get(label.key) !== p.esquerda) mudou = true;
+      this.ladoPosto.set(label.key, p.esquerda);
     }
 
     // ── 2) A DISPUTA (a segunda passada, sobre os mesmos 20) ─────
-    let mudou = false;
     for (let i = 0; i < labels.length; i++) {
       const p = plano[i];
       if (!p.candidato || !daVez(i)) continue;
@@ -1360,9 +1366,15 @@ export class LabelCanvas {
     ) {
       ladoPreferido = !ladoPreferido;
     }
-    let esquerda = ladoPreferido;
+    // QUEM JÁ ESTÁ ESCRITO FICA DO LADO EM QUE ESTÁ (27/12), e é ali que
+    // esvai quando perde. Só um nome MAIOR o tira do lugar: o que cada um
+    // faz depende apenas dos maiores que ele, e com a câmera parada o céu
+    // assenta. Se um menor pudesse mandá-lo para o outro lado, os dois se
+    // revezavam: Saturno piscava onze vezes por segundo, a 140% no celular
+    const posto = label.outroLado && !label.dirigido ? this.ladoPosto.get(label.key) : undefined;
+    let esquerda = posto !== undefined && desvioDe(posto) === 0 ? posto : ladoPreferido;
     let textoY = linhaDoTexto;
-    let caixaDoTexto = caixaEm(ladoPreferido, linhaDoTexto);
+    let caixaDoTexto = caixaEm(esquerda, linhaDoTexto);
     if (label.dirigido || label.outroLado) {
       // A EXCEÇÃO DO FILME: só o assunto declarado procura outra linha.
       // Os planetas do sistema em quadro (`outroLado`, 13/11) procuram só
@@ -1373,14 +1385,18 @@ export class LabelCanvas {
       // SEM VAGA NOS DOIS LADOS, o céu navegado dá uma segunda volta em que
       // o nome MENOR que chegou antes cede (27/12): Plutão, já escrito onde
       // Saturno cabia, tirava Saturno da tela.
-      busca: for (let lado = 0; lado < (label.dirigido ? 2 : 4); lado++) {
-        const esq = lado % 2 === 0 ? ladoPreferido : !ladoPreferido;
+      const voltas: [esquerda: boolean, menorCede: boolean][] = [[ladoPreferido, false], [!ladoPreferido, false]];
+      if (!label.dirigido) {
+        voltas.push([ladoPreferido, true], [!ladoPreferido, true]);
+        if (posto !== undefined && !this.escondidoNaDisputa(label.key)) voltas.unshift([posto, true]);
+      }
+      busca: for (const [esq, menorCede] of voltas) {
         // o outro lado só é vaga se o texto couber nele inteiro (a borda)
-        if (lado % 2 === 1 && desvioDe(esq) !== 0) continue;
+        if (esq !== ladoPreferido && desvioDe(esq) !== 0) continue;
         for (const passo of label.dirigido ? DESLOCAMENTOS_DIRIGIDOS : MESMA_LINHA) {
           const y = ancoraY + passo * k;
           const tentativa = caixaEm(esq, y);
-          if (this.ocupado(tentativa, 8 * k, label, lado > 1) || this.sobreDisco(label, tentativa)) continue;
+          if (this.ocupado(tentativa, 8 * k, label, menorCede) || this.sobreDisco(label, tentativa)) continue;
           const traco: Rect = {
             left: Math.min(ancoraX, ancoraX + (esq ? -1 : 1) * 10 * k),
             right: Math.max(ancoraX, ancoraX + (esq ? -1 : 1) * 10 * k),
@@ -1426,26 +1442,13 @@ export class LabelCanvas {
     this.arvore.consultar(this.consulta, this.achados);
     for (const v of this.achados) {
       if (v.dono === label.key) continue;
-      // quem perderia a disputa para este nome sai daqui, e o anel vai junto;
-      // só o anel na caixa ainda conta, porque aí o nome dele não sairia. E
-      // só cede quem não tem outro lugar: dois que trocam de lado um pelo
-      // outro piscavam (sonda de 27/12, 112 de 6000 arranjos)
       const oponente = this.porChave.get(v.dono);
-      if (
-        menorCede &&
-        oponente &&
-        !oponente.outroLado &&
-        !oponente.dirigido &&
-        ordemDaDisputa(label, oponente) < 0 &&
-        this.achados.some((o) => o.nome === `${v.dono}-texto`)
-      ) {
-        continue;
-      }
-      // quem está escondido não reserva — MAS quem já foi POSTO neste
-      // quadro reserva mesmo carregando o veredito velho: ele ainda vai
-      // ser julgado hoje, e dois assuntos do roteiro não podem escolher a
-      // mesma linha por causa da ordem em que foram planejados
-      if (this.escondidoNaDisputa(v.dono) && !this.colocados.has(v.dono)) continue;
+      if (menorCede && oponente && ordemDaDisputa(label, oponente) < 0) continue;
+      // quem está escondido não reserva — MAS no filme quem já foi POSTO
+      // neste quadro reserva mesmo carregando o veredito velho: ele ainda
+      // vai ser julgado hoje, e dois assuntos do roteiro não podem escolher
+      // a mesma linha por causa da ordem em que foram planejados
+      if (this.escondidoNaDisputa(v.dono) && !(label.dirigido && this.colocados.has(v.dono))) continue;
       return true;
     }
     return false;
@@ -1654,6 +1657,7 @@ export class LabelCanvas {
     // quadro velho não sobrevive a uma janela nova.
     this.arvore.redimensionar(width, height);
     this.veredito.clear();
+    this.ladoPosto.clear();
   }
 }
 

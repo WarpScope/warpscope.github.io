@@ -551,6 +551,33 @@ describe('um lugar por nome — ou cabe ali, ou some', () => {
     expect([...vistas]).toHaveLength(1);
   });
 
+  it('o planeta sem lugar não tranca a vaga de outro quadro sim, quadro não (27/12)', () => {
+    // Urano, já derrotado, fechava a vaga de Saturno só nos quadros em que o
+    // rodízio punha os dois juntos: com mais de 20 nomes em quadro, piscava
+    const { rotulos } = bancada();
+    const em = (key: string, nome: string, dx: number, dy: number, distPc: number) => ({
+      ...rotulo(key, nome, 0.5 + dx / 1200, 0.45 + dy / 1200, dx ? 50 : 100),
+      distPc,
+      detalhe: '',
+      comAnel: true,
+      ...(dx ? { outroLado: true } : {}),
+    });
+    // à direita dos três está o Sol; à esquerda, Urano fica no meio dos outros dois
+    const sol = em('corpo:sun', 'Sol', 0, 0, 1);
+    const netuno = em('corpo:neptune', 'Netuno', -30, -26, 1);
+    const urano = em('corpo:uranus', 'Urano', -30, -8, 2);
+    const saturno = em('corpo:saturn', 'Saturno', -30, 10, 3);
+    const estrelas = Array.from({ length: 41 }, (_, i) => rotulo(`e${i}`, 'E', 0.05 + (i % 9) * 0.04, 0.05 + Math.floor(i / 9) * 0.05, 5));
+    const ceu = [sol, netuno, urano, ...estrelas.slice(0, 5), saturno, ...estrelas.slice(5)];
+    const vistas = new Set<string>();
+    for (let i = 0; i < 30; i++) {
+      estrelas[40].x += 0.001; // o relógio corre: sempre há algo andando em quadro
+      rotulos.draw(ceu);
+      if (i >= 12) vistas.add([sol, netuno, urano, saturno].map((l) => (l.desenhado ? l.name : '-')).join(' '));
+    }
+    expect([...vistas]).toEqual(['Sol Netuno - Saturno']);
+  });
+
   it('o nome pousa na MESMA ALTURA da âncora: acabaram os traços em diagonal', () => {
     // A TEIA QUE O DONO VIU eram os deslocamentos verticais: um nome que
     // não cabia subia até 102 px e puxava um risco diagonal até o ponto.
