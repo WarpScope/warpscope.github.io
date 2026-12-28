@@ -738,8 +738,11 @@ export function cirurgiaDaPele(fragment: string, piso: number, fibrilas: number)
   let f = trocarUma(
     fragment,
     '  float kNear = clamp(close*1.2 + 0.15, 0.0, 1.0);',
-    '  vec4 cabe = 1.0 - smoothstep(0.35, 0.90, vec4(1.45, 3.5, 7.0, 14.0)*uGranFreq*length(fwidth(sp)));\n' +
-      `  vec4 pesoDoAssado = vec4(vec3(${literalGlsl(REDE_VARRIDA)}*cabe.w), cabe.x);`,
+    '  vec3 cabe = 1.0 - smoothstep(0.35, 0.90, vec3(1.45, 3.5, 7.0)*uGranFreq*length(fwidth(sp)));\n' +
+      // a proximidade é a do pixel de frente (a área vezes mu): de raspão ele estica, e o chão rasante passava por distante
+      '  float deFrente = 1.414*sqrt(length(cross(dFdx(sp), dFdy(sp)))*mu);\n' +
+      '  float perto = 1.0 - smoothstep(0.35, 0.90, 14.0*uGranFreq*deFrente);\n' +
+      `  vec4 pesoDoAssado = vec4(vec3(${literalGlsl(REDE_VARRIDA)}*perto), cabe.x);`,
     quem
   );
   f = trocarUma(
@@ -764,8 +767,8 @@ export function cirurgiaDaPele(fragment: string, piso: number, fibrilas: number)
   f = trocarUma(f, '  if (close > 0.003){', '  if (cabe.y > 0.003){', quem);
   f = trocarUma(f, 'close * fibF * 0.16', `cabe.y * fibF * 0.16 * ${literalGlsl(fibrilas)}`, quem);
   f = trocarUma(f, '    float closer = 1.0 - smoothstep(3.5, 4.8, uCamDist);', '    float closer = cabe.z;', quem);
-  // o filamento segue a coisa mais escura do disco também sobre a rede acesa
-  f = trocarUma(f, '  heat *= 1.0 - fil*0.55;', '  heat *= 1.0 - fil*0.75;', quem);
+  // de longe o filamento segue a coisa mais escura do disco sobre a rede acesa; de perto essa força lia como risco
+  f = trocarUma(f, '  heat *= 1.0 - fil*0.55;', '  heat *= 1.0 - fil*mix(0.75, 0.55, perto);', quem);
   // a cromosfera do limbo é um FIO no contorno: larga como era, ela invertia a borda (114 % do centro)
   return trocarUma(f, 'uCorDoLimbo * pow(1.0-mu, 3.5)', 'uCorDoLimbo * pow(1.0-mu, 14.0)', quem);
 }
