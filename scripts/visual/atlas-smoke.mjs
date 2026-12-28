@@ -499,6 +499,8 @@ async function principal() {
     // baixo medem o GESTO, não o portal — então elas pedem a casa antes de
     // medir, em vez de julgar o clique num quadro em que ele promete outra
     // coisa.
+    // A tinta conta acima de 100 de 255: nome não escolhido é pintado a
+    // 0,55 (140), e na abertura ninguém está escolhido.
     await sessao.js('window.__director.focarNoSistema()');
     await sessao.assentar();
     const tinta = await sessao.js(`(() => {
@@ -506,7 +508,7 @@ async function principal() {
     const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
     for (let y = 0; y < c.height; y += 2) {
       for (let x = 0; x < c.width; x += 2) {
-        if (d[(y * c.width + x) * 4 + 3] > 200) return { x, y };
+        if (d[(y * c.width + x) * 4 + 3] > 100) return { x, y };
       }
     }
     return null;
@@ -568,7 +570,7 @@ async function principal() {
       const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
       for (let y = 0; y < c.height; y += 2) {
         for (let x = 0; x < c.width; x += 2) {
-          if (d[(y * c.width + x) * 4 + 3] > 200) return { x, y };
+          if (d[(y * c.width + x) * 4 + 3] > 100) return { x, y };
         }
       }
       return null;
@@ -1741,9 +1743,11 @@ async function principal() {
     // "saco" de até 5, permitido mas não exigido; os corpos e as outras 12
     // estrelas continuam exigidos um a um. Piso 16: o medido, para o
     // veredito não afrouxar além do que já se viu.
+    // RE-PINADO EM 27/12: Urano entra. Com os nomes numa família só, a
+    // caixa dele deixou de encostar na marca do Sol.
     const NA_ABERTURA_MIN = 16;
     const NA_ABERTURA_MAX = 20;
-    const CORPOS_COM_NOME = ['neptune', 'pluto', 'sun'];
+    const CORPOS_COM_NOME = ['neptune', 'pluto', 'sun', 'uranus'];
     const corposDaAbertura = [...nomesDaAbertura.corpos].sort();
     const bateOsCorpos =
       corposDaAbertura.length === CORPOS_COM_NOME.length
@@ -1940,7 +1944,8 @@ async function principal() {
     // ele que diz que a tela guarda os que estão LONGE do nó (Netuno e
     // Plutão, nas órbitas de fora) e cala os que se empilham sobre o
     // clarão. Trocar Netuno por Júpiter seria outra lei, não outro número.
-    const NO_TETO = ['neptune', 'pluto', 'sun'];
+    // (re-pinado em 27/12: Urano cabe, pela mesma causa da abertura)
+    const NO_TETO = ['neptune', 'pluto', 'sun', 'uranus'];
     // e o total, que desde a revogação do orçamento (item 125, F3) já não
     // é o número de corpos: as estrelas de fundo que não colidem ficam
     // (re-pinado em 04/09, item 132: 17 — as mesmas catorze estrelas da

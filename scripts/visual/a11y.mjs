@@ -1201,7 +1201,7 @@ async function julgarFerramentasDoAtlas(s) {
     ...document.querySelectorAll('#barra-mais-ferramentas button')
   ].map((b) => b.textContent.trim()))`));
   conferir(
-    ['Viagem galáctica', 'Viagem solar', 'Viagem estelar'].every((nome) => filmes.includes(nome)),
+    ['Viagem galáctica', 'Viagem solar', 'Viagem estelar'].every((nome) => filmes.some((f) => f.startsWith(nome))),
     `atlas: Filmes mostra as viagens pelo nome (${filmes.join(' · ')})`
   );
   await s.js(`document.querySelector('${gatilhoFilmes}').click()`);
@@ -1358,15 +1358,24 @@ try {
   const antes = await sessao.js(
     "(document.querySelector('.atlas-ficha-nome')||{}).textContent||''"
   );
+  // tinta de um nome NÃO escolhido: o escolhido é o único opaco (> 200),
+  // e a procura pula a caixa dele
   const tinta = await sessao.js(`(() => {
     const c = document.querySelector('.label-canvas');
     const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
-    for (let y = 0; y < c.height; y += 2) {
-      for (let x = 0; x < c.width; x += 2) {
-        if (d[(y * c.width + x) * 4 + 3] > 200) return { x, y };
+    const acima = (piso, fora) => {
+      const achados = [];
+      for (let y = 0; y < c.height; y += 2) {
+        for (let x = 0; x < c.width; x += 2) {
+          if (d[(y * c.width + x) * 4 + 3] > piso && !fora(x, y)) achados.push({ x, y });
+        }
       }
-    }
-    return null;
+      return achados;
+    };
+    const escolhido = acima(200, () => false);
+    const [x0, x1] = [Math.min(...escolhido.map((p) => p.x)) - 20, Math.max(...escolhido.map((p) => p.x)) + 20];
+    const [y0, y1] = [Math.min(...escolhido.map((p) => p.y)) - 20, Math.max(...escolhido.map((p) => p.y)) + 20];
+    return acima(100, (x, y) => x > x0 && x < x1 && y > y0 && y < y1)[0] || null;
   })()`);
   if (!tinta) {
     conferir(false, 'atlas: nenhum rótulo desenhado para clicar');
@@ -1649,7 +1658,7 @@ try {
     `selo: a posição "Real" troca a luz ao vivo ("${emReal.luz}", linha fechada: "${resumoEmReal.texto}")`
   );
   conferir(
-    urlEmReal.includes('luz=real') && urlEmReal.includes('nocat')
+    urlEmReal.includes('luz=real') && urlEmReal.includes('nogal')
       && vistaEmReal.camadasEscondidas.length === 1,
     `selo: e só a luz — a camada segue desligada e a URL guarda as duas escolhas (${urlEmReal})`
   );
