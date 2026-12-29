@@ -6,7 +6,9 @@ WarpScope — O filme com som passa a ser a Viagem solar do cartaz, desde 28/12/
 - **O que mudou:** `FORA_DO_CARTAZ` guarda agora o `solar`; os dois botões da página abrem `?filme=luz`; voz e música nascem ligadas e esperam o primeiro toque (Iniciar, cartaz, menu, qualquer um); `?voz=guia` deixou de ser lido, e os links velhos com ele seguem servindo.
 - **Os códigos dos filmes ficam como estão** (`luz` e `solar`), ao contrário da troca desenhada mais abaixo: o "Endereço" é montado a partir do `solar`, e os três clipes da página (`listas.ts`) apontam tempos do corte antigo.
 - **Provado com o telefone em pé simulado e a regra de toque do iPhone** (`capturas/filme-com-som-1228/`): página → Iniciar, tela de título, menu do Atlas e recarregar no meio do filme; nos quatro, voz e música soam no relógio do filme. Voz desligada pelo botão: entra a música inteira. `?filme=solar`, clipe com tempo e "Endereço" abrem como antes, sem som.
-- **Custo, primeira visita a 6 Mb/s, dois pares:** Iniciar aos 20,8 s com som e 20,9 sem; do toque ao filme andar, 6,2 e 6,2 s.
+- **Custo, primeira visita a 6 Mb/s, com o relevo da Lua como no ar, dois pares:** Iniciar aos 24,1 e 24,3 s com som, 24,3 e 24,3 sem; do toque ao filme andar, 3,3 s nos quatro. Tocando assim que o botão aparece, a primeira fala entra na hora e a música aos 3,4 s do filme, trecho em que ela ainda é quase silêncio.
+- **Conferido em 28/12:** 4594 testes, 2 pulados, nenhuma falha; tipos, lint e pacote certos; juízes de acessibilidade e do filme na tela verdes, no servidor de desenvolvimento.
+- **Prévia para o telefone:** `node capturas/filme-com-som-1228/ferramentas/previa.mjs 4281 dist <IP desta rede>`, depois de `npm run build`; entrega o relevo da Lua e da Terra, que o `vite preview` não tem.
 - **Limites:** nenhum aparelho de verdade viu isto ainda. No iPhone, a chave de silencioso pode calar o som do filme (WebKit 237322); não mexido às cegas: o teste dele, com e sem silencioso, decide. Link com `t` e `play=1` corre mudo até o primeiro toque. A voz é em inglês também para quem lê em português, com legenda.
 
 ## Eventos estelares — publicado em 28/12 (PR 14, `c25c5407`)
