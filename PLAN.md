@@ -1,7 +1,16 @@
-WarpScope — A abertura da Viagem solar pronta desde o primeiro quadro, desde 29/12/2026
+WarpScope — O som da Viagem solar sem repetir em aparelho lento, desde 29/12/2026
 
-## Abertura da Viagem solar — leia isto primeiro; abaixo vêm o filme com som, o motor das estrelas e a grande revisão (publicados) e o histórico
-- **Onde:** ramo `lua-nitida-na-abertura`, a partir da `main` `b1c978eb`. O Codex coordena o merge.
+## Som sem gagueira — leia isto primeiro; abaixo vêm a abertura, o filme com som, o motor das estrelas e a grande revisão (publicados) e o histórico
+- **Onde:** ramo `som-sem-gagueira`, a partir da `main` `46e6982d`. O Codex coordena o merge.
+- **Pedido (29/12, iPhone):** "O som do celular tá glitching, ele repete várias vezes no início, tá parecendo um robogago."
+- **Causa:** o relógio do filme andava no máximo 50 ms por quadro (o passo grampeado da física). Abaixo de 20 quadros por segundo, ou num engasgo, o filme atrasava; a voz e a música não esperam, e o acerto as puxava de volta a cada segundo, repetindo o trecho.
+- **O que mudou:** a 1×, o relógio do filme anda o tempo que passou de verdade (`passoDoFilme`, `director.ts`); o som se acerta pelo instante de agora, não pelo do último quadro (`instanteDoSom`), e um engasgo deixou de contar como salto. O grampo segue valendo para a física, para 2× e 4×, para o primeiro passo depois da abertura, da pausa e da aba escondida, e para quadro que demora mais de 5 s.
+- **Preço:** num engasgo a imagem agora pula para onde a fala está, em vez de o filme esperar.
+- **Medido** (telefone simulado, som nativo do iPhone, 13 s pelo menu, recuos da voz e da música em cada caso): a 12 quadros por segundo, 17 antes e 0 depois; com seis engasgos de 0,3 a 0,9 s, 6 antes e 0 depois. Bancada: `gago.mjs` e `gago-cenas.mjs` em `capturas/lua-nitida-1229/ferramentas/`.
+- **Limite:** nenhum iPhone de verdade viu isto ainda; os quadros lentos foram induzidos.
+
+## Abertura da Viagem solar — publicada em 29/12 (PR 16, `46e6982d`)
+- **Onde:** ramo `lua-nitida-na-abertura`, a partir da `main` `b1c978eb`.
 - **Pedido (29/12):** pelo menu, o filme abria com o chão da Lua borrado e uma bolinha branca no lugar da Terra; pela página, não.
 - **Causa:** a tela acendia 2 s depois do toque, tivesse ou não chegado a primeira tomada. A página adianta os arquivos antes de Iniciar; o menu e a tela de título, não. O som só agrava, por dividir a rede: sem ele o defeito é o mesmo.
 - **O que mudou:** a tela só acende com a primeira tomada completa: o terreno da vista, a Terra e o primeiro pedaço da voz e da música. Não há teto de espera; se passam 8 s sem chegar NADA do que falta (`PARADA_DA_ABERTURA_MS`), o filme abre com o que houver. Enquanto isso, o que não aparece na tomada espera a vez (raízes do terreno, ar da Terra), a Lua dispensa o globo de reserva se o terreno já a cobre, o som pede só os primeiros 20 s, e a tela diz que está preparando.

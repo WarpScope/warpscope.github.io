@@ -846,6 +846,80 @@ describe('o atlas da pirâmide sem leitor sai da GPU', () => {
   });
 });
 
+describe('o relógio do filme a 1× é o do som (29/12): o quadro lento não o atrasa, e a voz não volta para repetir', () => {
+  // Os métodos REAIS do director.ts num Director de mentira, quadro a quadro.
+  const corpo = (assinatura: string) => {
+    const i = FONTE.indexOf(`\n  ${assinatura} {\n`);
+    expect(i, `\`${assinatura}\` sumiu do director.ts`).toBeGreaterThan(0);
+    const ini = i + assinatura.length + 6;
+    return FONTE.slice(ini, FONTE.indexOf('\n  }', ini));
+  };
+  const ANDA = new Function(corpo('private get filmeAnda(): boolean'));
+  const PASSO = new Function('agora', 'dt', 'ENGASGO_MAXIMO_S', corpo('private passoDoFilme(agora: number, dt: number): number'));
+  const ANDAR = new Function('dt', corpo('private andarOFilme(dt: number)'));
+  const DO_SOM = new Function('performance', corpo('get instanteDoSom(): number'));
+  const VISIBILIDADE = new Function('document', corpo('private readonly aoMudarVisibilidade = () =>'));
+  const TETO = Number(FONTE.match(/const ENGASGO_MAXIMO_S = (\d+);/)![1]);
+
+  const bancada = () => {
+    const d = {
+      phase: 'journey', freezeJourney: false, aberturaDoFilme: null as object | null,
+      playbackRate: 1, filmeEm: null as number | null, journeyT: 0, engine: { quadroEm: 1000 },
+      get filmeAnda() { return ANDA.call(d) as boolean; },
+      passoDoFilme: (agora: number, dt: number) => PASSO.call(d, agora, dt, TETO) as number,
+      /** um quadro que chega `ms` depois do anterior, com o passo grampeado do engine */
+      quadro(ms: number) {
+        d.engine.quadroEm += ms;
+        ANDAR.call(d, Math.min(ms / 1000, 0.05));
+      },
+      doSom: (ms: number) => DO_SOM.call(d, { now: () => d.engine.quadroEm + ms }) as number,
+    };
+    d.quadro(16);
+    d.journeyT = 0;
+    return d;
+  };
+
+  it('a 12 quadros por segundo e com engasgos, dez segundos de relógio são dez segundos de filme', () => {
+    const d = bancada();
+    for (let i = 0; i < 100; i++) d.quadro(83);
+    d.quadro(900);
+    d.quadro(800);
+    expect(d.journeyT).toBeCloseTo(10, 6);
+    // no meio do quadro que demora, o som já se acerta pelo instante de agora
+    expect(d.doSom(700)).toBeCloseTo(10.7, 6);
+  });
+
+  it('a abertura, a pausa, a aba escondida e o aparelho que dormiu não viram tempo de filme', () => {
+    const d = bancada();
+    d.aberturaDoFilme = {};
+    d.quadro(3000);
+    expect(d.doSom(400)).toBe(0);
+    d.aberturaDoFilme = null;
+    d.quadro(800);
+    expect(d.journeyT).toBeCloseTo(0.05, 6);
+    d.freezeJourney = true;
+    d.quadro(4000);
+    d.freezeJourney = false;
+    d.quadro(700);
+    expect(d.journeyT).toBeCloseTo(0.1, 6);
+    VISIBILIDADE.call(d, { hidden: true });
+    expect(d.doSom(3000)).toBeCloseTo(0.1, 6);
+    VISIBILIDADE.call(d, { hidden: false });
+    d.quadro(3000);
+    expect(d.journeyT).toBeCloseTo(0.15, 6);
+    d.quadro(60000);
+    expect(d.journeyT).toBeCloseTo(0.2, 6);
+  });
+
+  it('a 2× e 4×, sem som, o passo é o de sempre', () => {
+    const d = bancada();
+    d.playbackRate = 2;
+    d.quadro(83);
+    expect(d.journeyT).toBeCloseTo(0.1, 6);
+    expect(d.doSom(50)).toBeCloseTo(0.1, 6);
+  });
+});
+
 describe('o salto da câmera chega ao palco: o seek e o corte declarado estalam a cessão por UM tick (E0 do ponto de luz)', () => {
   // O ponto branco sobre Júpiter aos 158 s do solar (06/10) era a cessão
   // animando 300 ms a partir do instante ANTERIOR ao seek. O tick é DOM +

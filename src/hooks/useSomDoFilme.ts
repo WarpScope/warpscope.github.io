@@ -232,7 +232,7 @@ export function useSomDoFilme(directorRef: RefObject<Director | null>, disponive
     const { voz, musica } = pedido.current;
     if (!voz && !musica) return;
     const m = abrirMesa();
-    const t = directorRef.current?.currentTime ?? 0;
+    const t = directorRef.current?.instanteDoSom ?? 0;
     if (voz) m.voz.liberar(t);
     if (musica) (voz ? m.comVoz : m.inteira).liberar(t);
   }, [directorRef, abrirMesa]);
@@ -248,7 +248,7 @@ export function useSomDoFilme(directorRef: RefObject<Director | null>, disponive
   useEffect(() => {
     if (!ligado) return;
     const m = abrirMesa();
-    const relogio = () => directorRef.current?.currentTime ?? 0;
+    const relogio = () => directorRef.current?.instanteDoSom ?? 0;
     const calarTudo = () => Object.values(m).forEach((f) => f.calar(PASSAGEM_S));
     const dono = directorRef.current;
     if (dono) {
@@ -260,16 +260,21 @@ export function useSomDoFilme(directorRef: RefObject<Director | null>, disponive
     }
     let quadro = 0;
     let anterior = relogio();
+    let emAnterior = performance.now();
     let firmeDesde = Infinity;
     let andouEm = 0;
     const passo = (agora: number) => {
       quadro = requestAnimationFrame(passo);
       const director = directorRef.current;
       if (!director) return;
-      const t = director.currentTime;
+      const t = director.instanteDoSom;
+      const em = performance.now();
       const andou = t - anterior;
+      // o engasgo não é salto: o filme andou o que o relógio de parede andou, e o som também
+      const saltou = andou - (em - emAnterior) / 1000;
       anterior = t;
-      if (andou < 0 || andou > SALTO_S) firmeDesde = Infinity;
+      emAnterior = em;
+      if (andou < 0 || saltou > SALTO_S) firmeDesde = Infinity;
       else if (andou > 0) {
         andouEm = agora;
         if (firmeDesde === Infinity) firmeDesde = agora;

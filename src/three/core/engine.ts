@@ -999,6 +999,8 @@ export class Engine {
 
   private timer = new THREE.Timer();
   private raf = 0;
+  /** o carimbo do quadro que corre, na régua de `performance.now()` */
+  quadroEm = 0;
   private tickFns = new Set<(t: number, dt: number) => void>();
   private resizeFns = new Set<(w: number, h: number) => void>();
   private qualityFns = new Set<(quality: QualityLevel) => void>();
@@ -1324,6 +1326,7 @@ export class Engine {
     const loop = (timestamp: number) => {
       this.raf = requestAnimationFrame(loop);
       this.timer.update(timestamp);
+      this.quadroEm = timestamp;
       // DUAS grandezas do mesmo quadro (item 68): o real, que o medidor
       // conta, e o grampeado, que o integrador anda.
       const dtReal = this.timer.getDelta();
