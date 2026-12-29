@@ -361,6 +361,8 @@ export interface EstadoDaTerra {
   /** fetch de manifest/textura em voo, ou troca opcional (volume, ar
    *  tabelado) compilando — segura o sinal de captura. */
   carregando: boolean;
+  /** o que já chegou dele (`EstadoNoPalco.passos`) */
+  passos?: number;
   /**
    * em quadro, a imagem inteira ainda vai virar o chão de perto
    * (`LadrilhosDoCorpo.levaPorVir`): a cortina de abertura do filme espera
@@ -1130,6 +1132,7 @@ export class TerraResolvida {
       (this.nuvensVolumetricas && this.estadoDoVolume === 'aquecendo') ||
       (this.querArTabelado && this.variante === 'profundidade' && this.estadoDoArTabelado === 'gerando') ||
       this.fusaoDoAr !== null;
+    e.passos = this.texturas.passos + (this.ladrilhos?.passos ?? 0);
     e.gateArmado = this.armado;
     this.group.visible = emQuadro;
 

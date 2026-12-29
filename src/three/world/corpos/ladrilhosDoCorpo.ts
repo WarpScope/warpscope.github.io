@@ -15,7 +15,7 @@ import {
   type Ladrilho,
   type VistaDosLadrilhos,
 } from '../../../lib/atlas/gradeDeLadrilhos';
-import { ANISOTROPIA_DOS_MAPAS, aquecerProgramas, type QuemSobe, type VezDaImagem } from './texturas';
+import { ANISOTROPIA_DOS_MAPAS, aquecerProgramas, contandoOsBytes, type QuemSobe, type VezDaImagem } from './texturas';
 
 const MIB = 1024 ** 2;
 /** fusão de quando um trecho sai da imagem inteira para o primeiro ladrilho */
@@ -41,9 +41,10 @@ const LADRILHOS_DO_ANEL = 32;
 const FOLGA_DA_PRE_BUSCA = 16;
 /**
  * Rede: buscas simultâneas, das quais a fonte externa (a NASA) ocupa no máximo
- * oito — as outras quatro ficam para o que o próprio site serve. Pedido sem
- * resposta (nem cabeçalho) no prazo é falha: um servidor pendurado prendia as
- * vagas para sempre. O prazo do site é folgado para um 3G não derrubar a altura.
+ * oito — as outras quatro ficam para o que o próprio site serve. Pedido que passa
+ * o prazo sem receber nada é falha: um servidor pendurado, antes da resposta ou no
+ * meio dela, prendia as vagas para sempre. O prazo do site é folgado para um 3G
+ * não derrubar a altura.
  */
 const PEDIDOS_SIMULTANEOS = 12;
 const PEDIDOS_EXTERNOS = 8;
@@ -133,8 +134,10 @@ interface Pedido {
   aborto: AbortController;
   ultimoQuadro: number;
   externo: boolean;
-  desde: number;
-  respondeu: boolean;
+  /** quando saiu, ou quando chegou o último pedaço: o prazo conta o silêncio, não a descida */
+  sinalEm: number;
+  /** o arquivo desceu inteiro: daqui em diante é decodificação, sem prazo */
+  chegou: boolean;
   bitmap?: ImageBitmap;
 }
 
@@ -253,6 +256,7 @@ export class LadrilhosDoCorpo {
   private faixa: FaixaDosLadrilhos | null = null;
   /** falhas seguidas e pausa de cada fonte: a NASA caída não pausa o site */
   private readonly rede = { externo: { falhas: 0, pausaAte: 0 }, site: { falhas: 0, pausaAte: 0 } };
+  private andouEm = Number.NaN;
   private quadroDaSubida = -1;
   private descartado = false;
   /** o aquecimento do programa das malhas em curso; enquanto houver, elas não aparecem */
@@ -296,6 +300,28 @@ export class LadrilhosDoCorpo {
   get levaPorVir(): boolean {
     return this.faltaNaLeva || this.fundindoALeva;
   }
+
+  /** há ladrilho da vista desenhado, neste ou num nível mais grosso */
+  get desenhando(): boolean {
+    return this.desenhadas.size > 0;
+  }
+
+  /** muda a cada pedaço que chega da rede ou sobe à placa (`EstadoNoPalco.passos`) */
+  passos = 0;
+
+  /** a rede ainda entrega: o último pedaço chegou há menos de `LEVA_PARADA_MS` (o primeiro pedido vale como um) */
+  get chegando(): boolean {
+    return this.agora() - this.andouEm < LEVA_PARADA_MS;
+  }
+
+  /**
+   * A TELA ESTÁ APAGADA, à espera desta vista inteira (a cortina de abertura
+   * do filme): os ladrilhos dela vêm direto, sem a base, que só serve de
+   * reserva a quem olha, e sem esperar a imagem inteira; as raízes e o anel
+   * só depois que a tela acende, para não dividir a linha com o que ela ainda
+   * espera dos outros; nada funde; e o que falhou uma vez ainda se espera.
+   */
+  telaApagada = false;
 
   /** todo trecho da tela tem ladrilho em todos os canais: a imagem inteira não aparece em lugar nenhum */
   get cobreATela(): boolean {
@@ -435,6 +461,7 @@ export class LadrilhosDoCorpo {
     void aquecendo?.then(() => {
       if (this.descartado || this.aquecendo !== aquecendo) return;
       this.aquecendo = null;
+      if (this.telaApagada) return;
       // o que subiu na espera nunca apareceu: a fusão começa agora, sem estalo
       const agora = this.agora();
       for (const textura of this.prontas.values()) {
@@ -456,7 +483,8 @@ export class LadrilhosDoCorpo {
     });
     const cor = canais.find(({ canal }) => canal.nome === 'cor')!;
     const gradeDoTeto = { ...grade, nivelMaximo: Math.min(grade.nivelMaximo, teto.nivel) };
-    const selecao = vista && cor.globo
+    // sem o mapa do globo, só o que se escolheu com a tela apagada, enquanto houver ladrilho na tela
+    const selecao = vista && (cor.globo || this.telaApagada || this.desenhando)
       ? selecionarLadrilhos(gradeDoTeto, vista, { maxLadrilhos: teto.malhas, relevoMaximo: perfil.relevoMaximo })
       : null;
     const folhas = selecao?.ladrilhos ?? [];
@@ -487,7 +515,7 @@ export class LadrilhosDoCorpo {
           if (l.nivel < nivelMinimo || reserva?.nivel === alvo.nivel ||
             canal.querPedir?.(cossenoDoSol, raioAngular) === false) continue;
           const naFrente = canal.principal ?? canal.nome === principal;
-          if (canal.junto && protegerReservas && naFrente && !reserva) {
+          if (canal.junto && protegerReservas && naFrente && !reserva && !this.telaApagada) {
             const daBase = alvo.nivel > perfil.nivelDaBase ? ancestral(alvo, perfil.nivelDaBase) : alvo;
             base.set(chaveDoCanal(canal, daBase), { canal, ladrilho: daBase });
           }
@@ -523,7 +551,7 @@ export class LadrilhosDoCorpo {
     else if (this.pedidos.size === 0) this.foiFoco = false;
     const largado = this.foiFoco && !this.noFoco;
     for (const [chave, pedido] of this.pedidos) {
-      if (!pedido.respondeu && agora - pedido.desde >= (pedido.externo ? PRAZO_EXTERNO_MS : PRAZO_DO_SITE_MS)) {
+      if (!pedido.chegou && agora - pedido.sinalEm >= (pedido.externo ? PRAZO_EXTERNO_MS : PRAZO_DO_SITE_MS)) {
         pedido.aborto.abort();
         this.pedidos.delete(chave);
         this.preBusca.delete(chave);
@@ -539,8 +567,12 @@ export class LadrilhosDoCorpo {
     }
     this.subir(todos, quadro);
     // o que é de uma fonte em pausa (falhas seguidas) não será pedido tão cedo
-    const nadaPorVir = ![...desejados].some(([chave, { canal }]) =>
-      !this.tentarDepoisDe.has(chave) && agora >= this.redeDo(canal).pausaAte);
+    const nadaPorVir = ![...desejados].some(([chave, { canal }]) => {
+      const falha = this.tentarDepoisDe.get(chave);
+      return this.telaApagada
+        ? !falha || (falha.falhou && falha.ate !== Infinity)
+        : !falha && agora >= this.redeDo(canal).pausaAte;
+    });
     this.andarALeva([...semLadrilho].filter(([chave, { canal }]) =>
       !this.prontas.has(chave) && !this.tentarDepoisDe.has(chave) && agora >= this.redeDo(canal).pausaAte
     ).map(([chave]) => chave), agora);
@@ -632,6 +664,7 @@ export class LadrilhosDoCorpo {
       );
     }
     this.pedir(this.faltaNaLeva ? semLadrilho : desejados, quadro, limiteDePedidos);
+    if (this.telaApagada) return;
     if (!this.faltaNaLeva) this.pedir(residentes, quadro, limiteDePedidos);
     // O anel pede quando a tela não tem mais nada por pedir, mesmo com pedidos dela
     // em voo (esperar a tela inteira baixada travava a pré-busca em movimento
@@ -663,7 +696,7 @@ export class LadrilhosDoCorpo {
   /** com a tela coberta (ou no teto da espera), tudo o que esperava começa a fundir no mesmo quadro */
   private acenderALeva(agora: number): void {
     for (const textura of this.prontas.values()) {
-      if (textura.userData.prontaEm === Infinity) textura.userData.prontaEm = agora;
+      if (textura.userData.prontaEm === Infinity) textura.userData.prontaEm = this.telaApagada ? -Infinity : agora;
     }
   }
 
@@ -777,8 +810,9 @@ export class LadrilhosDoCorpo {
       const externo = desejo.canal.externo === true;
       if (!this.podePedir(chave, desejo.canal, agora) || (externo && externos >= PEDIDOS_EXTERNOS)) continue;
       if (externo) externos++;
-      const pedido = { aborto: new AbortController(), ultimoQuadro: quadro, externo, desde: agora, respondeu: false };
+      const pedido = { aborto: new AbortController(), ultimoQuadro: quadro, externo, sinalEm: agora, chegou: false };
       this.pedidos.set(chave, pedido);
+      if (Number.isNaN(this.andouEm)) this.andouEm = agora;
       void this.baixar(chave, desejo, pedido);
     }
   }
@@ -793,9 +827,14 @@ export class LadrilhosDoCorpo {
         referrerPolicy: 'no-referrer',
         priority: this.noFoco ? 'auto' : 'low',
       });
-      pedido.respondeu = true;
       if (!resposta.ok) throw new Error(`HTTP ${resposta.status}`);
-      const bytes = await resposta.blob();
+      const sinal = () => {
+        pedido.sinalEm = this.andouEm = this.agora();
+        this.passos++;
+      };
+      sinal();
+      const bytes = await contandoOsBytes(resposta, sinal).blob();
+      pedido.chegou = true;
       if (signal.aborted) return;
       const bitmap = await this.opcoes.decodificar(bytes, {
         imageOrientation: 'flipY',
@@ -850,9 +889,10 @@ export class LadrilhosDoCorpo {
       // Vindo de um ladrilho mais grosso, a troca segue a fusão dele (já
       // assentada, ela é direta); vindo da imagem inteira, a fusão começa agora.
       textura.userData.prontaEm = this.ancestralPronto(canal, ladrilho)?.userData.prontaEm ??
-        (canal.junto ? Infinity : this.agora());
+        (this.telaApagada ? -Infinity : canal.junto ? Infinity : this.agora());
       try {
         this.opcoes.quemSobe.initTexture(textura);
+        this.passos++;
         this.prontas.set(chave, textura);
         this.tentarDepoisDe.delete(chave);
         this.redeDo(canal).falhas = 0;

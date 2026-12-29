@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fragmento, lerIndice, marcado, PedacosDeSom, pedirTrecho, temAte } from './pedacosDeSom';
 
 const arquivo = (nome: string) => new Uint8Array(readFileSync(new URL(`../assets/${nome}`, import.meta.url)));
@@ -73,6 +73,12 @@ describe('o pedido de um trecho', () => {
   const COM_MARCA = './assets/guia-luz-en-B-AF-FJ4.m4a';
   const SEM_MARCA = '/src/assets/voz/guia-luz-en.m4a';
 
+  /** o trecho que o tocador diz ter na mão */
+  let faixa: [number, number] | null = null;
+  beforeEach(() => {
+    faixa = null;
+  });
+
   /** a faixa ligada a um servidor de mentira; `postos` é o que chegou ao tocador */
   const montar = (servidor: (p: Pedido, n: number) => Response | Promise<Response>, url = COM_MARCA) => {
     const pedidos: Pedido[] = [];
@@ -87,7 +93,13 @@ describe('o pedido de um trecho', () => {
       class {
         readyState = 'open';
         addSourceBuffer = () => ({
-          buffered: { length: 0 },
+          buffered: {
+            get length() {
+              return faixa ? 1 : 0;
+            },
+            start: () => faixa![0],
+            end: () => faixa![1],
+          },
           appendBuffer: (b: Uint8Array) => postos.push(b),
         });
       }
@@ -122,6 +134,21 @@ describe('o pedido de um trecho', () => {
     // o som entra inteiro, do primeiro byte ao fim do trecho
     expect(terminaCom(postos[1], inicio[0], fim)).toBe(true);
     expect(desistir).not.toHaveBeenCalled();
+  });
+
+  it('antes de o filme andar só o primeiro pedaço é pedido; andando, segue adiante', async () => {
+    const { som, pedidos, postos } = montar((p) => trecho(p, 'a'));
+    som.abastecer(0);
+    await vi.waitFor(() => expect(postos).toHaveLength(1));
+    som.abastecer(0);
+    await vi.waitFor(() => expect(postos).toHaveLength(2));
+    expect(som.passos).toBeGreaterThanOrEqual(2);
+    faixa = [0, 20];
+    som.abastecer(0);
+    expect(pedidos).toHaveLength(2);
+    som.abastecer(0.1);
+    expect(pedidos).toHaveLength(3);
+    expect(pedidos[2].de).toBeGreaterThan(pedidos[1].de);
   });
 
   describe('com o site publicado de novo no meio do filme (200 no lugar do trecho)', () => {

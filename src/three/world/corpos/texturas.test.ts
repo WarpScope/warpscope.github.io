@@ -1775,12 +1775,16 @@ describe('a fila das cargas: o destino primeiro, a tela pelo tamanho, a vizinhan
     ticks();
     await f.entregar('earth');
     await f.entregar('mars');
+    let doAr = 0;
+    const vestida = terra.foraDoLote(async () => { doAr += 1; });
     expect(f.pedidos).toEqual([mapa('earth', '_1024'), mapa('mars', '_1024')]);
     ticks();
     await f.respirar();
     expect(f.pedidos).toHaveLength(2);
+    expect(doAr).toBe(0);
     lua.darPassagemAoTerreno(false);
     await f.entregar('earth');
+    await vestida;
     expect(f.pedidos.slice(2)).toEqual([mapa('earth'), mapa('mars')]);
   });
 

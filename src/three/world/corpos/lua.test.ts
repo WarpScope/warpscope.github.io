@@ -59,7 +59,7 @@ import { passoDoPalco, quadroDoPalcoVazio } from '../../director/palco';
 import type { PostoNoPalco } from '../../director/palco';
 import {
   ESCALA_DA_NORMAL_DA_LUA,
-  ESPERA_DO_TERRENO_S, ESPERA_DO_TETO_PELO_INDICE_S, PASSAGEM_DO_TERRENO_S,
+  ESPERA_DO_TETO_PELO_INDICE_S, PASSAGEM_DO_TERRENO_S,
   LS_NORMALIZACAO,
   LS_NORMALIZACAO_GLSL,
   LUA_FRAG,
@@ -703,6 +703,7 @@ describe('6. a ordem fotométrica — o ponto da Lua no fim do filme', () => {
       friaNoGate: false,
       aCaminho: false,
       subindo: false,
+      passos: 0,
     };
     const q = quadroDoPalcoVazio();
     q.jdTdb = JD_DO_FILME_TDB;
@@ -895,7 +896,7 @@ describe('7. o relevo medido entra na LUZ, não na forma (item 140)', () => {
 
 describe('8. o terreno medido, em qualquer fase do app', () => {
   /** `indice`: o que a pasta dos ladrilhos responde; os ladrilhos só chegam com `entregar` */
-  function bancada(indice: 'ha' | 'nao-ha' | 'pendurado' | '503', entregar = true, origens?: string[], prazo?: OpcoesDeTextura['prazo']) {
+  function bancada(indice: 'ha' | 'nao-ha' | 'pendurado' | '503', entregar: boolean | 'devagar' = true, origens?: string[], prazo?: OpcoesDeTextura['prazo']) {
     const pedidos: string[] = [];
     const mapas: string[] = [];
     const voltar = () => { indice = 'ha'; };
@@ -904,6 +905,9 @@ describe('8. o terreno medido, em qualquer fase do app', () => {
     const sinais: AbortSignal[] = [];
     const pendurar = () => { penduradas = true; };
     const noAr = () => sinais.filter((s) => !s.aborted).length;
+    /** 'devagar': um ladrilho por segundo, até `parar` */
+    const fila: (() => void)[] = [];
+    const parar = () => { entregar = false; };
     const lua = new LuaResolvida({
       tier: () => 'cinema',
       maxTextureSize: 16384,
@@ -930,6 +934,7 @@ describe('8. o terreno medido, em qualquer fase do app', () => {
             return { ok: indice === 'ha', status: indice === 'ha' ? 200 : 404, json: async () => ({ grade: GRADE_DA_LUA, contrato: { versao: 2 } }) } as Response;
           }
           if (!entregar) return new Promise(() => {});
+          if (entregar === 'devagar') await new Promise<void>((chega) => { fila.push(chega); });
           return { ok: true, status: 200, blob: async () => ({}) as Blob } as Response;
         },
         decodificar: async () => ({ close() {} }) as unknown as ImageBitmap,
@@ -939,6 +944,7 @@ describe('8. o terreno medido, em qualquer fase do app', () => {
     let relogio = 0;
     const centro = centroPc(JD);
     const tick = async (tS: number, raios = 1.5, extra: Parameters<typeof quadro>[1] = {}) => {
+      if (entregar && Math.floor(tS) > Math.floor(relogio)) fila.shift()?.();
       relogio = tS;
       const perto = centro.clone();
       perto.z += RAIO_LUA_PC * raios;
@@ -955,7 +961,7 @@ describe('8. o terreno medido, em qualquer fase do app', () => {
       return e;
     };
     const ladrilhos = () => pedidos.filter((u) => u.endsWith('.webp'));
-    return { lua, tick, correr, pedidos, ladrilhos, mapas, voltar, pendurar, noAr };
+    return { lua, tick, correr, pedidos, ladrilhos, mapas, voltar, pendurar, noAr, parar };
   }
 
   it('perto dela os ladrilhos entram sem filme nem Atlas dizerem nada, e o globo fica na reserva pequena', async () => {
@@ -1012,12 +1018,26 @@ describe('8. o terreno medido, em qualquer fase do app', () => {
     sem.lua.dispose();
   });
 
-  it('com o índice pendurado o teto do globo desce assim mesmo, e a cortina não espera para sempre', async () => {
+  it('com o índice pendurado o teto do globo desce assim mesmo, e não conta como passo do terreno que a cortina espera', async () => {
     const b = bancada('pendurado');
-    expect((await b.correr(0, 3)).chaoPorVir).toBe(false);
+    const parado = await b.correr(0, 3);
+    expect(parado.chaoPorVir).toBe(true);
     const antes = b.mapas.length;
-    await b.correr(ESPERA_DO_TETO_PELO_INDICE_S, ESPERA_DO_TETO_PELO_INDICE_S + 1);
+    const depois = await b.correr(ESPERA_DO_TETO_PELO_INDICE_S, ESPERA_DO_TETO_PELO_INDICE_S + 1);
     expect(b.mapas.length).toBeGreaterThan(antes);
+    // é por aqui que a cortina sabe que a rede parou (`PARADA_DA_ABERTURA_MS`)
+    expect(depois.passos).toBe(parado.passos);
+    b.lua.dispose();
+  });
+
+  it('sem a pasta dos dados a cortina espera o globo que a tela pede, e a carga dele conta', async () => {
+    const b = bancada('nao-ha');
+    await b.correr(0, 0.2);
+    const antes = (await b.tick(0.3)).passos!;
+    b.pendurar();
+    const e = await b.correr(0.4, 1);
+    expect(e.chaoPorVir).toBe(false);
+    expect(antes).toBeGreaterThan(0);
     b.lua.dispose();
   });
 
@@ -1062,13 +1082,86 @@ describe('8. o terreno medido, em qualquer fase do app', () => {
     b.lua.dispose();
   });
 
-  it('o terreno que não chega segura a cortina no máximo ESPERA_DO_TERRENO_S', async () => {
+  it('o terreno segura a cortina até assentar, sem prazo; o que não chega não dá passo nenhum', async () => {
     const b = bancada('ha', false);
     await b.tick(0);
     await b.tick(0.1);
-    expect((await b.tick(0.2)).chaoPorVir).toBe(true);
-    expect((await b.tick(0.2 + ESPERA_DO_TERRENO_S - 0.2)).chaoPorVir).toBe(true);
-    expect((await b.tick(0.2 + ESPERA_DO_TERRENO_S + 0.1)).chaoPorVir).toBe(false);
+    const antes = await b.tick(0.2);
+    expect(antes.chaoPorVir).toBe(true);
+    const depois = await b.correr(0.3, 12);
+    expect(depois.chaoPorVir).toBe(true);
+    expect(depois.passos).toBe(antes.passos);
+    b.lua.dispose();
+    const chega = bancada('ha');
+    await chega.tick(0);
+    const inicio = (await chega.tick(0.1)).passos!;
+    const fim = await chega.correr(0.2, 4);
+    expect(fim.chaoPorVir).toBe(false);
+    expect(fim.passos).toBeGreaterThan(inicio);
+    chega.lua.dispose();
+  });
+
+  it('sob a cortina do filme os ladrilhos vêm direto no nível da tela; no Atlas coberto, como sempre', async () => {
+    for (const pedidoDoRoteiro of [true, false]) {
+      const b = bancada('ha', false);
+      b.lua.sobCortina = true;
+      for (const tS of [0, 0.1, 0.2, 0.3]) await b.tick(tS, 1.5, { pedidoDoRoteiro });
+      const { ladrilhos } = b.lua as unknown as { ladrilhos: { telaApagada: boolean } };
+      expect(ladrilhos.telaApagada).toBe(pedidoDoRoteiro);
+      b.lua.dispose();
+    }
+  });
+
+  it('com a tela apagada o terreno que a cobre basta, sem o piso do globo, e a Lua fica quando ela acende', async () => {
+    for (const [sobCortina, terreno] of [[true, true], [true, false], [false, true]]) {
+      const b = bancada('ha', terreno);
+      b.pendurar();
+      b.lua.sobCortina = sobCortina;
+      const correr = async (de: number, ate: number) => {
+        const extra = { pedidoDoRoteiro: true, meioConeDaTelaRad: 0.2 };
+        let e = await b.tick(de, 1.5, extra);
+        for (let t = de + 0.05; t < ate; t += 0.05) e = await b.tick(t, 1.5, extra);
+        return e;
+      };
+      const e = await correr(0, 4);
+      const abre = sobCortina && terreno;
+      expect([e.emQuadro, e.carregando, e.chaoPorVir]).toEqual([abre, !abre, false]);
+      b.lua.sobCortina = false;
+      // a rede para: nem as raízes nem o anel chegam
+      b.parar();
+      expect((await correr(4, 5)).emQuadro).toBe(abre);
+      if (abre) {
+        // desenhada, e não o globo sem mapa nenhum, que sai preto
+        const { ladrilhos } = b.lua as unknown as { ladrilhos: { cobreATela: boolean } };
+        expect([ladrilhos.cobreATela, malhaDaSuperficie(b.lua.group).visible]).toEqual([true, false]);
+        // o salto para o outro lado: lá não há ladrilho nem piso, e ela sai do quadro
+        const doOutroLado = centroPc(JD);
+        doOutroLado.z -= RAIO_LUA_PC * 1.5;
+        const la = { pedidoDoRoteiro: true, meioConeDaTelaRad: 0.2, camPosPc: doOutroLado, direcaoDaCamera: new THREE.Vector3(0, 0, 1) };
+        for (const t of [5, 5.05]) await b.tick(t, 1.5, la);
+        expect((await b.tick(5.1, 1.5, la)).emQuadro).toBe(false);
+      }
+      b.lua.dispose();
+    }
+  });
+
+  it('com a tela apagada o teto do globo não desce enquanto o terreno chega, por mais que demore; se ele para, desce', async () => {
+    const b = bancada('ha', 'devagar');
+    b.lua.sobCortina = true;
+    const correr = async (de: number, ate: number) => {
+      let e = await b.tick(de, 1.5, { pedidoDoRoteiro: true });
+      for (let t = de + 0.1; t < ate; t += 0.1) e = await b.tick(t, 1.5, { pedidoDoRoteiro: true });
+      return e;
+    };
+    const teto = () => b.mapas.filter((u) => !u.includes('_1024')).length;
+    const chegando = (await correr(0, 20)).passos!;
+    expect(chegando).toBeGreaterThan(15);
+    expect(teto()).toBe(0);
+    b.parar();
+    const parado = await correr(20, 30);
+    expect(teto()).toBeGreaterThan(0);
+    // e não é ele que a cortina espera
+    expect(parado.passos! - chegando).toBeLessThan(3);
     b.lua.dispose();
   });
 

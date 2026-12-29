@@ -38,33 +38,38 @@ export const QUADROS_TENTANDO_FONTE = 10;
  * precisa, a imagem fica sob a cortina e o relógio do filme parado em
  * t = 0. Abre com quadros desenhados SEGUIDOS sem nenhum termo frio
  * (Sol, corpo no gate, estrela montando, sistema aquecendo, clarão em
- * rampa) — ou no teto. Cinco e não dois: no telefone (CPU 4×) o clarão
+ * rampa); a falha tem saída própria (`PARADA_DA_ABERTURA_MS`). Cinco e
+ * não dois: no telefone (CPU 4×) o clarão
  * só acusa a rampa no 3º quadro desenhado, e com dois a cortina subia
  * com a estrela ainda acesa sobre a Lua do "Endereço" (medido em 18/12).
  */
 export const QUADROS_QUIETOS_DA_ABERTURA = 5;
 /**
- * o teto da espera: placa lenta ou rede ruim não seguram o filme além disto.
- * Conta tempo de MOTOR — a soma do `dt` dos quadros, já grampeado por quadro
- * no engine (`GRAMPO_DO_PASSO_S`) —, não o relógio de parede desde o
- * `play()`: com o motor parado sob a tela de carga o teto vencia sem um
- * quadro desenhado, e a cortina abria no 1º quadro do motor religado com
- * a tomada ainda subindo (medido em 19/12, `partida/resultado.md`).
+ * A SAÍDA DA FALHA (29/12): há tanto tempo nada chega para a cena que a
+ * cortina espera, e o filme segue com o que houver. NÃO é um teto da espera:
+ * cada byte e cada textura que sobe à placa zera a conta. O teto que havia
+ * (2 s desde o `play()`) abria o filme no preto com a rede boa, e o chão da
+ * Lua e a Terra surgiam depois. Conta tempo de MOTOR — a soma do `dt` dos
+ * quadros, já grampeado por quadro no engine (`GRAMPO_DO_PASSO_S`) —, não o
+ * relógio de parede: o motor parado sob a tela de carga não é falha. Oito
+ * segundos cobrem as novas tentativas curtas do índice da Lua e a pausa de
+ * 5 s de um ladrilho que caiu.
  */
-export const TETO_DA_ABERTURA_MS = 2000;
+export const PARADA_DA_ABERTURA_MS = 8000;
+
+/** a cena está pronta, ou o que falta não vem? */
+export const aberturaAssentou = (quietos: number, paradaMs: number): boolean =>
+  quietos >= QUADROS_QUIETOS_DA_ABERTURA || paradaMs >= PARADA_DA_ABERTURA_MS;
 
 /**
  * um quadro da abertura: abre a cortina? e a contagem de quietos que segue.
  * `frio` inclui o quadro que não foi desenhado (só quadro desenhado conta
  * como quieto); `coberta` = a tela de carga ainda cobre o filme: aí nada
- * abre, nem quietos nem teto — quem solta é a saída dela.
+ * abre — quem solta é a saída dela.
  */
-export function julgarAbertura(frio: boolean, quietos: number, motorMs: number, coberta = false) {
+export function julgarAbertura(frio: boolean, quietos: number, paradaMs: number, coberta = false) {
   const seguidos = frio ? 0 : quietos + 1;
-  return {
-    abre: !coberta && (seguidos >= QUADROS_QUIETOS_DA_ABERTURA || motorMs >= TETO_DA_ABERTURA_MS),
-    quietos: seguidos,
-  };
+  return { abre: !coberta && aberturaAssentou(seguidos, paradaMs), quietos: seguidos };
 }
 
 /** os termos que a fachada coleta — cada um com o dono explicado nela */

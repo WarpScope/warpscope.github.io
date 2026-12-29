@@ -1006,6 +1006,8 @@ export interface QuadroDoRochoso extends MiraDaTela {
 export interface EstadoDoRochoso {
   emQuadro: boolean;
   carregando: boolean;
+  /** o que já chegou dele (`EstadoNoPalco.passos`) */
+  passos?: number;
   gateArmado: boolean;
   cede: number;
   emRampa: boolean;
@@ -1248,6 +1250,7 @@ export class RochosoResolvido {
       Number.isFinite(this.centro.x);
     e.emQuadro = emQuadro;
     e.carregando = this.texturas.carregando;
+    e.passos = this.texturas.passos;
     e.gateArmado = armado;
     this.group.visible = emQuadro;
 

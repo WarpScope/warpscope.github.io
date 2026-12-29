@@ -80,8 +80,10 @@ export interface EstadoNoPalco {
   emQuadro: boolean;
   carregando: boolean;
   gateArmado: boolean;
-  /** em quadro com a imagem inteira por virar chão de perto (só a Terra o tem) */
+  /** em quadro com a imagem inteira por virar chão de perto (a Terra e a Lua) */
   chaoPorVir?: boolean;
+  /** conta que muda a cada pedaço que chega do que falta para mostrar o corpo (a cortina de abertura a vigia) */
+  passos?: number;
   raioPc: number;
   centroPc: THREE.Vector3;
   cede?: number;
@@ -130,9 +132,9 @@ export interface PostoNoPalco<T extends AtorDoPalco = AtorDoPalco> {
   carregando: boolean;
   friaNoGate: boolean;
   /**
-   * o gate quer o corpo desenhado, ele está no cone da tela, ainda não
-   * está em quadro e a textura está em voo: a cortina de abertura do
-   * filme espera por isto
+   * o gate quer o corpo desenhado, ele está no cone da tela, e ainda não é
+   * globo inteiro: a textura está em voo, ou acabou de pousar e o ponto de
+   * luz ainda cede a ele. A cortina de abertura do filme espera por isto
    */
   aCaminho: boolean;
   /**
@@ -141,6 +143,8 @@ export interface PostoNoPalco<T extends AtorDoPalco = AtorDoPalco> {
    * também (`SUBINDO_ACIMA_DE_PX`)
    */
   subindo: boolean;
+  /** `EstadoNoPalco.passos` deste quadro */
+  passos: number;
 }
 
 /**
@@ -285,12 +289,13 @@ export function passoDoPalco(
     // corpo NO CONE DA TELA: o gate arma pelo tamanho, sem olhar a mira, e
     // a Terra de 21 px a 84° do eixo segurava 0,5 s de tela preta na
     // abertura do "Endereço" (medido em 18/12) por um corpo que a câmera
-    // não via.
+    // não via. E o corpo que acabou de entrar segue a caminho enquanto o ponto
+    // de luz cede a ele (0,3 s): a Terra abria o filme como uma bola branca
+    // virando globo (29/12).
     posto.aCaminho =
       palco.ligado &&
       e.gateArmado &&
-      !e.emQuadro &&
-      e.carregando &&
+      (e.emQuadro ? e.emRampa === true : e.carregando) &&
       noConeDaTela(e.raioPc, e.centroPc, quadro);
     // o corpo SUBINDO (19/12): o par do "a caminho" já em quadro — com o
     // piso desenhado e o teto em voo (ou o chão de perto por acender),
@@ -301,6 +306,7 @@ export function passoDoPalco(
       (e.carregando || e.chaoPorVir === true) &&
       (e.diametroPx ?? 0) > SUBINDO_ACIMA_DE_PX &&
       noConeDaTela(e.raioPc, e.centroPc, quadro);
+    posto.passos = e.passos ?? 0;
 
     // corpo entrando/saindo do quadro, textura que acabou de chegar e a
     // RAMPA da cessão andando são mudança de imagem: a contagem de

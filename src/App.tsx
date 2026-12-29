@@ -281,6 +281,8 @@ export default function App() {
   /** a luz do roteiro está no ar (k > 0)? — chega só na virada, e é o
    *  que monta o selo dentro do filme */
   const [luzDoRoteiroNoAr, setLuzDoRoteiroNoAr] = useState(false);
+  // o filme espera a primeira cena chegar, com a cortina própria baixada
+  const [aberturaPorVir, setAberturaPorVir] = useState(false);
   /**
    * ONDE A CÂMERA ESTÁ, em eclíptica heliocêntrica UA — só no Atlas, a
    * 4 Hz e só quando ela anda (item 74, parte B). A ficha do objeto a usa
@@ -593,6 +595,7 @@ export default function App() {
     setPhase,
     setCaption,
     setLuzDoRoteiro: setLuzDoRoteiroNoAr,
+    setAberturaPorVir,
     setTicks,
     setFilme,
     setDest,
@@ -1443,6 +1446,11 @@ export default function App() {
         <div className="filme-rodape">
           {inJourney && seloNosControles && (
             <AvisoDoSom voz={som.voz} musica={som.musica} parado={paused} acelerado={rate !== 1} />
+          )}
+          {inJourney && (
+            <div role="status">
+              {aberturaPorVir && <p className="free-hint filme-espera">{t('etapa.shaders')}</p>}
+            </div>
           )}
           {hud.legenda && (
             <Caption

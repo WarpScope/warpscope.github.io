@@ -519,6 +519,7 @@ describe('o passo do palco publica o chão do anel como `<id>-anel`', () => {
       friaNoGate: false,
       aCaminho: false,
       subindo: false,
+      passos: 0,
     };
     passoDoPalco([posto], quadroDoPalcoVazio(), {
       palco,
@@ -619,7 +620,7 @@ describe('o bump por derivada do albedo: quem tem normal medida saiu (140/141)',
 
 describe('o passo do palco separa o corpo A CAMINHO do frio no gate', () => {
   function postoDoPasso(
-    estado: Pick<EstadoNoPalco, 'emQuadro' | 'carregando' | 'gateArmado' | 'diametroPx' | 'chaoPorVir'>,
+    estado: Pick<EstadoNoPalco, 'emQuadro' | 'carregando' | 'gateArmado' | 'diametroPx' | 'chaoPorVir' | 'emRampa'>,
     efemeride: unknown = {},
     centroPc = new THREE.Vector3(0, 0, 0)
   ) {
@@ -647,6 +648,7 @@ describe('o passo do palco separa o corpo A CAMINHO do frio no gate', () => {
       friaNoGate: false,
       aCaminho: false,
       subindo: false,
+      passos: 0,
     };
     passoDoPalco([posto], quadro, {
       palco,
@@ -681,6 +683,15 @@ describe('o passo do palco separa o corpo A CAMINHO do frio no gate', () => {
     const longe = 100 * RAIO_SATURNO_PC;
     expect(postoDoPasso(estado, {}, new THREE.Vector3(0, 0, -longe)).aCaminho).toBe(true);
     expect(postoDoPasso(estado, {}, new THREE.Vector3(longe, 0, 0)).aCaminho).toBe(false);
+  });
+
+  it('em quadro com o ponto de luz ainda cedendo ao globo: segue a caminho até a rampa acabar (29/12)', () => {
+    // a Terra abria o filme como uma bola branca virando globo
+    const rampa = (emRampa: boolean, centro = new THREE.Vector3(0, 0, -100 * RAIO_SATURNO_PC)) =>
+      postoDoPasso({ emQuadro: true, carregando: false, gateArmado: true, emRampa }, {}, centro).aCaminho;
+    expect(rampa(true)).toBe(true);
+    expect(rampa(false)).toBe(false);
+    expect(rampa(true, new THREE.Vector3(100 * RAIO_SATURNO_PC, 0, 0))).toBe(false);
   });
 
   it('em quadro e subindo de resolução: segura a cortina só acima de PISO/π px e no cone (19/12)', () => {

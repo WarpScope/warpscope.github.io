@@ -284,6 +284,77 @@ describe('ladrilhos sob demanda do corpo', () => {
     expect(b.superficie.visible).toBe(false);
   });
 
+  it('com a tela apagada pede só os ladrilhos da vista, sem a base nem o anel, e o que chega aparece inteiro', async () => {
+    const telaDe = (b: Bancada) => new Set(b.chamadas.map(({ url }) => url));
+    const vista = new Set(selecionarLadrilhos(GRADE_GIBS_4326, VISTA_AMPLA, { maxLadrilhos: 160, relevoMaximo: 0.0014 })
+      .ladrilhos.map((l) => `noite/${chaveDoLadrilho(l)}`));
+    for (const apagada of [false, true]) {
+      const b = bancada(8192, 'cinema', undefined, undefined, false, undefined, true);
+      b.sut.telaApagada = apagada;
+      // o Sol do outro lado: a noite, que troca em leva, é o canal da frente
+      for (let quadro = 1; quadro <= 3; quadro++) b.sut.atualizar(VISTA_AMPLA, quadro, SOL_NOITE);
+      expect([...telaDe(b)].every((url) => vista.has(url))).toBe(apagada);
+      if (!apagada) continue;
+      let quadro = 4;
+      while (!b.sut.assentados && quadro < 400) {
+        await assentar();
+        b.sut.atualizar(VISTA_AMPLA, quadro++, SOL_NOITE);
+      }
+      // o relógio não andou: nenhuma fusão a esperar
+      expect(b.sut.assentados).toBe(true);
+      const foraDaVista = () => [...telaDe(b)].some((url) => !vista.has(url) && !vista.has(`noite/${url}`));
+      b.sut.atualizar(VISTA_AMPLA, quadro++, SOL_NOITE);
+      expect(foraDaVista()).toBe(false);
+      b.sut.telaApagada = false;
+      b.sut.atualizar(VISTA_AMPLA, quadro++, SOL_NOITE);
+      expect(foraDaVista()).toBe(true);
+    }
+  });
+
+  it('com a tela apagada o ladrilho que falhou uma vez ainda se espera; o que falhou de vez, não', async () => {
+    let ruim: string | undefined;
+    const b = bancada(8192, 'cinema', async (url) => {
+      ruim ??= url;
+      return { ok: url !== ruim, status: url === ruim ? 503 : 200, blob: async () => ({ url } as unknown as Blob) } as Response;
+    });
+    b.sut.telaApagada = true;
+    let quadro = 1;
+    const andar = async () => {
+      for (let i = 0; i < 60; i++) {
+        atualizar(b, VISTA_PERTO, quadro++);
+        await assentar();
+      }
+    };
+    await andar();
+    expect(b.sut.assentados).toBe(false);
+    b.agora.valor = 5_000;
+    await andar();
+    expect(b.sut.assentados).toBe(true);
+  });
+
+  it('o corpo que para no meio cai no prazo; o que vem devagar, não', async () => {
+    const passo = async (b: Bancada, t: number, quadro: number) => {
+      b.agora.valor = t;
+      atualizar(b, VISTA_PERTO, quadro);
+      for (let i = 0; i < 4; i++) await new Promise((r) => setTimeout(r, 0));
+    };
+    for (const paraEm of [Infinity, 30_000]) {
+      const sinais: AbortSignal[] = [];
+      const canos: ReadableStreamDefaultController<Uint8Array>[] = [];
+      const b = bancada(8192, 'cinema', async (_url, init) => {
+        sinais.push(init.signal!);
+        return new Response(new ReadableStream<Uint8Array>({ start: (c) => { canos.push(c); } }));
+      });
+      let quadro = 1;
+      for (let t = 0; t <= 90_000; t += 10_000) {
+        if (t <= paraEm) for (const c of canos) c.enqueue(new Uint8Array(1));
+        await passo(b, t, quadro++);
+      }
+      expect(sinais[0]!.aborted).toBe(paraEm !== Infinity);
+      expect(b.sut.passos).toBeGreaterThan(0);
+    }
+  });
+
   it('só pede cor com o Sol alto sobre a vista', async () => {
     const b = bancada(8192);
     for (let quadro = 1; quadro <= 10; quadro++) {

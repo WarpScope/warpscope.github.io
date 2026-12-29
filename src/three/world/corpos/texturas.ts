@@ -883,7 +883,7 @@ function decodificar(bytes: Blob): Promise<ImageBitmap> {
  * `TransformStream` recebe a resposta crua: sem contar, só o prazo do
  * destino parado vale, e a textura chega igual.
  */
-function contandoOsBytes(r: Response, aoChegar?: () => void): Response {
+export function contandoOsBytes(r: Response, aoChegar?: () => void): Response {
   if (!aoChegar || !r.body || typeof TransformStream === 'undefined') return r;
   aoChegar();
   const contar = new TransformStream<Uint8Array, Uint8Array>({
@@ -1540,7 +1540,7 @@ export class FilaDeCargas {
   private readonly lugares = new Set<LugarNaFila>();
   private chegadas = 0;
   private agendada = false;
-  private terrenoPassa = false;
+  terrenoPassa = false;
 
   /**
    * O TERRENO DE QUEM ENCHE A TELA PASSA NA FRENTE (25/12): os ladrilhos não
@@ -2010,6 +2010,9 @@ export class TexturasDoCorpo {
     return this.estado === 'buscando' || this.tierEmVoo !== null || this.subindoDoPiso;
   }
 
+  /** muda a cada pedaço que chega da rede ou sobe à placa (`EstadoNoPalco.passos`) */
+  passos = 0;
+
   /** o próximo lote desce antes dos outros destinos (`LugarNaFila.primeiro`) */
   primeiroNaFila = false;
 
@@ -2039,15 +2042,19 @@ export class TexturasDoCorpo {
    * SEM NINGUÉM SEGURANDO O CORPO (o visitante foi embora antes de a vez chegar)
    * espera a fila esvaziar (27/12): sair da Terra soltava os 6,4 MB na frente das
    * imagens de Saturno. Com a linha parada ele desce, e a volta o acha pronto.
+   *
+   * COM O TERRENO DE OUTRO PASSANDO NA FRENTE espera como os tetos, também no
+   * filme (29/12): na abertura ele atrasava a cortina por uma Terra de 140 px,
+   * em que o ar não se distingue.
    */
   async foraDoLote<T>(baixar: () => Promise<T>): Promise<T> {
     const soltar = await this.fila.vezNoFundo(
       () => this.disposto || this.destino,
       undefined,
       () => (this.degrauPedido > PISO_DA_TELA_PX ? -1 : 1),
-      () => this.quantosSeguram === 0
+      () => this.fila.terrenoPassa && !this.disposto || (this.quantosSeguram === 0
         ? !this.disposto && !this.fila.ociosa
-        : this.noFoco && this.destino && this.lugar !== null && !this.lugar.parado && !this.loteForaDaRede
+        : this.noFoco && this.destino && this.lugar !== null && !this.lugar.parado && !this.loteForaDaRede)
     );
     try {
       return await baixar();
@@ -2598,6 +2605,7 @@ export class TexturasDoCorpo {
         sinal,
         () => {
           vigia.chegou = true;
+          this.passos++;
           if (Number.isNaN(primeiroByteMs)) primeiroByteMs = performance.now();
         },
         aVez &&
@@ -2617,6 +2625,7 @@ export class TexturasDoCorpo {
       ).then((tex) => {
         descida();
         vigia.pousou = true;
+        this.passos++;
         return tex;
       });
     };
