@@ -1097,6 +1097,8 @@ export const REGISTRO: readonly CaminhoDoSelo[] = [
       }),
   },
   porta('nobloom', 'bloom desligado'),
+  porta('pele', 'superfície das estrelas de antes'),
+  porta('raios', 'seis raios do clarão ligados'),
   porta('knee', 'joelho asinh forçado'),
   porta('kneemode', 'modo do joelho trocado'),
   porta('kneeamt', 'amount do joelho forçado'),

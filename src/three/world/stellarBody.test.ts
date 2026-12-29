@@ -36,8 +36,12 @@ import {
   cirurgiaDaCoroaOcultavel,
   cirurgiaDasFitas,
   cirurgiaDaNormalDasEspiculas,
-  cirurgiaDasParticulas,
   cirurgiaDaEstrela,
+  cirurgiaDaPele,
+  cirurgiaDaPeleNoAssado,
+  pesoDasFibrilas,
+  pisoDaRede,
+  PISO_DA_REDE,
   cirurgiasDaFotosfera,
   eixosDasCelulasQuentes,
   forjaDe,
@@ -54,6 +58,7 @@ import {
   rocheDe,
   rotSpeedFromPeriod,
   taxaDeErupcoesPelaAtividade,
+  claraoDaEstrela,
   forcaDoVeu,
   pesoDaAsaLonga,
   tierDaEstrela,
@@ -63,6 +68,7 @@ import {
   corDeLinhas,
 } from './stellarBody';
 import { uvMeshVertex } from './sol/common.js';
+import { cycleEasingFor, cycleMultiplierFor } from './sol/cycle.js';
 import { achatamentoDe, estrelaVisitavelPorNome } from '../../lib/atlas/estrelasVisitaveis';
 import { pesoDaLisa, type RegiaoNaSuperficie } from './forjaDaEstrela';
 import { gasDaEstrela } from './ventoDaEstrela';
@@ -177,8 +183,9 @@ describe('SOL_PARAMS — a instância 1 reproduz os literais de antes', () => {
     // o estado da lei, o avermelhamento do limbo, a régua de Planck e a
     // borda do contínuo, a média da gravidade (`operarAFotosfera`) e a regra
     // da Forja (`forjaDe`), o peso e o polo da ponta do pico, o tom do véu e
-    // o fator tonal da casca pela rampa da lisa (`criarABordaDifusa`)
-    expect(src.match(/p\.teffK/g)).toHaveLength(10);
+    // o fator tonal da casca pela rampa da lisa e o TiO do gás que sobe
+    // (`criarABordaDifusa`)
+    expect(src.match(/p\.teffK/g)).toHaveLength(11);
     // sem envelope convectivo não há dínamo: o construtor (`semDinamo`) e
     // o tier da estrela (`tierDaEstrela`) leem o campo
     expect(src).toContain('this.semDinamo = !params.dinamo;');
@@ -443,6 +450,34 @@ describe('F2 — o filtro solar: clamp, cache e no-op de porta fechada', () => {
   });
 });
 
+describe('o lapso do relógio — a troca de rampa não salta', () => {
+  const metodos = StellarBody.prototype as unknown as {
+    escreverLapso(this: unknown, taxa: number): void;
+    andarOLapso(this: unknown, delta: number, nascendo: boolean): void;
+  };
+  const corpo = () => ({ taxaPedida: 1, taxaDoLapso: 1, ctx: { LAPSE_K: 0 } });
+  const suavizacao = (c: ReturnType<typeof corpo>) => cycleEasingFor(cycleMultiplierFor(c.ctx.LAPSE_K));
+
+  it('acelerar leva um segundo até as rampas largas, e soltar volta ao zero exato', () => {
+    const c = corpo();
+    metodos.escreverLapso.call(c, 1e7);
+    metodos.andarOLapso.call(c, 0.1, false);
+    expect(suavizacao(c)).toBeCloseTo(0.1, 6);
+    for (let i = 0; i < 10; i++) metodos.andarOLapso.call(c, 0.1, false);
+    expect(suavizacao(c)).toBeCloseTo(1, 6);
+    metodos.escreverLapso.call(c, 1);
+    for (let i = 0; i < 11; i++) metodos.andarOLapso.call(c, 0.1, false);
+    expect(c.ctx.LAPSE_K).toBe(0);
+  });
+
+  it('o corpo que nasce com o relógio correndo já nasce nas rampas largas', () => {
+    const c = corpo();
+    metodos.escreverLapso.call(c, 1e7);
+    metodos.andarOLapso.call(c, 0, true);
+    expect(suavizacao(c)).toBeCloseTo(1, 6);
+  });
+});
+
 // ============================================================
 // F4 — A COROA ATRÁS DE UM CORPO (o anel laranja pintado sobre a Terra
 // no último plano do filme solar). Mesma regra da F2: a cirurgia é de
@@ -527,19 +562,20 @@ describe('F4 — a coroa testa profundidade contra os globos, na frente do próp
   });
 });
 
-describe('as fitas dos laços na régua do doador (o piso de w de 0,01 pegava sempre)', () => {
-  const CLIP_B = '  vec4 clipB = projectionMatrix * modelViewMatrix * vec4(position + aTan, 1.0);';
-  const fita = ['void main(){', '  vec4 clipA = projectionMatrix * modelViewMatrix * vec4(position, 1.0);', CLIP_B,
+describe('os tubos dos laços na régua do doador (o piso de w de 0,01 pegava sempre)', () => {
+  const CLIP_A = '  vec4 clipA = projectionMatrix * modelViewMatrix * vec4(position, 1.0);';
+  const fita = ['void main(){', CLIP_A,
     '  float wA = max(clipA.w, 0.01);', '}'].join('\n');
 
-  it('AGULHA: as duas fitas do vendorizado têm a âncora, e o clip das duas pontas vai a 1/escala antes do piso', () => {
+  it('AGULHA: o vertex do vendorizado, que os dois materiais vestem, tem a âncora, e o clip vai a 1/escala antes do piso', () => {
     const js = readFileSync(new URL('./sol/loops.js', import.meta.url), 'utf8');
-    expect(js.split(`'${CLIP_B}',`)).toHaveLength(3);
+    expect(js.split(`'${CLIP_A}',`)).toHaveLength(2);
+    expect(js.split('LOOP_TUBO_MAIN,')).toHaveLength(3);
     const escala = RAIO_SOL_PC / 2.2;
     const novo = cirurgiaDasFitas(fita, escala);
     const k = literalGlsl(1 / escala);
     expect(Math.fround(Number(k))).toBe(Math.fround(1 / escala));
-    expect(novo.indexOf(`clipA *= fitasNaReguaDoDoador; clipB *= fitasNaReguaDoDoador;`)).toBeGreaterThan(novo.indexOf(CLIP_B));
+    expect(novo.indexOf('clipA *= fitasNaReguaDoDoador;')).toBeGreaterThan(novo.indexOf(CLIP_A));
     expect(novo.indexOf('fitasNaReguaDoDoador')).toBeLessThan(novo.indexOf('max(clipA.w, 0.01)'));
     expect(novo).toContain(`float fitasNaReguaDoDoador = ${k};`);
     expect(() => cirurgiaDasFitas(novo, escala)).toThrow(/cirurgiaDasFitas/);
@@ -557,29 +593,10 @@ describe('a normal da casca das espículas numa estrela achatada', () => {
   });
 });
 
-describe('o rastro das partículas da ejeção na régua do doador (o piso de w de 1e-4 pegava sempre)', () => {
-  const C1 = '  vec4 c1 = projectionMatrix * mv2;';
-  const PISO = '  vec2 sd = c1.xy/max(abs(c1.w), 1e-4) - gl_Position.xy/max(abs(gl_Position.w), 1e-4);';
-
-  it('AGULHA: o vendorizado tem a âncora uma vez, e as duas pontas vão a 1/escala antes do piso', () => {
-    const js = readFileSync(new URL('./sol/cme.js', import.meta.url), 'utf8');
-    expect(js.split(`'${C1}',`)).toHaveLength(2);
-    const vert = ['void main(){', '  gl_Position = projectionMatrix * mv;', C1, PISO, '}'].join('\n');
-    const escala = RAIO_SOL_PC / 2.2;
-    const novo = cirurgiaDasParticulas(vert, escala);
-    const k = literalGlsl(1 / escala);
-    expect(novo).toContain(`float particulasNaReguaDoDoador = ${k};`);
-    const conta = novo.indexOf('gl_Position *= particulasNaReguaDoDoador; c1 *= particulasNaReguaDoDoador;');
-    expect(conta).toBeGreaterThan(novo.indexOf(C1));
-    expect(conta).toBeLessThan(novo.indexOf(PISO));
-    expect(() => cirurgiaDasParticulas(novo, escala)).toThrow(/cirurgiaDasParticulas/);
-    expect(() => cirurgiaDasParticulas('void main(){ }', escala)).toThrow(/cirurgiaDasParticulas/);
-  });
-});
-
 describe('um motor, qualquer estrela — os parâmetros novos são neutros no Sol', () => {
   const sunJs = readFileSync(new URL('./sol/sun.js', import.meta.url), 'utf8');
-  const tier = { fbm: 5, seg: 128, simW: 768, simH: 384, simStep: 1 / 26, prom: 7, chromo: 2048, granFreq: 34, lic7: true, loops: 16, larc: 9, lseg: 44, cstep: 36, cmestep: 24, cmen: 2048 };
+  const chromoJs = readFileSync(new URL('./sol/chromo.js', import.meta.url), 'utf8');
+  const tier = { fbm: 5, seg: 128, simW: 768, simH: 384, simStep: 1 / 26, prom: 7, chromo: 2048, granFreq: 34, lic7: true, loops: 16, larc: 9, lseg: 44, feixe: 7, fios: 60, fseg: 72, cstep: 36, cmestep: 24 };
 
   it('o tier do Sol é o MESMO objeto; sem dínamo, o retrato mínimo; laços pela atividade com teto', () => {
     expect(tierDaEstrela(tier, SOL_PARAMS)).toBe(tier);
@@ -590,6 +607,12 @@ describe('um motor, qualquer estrela — os parâmetros novos são neutros no So
     // o regime saturado (nivel ~8) não vira tempestade contínua: teto 6×
     expect(taxaDeErupcoesPelaAtividade(8.2)).toBe(6);
     expect(taxaDeErupcoesPelaAtividade(2.06)).toBeCloseTo(4.24, 2);
+    // e o clarão: o do Sol é o de sempre; o de Proxima, mais curto, mais forte e mais branco
+    expect(claraoDaEstrela(5772, 1)).toEqual({ ritmo: 1, forca: 1, peso: 0 });
+    const proxima = claraoDaEstrela(3054, 2.06);
+    expect(proxima.ritmo).toBe(2.5);
+    expect(proxima.forca).toBeCloseTo(2.25, 1);
+    expect(proxima.peso).toBeCloseTo(0.87, 1);
     // o véu: zero exato sem excesso, e nenhuma estrela passa do teto
     expect(forcaDoVeu(0)).toBe(0);
     expect(forcaDoVeu(0.99)).toBeLessThan(0.5);
@@ -691,6 +714,21 @@ describe('um motor, qualquer estrela — os parâmetros novos são neutros no So
     expect(c).toContain('pow((mu + 0.6666667)/1.6666667, 0.25)');
     expect(c).toContain('granulacaoViva(sp * uGranFreq, t, mu)');
     expect(cirurgiaDaEstrela(sunJs, { semDinamo: true, contraste: 0 })).not.toContain('granulacaoViva');
+  });
+
+  it('uma pele só: as âncoras existem UMA vez no vendorizado, também depois da cirurgia de outra estrela', () => {
+    expect([0, 1, 9].map(pisoDaRede)).toEqual([0, PISO_DA_REDE, 1]);
+    expect(cirurgiaDaPeleNoAssado(chromoJs, pisoDaRede(1))).toContain('max(uMaxK, 0.400000)');
+    for (const f of [sunJs, cirurgiaDaEstrela(sunJs, { contraste: 0.1, bordaU: 0.5, avermelhamento: 0 })])
+      expect(cirurgiaDaPele(f, pisoDaRede(1), 1, false)).toContain('float closer = cabe.z * fios;');
+    // as fibrilas são campo: inteiras no Sol e nas anãs; a F quente e a gigante calma levam a própria granulação
+    expect([[5772, 4.438], [5084, 4.6], [3000, 5.2]].map(([t, g]) => pesoDasFibrilas(t!, g))).toEqual([1, 1, 1]);
+    expect(pesoDasFibrilas(6550, 4.03)).toBeLessThan(0.4);
+    expect(pesoDasFibrilas(4715, 2.62)).toBeLessThan(0.1);
+    // a leve só desconta as fibrilas com o disco inteiro: de perto a força é a cheia, como na cinema
+    expect(cirurgiaDaPele(sunJs, 0.4, 1, true)).toMatch(/float fios = mix\(0\.15\d*, 1\.0/);
+    expect(cirurgiaDaPele(sunJs, 0.4, 1, false)).not.toContain('celulasDaConveccao');
+    expect(cirurgiaDaPele(sunJs, 0.4, 0.3, false, { campo: 0.3, granulacao: 0.08, celula: 1 / 30, fracao: 0.45 })).toContain('celulasDaConveccao(sp * ');
   });
 
   it('a ponta do pico: a fotosfera de uma quente a leva, a de peso 0 sai a de antes', () => {
@@ -797,6 +835,7 @@ describe('um motor, qualquer estrela — os parâmetros novos são neutros no So
   });
 
   it('o gás não mexe em quem não o tem, nem estica os fiapos; a malha da frente fica fora do alcance da câmera', () => {
+    const [assadoAntes, assadoAgora, troca] = [{ value: 'antes' }, { value: 'agora' }, { value: 0.5 }];
     const malhas = (extra: object, forja: object | null) => {
       const alvo = {
         params: { ...SOL_PARAMS, teffK: 8500, veu: 0.9, ...extra },
@@ -810,7 +849,8 @@ describe('um motor, qualquer estrela — os parâmetros novos são neutros no So
         criarOGasDaFrente: (StellarBody.prototype as unknown as { criarOGasDaFrente: unknown }).criarOGasDaFrente,
       };
       const v = { value: 1 };
-      const ctx = { sunUniforms: { uTransmitancia: v, uWorldFade: v, uTime: v }, NOISE_GLSL: '', corFria: v, corQuente: v, paleta: v, sunInvRot: new THREE.Matrix3() };
+      const doAssado = { uChromoFarP: assadoAntes, uChromoFar: assadoAgora, uBakeMix: troca };
+      const ctx = { sunUniforms: { uTransmitancia: v, uWorldFade: v, uTime: v, ...doAssado }, NOISE_GLSL: '', corFria: v, corQuente: v, paleta: v, sunInvRot: new THREE.Matrix3() };
       (StellarBody.prototype as unknown as { criarABordaDifusa(c: unknown): void }).criarABordaDifusa.call(alvo, ctx);
       return alvo.group.children as THREE.Mesh[];
     };
@@ -827,6 +867,12 @@ describe('um motor, qualquer estrela — os parâmetros novos são neutros no So
     const queda = (m: THREE.Mesh) => frag(m).match(/smoothstep\(0\.5, 1\.0, alt \/ ([^)]+)\)/)![1];
     expect(queda(malhas({ gas: { vento } }, {})[0])).toBe(queda(malhas({}, {})[0]));
     expect(queda(malhas({ gas: { vento } }, {})[0])).not.toBe(literalGlsl(vento.fim - 1));
+    // a Forja por pixel troca os fiapos pelo gás que sobe: lê as células do próprio assado
+    const sobe = malhas({}, { porPixel: true })[0];
+    expect(frag(sobe)).toContain('gasQueSobe(vCamObj');
+    expect(frag(sobe)).not.toContain('float fil =');
+    const u = (sobe.material as THREE.ShaderMaterial).uniforms;
+    expect([u.uGasAntes, u.uGasAgora, u.uGasTroca]).toEqual([assadoAntes, assadoAgora, troca]);
     // o disco (Achernar): a casca e a malha da frente, de frente, rente à estrela, e a câmera nunca chega a ela
     const gas = gasDaEstrela(estrelaVisitavelPorNome('Achernar')!)!;
     const com = malhas({ teffK: 15539, gas }, null);
@@ -978,19 +1024,17 @@ describe('a região pela data: o céu de uma época vira lugar na estrela, e nad
 describe('o dispose do corpo estelar leva o que mora fora do group', () => {
   // sem WebGL o construtor não roda: o dispose recebe um corpo à mão com
   // as peças que antes ficavam sem dono a cada visita e troca de qualidade
-  it('os materiais das cenas de quad, o mapa da coroa externa e os objetos crus das ejeções', () => {
+  it('os materiais das cenas de quad e o mapa da coroa externa', () => {
     const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial());
     const mapa = new THREE.Texture();
     const coroa = new THREE.Sprite(new THREE.SpriteMaterial({ map: mapa }));
     const group = new THREE.Group();
     group.add(coroa);
-    const cmePts = { dispose: vi.fn() };
     const descartados = vi.fn();
     for (const x of [quad.geometry, quad.material, mapa]) x.addEventListener('dispose', descartados);
-    const corpo = { ctx: { coronaOuter: coroa, cmePts }, group, quadsDasCenas: [quad] };
+    const corpo = { ctx: { coronaOuter: coroa }, group, quadsDasCenas: [quad] };
     StellarBody.prototype.dispose.call(corpo as unknown as StellarBody);
     expect(descartados).toHaveBeenCalledTimes(3);
-    expect(cmePts.dispose).toHaveBeenCalledOnce();
     expect(corpo.quadsDasCenas).toHaveLength(0);
   });
 });

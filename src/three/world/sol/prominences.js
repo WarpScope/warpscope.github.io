@@ -255,8 +255,22 @@ export function createProminences(ctx){
     // isotrópica ("pele de onça" num tubo sólido).
     // frequência angular BAIXA: fios longos e contínuos ao longo do
     // arco (freq alta picotava em "confete tracejado")
-    '  float th1 = snoise(vec3(ang*1.6 + uSeed + sign(ang)*drift, d*34.0, uSeed*1.3));',
-    '  float th2 = snoise(vec3(ang*3.0 - uSeed + sign(ang)*drift*1.6, d*70.0, uSeed*2.1));',
+    // no TOPO os dois drenos se afastam, e o fio de um lado não continua no
+    // outro: ali (|ang| < 0.30) os dois padrões se fundem — com `sign(ang)`
+    // seco a emenda abria um corte reto que crescia com o tempo do plasma
+    '  float lado = smoothstep(-0.30, 0.30, ang);',
+    '  float th1 = 0.0, th2 = 0.0;',
+    '  if (lado < 1.0){',
+    '    th1 += (1.0 - lado)*snoise(vec3(ang*1.6 + uSeed - drift, d*34.0, uSeed*1.3));',
+    '    th2 += (1.0 - lado)*snoise(vec3(ang*3.0 - uSeed - drift*1.6, d*70.0, uSeed*2.1));',
+    '  }',
+    '  if (lado > 0.0){',
+    '    th1 += lado*snoise(vec3(ang*1.6 + uSeed + drift, d*34.0, uSeed*1.3));',
+    '    th2 += lado*snoise(vec3(ang*3.0 - uSeed + drift*1.6, d*70.0, uSeed*2.1));',
+    '  }',
+    // (a média de dois ruídos perde contraste: volta ao desvio de um só)
+    '  float contraste = 1.0/sqrt(lado*lado + (1.0 - lado)*(1.0 - lado));',
+    '  th1 *= contraste; th2 *= contraste;',
     // gate chega a ZERO entre fios: céu aparece ATRAVÉS do laço
     // (proeminência é opticamente fina, não tubo opaco)
     '  float wisp = smoothstep(0.34, 0.74, (th1*0.62 + th2*0.5)*0.5+0.5);',
@@ -366,8 +380,10 @@ export function createProminences(ctx){
     .replace('  float a = wisp * body * uIntensity;',
       '  float a = (0.60 + 0.40*wisp) * body * uIntensity;')
     // o corte "abaixo da superfície" do cartão em pé mataria um lado
-    // inteiro do canal deitado — fora
-    .replace('  a *= smoothstep(0.0, 0.07, y);', '')
+    // inteiro do canal deitado; no lugar dele, o canal afina rente às DUAS
+    // laterais do cartão — o centro serpenteia até 0,38, e onde ele saía
+    // pela lateral o filamento acabava numa borda reta
+    .replace('  a *= smoothstep(0.0, 0.07, y);', '  a *= smoothstep(0.0, 0.16, min(y, 1.0 - y));')
     .replace('  gl_FragColor = vec4(col, a*1.05);',
       // fade por-pixel do limbo: a absorção escala com mu (a luz que
       // RESTA para absorver — sobre o anel escurecido do limbo um

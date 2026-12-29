@@ -1327,6 +1327,24 @@ luminosidade. Cada camada do corpo é função contínua deles.
      perto dos polos. A fotosfera só amostra e desenha a faixa por pixel
      (meia largura de 4–10 % da célula, mais estreita que a do Sol — Ludwig &
      Kučinskas 2012); uma oitava fina por pixel só de perto.
+   - *Células por pixel (28/12):* o desenho do traço saiu do assado. De
+     perto a faixa de largura igual em volta de toda célula lia como couro
+     rachado (Betelgeuse, Antares) e porcelana trincada (Altair). Agora uma
+     função só, `celulasDaConveccao`, desenha a célula na fotosfera, em
+     qualquer distância: a faixa abre e escurece onde três células se
+     encontram e quase some no meio da aresta, como na granulação observada
+     do Sol; o topo varia de célula a célula. O assado guarda só o que é
+     liso (o escoamento e as células quentes), em 512 texels. As
+     supergigantes somam a mesma função em 0,5 R, no lugar da turbulência
+     fina. A fração escura segue a regra de 0,51 a 0,42 e para aí: Altair
+     pediria 0,37, e com o topo no branco da tela só a rede sobrava. A forma
+     da faixa e essa parada são ARTÍSTICAS. `?pele=0` guarda o desenho de
+     antes.
+   - *As de dínamo com gravidade baixa (28/12):* Procyon, Pollux e Capella
+     levavam a pele magnética do Sol inteira. `pesoDasFibrilas` a reduz
+     (1 no Sol e nas anãs mais frias; Procyon ~0,3, Capella ~0,1, Pollux
+     ~0,06) e a mesma célula ocupa o lugar, no tamanho da regra do grânulo.
+     O peso é EXTRAPOLADO: ninguém resolveu a cromosfera dessas estrelas.
    - *Instrumento (volta 5):* as gigantes são vistas pelo MESMO instrumento
      do Sol — imagem de banda estreita colorizada, como toda foto de
      telescópio solar e como as imagens reais de Betelgeuse, Antares e π¹ Gru:
@@ -1363,9 +1381,23 @@ luminosidade. Cada camada do corpo é função contínua deles.
      Haisch, mesma constante do dínamo) e a zero em 5.000 K — a rampa é
      ARTÍSTICA. O desenho é a casca de plumas que Betelgeuse já tinha, mais
      fraca e lisa na Forja (até ~1,7 R em Betelgeuse, dentro das medidas de
-     1,2–1,7 R; fiapos claros que somem com a altura, sem nunca escurecer o
-     fundo), com o brilho proporcional ao excesso de raio até 0,3 R
-     (camada rasa, pouco gás na linha de visada; ARTÍSTICO).
+     1,2–1,7 R; só soma luz, nunca escurece o fundo), com o brilho
+     proporcional ao excesso de raio até 0,3 R (camada rasa, pouco gás na
+     linha de visada; ARTÍSTICO).
+   - *O gás que sobe (28/12, `GAS_QUE_SOBE`):* as plumas são um VOLUME
+     integrado na linha de visada, e nascem da célula quente do mesmo assado
+     que clareia o disco embaixo delas: ali o gás é mais denso e vai mais
+     alto. O desenho sobe 0,03 R por segundo de tela. Troca os fiapos, um
+     ruído lido só no contorno, que não andava e não vinha de nada da estrela
+     (`?pele=0` os guarda). OBSERVADO E INTERPRETADO: em Betelgeuse,
+     a mancha quente e a pluma são observadas e a ligação delas com uma célula
+     de convecção é proposta dos autores (Kervella et al. 2018, arXiv
+     1711.07983); em μ Cep, o plasma acima do contorno é deduzido por modelo da
+     luz polarizada, não visto em imagem (López Ariste et al. 2023, arXiv
+     2301.01326) — lidos em resumo, não no texto inteiro. ARTÍSTICO: a
+     forma das nuvens, a densidade, o ritmo e a cor (o vermelho do disco, com
+     o mesmo TiO). O piso da borda do disco (`frenteDaAtmosfera`) segue o
+     brilho deste gás.
    - *Ponto da regra:* Betelgeuse deixa de ter caminho próprio (as células de
      0,6 R, o contraste 0,25, o ganho 2,6× e o relevo escritos à mão saíram do
      código em 16/11, junto com o interruptor; a ficha das estrelas da Forja

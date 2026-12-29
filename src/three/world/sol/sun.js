@@ -383,7 +383,9 @@ export function createSunUniforms(ctx){
     // de recorte (z) — cada flare rasga diferente.
     uFlareGeo: { value: new THREE.Vector4(1, 0, 0, 0.02) },
     uFlarePerp: { value: new THREE.Vector4(0, 0, 1, 0.06) },
-    uFlareRib: { value: new THREE.Vector4(0, 0.010, 0, 1) },
+    uFlareRib: { value: new THREE.Vector3(0, 0.010, 0) },
+    // a cor da luz branca do clarão e o peso dela (0 no Sol): `claraoDaEstrela`
+    uLuzDoClarao: { value: new THREE.Vector4(1, 1, 1, 0) },
     uPlageEm: { value: knob('plageglow') },
     // R1b da régua única: o ganho por canal da paleta inteira, escrito por
     // quadro pela curva viva (`stellarBody.ts`, `porCurva`); 1,1,1 no ACES
@@ -503,7 +505,8 @@ export function createSunMesh(ctx){
     'uniform vec4 uFlare;',
     'uniform vec4 uFlareGeo;',
     'uniform vec4 uFlarePerp;',
-    'uniform vec4 uFlareRib;',
+    'uniform vec3 uFlareRib;',
+    'uniform vec4 uLuzDoClarao;',
     'uniform sampler2D uSimTex;',
     'uniform vec2 uSimTexel;',
     'varying vec3 vNormalW;',
@@ -765,6 +768,9 @@ export function createSunMesh(ctx){
     // gates são 0 e o bloco inteiro é pulado (frame = baseline). ---
     '  float flareGlow = 0.0;',
     '  float flareRibG = 0.0;',
+    // o tamanho de um pixel sobre a esfera (R = 1), fora do `if`: derivada
+    // em ramo não uniforme é indefinida
+    '  float pxSup = length(fwidth(sp));',
     '  if (uFlare.w + uFlareRib.x > 0.004){',
     '    float fdist = acos(clamp(dot(sp, uFlare.xyz), -1.0, 1.0));',
     // máscara de localidade: mata o eco antipodal das coords do plano
@@ -781,27 +787,40 @@ export function createSunMesh(ctx){
     // localmente; floc já limitou o domínio)
     '      float fdx = dot(sp, uFlareGeo.xyz);',
     '      float fdy = dot(sp, uFlarePerp.xyz);',
-    '      float falong = exp(-fdx*fdx/(uFlarePerp.w*uFlarePerp.w));',
-    // fitas reais NÃO são barras de aerógrafo (reality-check vs o X17
-    // de 2003-10-28 em H-alfa): o PAR curva junto (dobra de baixa freq
-    // compartilhada), cada fita ainda ondula POR CONTA PRÓPRIA (kinks
-    // independentes — fitas reais não são paralelas perfeitas), o
-    // brilho quebra em STRANDS com vãos, e o par é ASSIMÉTRICO — uma
-    // fita mais brilhante/estreita que a outra (lado sorteado por
-    // evento via a fase uFlareRib.z)
+    // AS FITAS EM J (o modelo 3D do clarão, Janvier et al. 2014, e as fitas
+    // observadas): cada uma termina num GANCHO que contorna um pé da corda
+    // de campo, em pontas opostas, e o lado segue o hemisfério (corda em S
+    // no sul, em Z no norte). `.x` = a fita do lado +perp, `.y` = a outra;
+    // `fg` corre ao longo da linha neutra, na régua do comprimento, com o
+    // gancho para o lado positivo.
+    '      float fL = uFlarePerp.w;',
+    '      vec2 fg = vec2(fdx, -fdx)*(uFlare.y < 0.0 ? 1.0 : -1.0)/fL;',
+    '      vec2 fgan = max(fg - 0.45, 0.0);',
+    '      vec2 falong = (fg - 0.30)/1.15; falong *= falong; falong = exp(-falong*falong);',
+    // o PAR ondula junto (dobra de baixa freq compartilhada), cada fita
+    // ainda por conta própria, e uma é mais brilhante e estreita que a
+    // outra (lado sorteado por evento via a fase uFlareRib.z)
     '      float fbend = fbmLight(sp*12.0 + vec3(uFlareRib.z*0.7)) * 0.022;',
     '      float fwob1 = fbend + fbmLight(sp*34.0 + vec3(uFlareRib.z*1.3)) * 0.014;',
     '      float fwob2 = fbend + fbmLight(sp*34.0 + vec3(uFlareRib.z*1.3 + 9.2)) * 0.014;',
     '      float fasy = (fract(uFlareRib.z*0.173) > 0.5) ? 1.0 : -1.0;',
-    // FASE 2 (débito LOD): frequência dos strands escalada pelo zoom
-    // (uFlareRib.w, 1 no fit e além, cresce ao aproximar) — o recorte
-    // granula mais fino de perto em vez de virar blobs de aerógrafo
-    '      float frag1 = 0.25 + 0.95*smoothstep(0.25, 0.75, fbmLight(sp*(230.0*uFlareRib.w) + vec3(uFlareRib.z))*0.5+0.5);',
-    '      float frag2 = 0.25 + 0.95*smoothstep(0.25, 0.75, fbmLight(sp*(230.0*uFlareRib.w) + vec3(uFlareRib.z+4.7))*0.5+0.5);',
-    '      float fd1 = (fdy + fwob1 - uFlareGeo.w)/(uFlareRib.y*(1.0 - 0.15*fasy));',
-    '      float fd2 = (fdy + fwob2 + uFlareGeo.w)/(uFlareRib.y*(1.0 + 0.15*fasy));',
-    '      flareRibG = uFlareRib.x * falong * (exp(-fd1*fd1)*frag1*(1.0 + 0.24*fasy)',
-    '                                        + exp(-fd2*fd2)*frag2*(1.0 - 0.24*fasy)) * floc;',
+    // distância à fita, para FORA da linha neutra, na normal da curva
+    '      vec2 fd = vec2(fdy + fwob1, -(fdy + fwob2)) - uFlareGeo.w - 0.045*fgan*fgan;',
+    '      fd *= inversesqrt(1.0 + (0.090/fL)*(0.090/fL)*fgan*fgan);',
+    '      fd /= uFlareRib.y*vec2(1.0 - 0.15*fasy, 1.0 + 0.15*fasy);',
+    // a frente (a reconexão de agora) é nítida, o rastro atrás dela é difuso
+    '      fd *= mix(vec2(0.55), vec2(1.30), step(0.0, fd));',
+    // os FIOS: cada um é o pé de um laço, e por isso atravessam a fita. Três
+    // finuras fixas no Sol; a que não cabe no pixel se apaga em vez de
+    // virar chuvisco
+    '      vec3 ff = vec3(fdx, fdy*0.30, uFlareRib.z*0.01);',
+    '      vec3 fcab = 1.0 - smoothstep(0.35, 0.90, vec3(90.0, 230.0, 600.0)*pxSup);',
+    '      vec2 fio = 0.55*fcab.x*vec2(snoise(ff*90.0), snoise(ff*90.0 + 4.7))',
+    '               + 0.45*fcab.y*vec2(snoise(ff*230.0), snoise(ff*230.0 + 4.7))',
+    '               + 0.35*fcab.z*vec2(snoise(ff*600.0), snoise(ff*600.0 + 4.7));',
+    '      fio = 0.35 + 0.95*smoothstep(-0.60, 0.55, fio);',
+    '      vec2 ffit = exp(-fd*fd)*falong*fio*vec2(1.0 + 0.24*fasy, 1.0 - 0.24*fasy);',
+    '      flareRibG = uFlareRib.x * (ffit.x + ffit.y) * floc;',
     '      heat += flareGlow*0.9 + flareRibG*0.55;',
     '    }',
     '  }',
@@ -830,11 +849,13 @@ export function createSunMesh(ctx){
     // e as mesmas células viram fonte HDR extra (>1.0) — o bloom desenha
     // o glow do máximo; termo aditivo ×uMaxK, 0.0 exato no calmo/det
     '  color += vec3(1.0, 0.85, 0.60) * uMaxK * 0.30 * smoothstep(0.95, 1.24, heat);',
-    '  color += vec3(1.0, 0.55, 0.22) * flareGlow * 3.6;',   // pico HDR do flare (~4x, backlog M2 nº5)
+    '  color += mix(vec3(1.0, 0.55, 0.22), uLuzDoClarao.rgb, uLuzDoClarao.w) * flareGlow * 3.6;',   // pico HDR do flare (~4x, backlog M2 nº5)
     // fitas: cromosfera aquecida a ~branco (mais neutra que o flash);
     // HDR um degrau abaixo do núcleo (2.2: acima disso o ACES achata os
-    // strands num oval liso) — o bloom desenha o par de riscos
-    '  color += vec3(1.0, 0.74, 0.46) * flareRibG * 2.2;',
+    // strands num oval liso) — o bloom desenha o par de riscos. A fita que
+    // se apaga desce pela rampa H-alfa: o quase branco fraco sobre a umbra
+    // lia como cinza
+    '  color += mix(uCorFria, mix(vec3(1.0, 0.74, 0.46), uLuzDoClarao.rgb, uLuzDoClarao.w), smoothstep(0.0, 0.8, flareRibG)) * flareRibG * 2.2;',
     // --- escurecimento + avermelhamento de limbo (lei linear, u=0.72) ---
     '  float limbU = 0.30;',   // núcleo H-alfa: u≈0.25-0.30 na literatura (bem mais suave que contínuo)
     '  color *= (1.0-limbU) + limbU*mu;',

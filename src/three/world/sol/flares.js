@@ -37,7 +37,7 @@ export function createFlares(ctx){
   ctx.flarePerpDir = flarePerpDir;
   ctx.flareSeedVal = 0;
   var flareBtmp = new THREE.Vector3();
-  function setFlareFrame(dir){
+  function molduraDaPIL(dir, perp, tan){
     var B = bFieldJS(dir);
     flareBtmp.copy(B).addScaledVector(dir, -B.dot(dir));
     if (flareBtmp.lengthSq() < 1e-8){
@@ -45,8 +45,12 @@ export function createFlares(ctx){
       flareBtmp.set(-dir.y, dir.x, 0);
       if (flareBtmp.lengthSq() < 1e-8) flareBtmp.set(0, -dir.z, dir.y);
     }
-    flarePerpDir.copy(flareBtmp).normalize();
-    flareTanDir.crossVectors(dir, flarePerpDir).normalize();
+    perp.copy(flareBtmp).normalize();
+    tan.crossVectors(dir, perp).normalize();
+  }
+  ctx.molduraDaPIL = molduraDaPIL;
+  function setFlareFrame(dir){
+    molduraDaPIL(dir, flarePerpDir, flareTanDir);
     ctx.flareSeedVal = loopRand()*100.0;   // recorte das fitas muda por evento
   }
   // flare <-> proeminência: a reconexão que ilumina a superfície também
@@ -67,16 +71,20 @@ export function createFlares(ctx){
   function notifyFlareEvent(){
     return ctx.eduEvent('flare',surfFlareDir.x,surfFlareDir.y,surfFlareDir.z,ctx.surfFlareAmp);
   }
+  // o ponto entre o par, onde os laços de clarão acontecem e a corda de fluxo
+  // da região se deita (`cordas.js`)
+  function meioDoPar(ps, saida){
+    return saida.set(ps.lead.x + ps.foll.x, ps.lead.y + ps.foll.y, ps.lead.z + ps.foll.z).normalize();
+  }
+  ctx.meioDoPar = meioDoPar;
   function triggerSurfaceFlare(){
     var live = pairStates.filter(function(ps){ return Math.abs(ps.lead.w) > Math.abs(ps.baseQ)*0.6; });
     if (!live.length) return false;
     var ps = live[Math.floor(srand()*live.length)];
-    // ponto entre o par (onde os laços de flare reais acontecem), com jitter
-    surfFlareDir.set(
-      (ps.lead.x + ps.foll.x)*0.5 + (srand()-0.5)*0.06,
-      (ps.lead.y + ps.foll.y)*0.5 + (srand()-0.5)*0.06,
-      (ps.lead.z + ps.foll.z)*0.5 + (srand()-0.5)*0.06
-    ).normalize();
+    // em cima da corda, e não num ponto sorteado em volta: é ela que sobe. Os
+    // três sorteios do desvio antigo continuam saindo, para a corrente não andar
+    srand(); srand(); srand();
+    meioDoPar(ps, surfFlareDir);
     // amplitude ∝ |w| da região que flareia (X-class só em região forte)
     ctx.surfFlareAmp = Math.min(1.5, 0.55 + 0.55*Math.abs(ps.lead.w));
     setFlareFrame(surfFlareDir);   // moldura das fitas na PIL local
@@ -98,7 +106,7 @@ export function createFlares(ctx){
       // O gatilho natural só aceita regiões maduras. A prévia usa o mesmo
       // critério para não ressuscitar uma região residual quase sem fluxo.
       if(Math.abs(ps.lead.w)<=Math.abs(ps.baseQ)*0.6)continue;
-      previewObj.set((ps.lead.x+ps.foll.x)*0.5,(ps.lead.y+ps.foll.y)*0.5,(ps.lead.z+ps.foll.z)*0.5).normalize();
+      meioDoPar(ps,previewObj);
       previewWorld.copy(previewObj).applyQuaternion(ctx.sunMesh.quaternion);
       var facing=previewWorld.dot(previewCam);
       if(facing<=0.02)continue;
@@ -109,7 +117,7 @@ export function createFlares(ctx){
   }
   function firePreviewPair(sel,amp){
     var ps=pairStates[sel.index];
-    surfFlareDir.set((ps.lead.x+ps.foll.x)*0.5,(ps.lead.y+ps.foll.y)*0.5,(ps.lead.z+ps.foll.z)*0.5).normalize();
+    meioDoPar(ps,surfFlareDir);
     ctx.surfFlareT=0;ctx.surfFlareAmp=amp;
     setFlareFrame(surfFlareDir);scheduleFlareArcade();agitateNearestProm(surfFlareDir);
     notifyFlareEvent();

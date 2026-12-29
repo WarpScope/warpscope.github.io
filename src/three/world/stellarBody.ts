@@ -63,7 +63,7 @@ import {
   radianciaDeTela,
   radianciaVisivelDeCorpoNegro,
 } from '../luzDaCasa';
-import type { Achatamento } from '../../lib/atlas/estrelasVisitaveis';
+import { TEFF_SEM_ENVELOPE_K, type Achatamento } from '../../lib/atlas/estrelasVisitaveis';
 import {
   C2_UM_K,
   LAMBDA_DOS_CANAIS_UM,
@@ -77,6 +77,9 @@ import {
   type ManchaNaBanda,
   type RazoesDaRegiao,
   type RegiaoNaSuperficie,
+  celulaNaTelaEmRaios,
+  celulaRealEmRaios,
+  fracaoEscura,
   pesoDaLisa,
   pesoDasCelulasQuentes,
   regraDaForja,
@@ -112,6 +115,7 @@ import { createCoronaRays } from './sol/coronaRays.js';
 import { createSpicules } from './sol/spicules.js';
 import { createProminences } from './sol/prominences.js';
 import { createLoops } from './sol/loops.js';
+import { createCordas } from './sol/cordas.js';
 import { createCoronaVolume } from './sol/coronaVolume.js';
 import { createCME } from './sol/cme.js';
 
@@ -124,9 +128,9 @@ const SIM_DT = 0.6 * MACRO_SLOW;
 // Tiers do original (renderer.js) — só os campos que o núcleo lê.
 // cinema→high, alta→mid, performance→low; ultra fica para depois.
 const TIERS = {
-  low: { fbm: 4, seg: 96, simW: 384, simH: 192, simStep: 1 / 16, prom: 4, chromo: 512, granFreq: 22.0, lic7: false, loops: 8, larc: 5, lseg: 28, cstep: 0, cmestep: 0, cmen: 0 },
-  mid: { fbm: 5, seg: 128, simW: 768, simH: 384, simStep: 1 / 22, prom: 6, chromo: 1024, granFreq: 30.0, lic7: true, loops: 12, larc: 7, lseg: 36, cstep: 22, cmestep: 16, cmen: 1024 },
-  high: { fbm: 5, seg: 128, simW: 768, simH: 384, simStep: 1 / 26, prom: 7, chromo: 2048, granFreq: 34.0, lic7: true, loops: 16, larc: 9, lseg: 44, cstep: 36, cmestep: 24, cmen: 2048 },
+  low: { fbm: 4, seg: 96, simW: 384, simH: 192, simStep: 1 / 16, prom: 4, chromo: 512, granFreq: 22.0, lic7: false, loops: 8, larc: 5, lseg: 28, feixe: 3, fios: 18, fseg: 40, cstep: 0, cmestep: 0 },
+  mid: { fbm: 5, seg: 128, simW: 768, simH: 384, simStep: 1 / 22, prom: 6, chromo: 1024, granFreq: 30.0, lic7: true, loops: 12, larc: 7, lseg: 36, feixe: 5, fios: 40, fseg: 56, cstep: 22, cmestep: 26 },
+  high: { fbm: 5, seg: 128, simW: 768, simH: 384, simStep: 1 / 26, prom: 7, chromo: 2048, granFreq: 34.0, lic7: true, loops: 16, larc: 9, lseg: 44, feixe: 7, fios: 60, fseg: 72, cstep: 36, cmestep: 38 },
 } as const;
 /**
  * SEGMENTOS DA ESFERA DA FOTOSFERA NO PIOR TIER — a única grandeza do
@@ -220,13 +224,10 @@ export const SOL_FORA_DO_ACES = {
 //     `sol/*.js`, nenhum nomeado. É OVERRIDE DECLARADO da instância Sol
 //     (decisão D4) — a lei de cor por classe espectral é da Onda 7, e é
 //     ela que vai precisar de `teffK`.
-//  3. `sol/cme.js:10` captura `ctx.camera` NA CRIAÇÃO, não por frame.
-//     Uma segunda instância construída antes de a câmera real existir
-//     pegaria a errada, sem erro nenhum. Onda 7.
-//  4. `DONOR_FIT`/`DONOR_HALF_FOV` e a janela do limbo (35/25 em
+//  3. `DONOR_FIT`/`DONOR_HALF_FOV` e a janela do limbo (35/25 em
 //     unidades de doador): calibração de LENTE e de REGIME do doador,
 //     não física da estrela.
-//  5. `TIERS`: custo, não estrela — e nem chega a ser da instância,
+//  4. `TIERS`: custo, não estrela — e nem chega a ser da instância,
 //     porque nenhuma camada estelar responde a troca de qualidade
 //     (decisão D8).
 
@@ -626,9 +627,9 @@ interface Tier {
   loops: number;
   larc: number;
   lseg: number;
+  feixe: number;
   cstep: number;
   cmestep: number;
-  cmen: number;
 }
 
 /**
@@ -667,6 +668,30 @@ export function taxaDeErupcoesPelaAtividade(nivel: number): number {
   return Number.isFinite(nivel) && nivel > 0 ? Math.min(nivel * nivel, TETO_DA_TAXA_DE_ERUPCOES) : 0;
 }
 
+/** a luz branca dos clarões: um corpo a ~10⁴ K (Kowalski, em Davenport et al. 2014, ApJ 797, 122) */
+const TEFF_DO_CLARAO_K = 1e4;
+
+/**
+ * O CLARÃO DE CADA ESTRELA relativo ao do Sol (que dá 1, 1 e 0 exatos):
+ *  · `ritmo`: quantas vezes mais depressa ele corre. Com a mesma energia a
+ *    duração cai com o campo, τ ∝ B^(−5/3) (Namekata et al. 2017, ApJ 851, 91);
+ *    o campo relativo é o `activityLevel`, já comprimido. Preso a 0,6–2,5;
+ *  · `forca` e `peso` da luz branca: o contraste em 550 nm de um corpo a 10⁴ K
+ *    contra a fotosfera, sobre o do Sol (~66× em Proxima). O brilho leva a
+ *    raiz quinta e a cor a raiz quadrada — COMPRESSÃO ARTÍSTICA declarada.
+ * A FORMA (duas fitas e arcada) é a do Sol: em outra estrela ninguém a viu.
+ */
+export function claraoDaEstrela(teffK: number, nivel: number): { ritmo: number; forca: number; peso: number } {
+  if (teffK === TEFF_SOL_K && nivel === 1) return { ritmo: 1, forca: 1, peso: 0 };
+  const planck = (T: number) => 1 / Math.expm1(14388 / (0.55 * T));
+  const contraste = planck(TEFF_SOL_K) / planck(teffK);
+  return {
+    ritmo: Math.min(2.5, Math.max(0.6, Math.pow(Math.max(nivel, 0), 5 / 3))),
+    forca: Math.pow(contraste, 0.2),
+    peso: Math.max(0, 1 - 1 / Math.sqrt(contraste)),
+  };
+}
+
 /** uma troca de texto com âncora ÚNICA — ausente ou repetida LANÇA */
 function trocarUma(texto: string, ancora: string, novo: string, quem: string): string {
   const i = texto.indexOf(ancora);
@@ -674,6 +699,167 @@ function trocarUma(texto: string, ancora: string, novo: string, quem: string): s
     throw new Error(`${quem}: a âncora \`${ancora.trim()}\` sumiu ou se repetiu no vendorizado (sol/sun.js)`);
   }
   return texto.slice(0, i) + novo + texto.slice(i + ancora.length);
+}
+
+/**
+ * UMA PELE SÓ (28/12; `?pele=0` mostra a de antes): a rede de supergranulação visível em
+ * toda data e distância, e as fibrilas SOMADAS a ela. Antes, a aproximação
+ * trocava a rede pelo assado varrido (`uChromoTex`), e fora do máximo solar o
+ * achatamento de tom quase a apagava. `PISO_DA_REDE` é a força mínima da rede
+ * na escala de `uMaxK` (0 calmo, 1 pico): a rede do Sol calmo é observada, o
+ * realce é artístico. Brilho extra, branco do pico, borda, manchas e
+ * clarões seguem a data.
+ */
+export const PISO_DA_REDE = 0.4;
+/** a força das fibrilas com o disco inteiro na tela, contra a de perto: a
+ *  força toda cobria a região clara (medida: clara ÷ mosqueado 6,3 → 2,5) */
+export const FIBRILAS_DE_LONGE = 0.25;
+/** O piso da rede de cada estrela: a rede é magnética, e segue a atividade relativa (`activityLevel`, 1 no Sol) até a do pico solar */
+export function pisoDaRede(nivel: number): number {
+  return Math.min(1, PISO_DA_REDE * Math.max(0, nivel));
+}
+/** Quanto da rede, dos filamentos e da plage, bem de perto, vem do assado varrido pelo campo: sem isso a rede lê de perto como rachadura */
+export const REDE_VARRIDA = 0.8;
+/** A força das fibrilas na qualidade leve, só com o disco inteiro na tela: o traço de cinco amostras sai mais curto e contrastado, e cobria a rede e a plage; de perto a força é a cheia */
+export const FIBRILAS_NA_LEVE = 0.6;
+/**
+ * QUANTO DA PELE É MAGNÉTICA (0 a 1; 1 no Sol e nas anãs mais frias que ele):
+ * as fibrilas são campo, e sem este peso toda estrela de dínamo saía com a
+ * penugem do Sol. Cai em linha reta até as fronteiras do dínamo de tipo solar
+ * (`temDinamoSolar`): a Teff em que o envelope convectivo acaba e o log g das
+ * gigantes do grupo vermelho, de campo da ordem de 1 G. O que sai das
+ * fibrilas volta como a granulação da própria estrela. A forma da queda é
+ * ARTÍSTICA.
+ */
+const LOG_G_SEM_FIBRILAS = 2.5;
+const LOG_G_DAS_FIBRILAS = 4.4;
+export function pesoDasFibrilas(teffK: number, logG: number = LOG_G_DAS_FIBRILAS): number {
+  const preso = (x: number) => Math.min(1, Math.max(0, x));
+  return (
+    preso((TEFF_SEM_ENVELOPE_K - teffK) / (TEFF_SEM_ENVELOPE_K - TEFF_SOL_K)) *
+    preso((logG - LOG_G_SEM_FIBRILAS) / (LOG_G_DAS_FIBRILAS - LOG_G_SEM_FIBRILAS))
+  );
+}
+
+/**
+ * O assado (`sol/chromo.js`) com o piso da rede, e a rede em GRÃOS: as
+ * bordas de célula eram linhas retas, finas e fechadas, e liam como vidro
+ * rachado. A rede real é de tufos interrompidos (as fotos em H-alfa); aqui
+ * a borda ondula e o brilho falha ao longo dela.
+ */
+export function cirurgiaDaPeleNoAssado(fragment: string, piso: number): string {
+  const quem = 'cirurgiaDaPeleNoAssado';
+  let f = trocarUma(
+    fragment,
+    '  vec2 sg = worleyF1F2(sp*23.0 + ',
+    '  vec3 onda = vec3(snoise(sp*31.0 + vec3(2.1)), snoise(sp*31.0 + vec3(8.4)), snoise(sp*31.0 + vec3(15.7)));\n' +
+      `  vec2 sg = worleyF1F2(sp*23.0 + 0.3*onda + `,
+    quem
+  );
+  f = trocarUma(
+    f,
+    '  network *= 0.6 + 0.4*(snoise(sp*7.0 + vec3(1.3))*0.5+0.5);',
+    '  network *= 0.6 + 0.4*(snoise(sp*7.0 + vec3(1.3))*0.5+0.5);\n' +
+      `  network *= mix(1.0, 1.5*smoothstep(0.25, 0.80, snoise(sp*47.0 + vec3(5.6))*0.5+0.5), 0.6);`,
+    quem
+  );
+  return trocarUma(f, '(0.075 + 0.265*uMaxK)', `(0.075 + 0.265*max(uMaxK, ${literalGlsl(piso)}))`, quem);
+}
+
+/**
+ * A fotosfera (`sol/sun.js`) com uma pele só. As âncoras são os trechos que
+ * a `cirurgiaDaEstrela` preserva, porque esta roda depois dela. Cada camada
+ * de fibrilas entra quando a sua finura cabe no pixel DAQUELE ponto (a régua
+ * das fitas, `fcab`), e não por uma distância única para o disco.
+ */
+export function cirurgiaDaPele(
+  fragment: string,
+  piso: number,
+  fibrilas: number,
+  leve: boolean,
+  calma?: { campo: number; granulacao: number; celula: number; fracao: number }
+): string {
+  const quem = 'cirurgiaDaPele';
+  let f = fragment;
+  if (calma) {
+    // o filamento é campo também: sem isto a estrela calma levava os contornos fechados dele
+    f = trocarUma(f, '  float fil = st.g * ', `  float fil = ${literalGlsl(calma.campo)} * st.g * `, quem);
+    const freq = literalGlsl(1 / calma.celula);
+    f = trocarUma(
+      f,
+      '  float fibC = st.a*2.0 - 1.0;',
+      `  float fibC = st.a*2.0 - 1.0;\n  heat += ${literalGlsl(calma.granulacao)} * mu * celulasDaConveccao(sp * ${freq}, t, length(fwidth(sp)) * ${freq});`,
+      quem
+    );
+    const i = f.lastIndexOf('void main(){');
+    f = f.slice(0, i) + glslDasCelulas(calma.fracao) + f.slice(i);
+  }
+  f = trocarUma(
+    f,
+    '  float kNear = clamp(close*1.2 + 0.15, 0.0, 1.0);',
+    '  vec3 cabe = 1.0 - smoothstep(0.35, 0.90, vec3(1.45, 3.5, 7.0)*uGranFreq*length(fwidth(sp)));\n' +
+      // a proximidade é a do pixel de frente (a área vezes mu): de raspão ele estica, e o chão rasante passava por distante
+      '  float deFrente = 1.414*sqrt(length(cross(dFdx(sp), dFdy(sp)))*mu);\n' +
+      '  float perto = 1.0 - smoothstep(0.35, 0.90, 14.0*uGranFreq*deFrente);\n' +
+      // a força das fibrilas segue o tamanho da estrela na tela, e não o do pixel: cobrem a região clara quando o disco cabe inteiro
+      `  float fios = mix(${literalGlsl(fibrilas * FIBRILAS_DE_LONGE * (leve ? FIBRILAS_NA_LEVE : 1))}, ${literalGlsl(fibrilas)}, 1.0 - smoothstep(${leve ? '4.4, 7.4' : '5.0, 7.6'}, uCamDist));\n` +
+      `  vec4 pesoDoAssado = vec4(vec3(${literalGlsl(REDE_VARRIDA)}*perto), cabe.x);`,
+    quem
+  );
+  f = trocarUma(
+    f,
+    '  vec4 st = mix(mix(texture2D(uChromoFarP, buv), texture2D(uChromoTexP, buv), kNear),',
+    '  vec4 st = mix(mix(texture2D(uChromoFarP, buv), texture2D(uChromoTexP, buv), pesoDoAssado),',
+    quem
+  );
+  f = trocarUma(
+    f,
+    'mix(texture2D(uChromoFar,  buv), texture2D(uChromoTex,  buv), kNear), uBakeMix);',
+    'mix(texture2D(uChromoFar,  buv), texture2D(uChromoTex,  buv), pesoDoAssado), uBakeMix);',
+    quem
+  );
+  f = trocarUma(
+    f,
+    'mix(0.31, 0.26, close) + uMaxK*mix(0.39, 0.20, close)',
+    `0.31 + 0.39*max(uMaxK, ${literalGlsl(piso)})`,
+    quem
+  );
+  f = trocarUma(f, 'fibC * mix(0.055, 0.12, close)', 'fibC * mix(0.055, 0.12, cabe.x) * fios', quem);
+  f = trocarUma(f, '  if (close > 0.003){', '  if (cabe.y > 0.003){', quem);
+  f = trocarUma(f, 'close * fibF * 0.16', 'cabe.y * fibF * 0.16 * fios', quem);
+  f = trocarUma(f, '    float closer = 1.0 - smoothstep(3.5, 4.8, uCamDist);', '    float closer = cabe.z * fios;', quem);
+  // de longe o filamento segue a coisa mais escura do disco sobre a rede acesa; de perto essa força lia como risco
+  f = trocarUma(f, '  heat *= 1.0 - fil*0.55;', '  heat *= 1.0 - fil*mix(0.75, 0.55, perto);', quem);
+  // a cromosfera do limbo é um FIO no contorno: larga como era, ela invertia a borda (114 % do centro)
+  return trocarUma(f, 'uCorDoLimbo * pow(1.0-mu, 3.5)', 'uCorDoLimbo * pow(1.0-mu, 14.0)', quem);
+}
+
+/**
+ * O plano da coroa (`sol/coronaRays.js`) nasce na SILHUETA da estrela: ele
+ * começava a 0,92 raio, por cima do disco, e era a faixa lavada da borda. O
+ * contorno é o do raio de visão deste ponto (a que distância do centro ele
+ * passa) e não o do plano: de perto e com a câmera de lado os dois diferem.
+ */
+export function cirurgiaDaCoroaNaSilhueta(material: THREE.ShaderMaterial, raioPc: number): void {
+  const quem = 'cirurgiaDaCoroaNaSilhueta';
+  const raio = literalGlsl(1 / raioPc);
+  material.vertexShader =
+    'varying vec3 vDaCamera;\nvarying vec3 vCentroDaEstrela;\n' +
+    trocarUma(
+      material.vertexShader,
+      'void main(){',
+      `void main(){\n  vCentroDaEstrela = modelViewMatrix[3].xyz * ${raio};\n` +
+        `  vDaCamera = (modelViewMatrix * vec4(position, 1.0)).xyz * ${raio};`,
+      quem
+    );
+  material.fragmentShader =
+    'varying vec3 vDaCamera;\nvarying vec3 vCentroDaEstrela;\n' +
+    trocarUma(
+      material.fragmentShader,
+      'smoothstep(diskR*0.92, diskR*1.06, r)',
+      'smoothstep(0.985, 1.02, length(cross(normalize(vDaCamera), vCentroDaEstrela)))',
+      quem
+    );
 }
 
 /**
@@ -852,7 +1038,7 @@ export function cirurgiaDaEstrela(
     const planckDaForja =
       (wF >= 1 ? '' : `  color *= mix(razaoDePlanck(${xDePlanckGlsl(teff)}, rForja), vec3(1.0), ${literalGlsl(wF)});\n`) +
       glslDoTiONaForja(teff, d, o.regiao?.razaoMinima ?? 1);
-    const frente = frenteDaAtmosfera(o.forja.atmosferaEmRaios);
+    const frente = frenteDaAtmosfera(o.forja.atmosferaEmRaios, o.forja.porPixel ? GAS_QUE_SOBE.rente : 1.6);
     // o piso de 1,5 px em μ² (`pisoDaBorda`) e a FUNDURA da queda: onde a
     // borda de verdade é mais fina que o piso, a queda desenhada é mais larga
     // que a real e por isso mais rasa na mesma proporção (largura real /
@@ -888,7 +1074,10 @@ export function cirurgiaDaEstrela(
     // a leitura do assado usa o `snoise` do vendorizado: entra antes do main
     const i = f.lastIndexOf('void main(){');
     if (i < 0) throw new Error(`${quem}: a âncora \`void main(){\` sumiu do vendorizado (sol/sun.js)`);
-    f = f.slice(0, i) + glslDaForjaNaFotosfera(o.forja, calibracaoDaForja(o.forja.fracaoEscura, o.forja.desordem)) + f.slice(i);
+    const conveccao = o.forja.porPixel
+      ? glslDasCelulasNaFotosfera(o.forja)
+      : glslDaForjaNaFotosfera(o.forja, calibracaoDaForja(o.forja.fracaoEscura, o.forja.desordem));
+    f = f.slice(0, i) + conveccao + f.slice(i);
   }
   if ((o.continuo ?? 0) > 0) {
     // a temperatura no centro do disco (μ = 1) é a régua: o centro sai como
@@ -1140,9 +1329,7 @@ export function glslDoAssadoDaForja(
   const v3 = (v: readonly [number, number, number]) => `normalize(vec3(${L(-v[0])}, ${L(v[1])}, ${L(v[2])}))`;
   const g0 = eixos ? v3(eixos.g0) : 'normalize(vec3(0.62, 0.35, -0.70))';
   const g1 = eixos ? v3(eixos.g1) : 'normalize(cross(g0, vec3(0.0, 1.0, 0.0)))';
-  const quentes =
-    wq > 0
-      ? `
+  const manchas = `
   // as células quentes enormes, levadas pelo mesmo escoamento
   // nos seis vértices de um octaedro girado: de qualquer lado, uma a três no disco
   float quente = 0.0;
@@ -1160,7 +1347,10 @@ export function glslDoAssadoDaForja(
     bool maior = i < 2;
     float raio = maior ? ${L(LARGURA_DA_MANCHA_MAIOR_EM_RAIOS / 1.8)} : ${L(0.5 * CELULA_PROFUNDA_EM_RAIOS)} + ${L(0.25 * CELULA_PROFUNDA_EM_RAIOS)} * h.x;
     quente = max(quente, (maior ? 1.0 : 0.7 + 0.3 * h.y) * (1.0 - smoothstep(0.5 * raio, 1.3 * raio, length(q - dir))));
-  }
+  }`;
+  const quentes =
+    wq > 0
+      ? `${manchas}
   // a turbulência fina, enrolada por um domínio torcido
   vec3 tq = q * ${L(1.2 / cel)} + 5.0;
   tq += 0.9 * vec3(snoise(tq * 0.45 + 1.3), snoise(tq * 0.45 + 7.9), snoise(tq * 0.45 + 4.6));
@@ -1172,8 +1362,52 @@ export function glslDoAssadoDaForja(
   a.x = mix(a.x, ${L(cal.m)}, ${L(0.6 * alisa * wq)} * quente) + ${L(cal.s)} * (${L(zQuente * wq)} * quente + ${L(TURBULENCIA_DAS_SUPERGIGANTES * w * 3)} * tb);
   a.w *= 1.0 - ${L(0.85 * alisa * wq)} * quente;`
       : '';
+  // o campo que a simulação transporta e o escoamento, o rotacional dele
+  const escoamento = /* glsl */ `
+// o campo que a simulação transporta, numa direção (a convenção do assado)
+float simDaForja(vec3 d) {
+  return texture2D(uSimTex, vec2(fract(atan(d.z, d.x) / 6.28318530718), asin(clamp(d.y, -1.0, 1.0)) / 3.14159265359 + 0.5)).r;
+}
+// o escoamento: o rotacional do campo transportado, tangente à esfera
+vec3 escoamentoDaForja(vec3 p) {
+  vec3 e = normalize(vec3(p.z, 0.0, -p.x) + vec3(1e-4, 0.0, 0.0));
+  vec3 n = cross(p, e);
+  float h = 50.2654825 * uSimTexel.x;
+  vec3 g = e * (simDaForja(normalize(p + h * e)) - simDaForja(normalize(p - h * e)))
+         + n * (simDaForja(normalize(p + h * n)) - simDaForja(normalize(p - h * n)));
+  return cross(p, g) / (2.0 * h);
+}
+`;
+  const cabeca = /* glsl */ `
+void main(){
+  float lon = vUv.x * 6.28318530718;
+  float lat = (vUv.y - 0.5) * 3.14159265359;
+  vec3 sp = vec3(cos(lat) * cos(lon), sin(lat), cos(lat) * sin(lon));
+  float t = uTime;
+  // perto dos polos a simulação (equirretangular) se espreme num leque: o
+  // passo some com cos(latitude), de 37° a 84°
+  float passo = ${L(passo)} * smoothstep(0.1, 0.8, cos(lat));
+  vec3 q = normalize(sp + passo * escoamentoDaForja(sp));
+  q = normalize(q + passo * escoamentoDaForja(q));
+  vec3 lesteT = vec3(-sin(lon), 0.0, cos(lon));
+  vec3 norteT = vec3(-sin(lat) * cos(lon), cos(lat), -sin(lat) * sin(lon));`;
+  // as células por pixel (`glslDasCelulasNaFotosfera`): o assado leva só os
+  // campos suaves, a célula quente e o passo do escoamento
+  if (forja.porPixel) {
+    return (
+      GLSL_RUIDO_DA_FORJA +
+      escoamento +
+      cabeca +
+      (wq > 0 ? manchas : '\n  float quente = 0.0;') +
+      `
+  gl_FragColor = vec4(quente, dot(q - sp, lesteT), dot(q - sp, norteT), 0.0);
+}
+`
+    );
+  }
   return (
     GLSL_RUIDO_DA_FORJA +
+    escoamento +
     /* glsl */ `
 // a lente: o domínio aumentado (célula maior) ou encolhido de lugar para lugar
 vec3 lenteDaForja(vec3 p) {
@@ -1189,19 +1423,6 @@ vec3 lenteDaForja(vec3 p) {
     if (s < 1.0) desl += r * (0.8 * hashDaForja(cc + 71.3).x - 0.3) * (1.0 - s) * (1.0 - s);
   }
   return p - 3.0 * desl;
-}
-// o campo que a simulação transporta, numa direção (a convenção do assado)
-float simDaForja(vec3 d) {
-  return texture2D(uSimTex, vec2(fract(atan(d.z, d.x) / 6.28318530718), asin(clamp(d.y, -1.0, 1.0)) / 3.14159265359 + 0.5)).r;
-}
-// o escoamento: o rotacional do campo transportado, tangente à esfera
-vec3 escoamentoDaForja(vec3 p) {
-  vec3 e = normalize(vec3(p.z, 0.0, -p.x) + vec3(1e-4, 0.0, 0.0));
-  vec3 n = cross(p, e);
-  float h = 50.2654825 * uSimTexel.x;
-  vec3 g = e * (simDaForja(normalize(p + h * e)) - simDaForja(normalize(p - h * e)))
-         + n * (simDaForja(normalize(p + h * n)) - simDaForja(normalize(p - h * n)));
-  return cross(p, g) / (2.0 * h);
 }
 // x: o miolo; y: φ = F2 − F1; w: a escuridão da faixa; gF: o gradiente de φ
 vec4 celulaDaForja(vec3 p, float t, out vec3 gF) {
@@ -1249,23 +1470,14 @@ vec4 celulaDaForja(vec3 p, float t, out vec3 gF) {
   v += dentro * (0.1 * crista * crista * crista - 0.08 * dobra * dobra * dobra);
   return vec4(v, d2 - d1, 0.0, esc);
 }
-void main(){
-  float lon = vUv.x * 6.28318530718;
-  float lat = (vUv.y - 0.5) * 3.14159265359;
-  vec3 sp = vec3(cos(lat) * cos(lon), sin(lat), cos(lat) * sin(lon));
-  float t = uTime;
-  // perto dos polos a simulação (equirretangular) se espreme num leque: o
-  // passo some com cos(latitude), de 37° a 84°
-  float passo = ${L(passo)} * smoothstep(0.1, 0.8, cos(lat));
-  vec3 q = normalize(sp + passo * escoamentoDaForja(sp));
-  q = normalize(q + passo * escoamentoDaForja(q));
+${cabeca}
   vec3 gF;
   vec4 a = celulaDaForja(q / ${L(cel)} + 17.0, t * ${L(forja.ritmo)}, gF);${quentes}
   // o VETOR ATÉ A BORDA, no plano tangente (leste, norte), em células:
   // −φ∇φ/|∇φ|². Dos dois lados da borda ele aponta para ela e passa por
   // zero linearmente, então a leitura bilinear (e a troca suave entre dois
   // assados) o reconstrói sem o pontilhado de |distância|
-  vec2 gT = vec2(dot(gF, vec3(-sin(lon), 0.0, cos(lon))), dot(gF, vec3(-sin(lat) * cos(lon), cos(lat), -sin(lat) * sin(lon))));
+  vec2 gT = vec2(dot(gF, lesteT), dot(gF, norteT));
   vec2 vb = -a.y * gT / max(dot(gT, gT), 1e-4);
   vb *= min(1.0, 1.0 / max(length(vb), 1e-6));
   gl_FragColor = vec4(a.x, vb, min(1.0, a.w));
@@ -1338,6 +1550,139 @@ float conveccaoDoAssado(vec4 a, vec3 sp, float t) {
   return filtro * (v - ${L(cal.m)}) / ${L(cal.s)};
 }
 `;
+}
+
+/**
+ * AS CÉLULAS DA CONVECÇÃO POR PIXEL, uma conta só para toda estrela que não
+ * leva a pele magnética do Sol inteira: z com média 0 e desvio 1, sem costura
+ * nem dente em distância nenhuma. A forma é ARTÍSTICA, guiada pelas
+ * simulações 3D (Freytag et al. 2012; Ludwig & Kučinskas 2012); cada traço:
+ *  · CONTORNO ROÍDO: o domínio torcido em duas escalas miúdas — grânulo é
+ *    célula de fluido, não ladrilho;
+ *  · DESCIDA QUE ABRE E SOME: larga e escura no encontro de três células
+ *    (F3 − F1), estreita e rala no meio do lado, com largura e fundura que
+ *    variam ao longo do contorno: a rede não fecha, e não lê como rachadura;
+ *  · BRILHO DE CÉLULA A CÉLULA, com passagem suave de uma à vizinha, a subida
+ *    mais clara no meio e uma variação larga de região para região;
+ *  · `k` (0 a 0,75) achata os topos e abre a FRAÇÃO ESCURA da regra
+ *    (`fracaoEscura`): 0,51 a 0,42. Para além disso (Altair pede 0,37) o topo
+ *    chapado estoura junto no branco da tela e só a rede sobra, em veios de
+ *    mármore: a fração para em 0,42, ARTÍSTICO, declarado.
+ * O pixel: a descida não afina abaixo de ~1 px (clareia na proporção) e a
+ * célula de menos de ~2 px é a média (0).
+ */
+const TABELA_DAS_CELULAS = [
+  { k: 0, fracao: 0.5112, m: 0.6132, s: 0.2578 },
+  { k: 0.25, fracao: 0.4887, m: 0.6053, s: 0.2345 },
+  { k: 0.5, fracao: 0.4584, m: 0.5975, s: 0.213 },
+  { k: 0.75, fracao: 0.4235, m: 0.59, s: 0.194 },
+] as const;
+
+/** o `k` de uma fração escura e a normalização dele (medidos na GPU em 28/12, 2048 × 1024, peso cos lat) */
+export function calibracaoDasCelulas(fracao: number): CalibracaoDaForja {
+  const T = TABELA_DAS_CELULAS;
+  let i = 1;
+  while (i < T.length - 1 && fracao < T[i]!.fracao) i++;
+  const a = T[i - 1]!;
+  const b = T[i]!;
+  const x = Math.min(1, Math.max(0, (a.fracao - fracao) / (a.fracao - b.fracao)));
+  const m = (u: number, v: number) => u + x * (v - u);
+  return { k: m(a.k, b.k), m: m(a.m, b.m), s: m(a.s, b.s) };
+}
+
+/** a largura do assado quando ele só leva campos suaves (a célula quente e o escoamento), em texels */
+const ASSADO_SUAVE = 512;
+
+/** `celulasDaConveccao(p, t, px)`: p em células, px o tamanho do pixel em células; pede o `snoise` do vendorizado */
+function glslDasCelulas(fracao: number): string {
+  const { k, m, s } = calibracaoDasCelulas(fracao);
+  const L = (x: number) => literalGlsl(x);
+  return (
+    GLSL_RUIDO_DA_FORJA +
+    /* glsl */ `
+float celulasDaConveccao(vec3 p, float t, float px) {
+  float filtro = 1.0 - smoothstep(0.25, 0.5, px);
+  if (filtro <= 0.0) return 0.0;
+  p += 0.42 * sin(p.yzx * 0.9 + t * 0.05) + 0.16 * sin(p.zxy * 2.1 + 4.1);
+  p += 0.34 * (valorDaForja(p * 2.3 + 1.3) - 0.5) + 0.15 * (valorDaForja(p * 5.7 + 2.1) - 0.5);
+  vec3 c = floor(p);
+  vec3 f = p - c;
+  float d1 = 8.0;
+  float d2 = 8.0;
+  float d3 = 8.0;
+  float sw = 0.0;
+  float sb = 0.0;
+  for (int i = -1; i <= 1; i++)
+  for (int j = -1; j <= 1; j++)
+  for (int l = -1; l <= 1; l++) {
+    vec3 o = vec3(float(i), float(j), float(l));
+    vec3 h = hashDaForja(c + o);
+    float d = length(o + 0.5 + 0.4 * sin(6.2831853 * h + t * 0.3 * (0.5 + h)) - f) / (0.85 + 0.3 * h.y);
+    float w = exp(-6.0 * d);
+    sw += w;
+    sb += w * h.x;
+    if (d < d1) { d3 = d2; d2 = d1; d1 = d; }
+    else if (d < d2) { d3 = d2; d2 = d; }
+    else if (d < d3) { d3 = d; }
+  }
+  float encontro = 1.0 - smoothstep(0.0, 0.45, d3 - d1);
+  vec3 nn = clamp(0.5 + 1.7 * (valorDaForja(p * 1.1 + 3.7) - 0.5), 0.0, 1.0);
+  float larg = ${L(1 - 0.25 * k)} * mix(0.09, 0.36, encontro) * (0.55 + 0.9 * nn.x);
+  float larga = max(larg, 1.2 * px);
+  float fundura = clamp(mix(0.38, 1.0, encontro) * (0.5 + 0.8 * nn.y), 0.0, 1.0) * larg / larga;
+  float descida = exp(-pow(max(d2 - d1, 0.0) / larga, 1.4));
+  float brilho = 0.72 + ${L(0.66 - 0.56 * k)} * (sb / sw - 0.5)
+    + ${L(0.62 - 0.5 * k)} * (valorDaForja(p * 0.42 + 21.0).x - 0.5)
+    + ${L(0.24 - 0.2 * k)} * exp(-d1 * d1 / 0.2);
+  float fino = 1.0 - smoothstep(0.04, 0.1, px);
+  float dentro = 0.09 * snoise(p * 2.9 + vec3(0.0, 0.0, t * 0.04));
+  if (fino > 0.0) dentro += 0.05 * fino * snoise(p * 6.1 + vec3(0.0, 0.0, t * 0.06));
+  float v = brilho * (1.0 - 0.8 * fundura * descida) + ${L(1 - 0.6 * k)} * dentro * (1.0 - descida);
+  return filtro * (v - ${L(m)}) / ${L(s)};
+}
+`
+  );
+}
+
+/**
+ * A convecção da Forja com as células por pixel: do assado vêm só os campos
+ * suaves (`porPixel` em `glslDoAssadoDaForja`) — a célula quente (R) e o passo do
+ * escoamento (G leste, B norte, em rad), no referencial do assado (o x
+ * trocado). Nas supergigantes, as poucas células enormes de
+ * `CELULA_PROFUNDA_EM_RAIOS` são a MESMA conta noutra escala, somadas às
+ * comuns com o peso da escala profunda (desvio 1 mantido).
+ */
+function glslDasCelulasNaFotosfera(forja: RegraDaForja): string {
+  const L = (x: number) => literalGlsl(x);
+  const cel = forja.celulaNaTelaEmRaios;
+  const delta = forja.contrasteNaTela / 4;
+  const wq = pesoDasCelulasQuentes(forja);
+  const alisa = forja.picoDaRegra > 0 ? Math.min(1, Math.max(0, forja.picoQuente / forja.picoDaRegra)) : 0;
+  const w = Math.min(1, Math.max(0, forja.pesoProfundo));
+  const n = Math.hypot(w, 1 - 0.5 * w);
+  return (
+    glslDasCelulas(forja.fracaoEscura) +
+    /* glsl */ `
+float conveccaoDoAssado(vec4 a, vec3 sp, float t) {
+  float px = length(fwidth(sp));
+  vec3 p = vec3(-sp.x, sp.yz);
+  vec3 leste = normalize(vec3(-p.z, 0.0, p.x) + vec3(1e-5, 0.0, 0.0));
+  vec3 q = normalize(p + a.y * leste + a.z * cross(leste, p));
+  float z = celulasDaConveccao(q / ${L(cel)} + 17.0, t * ${L(forja.ritmo)}, px / ${L(cel)});${
+    w > 0
+      ? `
+  z = ${L((1 - 0.5 * w) / n)} * z + ${L(w / n)} * celulasDaConveccao(q / ${L(CELULA_PROFUNDA_EM_RAIOS)} + 3.0, t * ${L(1 / 6)}, px / ${L(CELULA_PROFUNDA_EM_RAIOS)});`
+      : ''
+  }${
+    wq > 0 && delta > 0
+      ? `
+  z = z * (1.0 - ${L(0.6 * alisa * wq)} * a.x) + ${L((wq * forja.picoQuente) / delta)} * a.x;`
+      : ''
+  }
+  return z;
+}
+`
+  );
 }
 
 /**
@@ -1594,7 +1939,7 @@ export function cirurgiaDaMatiz(fragment: string): string {
   if (fim < 0 || fragment.lastIndexOf('void main') < 0 || fragment.includes('uMatizDaCamada')) {
     throw new Error('cirurgiaDaMatiz: fragment sem `main` ou já com a matiz');
   }
-  // GLSL3 (as partículas da CME) escreve num `out vec4`, não no gl_FragColor
+  // GLSL3 (a casca da CME) escreve num `out vec4`, não no gl_FragColor
   const saida = /\bout\s+(?:(?:highp|mediump|lowp)\s+)?vec4\s+(\w+)\s*;/.exec(fragment)?.[1] ?? 'gl_FragColor';
   return (
     'uniform vec3 uMatizDaCamada;\n' +
@@ -1840,9 +2185,9 @@ export function cirurgiaDaFotosfera(
 // ============================================================
 // F4 — A COROA ATRÁS DE UM CORPO, por cirurgia de texto.
 //
-// Os três planos da coroa (`sol/coronaRays.js`, `sol/coronaVolume.js`,
-// `sol/cme.js`) são billboards aditivos PELO CENTRO do Sol, e por isso
-// nasceram com `depthTest: false`: com o teste ligado no centro, a
+// Os três suportes da coroa (os planos de `sol/coronaRays.js` e
+// `sol/coronaVolume.js`, a esfera de `sol/cme.js`) são aditivos e passam
+// PELO CENTRO do Sol ou atrás dele, e por isso nasceram com `depthTest: false`: com o teste ligado no centro, a
 // metade da frente da fotosfera apagaria o halo que eles pintam sobre a
 // borda do disco (e, de perto, sobre o disco). O preço era o oposto: sem
 // teste nenhum, a coroa passava por cima de QUALQUER corpo na frente —
@@ -1918,33 +2263,29 @@ export function cirurgiaDaCoroaOcultavel(vertexShader: string, raioPc: number): 
 }
 
 // ============================================================
-// AS FITAS DOS LAÇOS NA RÉGUA DO DOADOR, por cirurgia de texto.
+// OS TUBOS DOS LAÇOS NA RÉGUA DO DOADOR, por cirurgia de texto.
 //
-// As duas fitas de `sol/loops.js` (emissão e absorção) medem a largura em
-// px com números do doador, onde o raio era 2,2 unidades de MUNDO: o piso
-// `max(clip.w, 0.01)`, a meia-largura `uLoopW` (0,0132) e o `aTan` — os
-// dois últimos em unidades de OBJETO. Aqui o grupo leva a escala do raio em
+// Os dois materiais de `sol/loops.js` (emissão e absorção) medem a largura
+// em px com números do doador, onde o raio era 2,2 unidades de MUNDO: o
+// piso `max(clip.w, 0.01)` e o raio `uLoopW` (0,0132), este em unidades de
+// OBJETO. Aqui o grupo leva a escala do raio em
 // parsec (Sol ~1,03e-8, Proxima ~1,6e-9) e o `w` de um laço vale ~1e-8 a
 // 1e-7: o piso pega SEMPRE. Medido (Sol a 3 raios, 1600×813, P11 1,80):
-// `rawPx` = 0,0132·733/0,01 ≈ 970 → teto de 14 px, e o rumo da fita na tela
-// (`dS`, também dividido pelo piso) cai a ~0 → `nrm` fixo em (0, 1): toda
-// fita expande na VERTICAL da tela, 14 px — os blocos "quadrados" na borda,
-// no Sol e em toda estrela. Na conta certa a mesma fita tem ~1,2 px.
+// `rawPx` = 0,0132·733/0,01 ≈ 970 → teto de 14 px, quando na conta certa o
+// mesmo laço tem ~1,2 px.
 //
-// O CONSERTO põe o clip das duas pontas na régua do doador, dividindo-o
-// pela escala do grupo logo depois de calculado. Clip é homogêneo: x, y, z
-// e w divididos pelo mesmo número positivo são o MESMO ponto (mesmo pixel,
-// mesma profundidade z/w, mesmo recorte, a mesma interpolação), e o `w`
-// passa a estar na unidade de `uLoopW`, de `aTan` e do piso — o shader do
-// doador inteiro volta a valer como foi escrito, em qualquer estrela.
+// O CONSERTO põe o clip do ponto central na régua do doador, dividindo-o
+// pela escala do grupo logo depois de calculado: o `w` passa a estar na
+// unidade de `uLoopW` e do piso — o shader do doador volta a valer como foi
+// escrito, em qualquer estrela.
 // ============================================================
 
 /** a marca da cirurgia — e o detector de aplicação dupla */
 const MARCA_DAS_FITAS = 'fitasNaReguaDoDoador';
-const ANCORA_DAS_FITAS = '  vec4 clipB = projectionMatrix * modelViewMatrix * vec4(position + aTan, 1.0);\n';
+const ANCORA_DAS_FITAS = '  vec4 clipA = projectionMatrix * modelViewMatrix * vec4(position, 1.0);\n';
 
 /**
- * Reescreve o vertex de uma fita de `sol/loops.js` para a régua do doador:
+ * Reescreve o vertex dos laços de `sol/loops.js` para a régua do doador:
  * `escala` é a do grupo (raio em pc / 2,2). Âncora ausente, repetida ou
  * cirurgia já aplicada LANÇA (nunca no-op silencioso).
  */
@@ -1956,7 +2297,7 @@ export function cirurgiaDasFitas(vertexShader: string, escala: number): string {
     vertexShader,
     ANCORA_DAS_FITAS,
     `${ANCORA_DAS_FITAS}  float ${MARCA_DAS_FITAS} = ${literalGlsl(1 / escala)};\n` +
-      `  clipA *= ${MARCA_DAS_FITAS}; clipB *= ${MARCA_DAS_FITAS};\n`,
+      `  clipA *= ${MARCA_DAS_FITAS};\n`,
     'cirurgiaDasFitas'
   );
 }
@@ -1977,43 +2318,6 @@ export function cirurgiaDaNormalDasEspiculas(vertexShader: string, k: number): s
     ANCORA_DA_NORMAL_DAS_ESPICULAS,
     `  vNormalW = normalize(mat3(modelMatrix) * (normal * vec3(1.0, ${literalGlsl(1 / (k * k))}, 1.0)));`,
     'cirurgiaDaNormalDasEspiculas'
-  );
-}
-
-// ============================================================
-// AS PARTÍCULAS DA EJEÇÃO NA RÉGUA DO DOADOR, por cirurgia de texto.
-//
-// O mesmo piso das fitas, no rastro das partículas de `sol/cme.js`: o rumo
-// e o comprimento do risco na tela saem de `c1.xy/max(abs(c1.w), 1e-4)`, e
-// aqui o `w` vale ~1e-8 a 1e-7 pc. Medido (Sol a 3 raios, 4 s de ejeção,
-// 2.033 partículas vivas, w mediano 6,7e-8): estiramento mediano 5,5e-4
-// contra 0,90 na conta certa (~1.600× menor), e 415 delas com o rumo preso
-// em (1, 0) — a ejeção saía em pontos redondos, no Sol e em toda estrela.
-// O CONSERTO é o das fitas: o clip das duas pontas (a partícula e a
-// partícula adiantada) vai à régua do doador antes do piso. Homogêneo: o
-// mesmo pixel e a mesma profundidade; só o piso volta a valer como foi
-// escrito.
-// ============================================================
-
-/** a marca da cirurgia — e o detector de aplicação dupla */
-const MARCA_DAS_PARTICULAS = 'particulasNaReguaDoDoador';
-const ANCORA_DAS_PARTICULAS = '  vec4 c1 = projectionMatrix * mv2;\n';
-
-/**
- * Reescreve o vertex das partículas de `sol/cme.js` para a régua do
- * doador: `escala` é a do grupo (raio em pc / 2,2). Âncora ausente,
- * repetida ou cirurgia já aplicada LANÇA (nunca no-op silencioso).
- */
-export function cirurgiaDasParticulas(vertexShader: string, escala: number): string {
-  if (vertexShader.includes(MARCA_DAS_PARTICULAS)) {
-    throw new Error('cirurgiaDasParticulas: a régua do doador já foi aplicada neste material');
-  }
-  return trocarUma(
-    vertexShader,
-    ANCORA_DAS_PARTICULAS,
-    `${ANCORA_DAS_PARTICULAS}  float ${MARCA_DAS_PARTICULAS} = ${literalGlsl(1 / escala)};\n` +
-      `  gl_Position *= ${MARCA_DAS_PARTICULAS}; c1 *= ${MARCA_DAS_PARTICULAS};\n`,
-    'cirurgiaDasParticulas'
   );
 }
 
@@ -2077,16 +2381,94 @@ const EXCESSO_DA_ATMOSFERA_PLENA = 0.3;
  */
 const CASCA_DA_FORJA = { plumaMin: 0.6, plumaMax: 1.2, alcance: 1.9, brilho: 0.7 } as const;
 /**
+ * O GÁS QUE SOBE (28/12): as plumas da atmosfera estendida como VOLUME, no
+ * lugar dos fiapos. Os fiapos eram um ruído lido só no contorno: linhas
+ * paradas, sem nada da estrela embaixo. Nenhuma imagem de supergigante mostra
+ * fio; o que se vê são poucas plumas largas e desiguais, e a ejeção focada é
+ * atribuída à célula quente (Betelgeuse, ALMA: Kervella et al. 2018, arXiv
+ * 1711.07983) e às plumas da convecção que passam do contorno (μ Cep: López
+ * Ariste et al. 2023, arXiv 2301.01326). Aqui, ao longo da linha de visada:
+ *  · a pluma nasce da célula quente do assado, a mesma que clareia o disco
+ *    embaixo dela: ali o gás é mais denso e vai mais alto, e o resto da
+ *    borda fica com a camada baixa;
+ *  · o desenho sobe com o gás (`subida`, raios por unidade de tempo) em duas
+ *    fases que se revezam, cada uma recomeçando quando pesa zero;
+ *  · rente à borda ele é liso, e abre em nuvens com a altura.
+ * O brilho segue o da casca: coluna 1 em b = 1; `rente` é o brilho médio do
+ * gás ali com a camada rente, e o piso da borda do disco o segue
+ * (`frenteDaAtmosfera`), senão sobra um risco escuro entre os dois
+ * (Aldebaran, 28/12). A forma, o ritmo e a cor são ARTÍSTICOS, declarados.
+ * `?pele=0` guarda os fiapos.
+ */
+const GAS_QUE_SOBE = { amostras: 14, subida: 0.03, vida: 20, porRaio: 8, estica: 1.7, rente: 2.6 } as const;
+function glslDoGasQueSobe(rEnv: number, rFim: number): string {
+  const L = (x: number) => literalGlsl(x);
+  const G = GAS_QUE_SOBE;
+  const ex = rEnv - 1;
+  return (
+    GLSL_RUIDO_DA_FORJA +
+    /* glsl */ `
+uniform sampler2D uGasAntes;
+uniform sampler2D uGasAgora;
+uniform float uGasTroca;
+float celulaQuenteSob(vec3 n) {
+  vec2 uv = vec2(fract(atan(n.z, -n.x) / 6.28318530718), asin(clamp(n.y, -1.0, 1.0)) / 3.14159265359 + 0.5);
+  return mix(textureLod(uGasAntes, uv, 0.0).r, textureLod(uGasAgora, uv, 0.0).r, uGasTroca);
+}
+vec2 nuvemQueSobe(vec3 n, float alt, float fase) {
+  float ciclo = floor(fase);
+  float raio = ${L(G.porRaio)} + ${L(G.estica)} * (alt - ${L(G.subida * G.vida)} * (fase - ciclo - 0.5)) / ${L(ex)};
+  vec3 q = n * raio + 17.0 * hashDaForja(vec3(ciclo, 3.1, 7.7));
+  vec3 a = valorDaForja(q);
+  return vec2(a.x, valorDaForja(q * 2.1 + 1.1 * a).x);
+}
+// x: a coluna de gás na linha de visada (1 em b = 1), y: quanto dela é pluma alta
+vec2 gasQueSobe(vec3 o, vec3 d, float b, float t) {
+  float tc = -dot(o, d);
+  vec3 p0 = o + tc * d;
+  float meia = min(sqrt(max(${L(rFim * rFim)} - b * b, 0.0)), 2.2 * sqrt(b * ${L(ex)}));
+  float f1 = t / ${L(G.vida)};
+  float p1 = 1.0 - abs(2.0 * fract(f1) - 1.0);
+  float soma = 0.0;
+  float alta = 0.0;
+  for (int i = 0; i < ${G.amostras}; i++) {
+    float s = meia * ((float(i) + 0.5) * ${L(2 / G.amostras)} - 1.0);
+    if (s < -tc) continue;
+    vec3 p = p0 + s * d;
+    float r = length(p);
+    float alt = max(r - 1.0, b - 1.0);
+    vec3 n = uSunInvRot * (p / r);
+    float altN = alt / ${L(ex)};
+    // a pluma se inclina e se desfia com a altura
+    n = normalize(n + 0.32 * min(altN, 1.6) * (valorDaForja(n * 3.7 - 0.9 * (alt - ${L(G.subida)} * t)) - 0.5));
+    float quente = celulaQuenteSob(n);
+    vec2 nuvem = mix(nuvemQueSobe(n, alt, f1 + 0.5), nuvemQueSobe(n, alt, f1), p1);
+    float larga = clamp(0.5 + 1.8 * (nuvem.x - 0.5), 0.0, 1.0);
+    float pluma = clamp(0.9 * quente + 0.4 * larga * larga, 0.0, 1.0);
+    float h = ${L(ex)} * mix(0.3, 0.92, pluma);
+    float corpo = smoothstep(0.3, 0.75, 0.6 * larga + 0.4 * nuvem.y);
+    float aberta = mix(1.0, 0.15 + 1.9 * corpo, smoothstep(0.0, 0.45, altN));
+    float g = exp(-alt / h) * (0.8 + 1.8 * quente) * aberta;
+    soma += g;
+    alta += g * quente;
+  }
+  float col = soma * meia * ${L(2 / G.amostras)} / (2.5066 * sqrt(b * ${L(ex * 0.8)}));
+  return vec2(col, alta / max(soma, 1e-5));
+}
+`
+  );
+}
+/**
  * A CASCA DA FORJA RENTE à borda, em frações da borda do disco: o brilho
  * dela em b = 1 (com a camada rente, 1 + 0,6), preso em 1. É o piso da borda
  * macia da fotosfera: o disco desce até onde a casca começa, e os dois perfis
  * se encontram sem vale (a metade, só o gás da frente, deixava uma fresta
  * escura de 1–2 px entre o disco e a casca). Zero sem atmosfera estendida.
  */
-export function frenteDaAtmosfera(atmosferaEmRaios: number): number {
+export function frenteDaAtmosfera(atmosferaEmRaios: number, rente = 1.6): number {
   const excesso = atmosferaEmRaios - 1;
   if (excesso <= 0) return 0;
-  return Math.min(1, CASCA_DA_FORJA.brilho * Math.min(1, excesso / EXCESSO_DA_ATMOSFERA_PLENA) * 1.6);
+  return Math.min(1, CASCA_DA_FORJA.brilho * Math.min(1, excesso / EXCESSO_DA_ATMOSFERA_PLENA) * rente);
 }
 /**
  * O VÉU (`criarABordaDifusa`) — ARTÍSTICO, declarado. A luz que sobra é a de
@@ -2456,6 +2838,11 @@ const FAMILIAS_DA_VIDA: Record<string, number> = { regiao: 1, mancha: 2 };
  */
 const LIMIAR_DE_REASSAR = 7.2;
 
+/** a taxa em que as rampas largas do lapso já valem por inteiro (`cycleEasingFor`) */
+const TAXA_DAS_RAMPAS_LARGAS = 9;
+/** quanto dura a troca de rampa ao acelerar ou soltar o relógio */
+const SEGUNDOS_DO_LAPSO = 1;
+
 /**
  * Os passos de relaxamento do Br que estabelecem um retrato — os mesmos
  * no `prime` síncrono e no re-bake fatiado, porque é a IGUALDADE da
@@ -2504,6 +2891,8 @@ export class StellarBody {
   private readonly rotSpeed: number;
   private ctx: any;
   private lastTime = -1;
+  private taxaPedida = 1;
+  private taxaDoLapso = 1;
   private simAccum = 0;
   private chromoAccum = 0;
   private scale: number;
@@ -2616,6 +3005,12 @@ export class StellarBody {
   private readonly raioDaBordaDifusa: number;
   /** a frequência das erupções relativa ao Sol (1 = a do Sol, pulada) */
   private readonly taxaDeErupcoes: number;
+  /** o ritmo, a força e a cor do clarão desta estrela */
+  private readonly clarao: ReturnType<typeof claraoDaEstrela>;
+  /** a luz do clarão deste quadro para a lente (o flash, e um pouco das fitas) */
+  private brilhoDoClarao = 0;
+  /** a cor da luz branca do clarão (luminância 1) e o peso dela (0 no Sol) */
+  readonly luzDoClarao = new THREE.Vector4(1, 1, 1, 0);
   /** o eixo na base da cena (`eixoNaCena`) e o giro em torno dele */
   private readonly qEixo: THREE.Quaternion | null = null;
   private readonly qGiro = new THREE.Quaternion();
@@ -2658,10 +3053,15 @@ export class StellarBody {
     this.rotSpeed = rotSpeedFromPeriod(params.rotPeriodDays);
     this.outraCor = params.teffK !== TEFF_SOL_K;
     this.semDinamo = !params.dinamo;
-    this.forja = forjaDe(params);
+    const forja = forjaDe(params);
+    // as células por pixel; `?pele=0` devolve o assado inteiro de antes
+    const porPixel = new URLSearchParams(window.location.search).get('pele') !== '0';
+    this.forja = forja && porPixel ? { ...forja, porPixel, assado: ASSADO_SUAVE } : forja;
     this.raioDaBordaDifusa = this.forja ? this.forja.atmosferaEmRaios : 1;
     this.taxaDeErupcoes =
       !this.semDinamo && params.activityLevel !== 1 ? taxaDeErupcoesPelaAtividade(params.activityLevel) : 1;
+    this.clarao = claraoDaEstrela(params.teffK, params.activityLevel);
+    this.luzDoClarao.set(...corpoNegroUnitario(TEFF_DO_CLARAO_K), this.clarao.peso);
     if (params.eixoNaCena) {
       const [ex, ey, ez] = params.eixoNaCena;
       this.qEixo = new THREE.Quaternion().setFromUnitVectors(
@@ -2685,6 +3085,8 @@ export class StellarBody {
     kn.cycle *= params.activityLevel;
     const q = new URLSearchParams(window.location.search);
     this.leituraNaHora = q.has('shot');
+    // só quem tem a rede e as fibrilas do Sol: sem dínamo e com Forja a pele é outra
+    const pele = q.get('pele') !== '0' && !this.semDinamo && !this.forja;
     for (const k of Object.keys(kn)) {
       const v = Number.parseFloat(q.get(params.knobPrefix + k) ?? '');
       if (Number.isFinite(v)) kn[k] = v;
@@ -2694,7 +3096,7 @@ export class StellarBody {
       renderer,
       // as fábricas fazem ctx.scene.add(mesh) — um Group serve
       scene: this.group,
-      // o CME captura ctx.camera na CRIAÇÃO (cme.js:10) — tem de ser a real
+      // a prévia dos clarões escolhe a região pela câmera real (`sol/flares.js`)
       camera,
       // raio em unidades de MUNDO para os raymarches de cvol/cme
       // (cameraPosition/vWorld são parsec — ver patches "transplante:")
@@ -2726,6 +3128,7 @@ export class StellarBody {
       corQuente: { value: SOL_NO_ACES.corQuente.clone() },
       corDoLimbo: { value: SOL_NO_ACES.limbo.clone() },
       tintaDaAbsorcao: { value: SOL_FORA_DO_ACES.absorcao.clone() },
+      tintaDosArcos: { value: SOL_NO_ACES.ganho.clone() },
       paletaDaCoroa: { value: SOL_NO_ACES.ganho.clone() },
       getControl: (name: string) => kn[name] ?? 0,
       getAppliedControl: (name: string) => kn[name] ?? 0,
@@ -2739,7 +3142,7 @@ export class StellarBody {
       DET: false,
       subToggle: {
         sim: true, bake: true, corona: true, corona3d: true,
-        loops: true, spots: true, prom: true, cme: true, cmepts: true,
+        loops: true, spots: true, prom: true, cme: true,
       },
       eduEvent: () => false,
       diagEvent: () => {},
@@ -2780,7 +3183,6 @@ export class StellarBody {
       bakeSwapT: 0,
       bakeCycleDt: 0.4,
       camDist: DONOR_FIT,
-      fitDist: DONOR_FIT,
       MACRO_SLOW,
       ROT_SPEED: this.rotSpeed,
       rtType: THREE.HalfFloatType,
@@ -2844,6 +3246,7 @@ export class StellarBody {
       ctx.cirurgiaDoAssado = (f: string) => cirurgiaDoAssado(f, forja, eixos);
       ctx.cirurgiaDoSmear = cirurgiaDoSmear;
     }
+    if (pele) ctx.cirurgiaDoAssado = (f: string) => cirurgiaDaPeleNoAssado(f, pisoDaRede(params.activityLevel));
     ctx.chromo = semDesenhar(renderer, adiarMontagem, () => createChromo(ctx));
     if (this.forja) this.assadoSoDaConveccao(ctx);
     createSunMesh(ctx);
@@ -2909,6 +3312,24 @@ export class StellarBody {
     // A FOTOSFERA DE OUTRA ESTRELA (contraste, borda, sem dínamo, forma
     // achatada + gravidade): só o que a instância pede — o Sol não passa
     this.operarAFotosfera(ctx);
+    if (pele) {
+      const mat = ctx.sunMesh.material as THREE.ShaderMaterial;
+      const magnetica = pesoDasFibrilas(params.teffK, params.logG);
+      mat.fragmentShader = cirurgiaDaPele(
+        mat.fragmentShader,
+        pisoDaRede(params.activityLevel),
+        magnetica,
+        !tier.lic7,
+        magnetica < 1
+          ? {
+              campo: magnetica,
+              granulacao: (1 - magnetica) * GRANULACAO_VIVA * Math.max(0, params.contrasteRelativoAoSol ?? 1),
+              celula: celulaNaTelaEmRaios(celulaRealEmRaios(params.teffK, params.logG ?? LOG_G_DAS_FIBRILAS, params.radiusPc / RAIO_DO_SOL_NA_CENA)),
+              fracao: fracaoEscura(params.teffK),
+            }
+          : undefined
+      );
+    }
     ctx.sunInvRot = new THREE.Matrix3();
     // sem dínamo a atmosfera magnética inteira (coroa, CME, espículas,
     // proeminências, laços, erupções) NEM NASCE
@@ -2916,6 +3337,7 @@ export class StellarBody {
     // o passo do sim escreve a textura viva também nas espículas
     // (`granulation.js`): sem elas, um ralo no lugar
     else ctx.spiculeUniforms = { uSimTex: { value: null } };
+    if (pele) cirurgiaDaCoroaNaSilhueta(ctx.coronaRays.material as THREE.ShaderMaterial, params.radiusPc);
     ctx.sunMesh.rotation.z = params.tiltRad;
 
     const concluir = () => {
@@ -3031,18 +3453,6 @@ export class StellarBody {
     for (const plano of [ctx.coronaRays, ctx.coronaVol, ctx.cmeMesh]) {
       if (plano) coroaOcultavel(plano.material as THREE.ShaderMaterial, params.radiusPc);
     }
-    // partículas do CME: -mv.z em parsec de volta à régua do doador
-    // meshes NASCE [null, null] (cme.js) e o tier low nunca as preenche
-    // (cmen=0 desliga o subsistema inteiro) — sem o m?. o construtor
-    // estourava em ?q=performance. Ficou escondido porque o ?q= só era
-    // aplicado DEPOIS do init: o tier low nunca tinha rodado.
-    for (const m of ctx.cmePts?.meshes ?? []) {
-      if (m?.material?.uniforms?.uZScale) m.material.uniforms.uZScale.value = 1 / this.scale;
-    }
-    // e o rastro delas na régua do doador (ver `cirurgiaDasParticulas`):
-    // um material só, partilhado pelas duas malhas
-    const particulas = ctx.cmePts?.ptsMat as THREE.ShaderMaterial | undefined;
-    if (particulas) particulas.vertexShader = cirurgiaDasParticulas(particulas.vertexShader, this.scale);
     createSpicules(ctx);
   }
 
@@ -3054,12 +3464,13 @@ export class StellarBody {
     // o aquecimento compila, e não o que o primeiro quadro trocaria
     ctx.absMesh.material = porCurva(ctx.renderer.toneMapping, ctx.absMat, ctx.absMatTingido);
     createLoops(ctx);
-    // as duas fitas dos laços na régua do doador (ver `cirurgiaDasFitas`)
+    // os dois tubos dos laços na régua do doador (ver `cirurgiaDasFitas`)
     for (const o of ctx.loopGroup.children) {
       const m = o.material as THREE.ShaderMaterial;
       m.vertexShader = cirurgiaDasFitas(m.vertexShader, this.scale);
     }
     createFlares(ctx);
+    createCordas(ctx);
     // a primeira erupção também na frequência da estrela (no Sol, pulado)
     if (this.taxaDeErupcoes !== 1) ctx.surfFlareCooldown /= Math.max(this.taxaDeErupcoes, 1e-3);
 
@@ -3125,6 +3536,10 @@ export class StellarBody {
     const plumaMax = fj ? CASCA_DA_FORJA.plumaMax : PLUMA_MAX;
     const alcance = fj ? CASCA_DA_FORJA.alcance : ALCANCE_DA_ATMOSFERA;
     const brilho = fj ? CASCA_DA_FORJA.brilho : BRILHO_DA_ATMOSFERA;
+    // o gás que sobe das células do assado (`GAS_QUE_SOBE`); `?pele=0`, os fiapos
+    const sobe = rEnv > 1 && this.forja?.porPixel === true;
+    // o verde e o azul que o TiO tira do disco faltam também no gás em volta
+    const tio = Math.exp(-TIO_DA_FORJA * pesoDoTiO(p.teffK));
     // a asa longa e o tom do véu: só nas quentes (ver `VEU_POR_STOP`)
     const quente = (p.pesoDoPico ?? 0) > 0 && veu > 0;
     const asaLonga = quente ? pesoDaAsaLonga(p.stopsDoPico ?? 0) : 0;
@@ -3237,7 +3652,7 @@ export class StellarBody {
         varying vec3 vPosObj;
         varying vec3 vCamObj;`
             : ''
-        }${gas && !fj ? '\n        uniform mat3 uSunInvRot;' : ''}${gas?.disco ? UNIFORMS_DO_DISCO + '\n        uniform float uAsaDoGas;' : ''}${gas ? GLSL_ROSA_DO_GAS : ''}
+        }${gas && !fj ? '\n        uniform mat3 uSunInvRot;' : ''}${gas?.disco ? UNIFORMS_DO_DISCO + '\n        uniform float uAsaDoGas;' : ''}${gas ? GLSL_ROSA_DO_GAS : ''}${sobe ? glslDoGasQueSobe(rEnv, rSemGas) : ''}
         void main() {
           vec3 d = normalize(vPosV);
           // dentro do disco a profundidade da fotosfera apaga a casca: o perfil
@@ -3259,7 +3674,12 @@ export class StellarBody {
           ${corDaCasca}
           vec3 luz = vec3(0.0);
           ${
-            rEnv > 1 && fj
+            sobe
+              ? `
+          vec2 gq = gasQueSobe(vCamObj / ${literalGlsl(DONOR_RADIUS)}, normalize(vPosObj - vCamObj), b, uTime);
+          gq.x *= (0.85 + 0.5 * exp(-(b - 1.0) / ${literalGlsl(ESCALA_DA_CAMADA_RENTE)})) * (1.0 - smoothstep(0.5, 1.0, (b - 1.0) / ${literalGlsl(rSemGas - 1)}));
+          luz += ${literalGlsl(1 - u)} * mix(vec3(1.3, ${literalGlsl(0.8 * tio)}, ${literalGlsl(0.35 * tio)}), vec3(1.65, ${literalGlsl(1.5 * tio)}, ${literalGlsl(0.8 * tio)}), gq.y) * ${literalGlsl(brilho * Math.min(1, (rEnv - 1) / EXCESSO_DA_ATMOSFERA_PLENA))} * gq.x;`
+              : rEnv > 1 && fj
               ? `
           // O GÁS EM FIAPOS (Forja): luz da estrela espalhada no gás, então
           // os fiapos são CLAROS e mais vermelhos, finos, por cima de um fundo
@@ -3331,6 +3751,7 @@ ${gas ? glslDoGas(gas, rGas, kAch) : ''}
         uTime: su.uTime,
         uRaio: { value: p.radiusPc },
         ...(fj || gas ? { uSunInvRot: { value: ctx.sunInvRot } } : {}),
+        ...(sobe ? { uGasAntes: su.uChromoFarP, uGasAgora: su.uChromoFar, uGasTroca: su.uBakeMix } : {}),
         ...(gas?.disco ? { uLuzDoDisco: this.luzDoDisco, uPisoDoGas: this.pisoDoGas, uAsaDoGas: this.asaDoGas } : {}),
       },
       side: THREE.BackSide,
@@ -3474,7 +3895,7 @@ ${glslDoGas(gas, rGas, kAch, true)}
   private girarPeloEixo(ctx: any) {
     this.qGiro.setFromAxisAngle(EIXO_Y, this.giro);
     const q = ctx.sunMesh.quaternion.copy(this.qEixo!).multiply(this.qGiro);
-    for (const m of [ctx.prominenceGroup, ctx.spiculeMesh, ctx.loopGroup, ...(ctx.cmePts?.meshes ?? [])]) {
+    for (const m of [ctx.prominenceGroup, ctx.spiculeMesh, ctx.loopGroup]) {
       if (m) m.quaternion.copy(q);
     }
   }
@@ -3504,7 +3925,7 @@ ${glslDoGas(gas, rGas, kAch, true)}
         this.outraCor &&
         m !== ctx.sunMesh.material &&
         !coroa.has(m) &&
-        m.blending === THREE.AdditiveBlending
+        (m.blending === THREE.AdditiveBlending || m === ctx.cordaMesh?.material)
       ) {
         m.fragmentShader = cirurgiaDaMatiz(m.fragmentShader);
         m.uniforms.uMatizDaCamada = this.matizDaCamada;
@@ -3936,11 +4357,21 @@ ${glslDoGas(gas, rGas, kAch, true)}
    * plage/faculae viram pop no limbo assim que o relógio do Atlas
    * acelera. Taxa 1 (relógio parado, ao vivo, filme, foto) devolve 0 e o
    * Sol é o de sempre, bit a bit.
+   *
+   * A troca de rampa leva `SEGUNDOS_DO_LAPSO`: de um quadro para o outro,
+   * apertar o acelerador tirava até metade da força de uma mancha.
    */
   escreverLapso(taxa: number) {
     if (!Number.isFinite(taxa)) return;
-    const lapso = ((Math.max(1, taxa) - 1) / 39) ** 2;
-    this.ctx.LAPSE_K = lapso >= 1 ? 1 : lapso;
+    this.taxaPedida = Math.min(TAXA_DAS_RAMPAS_LARGAS, Math.max(1, taxa));
+  }
+
+  /** a taxa anda até a pedida; o corpo que nasce com o relógio correndo já nasce nela */
+  private andarOLapso(delta: number, nascendo: boolean) {
+    const passo = nascendo ? Infinity : ((TAXA_DAS_RAMPAS_LARGAS - 1) * delta) / SEGUNDOS_DO_LAPSO;
+    const falta = this.taxaPedida - this.taxaDoLapso;
+    this.taxaDoLapso += Math.sign(falta) * Math.min(Math.abs(falta), passo);
+    this.ctx.LAPSE_K = ((this.taxaDoLapso - 1) / 39) ** 2;
   }
 
   /**
@@ -4011,6 +4442,7 @@ ${glslDoGas(gas, rGas, kAch, true)}
     const ctx = this.ctx;
     ctx.camera = camera;
     const delta = this.lastTime < 0 ? 0 : Math.min(Math.max(time - this.lastTime, 0), 0.1);
+    this.andarOLapso(delta, this.lastTime < 0);
     this.lastTime = time;
 
     // (o relógio RÁPIDO — `ctx.elapsed` — só anda DEPOIS do retorno de
@@ -4056,6 +4488,7 @@ ${glslDoGas(gas, rGas, kAch, true)}
     this.pesoDasCamadas.value = this.pesoDaLei;
     if (!this.semDinamo) {
       ctx.spiculeUniforms.uWorldFade.value = this.pesoDaLei;
+      ctx.cordaUniforms.uWorldFade.value = this.pesoDaLei;
       ctx.coronaRaysUniforms.uRayBoost.value = this.kn.ray;
       ctx.coronaRaysUniforms.uHalo.value = this.kn.halo;
     }
@@ -4068,6 +4501,7 @@ ${glslDoGas(gas, rGas, kAch, true)}
     ctx.paletaDaCoroa.value.copy(porCurva(tom, SOL_NO_ACES.ganho, SOL_FORA_DO_ACES.coroa));
     if (!this.semDinamo) {
       ctx.absMesh.material = porCurva(tom, ctx.absMat, ctx.absMatTingido);
+      ctx.tintaDosArcos.value.copy(porCurva(tom, SOL_NO_ACES.ganho, SOL_FORA_DO_ACES.absorcao));
       ctx.coronaOuter.material.color
         .copy(porCurva(tom, SOL_NO_ACES.coroaExterna, SOL_FORA_DO_ACES.coroaExterna))
         .multiplyScalar(this.pesoDaLei);
@@ -4205,33 +4639,36 @@ ${glslDoGas(gas, rGas, kAch, true)}
         // a frequência DA ESTRELA pela atividade (no Sol, pulado)
         if (this.taxaDeErupcoes !== 1) ctx.surfFlareCooldown /= Math.max(this.taxaDeErupcoes, 1e-3);
       }
-      ctx.surfFlareT += delta;
+      ctx.surfFlareT += delta * this.clarao.ritmo;
     }
     const sfImp = ctx.flareEnvImp(ctx.surfFlareT);
     const sfGrad = ctx.flareEnvGrad(ctx.surfFlareT);
-    let sfEnv = sfImp * 1.7 * ctx.surfFlareAmp;
-    let sfRib = (0.45 * sfImp + 0.85 * sfGrad) * 1.7 * ctx.surfFlareAmp;
+    let sfEnv = sfImp * 1.7 * ctx.surfFlareAmp * this.clarao.forca;
+    let sfRib = (0.45 * sfImp + 0.85 * sfGrad) * 1.7 * ctx.surfFlareAmp * this.clarao.forca;
     if (sfEnv < 0.004) sfEnv = 0;
     if (sfRib < 0.004) sfRib = 0;
+    this.brilhoDoClarao = sfEnv + 0.15 * sfRib;
     const sfSep = 0.018 + 0.05 * (1.0 - Math.exp(-ctx.surfFlareT * 0.45));
     const sfLen = 0.055 + 0.04 * (1.0 - Math.exp(-ctx.surfFlareT * 0.45));
     ctx.sunUniforms.uFlare.value.set(ctx.surfFlareDir.x, ctx.surfFlareDir.y, ctx.surfFlareDir.z, sfEnv);
     ctx.sunUniforms.uFlareGeo.value.set(ctx.flareTanDir.x, ctx.flareTanDir.y, ctx.flareTanDir.z, sfSep);
     ctx.sunUniforms.uFlarePerp.value.set(ctx.flarePerpDir.x, ctx.flarePerpDir.y, ctx.flarePerpDir.z, sfLen);
-    ctx.sunUniforms.uFlareRib.value.set(
-      sfRib, 0.01, ctx.flareSeedVal,
-      Math.min(2.6, Math.max(1.0, ctx.fitDist / ctx.camDist))
-    );
+    ctx.sunUniforms.uFlareRib.value.set(sfRib, 0.01, ctx.flareSeedVal);
+    if (this.clarao.peso > 0) {
+      // ⊘ o ganho da paleta, que a fotosfera inteira leva depois (como em `matizarPelaTemperatura`)
+      const L = this.luzDoClarao;
+      const P = ctx.paleta.value as THREE.Vector3;
+      ctx.sunUniforms.uLuzDoClarao.value.set(L.x / P.x, L.y / P.y, L.z / P.z, L.w);
+    }
 
     // --- loops coronais + arcada pós-flare ---
     ctx.updateLoops(delta);
 
-    // --- CME: relógio, casca e partículas (episódico; custo ~zero fora) ---
-    if (ctx.cmePts?.on && !this.qEixo) {
-      ctx.cmePts.meshes[0].rotation.y = ctx.sunMesh.rotation.y;
-      ctx.cmePts.meshes[1].rotation.y = ctx.sunMesh.rotation.y;
-    }
+    // --- CME: relógio e casca (episódico; custo ~zero fora) ---
     ctx.updateCME(delta);
+
+    // --- a corda de cada região: quieta, ou subindo com a ejeção ---
+    ctx.updateCordas(this.limboFade);
 
     // --- proeminências: ciclo de vida, campo, agitação, orientação ---
     // os renascimentos cujos bytes chegaram, na ordem em que foram pedidos
@@ -4297,6 +4734,8 @@ ${glslDoGas(gas, rGas, kAch, true)}
         ps.orient[oi] = (1.0 - 0.5 * nv) * ek * ek * (3 - 2 * ek);
       }
       ps.orientNorm = 1.05 / Math.max(0.45, ps.orient[0] + ps.orient[1]);
+      const cede = ctx.cedeACorda(ps.meshes[0].userData.dir);
+      ps.orientNorm *= cede;
       if (ctx.FPROM_K > 0.001) {
         ps.flat.visible = true;
         const facingF = this.promWorldTmp
@@ -4311,7 +4750,7 @@ ${glslDoGas(gas, rGas, kAch, true)}
         fu.uPTime.value = ps.drift;
         fu.uTime.value = ctx.elapsed;
         fu.uAbsorb.value =
-          Math.min(1.0, ctx.FPROM_K) * 0.45 * sF * Math.min(1.0, ps.fieldK) * this.limboFade;
+          Math.min(1.0, ctx.FPROM_K) * 0.45 * sF * Math.min(1.0, ps.fieldK) * cede * this.limboFade;
       } else if (ps.flat.visible) ps.flat.visible = false;
     });
     ctx.prominenceMeshes.forEach((m: any) => {
@@ -4399,6 +4838,24 @@ ${glslDoGas(gas, rGas, kAch, true)}
     matizDe(this.corTmp, T, this.matizDaCamada.value);
   }
 
+  /**
+   * O CLARÃO PARA A LENTE (`PasseDaLente.definirClarao`): escreve em `pos` o
+   * lugar dele na cena e devolve a força. Zero do outro lado da estrela, cheia
+   * de frente, e cai com a distância a partir de ~8 raios (a luz que chega).
+   */
+  claraoNaLente(camera: THREE.Camera, pos: THREE.Vector3): number {
+    if (!(this.brilhoDoClarao > 0) || !this.group.visible) return 0;
+    const malha = this.ctx.sunMesh as THREE.Object3D;
+    malha.localToWorld(pos.copy(this.ctx.surfFlareDir).multiplyScalar(DONOR_RADIUS));
+    const centro = malha.getWorldPosition(this.corTmp);
+    const raio = pos.distanceTo(centro);
+    const normal = this.matizTmp.copy(pos).sub(centro).divideScalar(raio);
+    const paraCamera = centro.copy(camera.position).sub(pos);
+    const d = paraCamera.length();
+    const frente = THREE.MathUtils.smoothstep(paraCamera.dot(normal) / d, 0.04, 0.3);
+    return (this.brilhoDoClarao * frente) / (1 + (d / (8 * raio)) ** 2);
+  }
+
   dispose() {
     const ctx = this.ctx;
     // uma leitura do PIL ainda no ar não escreve num corpo descartado
@@ -4439,8 +4896,6 @@ ${glslDoGas(gas, rGas, kAch, true)}
     this.quadsDasCenas.length = 0;
     // o mapa do sprite da coroa externa: material.dispose() não o leva
     free(ctx.coronaOuter?.material?.map);
-    // programa, VAOs, transform feedback e buffers crus das ejeções
-    ctx.cmePts?.dispose?.();
     // Data3DTexture da coroa volumétrica: material.dispose() NÃO dispõe
     // texturas, e esta não pertence a nenhum material do traverse.
     free(ctx.cvolTex);

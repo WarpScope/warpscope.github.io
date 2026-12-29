@@ -1601,7 +1601,10 @@ function secaoImagemDaEstrela(e: EstrelaVisitavel): SecaoDaFicha {
       // o gás em volta (vento, disco): visto como num filtro estreito de hidrogênio
       fracaoDesenhadaDoVento(e) > 0 || e.discoDeGas
         ? linha(t('ficha.campo.gasEmVolta'), t('ficha.estrela.gasEmVolta'), 'artistico')
-        : null,
+        : // as nuvens das frias (`GAS_QUE_SOBE`), só onde o motor as desenha
+          forja && forja.atmosferaEmRaios > 1
+          ? linha(t('ficha.campo.gasEmVolta'), t('ficha.estrela.gasQueSobe'), 'artistico')
+          : null,
       // o escurecimento pelo relógio: a mancha fria do modelo, com o que o desenho deriva
       ...(e.escurecimento && daForja ? linhasDoEscurecimentoNoDesenho(e, e.escurecimento) : []),
       forja && forja.contraste < forja.contrasteNaTela

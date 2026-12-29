@@ -1149,6 +1149,10 @@ describe('a ficha de ESTRELA — medida e derivada, nunca editorial', () => {
     expect(brilho.valor).toContain('1 % a 2,5 raios, 0,4 % a 4 raios, 0,1 % a 6 raios');
     expect(brilho.valor).toContain('teto');
     expect(bet.get('hidrogênio em volta')!.procedencia).toBe('medido');
+    // as nuvens que se veem não são essa medida: a ficha diz que são desenho, em toda fria que as recebe
+    const gas = (n: string) => de(n).secoes.find((x) => x.id === 'imagem')!.linhas.find((l) => l.rotulo === 'gás em volta');
+    for (const fria of ['Betelgeuse', 'Antares', 'Arcturus']) expect(gas(fria)?.procedencia, fria).toBe('artistico');
+    for (const sem of ['Procyon', 'Altair']) expect(gas(sem), sem).toBeUndefined();
     expect(brilho.valor).toContain('não é desenhada');
     expect(nuvem.valor).toContain('75° e 310°');
     for (const outra of ['Rigel', 'Achernar', 'Aldebaran', 'Antares', 'Arcturus']) {

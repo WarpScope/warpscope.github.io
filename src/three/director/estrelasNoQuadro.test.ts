@@ -152,6 +152,7 @@ describe('a exposição da visita: ¼ com o filtro do Sol, o pico do disco nas q
 // montagem em segundo plano nas mãos do teste (`prontos`)
 const motor = vi.hoisted(() => ({
   prontos: true, adiados: [] as boolean[], montagens: 0, primados: 0, descartados: 0, brilhos: [] as number[][], integrais: 0,
+  taxas: [] as number[],
 }));
 vi.mock('../luzDaCasa', async (original) => {
   const m = await original<typeof import('../luzDaCasa')>();
@@ -185,6 +186,9 @@ vi.mock('../world/stellarBody', async (original) => ({
     }
     escreverPesoDaLei() {}
     escreverCiclo() {}
+    escreverLapso(taxa: number) {
+      motor.taxas.push(taxa);
+    }
     update() {}
     dispose() {
       motor.descartados++;
@@ -221,7 +225,7 @@ describe('a nomeada fora da lista à mão ganha piloto pelo foco', () => {
     motorDoSol: () => ({ renderer: {} as THREE.WebGLRenderer, camera: new THREE.PerspectiveCamera(), quality: 'alta' }),
   });
   const passo = (focoNome: string | null, camPos = new THREE.Vector3()) =>
-    quadro.atualizar({ camPos, hPx: 1000, prAtual: 1, fovDeg: 50, jd: 2461000, tempoS: 0, focoNome });
+    quadro.atualizar({ camPos, hPx: 1000, prAtual: 1, fovDeg: 50, jd: 2461000, taxa: 1, tempoS: 0, focoNome });
 
   it('em foco nasce o corpo no ponto do catálogo, na vaga reservada; sem foco e longe, sai da lista', () => {
     expect(quadro.posicaoDe('Arcturus')).toBeNull();
@@ -309,7 +313,7 @@ describe('a nomeada fora da lista à mão ganha piloto pelo foco', () => {
     });
     motor.prontos = false;
     const m0 = motor.montagens;
-    foto.atualizar({ camPos: new THREE.Vector3(), hPx: 1000, prAtual: 1, fovDeg: 50, jd: 2461000, tempoS: 0, focoNome: 'Arcturus' });
+    foto.atualizar({ camPos: new THREE.Vector3(), hPx: 1000, prAtual: 1, fovDeg: 50, jd: 2461000, taxa: 1, tempoS: 0, focoNome: 'Arcturus' });
     expect(motor.adiados.at(-1)).toBe(false);
     expect(motor.montagens).toBe(m0);
     expect(foto.montando).toBe(false);
@@ -330,7 +334,7 @@ describe('a nomeada fora da lista à mão ganha piloto pelo foco', () => {
     });
     // a câmera encostada na estrela: o disco enche o quadro, o corpo arma e é escrito
     const camPos = new THREE.Vector3();
-    const quadroDe = () => q.atualizar({ camPos, hPx: 1000, prAtual: 1, fovDeg: 50, jd: 2461000, tempoS: 0, focoNome: 'Proxima Centauri' });
+    const quadroDe = () => q.atualizar({ camPos, hPx: 1000, prAtual: 1, fovDeg: 50, jd: 2461000, taxa: 1, tempoS: 0, focoNome: 'Proxima Centauri' });
     const T = estrelaVisitavelPorNome('Proxima Centauri')!.teffK.v;
     motor.prontos = true;
     quadroDe();
@@ -350,6 +354,14 @@ describe('a nomeada fora da lista à mão ganha piloto pelo foco', () => {
     const [, plena] = motor.brilhos.at(-1)!;
     expect(plena).toBeCloseTo(radianciaVisivelDeCorpoNegro(T) * ganhoDaVisita(T, 'assistida'), 12);
     q.dispose();
+  });
+
+  it('a taxa do relógio do Atlas chega ao corpo da visitada, como chega ao do Sol', () => {
+    motor.prontos = true;
+    quadro.atualizar({ camPos: new THREE.Vector3(), hPx: 1000, prAtual: 1, fovDeg: 50, jd: 2461000, taxa: 1e7, tempoS: 0, focoNome: 'Arcturus' });
+    expect(motor.taxas.at(-1)).toBe(1e7);
+    passo('Arcturus');
+    expect(motor.taxas.at(-1)).toBe(1);
   });
 
   it('o pronto das fotos espera a estrela montar', () => {

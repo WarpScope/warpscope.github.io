@@ -1510,6 +1510,7 @@ export class Director {
   /** a luz que a lente acendeu no quadro anterior e a fonte dela — o
    *  clarão cede a ela o halo do campo da MESMA estrela (world/clarao.ts) */
   private readonly luzDaLente: LuzDaLenteNoQuadro = { fracao: 0, candidata: null, naTela: 0 };
+  private readonly posDoClarao = new THREE.Vector3();
   /** rascunho da projeção da fonte da lente (o véu do clarão) */
   private readonly ndcDaFonte = new THREE.Vector3();
   /** a força da lente de Ajustes, em % (o passe a guarda; aqui para o clarão ceder a ela) */
@@ -5378,12 +5379,15 @@ export class Director {
     this.solNoQuadro.armarGate({ dHome, hPx, fovDeg: cam.fov });
     // AS ESTRELAS COM LUGAR, pela mesma lei e no mesmo ponto do tick (o
     // near lê o palco logo abaixo) — director/estrelasNoQuadro.ts
+    // (a taxa do relógio é a do ATLAS, e só dele: ver O SOLAVANCO, no Sol)
+    const taxaDoRelogio = this.phase === 'atlas' ? this.maquinaDoTempo.taxaViva : 1;
     this.estrelasNoQuadro?.atualizar({
       camPos: cam.position,
       hPx,
       prAtual,
       fovDeg: cam.fov,
       jd: this.maquinaDoTempo.jdVivo,
+      taxa: taxaDoRelogio,
       tempoS: time,
       focoNome: this.escada.nomeDaEstrelaEmFoco,
       pedida: (nome) => corpoPedidoPeloRoteiro(this.phase, this.journeyT, nome, this.filme.apoios),
@@ -5627,9 +5631,7 @@ export class Director {
     // O SOLAVANCO (item 17): a taxa do relógio do ATLAS, e só dele. No
     // filme e na foto a máquina do tempo está parada, então `taxaViva` é
     // 1 e o lapso é 0 — a fase da cena não muda um pixel.
-    this.sun.escreverLapso(
-      this.phase === 'atlas' ? this.maquinaDoTempo.taxaViva : 1
-    );
+    this.sun.escreverLapso(taxaDoRelogio);
     // O GIRO PELA DATA DO FILME (F4): no filme que o pede
     // (`giroPeloRelogio`) o Sol gira pelo relógio dele, e o mesmo instante
     // mostra as mesmas manchas em toda sessão; no galáctico, na capa e
@@ -6006,6 +6008,14 @@ export class Director {
       this.visibilidadeDoSol,
       fonte ? fonte.tinta : this.solNoQuadro.transmitanciaDoSolVisto,
       fonte
+    );
+    // o clarão de superfície que a fonte está dando agora acende os raios dele
+    const corpoDaFonte = (fonte && this.estrelasNoQuadro?.corpoDaFonte(fonte.candidata)) || this.sun;
+    this.post.definirClaraoNaLente(
+      this.posDoClarao,
+      corpoDaFonte.claraoNaLente(cam, this.posDoClarao) * this.visibilidadeDoSol,
+      corpoDaFonte.luzDoClarao,
+      this.debug.get('raios') === '1'
     );
     // o clarão lê a MESMA amplitude que o passe acabou de receber (a lei
     // dele, `amplitudeDaLente`, × a força), 0 com a lente desligada

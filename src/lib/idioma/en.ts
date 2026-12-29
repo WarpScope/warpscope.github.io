@@ -922,6 +922,8 @@ export const EN: Record<keyof typeof PT, string> = {
   'ficha.estrela.brilhoDoGas': 'the wind\'s emission measure, (Ṁ/v∞)²/R³, is {x} times Rigel\'s',
   'ficha.estrela.gasEmVolta':
     'shown as through a narrow hydrogen filter (Hα), which brings it out, with an instrument\'s 1% floor; the brightness, the halo\'s shape and the color brought onto the screen are a choice',
+  'ficha.estrela.gasQueSobe':
+    'the clouds rising from the hot regions are drawn: there are signs of gas like this at Betelgeuse and μ Cephei, but the shape, the amount, the pace and the color are a choice, not a measurement',
   'ficha.campo.pontoMaisQuente': 'hottest point',
   'ficha.estrela.veu':
     'more radiant than the Sun: the disk is shown at a lower exposure and the leftover light becomes a veil around it, as in a camera — the veil\'s strength and reach are a choice',

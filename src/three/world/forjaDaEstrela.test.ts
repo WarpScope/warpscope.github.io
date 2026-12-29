@@ -39,6 +39,7 @@ import {
   cirurgiaDaEstrela,
   cirurgiaDoAssado,
   cirurgiaDoSmear,
+  calibracaoDasCelulas,
   glslDoAssadoDaForja,
   cirurgiasDaFotosfera,
   forjaDe,
@@ -317,6 +318,17 @@ describe('a Forja desligada não muda nada', () => {
     );
   });
 
+  it('células por pixel: o assado só leva os campos suaves e a fotosfera desenha a célula', () => {
+    const r = { ...forjaDe(bet)!, porPixel: true };
+    expect(glslDoAssadoDaForja(r)).not.toContain('celulaDaForja');
+    expect(glslDoAssadoDaForja(r)).toContain('gl_FragColor = vec4(quente, ');
+    const c = cirurgiasDaFotosfera(sunJs, sunJs, bet, r)!.fragment;
+    // a supergigante soma a mesma conta na escala das células enormes
+    expect(c.split('celulasDaConveccao(q / ').length - 1).toBe(2);
+    expect(calibracaoDasCelulas(0.9).k).toBe(0);
+    expect(calibracaoDasCelulas(0.1).k).toBe(0.75);
+  });
+
   it('bake plano, a convecção dela no lugar da granulação viva, sem relevo', () => {
     const c = cirurgiasDaFotosfera(sunJs, sunJs, bet, forjaDe(bet))!;
     expect(c.relevo).toBe(0);
@@ -424,7 +436,7 @@ describe('a Forja desligada não muda nada', () => {
 
   it('o tier leva o assado da regra', () => {
     const r = forjaDe(bet)!;
-    const tier = { fbm: 5, seg: 128, simW: 768, simH: 384, simStep: 1 / 22, prom: 6, chromo: 1024, granFreq: 30, lic7: true, loops: 12, larc: 7, lseg: 36, cstep: 22, cmestep: 16, cmen: 1024 };
+    const tier = { fbm: 5, seg: 128, simW: 768, simH: 384, simStep: 1 / 22, prom: 6, chromo: 1024, granFreq: 30, lic7: true, loops: 12, larc: 7, lseg: 36, feixe: 5, fios: 40, fseg: 56, cstep: 22, cmestep: 16 };
     expect(tierDaEstrela(tier, bet, r).chromo).toBe(r.assado);
     expect(tierDaEstrela(tier, bet).chromo).toBe(256);
   });

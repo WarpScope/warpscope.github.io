@@ -467,6 +467,8 @@ export class EstrelaPeloMotorDoSol {
     exposicaoPlena: number;
     peso: number;
     jd: number;
+    /** quantas vezes o relógio do Atlas corre (1 fora dele), a mesma do Sol */
+    taxa: number;
     tempoS: number;
   }) {
     this.group.position.copy(q.posPc);
@@ -480,6 +482,9 @@ export class EstrelaPeloMotorDoSol {
     // Proxima tem ciclo próprio de ~7 anos (Wargelin et al. 2017) que o
     // motor ainda não conhece — declarado
     this.corpo.escreverCiclo(faseDoCiclo(q.jd));
+    // e com o relógio acelerado as regiões nascem e morrem nas rampas largas,
+    // como no Sol: a data que as move é a mesma
+    this.corpo.escreverLapso(q.taxa);
     // a fase do disco de gás (Achernar) é a da DATA, pela lista medida
     if (this.epocasDoDisco) this.corpo.escreverDisco(faseDoDisco(this.epocasDoDisco, anoDoJd(q.jd)));
     // a região fria de um escurecimento (Betelgeuse, 2019–20) é a da DATA:
@@ -931,6 +936,7 @@ export class EstrelasNoQuadro {
     prAtual: number;
     fovDeg: number;
     jd: number;
+    taxa: number;
     tempoS: number;
     focoNome: string | null;
     /** a estrela que o roteiro pede agora (`preAquecerCorpo` pelo nome do
@@ -1095,10 +1101,17 @@ export class EstrelasNoQuadro {
     return f;
   }
 
+  /** o corpo da candidata que é a fonte da lente */
+  corpoDaFonte(candidata: CandidataVisitada | null): StellarBody | null {
+    for (const p of this.pilotos)
+      for (const s of [p.principal, p.companheira]) if (s && s.clarao === candidata) return s.corpo.corpo;
+    return null;
+  }
+
   private passo(
     s: Superficie,
     pos: THREE.Vector3,
-    q: { camPos: THREE.Vector3; hPx: number; fovDeg: number; jd: number; tempoS: number },
+    q: { camPos: THREE.Vector3; hPx: number; fovDeg: number; jd: number; taxa: number; tempoS: number },
     alturaCss: number,
     tanHalfFov: number,
     escondido: boolean
@@ -1147,6 +1160,7 @@ export class EstrelasNoQuadro {
       exposicaoPlena: plena,
       peso: lei.wResolvido * lei.wMalha,
       jd: q.jd,
+      taxa: q.taxa,
       tempoS: q.tempoS,
     });
     return lei;

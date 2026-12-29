@@ -366,6 +366,8 @@ export interface RegraDaForja {
   readonly picoDaRegra: number;
   /** a mancha é MEDIDA nesta estrela (não a regra): o peso por gravidade não a escala */
   readonly celulaMedida: boolean;
+  /** as células desenhadas por pixel, o assado só com os campos suaves; ausente, o assado inteiro de antes (`?pele=0`) */
+  readonly porPixel?: boolean;
 }
 
 /**
