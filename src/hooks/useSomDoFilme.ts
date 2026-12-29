@@ -68,6 +68,18 @@ export class Faixa {
     this.pedacos?.abastecer(t);
   }
 
+  /**
+   * O começo ainda vem? Só o que vem em pedaços sabe dizer: o arquivo inteiro é
+   * o navegador que baixa, e o iPhone pode não o adiantar com a faixa parada.
+   */
+  porVir(t: number) {
+    return this.pedacos !== null && temAte(this.audio.buffered, t) - t < TEM_DE_SOBRA_S;
+  }
+
+  get passos() {
+    return this.pedacos?.passos ?? 0;
+  }
+
   private abrirInteira() {
     this.pedacos = null;
     this.audio.preload = 'auto';
@@ -238,6 +250,14 @@ export function useSomDoFilme(directorRef: RefObject<Director | null>, disponive
     const m = abrirMesa();
     const relogio = () => directorRef.current?.currentTime ?? 0;
     const calarTudo = () => Object.values(m).forEach((f) => f.calar(PASSAGEM_S));
+    const dono = directorRef.current;
+    if (dono) {
+      dono.somDaAbertura = (t) => {
+        const { voz, musica } = pedido.current;
+        const vem = [voz && m.voz, musica && (voz ? m.comVoz : m.inteira)].filter((f) => f && f.porVir(t)) as Faixa[];
+        return { porVir: vem.length > 0, passos: vem.reduce((soma, f) => soma + f.passos, 0) };
+      };
+    }
     let quadro = 0;
     let anterior = relogio();
     let firmeDesde = Infinity;
@@ -282,6 +302,7 @@ export function useSomDoFilme(directorRef: RefObject<Director | null>, disponive
     window.addEventListener('click', aoTocar, true);
     window.addEventListener('keydown', aoTocar, true);
     return () => {
+      if (dono) dono.somDaAbertura = null;
       cancelAnimationFrame(quadro);
       document.removeEventListener('visibilitychange', aoEsconder);
       window.removeEventListener('click', aoTocar, true);

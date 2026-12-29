@@ -68,6 +68,7 @@ function corpoNoPalco<T extends AtorDoPalco>(
     friaNoGate: false,
     aCaminho: false,
     subindo: false,
+    passos: 0,
   };
 }
 

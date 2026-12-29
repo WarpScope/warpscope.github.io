@@ -206,6 +206,8 @@ export class PedacosDeSom {
   /** o relógio de quando se pediu, até onde o pedaço vai, e como desistir dele */
   private pedido: { em: number; ate: number; corte: AbortController } | null = null;
   private esperarAte = 0;
+  /** cada porção que chega da rede: é como a abertura do filme vê que o som anda */
+  passos = 0;
 
   constructor(audio: HTMLAudioElement, url: string, aoDesistir: () => void) {
     this.url = url;
@@ -227,7 +229,8 @@ export class PedacosDeSom {
       return;
     }
     const fim = temAte(lugar.buffered, t);
-    if (fim > t + ADIANTE_S || fim >= indice.duracao - 0.05) return;
+    // o filme ainda não andou: basta o primeiro pedaço, que a rede é da primeira tomada
+    if (fim > t + (t > 0 ? ADIANTE_S : 0) || fim >= indice.duracao - 0.05) return;
     const quadros = indice.inicio.length - 1;
     const quadroEm = (s: number) => Math.floor((s * indice.amostrasPorSegundo + indice.aquecimento) / AMOSTRAS);
     // emendando, o próximo quadro; chegando de novo, um antes, para o decodificador aquecer
@@ -263,7 +266,15 @@ export class PedacosDeSom {
     // arquivo sumido, servidor que não serve trechos, ou outra versão: isto não tem conserto aqui
     if (r.status !== 206 || !versao || (this.indice && versao !== this.versao)) return new Uint8Array();
     this.versao = versao;
-    return new Uint8Array(await r.arrayBuffer());
+    if (!r.body) return new Uint8Array();
+    const partes: Uint8Array[] = [];
+    const leitor = r.body.getReader();
+    for (;;) {
+      const { done, value } = await leitor.read();
+      if (done) return juntar(partes);
+      partes.push(value);
+      this.passos++;
+    }
   }
 
   private async pedir(em: number, ate: number, doByte: number, aoByte: number, usar: (bytes: Uint8Array) => void) {

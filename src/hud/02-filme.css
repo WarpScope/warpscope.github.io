@@ -302,6 +302,16 @@
 .hud-root[data-fase='journey'] .filme-rodape .filme-aviso-do-som {
   color: var(--texto);
 }
+/* a primeira cena ainda chega, com a tela preta: ocupa o lugar da legenda, que
+   não começou, e só aparece se a espera passa de um piscar */
+.hud-root[data-fase='journey'] .filme-rodape .filme-espera {
+  position: static;
+  color: var(--texto);
+  animation: espera-entra var(--t-entrada) var(--curva) 0.5s backwards;
+}
+@keyframes espera-entra {
+  from { opacity: 0; }
+}
 /* O SELO NO FILME (F4, 06/10) — a mesma peça do Atlas (`.atlas-selo`,
    04-atlas.css), montada só no beat de luz honesta. No filme ela sobe
    para a coluna da direita, ACIMA da linha de rumo (11,6vh + a altura

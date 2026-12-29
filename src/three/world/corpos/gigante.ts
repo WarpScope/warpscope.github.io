@@ -1700,6 +1700,8 @@ export interface QuadroDoGigante extends MiraDaTela {
 export interface EstadoDoGigante {
   emQuadro: boolean;
   carregando: boolean;
+  /** o que já chegou dele (`EstadoNoPalco.passos`) */
+  passos?: number;
   gateArmado: boolean;
   cede: number;
   emRampa: boolean;
@@ -1995,6 +1997,7 @@ export class GiganteResolvido {
       Number.isFinite(this.centro.x);
     e.emQuadro = emQuadro;
     e.carregando = this.texturas.carregando;
+    e.passos = this.texturas.passos;
     e.gateArmado = this.armado;
     this.group.visible = emQuadro;
 

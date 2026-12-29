@@ -143,8 +143,8 @@ import { JourneyRig, FreeRoam } from './cinematic/cameraRig';
 import { NuvensSemente } from './director/nuvensSemente';
 import { VeuDoAtlas } from './director/veu';
 import {
-  QUADROS_QUIETOS_DA_ABERTURA,
   QUADROS_TENTANDO_FONTE,
+  aberturaAssentou,
   julgarAbertura,
   julgarProntidao,
 } from './director/prontidao';
@@ -318,6 +318,8 @@ interface DirectorEvents {
   /** a legenda no tempo do filme: opacidade = entrada × saída, e a subida
    *  (14 → 0 px) da entrada; fora do React, como o `onWarp` */
   onCaptionOpacity: (opacidade: number, subidaPx: number) => void;
+  /** a cortina própria do filme está baixada: a primeira cena ainda chega, e o HUD diz */
+  onAberturaPorVir: (espera: boolean) => void;
   onProgress: (k: number) => void;
   onLabels: (labels: StarLabel[]) => void;
   onWarp: (k: number) => void;
@@ -3106,10 +3108,19 @@ export class Director {
   /**
    * A ABERTURA DO FILME (18/12): o `play()` a marca, o `setPhase` baixa a
    * cortina, e o relógio fica em t = 0 até a primeira tomada ter corpo (ou
-   * o teto) — a regra mora em `julgarAbertura`. Nulo fora dela. Quem
-   * chama `subirCortina` confere antes que ela está pendente.
+   * o que falta parar de chegar) — a regra mora em `julgarAbertura`. Nulo
+   * fora dela. Quem chama `subirCortina` confere antes que ela está pendente.
+   * `passos` é o que já chegou para o que a cena espera; `paradaMs`, há
+   * quanto ele não muda.
    */
-  private aberturaDoFilme: { motorMs: number; quietos: number } | null = null;
+  private aberturaDoFilme: { quietos: number; passos: number; paradaMs: number } | null = null;
+
+  /**
+   * O SOM DO FILME, para a abertura (29/12): com a rede cheia do terreno a tela
+   * acendia antes do começo da fala, e a primeira frase entrava cortada. Quem o
+   * diz é o dono do som (`useSomDoFilme`); nulo = este filme não tem, ou está desligado.
+   */
+  somDaAbertura: ((t: number) => { porVir: boolean; passos: number }) | null = null;
 
   /**
    * A TELA DE CARGA COBRE O FILME (19/12; o App avisa, `cobrirAbertura`):
@@ -3121,25 +3132,27 @@ export class Director {
 
   /**
    * O App avisa enquanto a tela de carga cobre. Na saída dela a abertura
-   * pendente solta no mesmo quadro, sem a fusão própria (a fusão da tela é
-   * a entrada do filme). A ordem com o `play()` não importa: o estado do
+   * PRONTA solta no mesmo quadro, sem a fusão própria (a fusão da tela é
+   * a entrada do filme); a que ainda espera a cena passa à cortina própria
+   * (29/12: a tela de carga tem o teto dela, e numa rede lenta o filme abria
+   * com a Terra por chegar). A ordem com o `play()` não importa: o estado do
    * canvas sai dos dois sinais juntos.
    */
   cobrirAbertura(coberta: boolean) {
     this.aberturaCoberta = coberta;
     if (!this.aberturaDoFilme) return;
-    if (coberta) this.baixarCortina();
+    if (coberta || !this.aberturaPronta) this.baixarCortina();
     else this.subirCortina(false);
   }
 
   /**
    * A PRIMEIRA TOMADA ESTÁ PRONTA (a tela de carga espera por isto na
-   * partida que toca o filme): nada pendente, ou os quadros quietos
-   * DESENHADOS da regra da cortina (`julgarAbertura`).
+   * partida que toca o filme): nada pendente, ou a regra da cortina
+   * satisfeita (`aberturaAssentou`).
    */
   get aberturaPronta(): boolean {
     const abertura = this.aberturaDoFilme;
-    return !abertura || abertura.quietos >= QUADROS_QUIETOS_DA_ABERTURA;
+    return !abertura || aberturaAssentou(abertura.quietos, abertura.paradaMs);
   }
 
   private baixarCortina() {
@@ -3147,6 +3160,7 @@ export class Director {
     // sob a tela de carga a cortina é ela: o canvas segue como estava
     estilo.transition = this.aberturaCoberta ? '' : 'none';
     estilo.opacity = this.aberturaCoberta ? '' : '0';
+    this.events.onAberturaPorVir(!this.aberturaCoberta);
   }
 
   /** sem `fade` a tela volta como era antes da cortina, no mesmo instante */
@@ -3155,6 +3169,7 @@ export class Director {
     const estilo = this.engine.renderer.domElement.style;
     estilo.transition = fade ? 'opacity 400ms ease-out' : '';
     estilo.opacity = fade ? '1' : '';
+    this.events.onAberturaPorVir(false);
   }
 
   /**
@@ -3171,26 +3186,33 @@ export class Director {
    * estrela de trás do limbo da Lua ainda acesa; mais o corpo grande
    * subindo de resolução (`subindo`, 19/12): a Lua do chão na abertura do
    * `luz` saltava de borrada a nítida ~0,7 s depois da cortina.
-   * Quadro sem desenho (`suspenderDesenho`) conta o teto mas não é quieto.
+   * Quadro sem desenho (`suspenderDesenho`) não é quieto nem conta como parada.
    */
   private avaliarAbertura(dt: number, desenhado: boolean) {
     const abertura = this.aberturaDoFilme;
     if (!abertura) return;
-    abertura.motorMs += dt * 1000;
+    const porVir = this.noPalco.filter((p) => p.friaNoGate || p.aCaminho || p.subindo);
+    const som = this.playbackRate === 1 ? this.somDaAbertura?.(this.currentTime) : undefined;
+    // só conta o que chega para o que se espera: o resto do som e os corpos fora
+    // da tela descem por muito tempo, e segurariam a saída de quem falhou
+    const passos = porVir.reduce((soma, p) => soma + p.passos, som?.porVir ? som.passos : 0);
+    if (passos !== abertura.passos) {
+      abertura.passos = passos;
+      abertura.paradaMs = 0;
+    } else if (desenhado) abertura.paradaMs += dt * 1000;
     const frio =
       !desenhado ||
       !this.sun.assentado ||
-      this.noPalco.some((p) => p.friaNoGate) ||
-      this.noPalco.some((p) => p.aCaminho) ||
-      this.noPalco.some((p) => p.subindo) ||
+      porVir.length > 0 ||
+      (som?.porVir ?? false) ||
       (this.estrelasNoQuadro?.montando ?? false) ||
       (this.exoplanetas?.aquecendo ?? false) ||
       (this.clarao?.mudancaPendente ?? false) ||
       // com a Lua enchendo a tela o terreno dela é pedido cedo, e os mapas de
       // 8192 da Terra subiam logo depois da cortina, ~80 ms de tranco cada.
-      // Espera só quem já chegou da rede; os tetos de cima seguem mandando.
+      // Espera só quem já chegou da rede.
       ((this.lua?.corpo.estadoVivo.diametroPx ?? 0) > this.quadroDoPalco.screenHPx && this.vezDaImagem.temAVez);
-    const r = julgarAbertura(frio, abertura.quietos, abertura.motorMs, this.aberturaCoberta);
+    const r = julgarAbertura(frio, abertura.quietos, abertura.paradaMs, this.aberturaCoberta);
     abertura.quietos = r.quietos;
     if (r.abre) this.subirCortina(true);
   }
@@ -3361,7 +3383,7 @@ export class Director {
     // três formatos: câmera, lente e tela idênticas, só o relógio mudou).
     this.maquinaDoTempo.andarNoTempo(0);
     // a abertura antes da fase: é o `setPhase` que baixa a cortina
-    this.aberturaDoFilme = { motorMs: 0, quietos: 0 };
+    this.aberturaDoFilme = { quietos: 0, passos: 0, paradaMs: 0 };
     this.setPhase('journey');
   }
 

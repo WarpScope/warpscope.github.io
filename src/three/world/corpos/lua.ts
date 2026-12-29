@@ -287,6 +287,8 @@ export interface QuadroDaLua extends MiraDaTela {
 export interface EstadoDaLua {
   emQuadro: boolean;
   carregando: boolean;
+  /** o que já chegou dele (`EstadoNoPalco.passos`) */
+  passos?: number;
   /** o gate está ARMADO — armado sem `emQuadro` e sem `carregando` é o
    *  fallback frio que o `captura` do Director segura (contrato de
    *  `EstadoDaTerra.gateArmado`, palavra por palavra). */
@@ -308,7 +310,7 @@ export interface EstadoDaLua {
    * cessão é o interruptor que já existe para isso.
    */
   cede: number;
-  /** o relevo e a cor da tela ainda descem (`EstadoDaTerra.chaoPorVir`): a cortina de abertura espera, com prazo */
+  /** o relevo e a cor da tela ainda descem (`EstadoDaTerra.chaoPorVir`): a cortina de abertura espera */
   chaoPorVir?: boolean;
   /** a PRESENÇA do globo ainda está ANDANDO rumo ao alvo — o Director
    *  zera a contagem de estabilidade enquanto isto for true. */
@@ -324,13 +326,11 @@ export type OpcoesDaLua = OpcoesDeTextura & { ladrilhos?: PortaDosLadrilhosDaLua
  */
 const LADRILHOS_ACIMA_DE_PX = 40;
 const GLOBO_ABAIXO_DE_PX = 32;
-/** quanto o terreno que falta pode segurar a cortina de abertura */
-export const ESPERA_DO_TERRENO_S = 3;
 /** quanto o terreno que falta segura as imagens grandes dos outros corpos (6 Mb/s: a tela do telefone pede ~10 MB) */
 export const PASSAGEM_DO_TERRENO_S = 20;
 /** quanto o terreno fica parado antes de o refino dos outros corpos (re)começar: um gesto costuma chamar outro */
 const REPOUSO_DO_TERRENO_S = 3;
-/** quanto a cortina de abertura, e o teto do globo, esperam uma tentativa do índice sem resposta (no relógio do quadro) */
+/** quanto o teto do globo espera uma tentativa do índice sem resposta (no relógio do quadro) */
 const ESPERA_DO_INDICE_S = 2;
 /**
  * Quanto o teto do globo (11 MB no telefone) espera o índice, no relógio de
@@ -394,10 +394,10 @@ export class LuaResolvida {
   private indiceServiu = false;
   private ladrilhos: LadrilhosDoCorpo | null = null;
   private emLadrilhos = false;
+  /** a Lua está no quadro só com o terreno, sem o piso do globo */
+  private soTerreno = false;
   private quadroDosLadrilhos = 0;
   private vistaGuardada: { de: QuadroPorVir; hPx: number; vista: VistaDosLadrilhos | null } | null = null;
-  /** desde quando a tela espera pelo terreno (NaN: não espera) */
-  private esperaDesdeS = Number.NaN;
   /** desde quando o terreno tem a passagem na rede (NaN: a Lua não enche a tela; Infinity: já assentou ou venceu) */
   private passagemDesdeS = Number.NaN;
   /** a última vez que o terreno do foco esteve quieto, e a última em que descia */
@@ -552,7 +552,13 @@ export class LuaResolvida {
     // do Atlas e roteiro do filme; o último a soltar abre a carência.
     this.seguram.tela = this.armado;
     this.seguram.foco = q.focoDoAtlas;
-    if (this.ladrilhos) this.ladrilhos.noFoco = q.focoDoAtlas;
+    // a abertura do filme espera a cena inteira com a tela preta: ninguém vê a
+    // ordem, e o que ela precisa desce junto em vez de um depois do outro
+    const telaApagada = this.sobCortina && q.pedidoDoRoteiro;
+    if (this.ladrilhos) {
+      this.ladrilhos.noFoco = q.focoDoAtlas;
+      this.ladrilhos.telaApagada = telaApagada;
+    }
     this.seguram.filme = q.pedidoDoRoteiro;
     const grande = diametroPx > (this.emLadrilhos ? GLOBO_ABAIXO_DE_PX : LADRILHOS_ACIMA_DE_PX);
     const vemAi = grande || q.vizinhoDoAtlas === true || q.focoDoAtlas || q.pedidoDoRoteiro;
@@ -580,7 +586,7 @@ export class LuaResolvida {
     // toma a tela, em qualquer fase: sem ele não há onde pôr o terreno
     const passa = this.terrenoPassa(q, diametroPx);
     this.texturas.soDeReserva = reserva;
-    this.texturas.primeiroNaFila = this.texturas.pronta ? this.sobCortina && diametroPx > q.screenHPx : passa;
+    this.texturas.primeiroNaFila = this.texturas.pronta ? this.sobCortina && diametroPx > q.screenHPx : passa && !telaApagada;
     this.texturas.darPassagemAoTerreno(passa && (reserva || !this.texturas.pronta));
     this.texturas.avisarDoTerreno(this.terrenoDoFoco(q, diametroPx));
     this.texturas.aoTick(
@@ -596,9 +602,15 @@ export class LuaResolvida {
     // `_meta.json` ou o `import()` do módulo podem cair ou chegar tarde
     // sem que isso apague a Lua que o roteiro já pôs no lugar certo.
     const temLugar = Number.isFinite(this.centro.x);
-    const emQuadro = this.armado && q.ligado && this.texturas.pronta && temLugar;
+    // O TERRENO SOZINHO ABRE O FILME (29/12): cobrindo a tela, ele não usa ponto
+    // nenhum dos mapas do globo, e a cortina os esperava 2,5 s à toa. Aberta, a
+    // Lua fica enquanto houver ladrilho na tela; num salto para outro chão ela
+    // espera o piso, como sempre.
+    this.soTerreno = !this.texturas.pronta && this.emLadrilhos &&
+      (telaApagada ? this.ladrilhos?.cobreATela === true : this.soTerreno && this.ladrilhos?.desenhando === true);
+    const emQuadro = this.armado && q.ligado && (this.texturas.pronta || this.soTerreno) && temLugar;
     e.emQuadro = emQuadro;
-    e.carregando = this.texturas.carregando;
+    e.carregando = this.texturas.carregando && !this.soTerreno;
     e.gateArmado = this.armado;
     this.group.visible = emQuadro;
 
@@ -623,11 +635,20 @@ export class LuaResolvida {
     // são pedidos agora, e no corte já estão na placa (como os da Terra)
     const porVir = q.pedidoDoRoteiro && this.texturas.pronta && this.indice?.estado === 'pronto' &&
       !(emQuadro && noConeDaTela(RAIO_LUA_PC, this.centro, q)) ? this.vistaPorVir(q) : null;
-    this.emLadrilhos = porVir === null && emQuadro && grande && this.indice?.estado === 'pronto';
-    if (emQuadro) this.posicionar(q);
+    // com a tela apagada o terreno não espera o piso do globo, que é só a reserva dele
+    const desce = emQuadro || (telaApagada && this.armado && q.ligado && temLugar);
+    this.emLadrilhos = porVir === null && desce && grande && this.indice?.estado === 'pronto';
+    if (this.emLadrilhos) this.garantirCasca();
+    if (emQuadro || this.emLadrilhos) this.posicionar(q);
     if (porVir) this.garantirLadrilhos().atualizar(porVir, ++this.quadroDosLadrilhos, this.vSol);
     else if (!this.emLadrilhos) this.ladrilhos?.atualizar(null, ++this.quadroDosLadrilhos, this.vSol);
-    e.chaoPorVir = emQuadro && grande && this.esperaOTerreno(q.tS);
+    // sem prazo: quem desiste de um arquivo é quem o pede (o índice, os ladrilhos),
+    // e de uma rede que parou é a cortina (`PARADA_DA_ABERTURA_MS`)
+    const temTerreno = this.indice !== null && this.indice.estado !== 'sem';
+    e.chaoPorVir = emQuadro && grande && temTerreno && !(this.emLadrilhos && this.ladrilhos?.assentados);
+    // à espera do terreno só ele conta: o teto do globo, que desce enquanto o índice
+    // não responde, não prende a cortina; no lugar do terreno que falhou, conta
+    e.passos = (e.chaoPorVir ? 0 : this.texturas.passos) + (this.ladrilhos?.passos ?? 0);
     return e;
   }
 
@@ -635,31 +656,23 @@ export class LuaResolvida {
    * Com os ladrilhos servindo, os mapas do globo ficam no menor degrau: são a
    * reserva do que ainda desce, e os 8192 deles eram ~220 MB de placa para
    * nada. Se os ladrilhos não cobrem a tela no prazo (rede caída, arquivo que
-   * falta), o globo volta a pedir o que a tela pede.
+   * falta), o globo volta a pedir o que a tela pede. Com a tela apagada não há
+   * prazo enquanto eles chegam: o teto só dividiria a linha com o terreno.
    */
   private globoSoDeReserva(tS: number, agoraS: number): boolean {
     if (!this.indice || this.indice.estado === 'sem') return false;
     if (this.indice.estado !== 'pronto') return agoraS < this.tetoEsperaAteS || this.esperaOIndice(tS);
-    return !this.emLadrilhos || !this.ladrilhos || this.ladrilhos.cobreATela || this.ladrilhos.levaPorVir;
+    const l = this.ladrilhos;
+    return !this.emLadrilhos || !l || l.cobreATela || l.levaPorVir || (l.telaApagada && l.chegando);
   }
 
   private esperaOIndice(tS: number): boolean {
     return this.indice?.estado === 'pedindo' && tS - this.indicePedidoEmS < ESPERA_DO_INDICE_S;
   }
 
-  /** o terreno da tela ainda desce? Verdadeiro por no máximo `ESPERA_DO_TERRENO_S` seguidos. */
-  private esperaOTerreno(tS: number): boolean {
-    if (!this.emLadrilhos || !this.ladrilhos || this.ladrilhos.assentados) {
-      this.esperaDesdeS = Number.NaN;
-      return this.esperaOIndice(tS);
-    }
-    if (Number.isNaN(this.esperaDesdeS)) this.esperaDesdeS = tS;
-    return tS - this.esperaDesdeS < ESPERA_DO_TERRENO_S;
-  }
-
   /**
-   * O terreno da Lua que toma a tela (meia altura dela ou mais) ainda desce? Vale
-   * uma vez por visita, até assentar ou por `PASSAGEM_DO_TERRENO_S`: girar a Lua
+   * O terreno da Lua que toma a tela (meia altura dela ou mais), ou o piso que o
+   * põe nela, ainda desce? Vale uma vez por visita, até assentar ou por `PASSAGEM_DO_TERRENO_S`: girar a Lua
    * depois pede ladrilhos novos, e tirar e devolver a vez dos outros a cada um
    * jogaria fora o que eles já baixaram.
    */
@@ -669,7 +682,7 @@ export class LuaResolvida {
       return false;
     }
     if (Number.isNaN(this.passagemDesdeS)) this.passagemDesdeS = q.tS;
-    if ((this.emLadrilhos && this.ladrilhos?.assentados) || q.tS - this.passagemDesdeS >= PASSAGEM_DO_TERRENO_S) {
+    if ((this.texturas.pronta && this.emLadrilhos && this.ladrilhos?.assentados) || q.tS - this.passagemDesdeS >= PASSAGEM_DO_TERRENO_S) {
       this.passagemDesdeS = Number.POSITIVE_INFINITY;
     }
     return this.passagemDesdeS !== Number.POSITIVE_INFINITY;
@@ -730,6 +743,7 @@ export class LuaResolvida {
     });
     this.ladrilhos.definirFaixa(faixa);
     this.ladrilhos.noFoco = this.seguram.foco;
+    this.ladrilhos.telaApagada = this.sobCortina && this.seguram.filme;
     return this.ladrilhos;
   }
 

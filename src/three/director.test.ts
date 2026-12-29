@@ -10,9 +10,10 @@ import { poeiraParaMotor } from './atlasConfig';
 import type { VolumeDePoeira } from './cartography/galacticAssets';
 import { MaquinaDoTempo } from './director/maquinaDoTempo';
 import {
+  PARADA_DA_ABERTURA_MS,
   QUADROS_QUIETOS_DA_ABERTURA,
   QUADROS_TENTANDO_FONTE,
-  TETO_DA_ABERTURA_MS,
+  aberturaAssentou,
   julgarAbertura,
   julgarProntidao,
 } from './director/prontidao';
@@ -1036,7 +1037,7 @@ describe('o giro do aparelho na chegada pela Terra: recompõe enquanto ela é in
   });
 });
 
-describe('a capa segura a abertura do filme (19/12): as duas ordens dão no mesmo, o seek fica parado, a saída solta sem fusão', () => {
+describe('a capa segura a abertura do filme (19/12): as duas ordens dão no mesmo, o seek fica parado, a saída solta a que está pronta', () => {
   // Os métodos REAIS do director.ts num Director de mentira (como as bancadas
   // acima). A partida é o que o `play()` faz: marca a abertura e o
   // `setPhase('journey')` baixa a cortina — conferido no texto.
@@ -1057,11 +1058,13 @@ describe('a capa segura a abertura do filme (19/12): as duas ordens dão no mesm
     const estilo = { transition: '', opacity: '' };
     const b = {
       engine: { renderer: { domElement: { style: estilo } } },
-      aberturaDoFilme: null as { motorMs: number; quietos: number } | null,
+      aberturaDoFilme: null as { quietos: number; passos: number; paradaMs: number } | null,
+      esperas: [] as boolean[],
+      events: { onAberturaPorVir: (espera: boolean) => { b.esperas.push(espera); } },
       aberturaCoberta: false,
       sun: { assentado: true },
       quadroDoPalco: { screenHPx: 1080 },
-      noPalco: [] as { friaNoGate: boolean; aCaminho: boolean; subindo: boolean }[],
+      noPalco: [] as { friaNoGate: boolean; aCaminho: boolean; subindo: boolean; passos: number }[],
       journeyT: 0,
       saltoDeCamera: false,
       rig: { duration: 84, reset() {} },
@@ -1074,18 +1077,19 @@ describe('a capa segura a abertura do filme (19/12): as duas ordens dão no mesm
       avaliar(dt: number, desenhado = true) {
         new Function('dt', 'desenhado', 'julgarAbertura', AVALIAR).call(b, dt, desenhado, julgarAbertura);
       },
+      get aberturaPronta(): boolean { return b.pronta; },
       get pronta(): boolean {
-        return new Function('QUADROS_QUIETOS_DA_ABERTURA', PRONTA).call(b, QUADROS_QUIETOS_DA_ABERTURA) as boolean;
+        return new Function('aberturaAssentou', PRONTA).call(b, aberturaAssentou) as boolean;
       },
       partir() {
-        b.aberturaDoFilme = { motorMs: 0, quietos: 0 };
+        b.aberturaDoFilme = { quietos: 0, passos: 0, paradaMs: 0 };
         b.baixarCortina();
       },
     };
     return b;
   };
 
-  it('com a Lua enchendo a tela a fila de imagens ocupada segura a cortina, até o teto dela; com ela pequena, não', () => {
+  it('com a Lua enchendo a tela a fila de imagens ocupada segura a cortina, até a saída da falha; com ela pequena, não', () => {
     const quadros = (diametroPx: number, temAVez: boolean, n: number) => {
       const b = Object.assign(bancada(), {
         lua: { corpo: { estadoVivo: { diametroPx } } }, vezDaImagem: { temAVez },
@@ -1094,14 +1098,14 @@ describe('a capa segura a abertura do filme (19/12): as duas ordens dão no mesm
       for (let i = 0; i < n; i++) b.avaliar(1 / 60);
       return b.aberturaDoFilme === null;
     };
-    expect(quadros(3000, true, 60)).toBe(false);
-    expect(quadros(3000, true, 121)).toBe(true); // 2 s de motor: o teto manda
+    expect(quadros(3000, true, 60 * PARADA_DA_ABERTURA_MS / 1000 - 1)).toBe(false);
+    expect(quadros(3000, true, 60 * PARADA_DA_ABERTURA_MS / 1000 + 1)).toBe(true);
     expect(quadros(3000, false, QUADROS_QUIETOS_DA_ABERTURA)).toBe(true);
     expect(quadros(300, true, QUADROS_QUIETOS_DA_ABERTURA)).toBe(true);
   });
 
   it('a partida é a que a bancada imita', () => {
-    expect(FONTE).toMatch(/this\.aberturaDoFilme = \{ motorMs: 0, quietos: 0 \};\n {4}this\.setPhase\('journey'\);/);
+    expect(FONTE).toMatch(/this\.aberturaDoFilme = \{ quietos: 0, passos: 0, paradaMs: 0 \};\n {4}this\.setPhase\('journey'\);/);
     expect(FONTE).toContain("if (p === 'journey') this.baixarCortina();");
   });
 
@@ -1119,7 +1123,7 @@ describe('a capa segura a abertura do filme (19/12): as duas ordens dão no mesm
     }
   });
 
-  it('coberta não abre nem por quietos nem pelo teto, e o seek do link de retomada não a solta', () => {
+  it('coberta não abre nem por quietos nem pela rede parada, e o seek do link de retomada não a solta', () => {
     const b = bancada();
     b.cobrirAbertura(true);
     b.partir();
@@ -1128,7 +1132,7 @@ describe('a capa segura a abertura do filme (19/12): as duas ordens dão no mesm
     expect(b.pronta).toBe(false);
     for (let i = 0; i < QUADROS_QUIETOS_DA_ABERTURA; i++) b.avaliar(0.05);
     expect(b.pronta).toBe(true);
-    b.avaliar(TETO_DA_ABERTURA_MS / 1000);
+    b.avaliar(PARADA_DA_ABERTURA_MS / 1000);
     expect(b.aberturaDoFilme).not.toBeNull();
     // a fusão da capa começa: solta no mesmo instante, sem a fusão própria
     b.cobrirAbertura(false);
@@ -1136,15 +1140,66 @@ describe('a capa segura a abertura do filme (19/12): as duas ordens dão no mesm
     expect(b.estilo).toEqual({ transition: '', opacity: '' });
   });
 
-  it('o teto conta tempo de motor, e quadro sem desenho não é quieto', () => {
+  it('a capa que sai antes da cena não abre o filme (29/12): passa à cortina própria, que diz que espera, até a cena chegar', () => {
+    const b = bancada();
+    b.cobrirAbertura(true);
+    b.partir();
+    const terra = { friaNoGate: false, aCaminho: true, subindo: false, passos: 1 };
+    b.noPalco.push(terra);
+    b.avaliar(0.05);
+    b.cobrirAbertura(false);
+    expect(b.aberturaDoFilme).not.toBeNull();
+    expect(b.estilo.opacity).toBe('0');
+    expect(b.esperas.at(-1)).toBe(true);
+    // a Terra que desce devagar segura quanto for preciso: cada pedaço zera a conta
+    for (let s = 0; s < 60; s++) {
+      terra.passos++;
+      b.avaliar(1);
+    }
+    expect(b.aberturaDoFilme).not.toBeNull();
+    terra.aCaminho = false;
+    for (let i = 0; i < QUADROS_QUIETOS_DA_ABERTURA; i++) b.avaliar(0.05);
+    expect(b.aberturaDoFilme).toBeNull();
+    expect(b.estilo.opacity).toBe('1');
+    expect(b.esperas.at(-1)).toBe(false);
+  });
+
+  it('com a cena pronta, a abertura espera o começo do som enquanto ele chega; se ele para, o filme abre', () => {
+    const som = { porVir: true, passos: 0 };
+    const comSom = () => {
+      const b = Object.assign(bancada(), { playbackRate: 1, somDaAbertura: () => som });
+      b.partir();
+      return b;
+    };
+    const b = comSom();
+    for (let s = 0; s < 30; s++) {
+      som.passos++;
+      b.avaliar(1);
+    }
+    expect(b.aberturaDoFilme).not.toBeNull();
+    som.porVir = false;
+    for (let i = 0; i < QUADROS_QUIETOS_DA_ABERTURA; i++) b.avaliar(0.05);
+    expect(b.aberturaDoFilme).toBeNull();
+
+    som.porVir = true;
+    const parado = comSom();
+    parado.avaliar(0.05);
+    parado.avaliar(PARADA_DA_ABERTURA_MS / 1000);
+    expect(parado.aberturaDoFilme).toBeNull();
+  });
+
+  it('a rede parada conta tempo de motor desenhado, e só o que chega para quem a cena espera a zera', () => {
     const b = bancada();
     b.partir();
     for (let i = 0; i < 2 * QUADROS_QUIETOS_DA_ABERTURA; i++) b.avaliar(0.05, false);
     expect(b.pronta).toBe(false);
     expect(b.aberturaDoFilme).not.toBeNull();
-    b.noPalco.push({ friaNoGate: false, aCaminho: false, subindo: true });
-    // 10 quadros de 50 ms já contaram 500 ms: faltam 50 ms de motor
-    b.avaliar(TETO_DA_ABERTURA_MS / 1000 - 0.55);
+    const lua = { friaNoGate: false, aCaminho: false, subindo: true, passos: 7 };
+    const foraDaTela = { friaNoGate: false, aCaminho: false, subindo: false, passos: 0 };
+    b.noPalco.push(lua, foraDaTela);
+    b.avaliar(0.05);
+    foraDaTela.passos++;
+    b.avaliar(PARADA_DA_ABERTURA_MS / 1000 - 0.05);
     expect(b.aberturaDoFilme).not.toBeNull();
     b.avaliar(0.05);
     expect(b.aberturaDoFilme).toBeNull();

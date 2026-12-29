@@ -1,7 +1,16 @@
-WarpScope — O filme com som passa a ser a Viagem solar do cartaz, desde 28/12/2026
+WarpScope — A abertura da Viagem solar pronta desde o primeiro quadro, desde 29/12/2026
 
-## Filme com som no cartaz — leia isto primeiro; abaixo vêm o motor das estrelas e a grande revisão (os dois publicados) e o histórico
-- **Onde:** ramo `filme-com-som`, a partir da `main` `c25c5407`. Não publicado: espera a palavra do Felipe e o teste num telefone de verdade.
+## Abertura da Viagem solar — leia isto primeiro; abaixo vêm o filme com som, o motor das estrelas e a grande revisão (publicados) e o histórico
+- **Onde:** ramo `lua-nitida-na-abertura`, a partir da `main` `b1c978eb`. O Codex coordena o merge.
+- **Pedido (29/12):** pelo menu, o filme abria com o chão da Lua borrado e uma bolinha branca no lugar da Terra; pela página, não.
+- **Causa:** a tela acendia 2 s depois do toque, tivesse ou não chegado a primeira tomada. A página adianta os arquivos antes de Iniciar; o menu e a tela de título, não. O som só agrava, por dividir a rede: sem ele o defeito é o mesmo.
+- **O que mudou:** a tela só acende com a primeira tomada completa: o terreno da vista, a Terra e o primeiro pedaço da voz e da música. Não há teto de espera; se passam 8 s sem chegar NADA do que falta (`PARADA_DA_ABERTURA_MS`), o filme abre com o que houver. Enquanto isso, o que não aparece na tomada espera a vez (raízes do terreno, ar da Terra), a Lua dispensa o globo de reserva se o terreno já a cobre, o som pede só os primeiros 20 s, e a tela diz que está preparando.
+- **A Lua é a mesma em todo o app:** nada mudou no terreno nem na câmera. A regra é da cortina, que só existe nos filmes; a visita pelo Atlas foi medida igual antes e depois.
+- **Custo:** quem entra pelo menu espera mais no escuro na primeira vez. Medidas e fotos em `capturas/lua-nitida-1229/` (fora do git; bancada em `ferramentas/`).
+- **Régua:** a linha simulada reparte a rede por igual; no site o som, de prioridade alta, às vezes passa à frente (`prioridade.mjs`, 29/12). O conserto não depende disso.
+
+## Filme com som no cartaz — publicado em 29/12 (PR 15, `b1c978eb`)
+- **Onde:** ramo `filme-com-som`, a partir da `main` `c25c5407`; falta o teste num telefone de verdade.
 - **Pedido (28/12):** "Quando toquei o filme no celular não pareceu narração nem música..." e "Esse não deveria ser o default?". Causa: só o `luz` tem voz e música, ele só abria por link, e o som nascia desligado; os botões da página levavam ao `solar`, que é mudo. Escolha dele: filme novo, com som, no botão e no menu; o antigo só pelo link.
 - **O que mudou:** `FORA_DO_CARTAZ` guarda agora o `solar`; os dois botões da página abrem `?filme=luz`; voz e música nascem ligadas e esperam o primeiro toque (Iniciar, cartaz, menu, qualquer um); `?voz=guia` deixou de ser lido, e os links velhos com ele seguem servindo.
 - **Os códigos dos filmes ficam como estão** (`luz` e `solar`), ao contrário da troca desenhada mais abaixo: o "Endereço" é montado a partir do `solar`, e os três clipes da página (`listas.ts`) apontam tempos do corte antigo.

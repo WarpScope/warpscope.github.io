@@ -94,6 +94,7 @@ export interface FiosDoDirector {
   setCaption: (v: { idx: number; text: string; sub?: string }) => void;
   /** a luz do roteiro entrou (k > 0) ou saiu do ar — só na virada */
   setLuzDoRoteiro: (v: boolean) => void;
+  setAberturaPorVir: (v: boolean) => void;
   setTicks: (v: { t: number; text: string; plano: number }[]) => void;
   /** o filme em cartaz depois do boot (`?filme=`) — o HUD o relê quando ele troca */
   setFilme: (v: string) => void;
@@ -297,6 +298,7 @@ export function useDirector(fios: FiosDoDirector) {
     setPhase,
     setCaption,
     setLuzDoRoteiro,
+    setAberturaPorVir,
     setTicks,
     setFilme,
     setDest,
@@ -375,6 +377,7 @@ export function useDirector(fios: FiosDoDirector) {
       onGirou: girou,
       onOrientacao: orientacao,
       onLuzDoRoteiro: setLuzDoRoteiro,
+      onAberturaPorVir: setAberturaPorVir,
       onFecharGavetas: fecharGavetas,
       // a falha DEPOIS do boot (contexto perdido, exceção em quadro) cai
       // no MESMO véu das três falhas de carga — o App decide a copy pela
