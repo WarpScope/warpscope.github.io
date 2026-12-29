@@ -100,8 +100,8 @@ describe('o filme como objeto (E1 da viagem solar)', () => {
   });
 
   it('o cartaz tem os filmes do registro, na ordem: galáctico, solar, estelar e documentário', () => {
-    expect(FILMES_EM_CARTAZ).toEqual([...FILMES.keys()].filter((id) => id !== 'luz'));
-    expect(FILMES_EM_CARTAZ).toEqual(['galactico', 'solar', 'estelar', 'endereco']);
+    expect(FILMES_EM_CARTAZ).toEqual([...FILMES.keys()].filter((id) => id !== 'solar'));
+    expect(FILMES_EM_CARTAZ).toEqual(['galactico', 'luz', 'estelar', 'endereco']);
   });
 
   it('cada filme do cartaz tem nome, nota e tela final escritos nas duas línguas', () => {

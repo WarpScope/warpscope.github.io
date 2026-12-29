@@ -150,8 +150,9 @@ function montarEstelar(): Filme {
 export const FILMES: ReadonlyMap<string, () => Filme> = new Map([
   [FILME_PADRAO, montarGalactico],
   ['solar', () => montarSolar('solar', CORTE_DE_HOJE)],
-  // em montagem (19/12/2026): só por `?filme=luz`, fora do cartaz até a troca.
-  // A frase do fim já é a dele: o dono pediu fala de documentário em todo texto
+  // a Viagem solar do cartaz desde 28/12/2026, a única com voz e música; o
+  // `solar` ficou só por link, e o "Endereço" ainda é montado dele.
+  // A frase do fim é a dele: o dono pediu fala de documentário em todo texto
   ['luz', () => ({
     ...montarSolar('luz', { ...CORTE_LUZ, falas: legendasDaLuz as unknown as FalaNoRelogio[] }),
     encerramento: { linha: 'hud.fim.luz.linha', credito: 'hud.fim.solar.credito' },
@@ -176,14 +177,15 @@ export const FILMES: ReadonlyMap<string, () => Filme> = new Map([
   }],
 ]);
 
-/** os filmes do registro que ainda não vão ao cartaz (só por `?filme=`) */
-const FORA_DO_CARTAZ: ReadonlySet<string> = new Set(['luz']);
+/** os filmes do registro que não vão ao cartaz (só por `?filme=`) */
+const FORA_DO_CARTAZ: ReadonlySet<string> = new Set(['solar']);
 
-/** o filme que o HUD não oferece: o link sozinho já o abre, parado no começo (`abertura.ts`) */
-export const soPorLink = (id: string | null): boolean => id !== null && FORA_DO_CARTAZ.has(id);
+/** o filme que o link sozinho já abre, parado no começo (`abertura.ts`): o que o HUD
+ *  não oferece, e o `luz`, porque é o toque em Iniciar que libera o som dele */
+export const abreEmCena = (id: string | null): boolean => id !== null && (id === 'luz' || FORA_DO_CARTAZ.has(id));
 
 /** os filmes que o HUD oferece, na ordem do cartaz (capa, "Mais" e Atlas): os do
- *  registro, menos os em montagem — nunca uma segunda lista de ids */
+ *  registro, menos os de fora — nunca uma segunda lista de ids */
 export const FILMES_EM_CARTAZ: readonly string[] = [...FILMES.keys()].filter((id) => !FORA_DO_CARTAZ.has(id));
 
 const montados = new Map<string, Filme>();

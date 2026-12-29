@@ -300,7 +300,7 @@ export function PranchaDoSol(fotos: Fotos) {
       frase={<Frase chave="sol.frase" fotos={fotos} />}
       acoes={(
         <>
-          <Botao tipo="secundario" href={linkDoApp('?filme=solar&play=1', lingua)}>{t['cta.filme']}</Botao>
+          <Botao tipo="secundario" href={linkDoApp('?filme=luz', lingua)}>{t['cta.filme']}</Botao>
           <VerAoVivo foto={foto} fotos={fotos} rotulo="ver.sol" />
         </>
       )}

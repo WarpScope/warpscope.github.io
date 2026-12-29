@@ -114,7 +114,8 @@ export class Faixa {
     const t = relogio();
     const { audio } = this;
     this.abastecer(t);
-    if (this.espera !== undefined) return;
+    // sem toque ainda o navegador recusaria, e a recusa apaga o pedido: espera-se por ele
+    if (!this.liberada || this.espera !== undefined) return;
     const adiante = audio.currentTime - t;
     if (this.naFrente && adiante > 0.05) {
       // o trecho chegou antes do filme: para aqui, e o filme é que a alcança
@@ -184,16 +185,14 @@ export class Faixa {
 }
 
 /**
- * O SOM do filme `luz` (ensaio): a voz-guia e a música, cada uma numa faixa
- * que SEGUE o relógio dele, nunca o contrário. Só existem depois de pedidas
- * (os botões ou `?voz=guia`), só tocam a 1× e nunca mudam de velocidade. A
+ * O SOM do filme `luz`: a voz-guia e a música, cada uma numa faixa que SEGUE
+ * o relógio dele, nunca o contrário. Nascem ligadas (pedido do dono, 28/12) e
+ * esperam o primeiro toque; só tocam a 1× e nunca mudam de velocidade. A
  * música tem duas versões: a que abre espaço para as falas e a inteira.
  */
 export function useSomDoFilme(directorRef: RefObject<Director | null>, disponivel: boolean) {
-  const [vozPedida, setVoz] = useState(
-    () => new URLSearchParams(window.location.search).get('voz') === 'guia'
-  );
-  const [musicaPedida, setMusica] = useState(false);
+  const [vozPedida, setVoz] = useState(true);
+  const [musicaPedida, setMusica] = useState(true);
   const mesa = useRef<{ voz: Faixa; comVoz: Faixa; inteira: Faixa } | null>(null);
   const pedido = useRef({ voz: vozPedida, musica: musicaPedida });
   const ligado = disponivel && (vozPedida || musicaPedida);
@@ -216,17 +215,22 @@ export function useSomDoFilme(directorRef: RefObject<Director | null>, disponive
     });
   }, [pedir]);
 
+  /** dentro de um toque: o do cartaz, o de Iniciar ou o de Retomar, a barra de espaço, os botões */
+  const liberar = useCallback(() => {
+    const { voz, musica } = pedido.current;
+    if (!voz && !musica) return;
+    const m = abrirMesa();
+    const t = directorRef.current?.currentTime ?? 0;
+    if (voz) m.voz.liberar(t);
+    if (musica) (voz ? m.comVoz : m.inteira).liberar(t);
+  }, [directorRef, abrirMesa]);
+
   const alternar = useCallback(
     (qual: 'voz' | 'musica') => {
-      const voz = pedido.current.voz !== (qual === 'voz');
-      const musica = pedido.current.musica !== (qual === 'musica');
-      pedir(voz, musica);
-      const m = abrirMesa();
-      const t = directorRef.current?.currentTime ?? 0;
-      if (qual === 'voz' && voz) m.voz.liberar(t);
-      if (musica) (voz ? m.comVoz : m.inteira).liberar(t);
+      pedir(pedido.current.voz !== (qual === 'voz'), pedido.current.musica !== (qual === 'musica'));
+      liberar();
     },
-    [directorRef, abrirMesa, pedir]
+    [pedir, liberar]
   );
 
   useEffect(() => {
@@ -270,14 +274,10 @@ export function useSomDoFilme(directorRef: RefObject<Director | null>, disponive
     // aba escondida: o relógio do filme para com os quadros, e o som também
     const aoEsconder = () => document.hidden && calarTudo();
     document.addEventListener('visibilitychange', aoEsconder);
-    // a voz pedida pelo link não teve toque nenhum: o primeiro que vier (o de
-    // Iniciar, o de Retomar, a barra de espaço) libera o que está pedido
+    // o filme aberto por link não teve toque nenhum: o primeiro que vier libera
     const aoTocar = () => {
       // Esc e afins não contam como gesto: pedir o som neles só traria a recusa
-      if (navigator.userActivation?.isActive === false) return;
-      const { voz, musica } = pedido.current;
-      if (voz) m.voz.liberar(relogio());
-      if (musica) (voz ? m.comVoz : m.inteira).liberar(relogio());
+      if (navigator.userActivation?.isActive !== false) liberar();
     };
     window.addEventListener('click', aoTocar, true);
     window.addEventListener('keydown', aoTocar, true);
@@ -288,7 +288,7 @@ export function useSomDoFilme(directorRef: RefObject<Director | null>, disponive
       window.removeEventListener('keydown', aoTocar, true);
       calarTudo();
     };
-  }, [ligado, directorRef, abrirMesa]);
+  }, [ligado, directorRef, abrirMesa, liberar]);
 
-  return { voz: disponivel && vozPedida, musica: disponivel && musicaPedida, alternar };
+  return { voz: disponivel && vozPedida, musica: disponivel && musicaPedida, alternar, liberar };
 }
