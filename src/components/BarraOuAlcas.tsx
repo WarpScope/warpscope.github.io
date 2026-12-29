@@ -50,7 +50,7 @@ import type { NomeDoIcone } from './Icone';
  */
 const ICONE_DO_FILME: Readonly<Record<string, NomeDoIcone>> = {
   galactico: 'galaxia',
-  solar: 'sol',
+  luz: 'sol',
 };
 
 export interface BarraOuAlcasProps {

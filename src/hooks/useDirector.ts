@@ -250,7 +250,7 @@ function irAoFilme(d: Director, query: URLSearchParams) {
   d.play();
   const momento = momentoDoEndereco(query);
   if (momento !== undefined) d.seek(momento);
-  // ?t= sozinho continua CONGELANDO, e o filme fora do cartaz sem
+  // ?t= sozinho continua CONGELANDO, e o filme que abre em cena sem
   // `play` também abre parado (contrato das capturas: o
   // harness usa ?t=…&shot=2, sem play). Com &play=1 o mesmo ?t= vira
   // retomada viva — é assim que a troca de qualidade e o link

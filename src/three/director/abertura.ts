@@ -8,7 +8,7 @@
 // MESMA precedência de lá (`?pos=` > `?atlas=1`/`?foco=` > `?t=`/`?play=` >
 // a intro do filme escolhido), vira a cena que a regra lê.
 // ============================================================
-import { filmeDe, soPorLink } from '../cinematic/filme';
+import { abreEmCena, filmeDe } from '../cinematic/filme';
 import type { EntradaDaBusca } from '../../lib/buscaEstrelas';
 import { UA_POR_PC } from '../../lib/unidades';
 import type { CenaDaCamada } from '../world/galaxy';
@@ -170,7 +170,7 @@ export function entradaPedida(search: string): 'terra' | null {
 /**
  * A PARTIDA TOCA O FILME: o fim do boot (`useDirector`) dá `play()` — sem
  * lugar válido (`?pos=` do endereço como chegou, `lugar`), sem Atlas
- * (`?atlas`, `?foco=`) e com `?t=`, `?play=` ou o filme fora do cartaz. O App lê a mesma regra: a
+ * (`?atlas`, `?foco=`) e com `?t=`, `?play=` ou o filme que abre em cena. O App lê a mesma regra: a
  * tela de carga espera a primeira tomada e o motor anda sem desenhar sob ela.
  */
 export function partidaTocaOFilme(search: string, lugar: string): boolean {
@@ -181,10 +181,9 @@ export function partidaTocaOFilme(search: string, lugar: string): boolean {
   return comFilmeEmCena(query);
 }
 
-/** `?t=`, `?play=` ou o filme fora do cartaz, que não tem capa de onde partir:
- *  sozinho ele abre parado no começo. A entrada pela Terra ganha dele. */
+/** `?t=`, `?play=` ou o filme que o link sozinho abre parado no começo (`abreEmCena`). A entrada pela Terra ganha dele. */
 function comFilmeEmCena(query: URLSearchParams): boolean {
-  return query.has('t') || !!query.get('play') || (!query.has('entrada') && soPorLink(query.get('filme')));
+  return query.has('t') || !!query.get('play') || (!query.has('entrada') && abreEmCena(query.get('filme')));
 }
 
 /** as portas de lugar que o espelho da URL escreve (`urlComMomento`) e que calam a entrada */

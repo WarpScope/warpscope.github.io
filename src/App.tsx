@@ -951,6 +951,8 @@ export default function App() {
     const d = directorRef.current;
     if (!d) return;
     d.play(id);
+    // aqui, dentro do toque: na fase do filme já seria tarde para o iPhone
+    if (filmeDe(d.filmeEscolhido).seloNosControles) som.liberar();
     setFilme(d.filmeEscolhido);
     setTicks(d.progressTicks);
     espelharFilme();

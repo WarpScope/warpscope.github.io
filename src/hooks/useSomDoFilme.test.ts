@@ -67,7 +67,12 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const nova = () => new Faixa(ctx, 'musica.m4a', () => {});
+/** já liberada por um toque, com o filme em 5 s */
+const nova = () => {
+  const f = new Faixa(ctx, 'musica.m4a', () => {});
+  f.liberar(5);
+  return f;
+};
 const andar = (f: Faixa, t: number) => {
   f.seguir(() => t, 0.25, 0.1);
   vi.advanceTimersByTime(400);
@@ -117,15 +122,27 @@ describe('a faixa que segue o filme', () => {
     expect(volume).toBe(0);
   });
 
+  it('sem toque, adianta o download e não tenta tocar: a recusa do navegador desligaria o som', () => {
+    const f = new Faixa(ctx, 'musica.m4a', () => {});
+    andar(f, 5);
+    andar(f, 5.4);
+    expect(audio.src).toBe('musica.m4a');
+    expect(audio.play).not.toHaveBeenCalled();
+    f.liberar(5.8);
+    audio.readyState = 3;
+    andar(f, 5.8);
+    expect(volume).toBe(1);
+  });
+
   it('não baixa nada antes de ser pedida', () => {
-    const f = nova();
+    const f = new Faixa(ctx, 'musica.m4a', () => {});
     expect(audio.src).toBe('');
     f.abastecer(0);
     expect(audio.src).toBe('musica.m4a');
   });
 
   it('o toque libera a faixa muda, e só uma vez', () => {
-    const f = nova();
+    const f = new Faixa(ctx, 'musica.m4a', () => {});
     f.liberar(0);
     f.liberar(0);
     expect(audio.play).toHaveBeenCalledTimes(1);
