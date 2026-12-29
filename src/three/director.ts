@@ -260,6 +260,8 @@ const REPOUSO_S = 1.6;
  */
 const REPOUSO_GRAUS = 40;
 const REPOUSO_MAX_S = 3.6;
+/** até quanto um quadro que não vem é engasgo, com o som correndo por baixo; além disso o aparelho dormiu */
+const ENGASGO_MAXIMO_S = 5;
 
 // A fase e o inventário de quem decide por ela moram em `fases.ts` —
 // o App também os lê, e duplicar a união aqui era o começo da segunda
@@ -1420,6 +1422,8 @@ export class Director {
   }
   /** multiplicador do relógio da viagem (1× · 2× · 4×) */
   playbackRate = 1;
+  /** o carimbo do último quadro em que o filme andou; `null` = estava parado */
+  private filmeEm: number | null = null;
   private noNebula = false;
   private deepBg = new THREE.Color(0x010208);
   /** o céu de longe fora do ACES (R1b da régua única): o pé do ACES zerava
@@ -1498,6 +1502,7 @@ export class Director {
    *  escondida — registrado no construtor, removido no `dispose()`
    *  (mesmo contrato de `aoMudarMovimento`, acima). */
   private readonly aoMudarVisibilidade = () => {
+    this.filmeEm = null; // o tempo escondida não é tempo de filme
     if (!document.hidden) this.descartarProximoIntervaloDeQuadro = true;
   };
 
@@ -3426,6 +3431,33 @@ export class Director {
     return this.journeyT;
   }
 
+  private get filmeAnda(): boolean {
+    return this.phase === 'journey' && !this.freezeJourney && !this.aberturaDoFilme;
+  }
+
+  /**
+   * Quanto o filme anda até `agora`. A 1×, o tempo que PASSOU, e não o passo
+   * grampeado da física (`dt`): a voz e a música não esperam o quadro lento, e
+   * um filme que atrasava as puxava para trás a cada segundo, repetindo o
+   * trecho (iPhone, 29/12). Parado até aqui, ou sem quadro há mais de
+   * `ENGASGO_MAXIMO_S` (o aparelho dormiu), vale o passo da física.
+   */
+  private passoDoFilme(agora: number, dt: number): number {
+    const passou = this.filmeEm === null ? Infinity : (agora - this.filmeEm) / 1000;
+    return this.playbackRate === 1 && passou <= ENGASGO_MAXIMO_S ? passou : dt * this.playbackRate;
+  }
+
+  private andarOFilme(dt: number) {
+    const anda = this.filmeAnda;
+    if (anda) this.journeyT += this.passoDoFilme(this.engine.quadroEm, dt);
+    this.filmeEm = anda ? this.engine.quadroEm : null;
+  }
+
+  /** o instante do filme AGORA, entre um quadro e outro: é por ele que o som se acerta */
+  get instanteDoSom(): number {
+    return this.journeyT + (this.filmeAnda ? this.passoDoFilme(performance.now(), 0) : 0);
+  }
+
   /** pausa/retoma a viagem; retorna o novo estado (true = pausado) */
   togglePause(): boolean {
     if (this.phase !== 'journey') return false;
@@ -5200,9 +5232,7 @@ export class Director {
     }
 
     // sob a cortina da abertura o quadro de t = 0 é desenhado, mas não anda
-    if (this.phase === 'journey' && !this.freezeJourney && !this.aberturaDoFilme) {
-      this.journeyT += dt * this.playbackRate;
-    }
+    this.andarOFilme(dt);
     // A DATA DO FILME neste quadro (a doutrina está mais abaixo, em "O
     // FILME CORRE NA DATA DELE"): escrita AQUI, antes da câmera do
     // roteiro, para que a câmera que acompanha um corpo e o próprio corpo
