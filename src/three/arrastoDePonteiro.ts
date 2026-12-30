@@ -180,6 +180,8 @@ export class ArrastoDePonteiro {
   private ultimoY = 0;
   private andou = 0;
   private desde = 0;
+  /** o gesto foi herdado de uma pinça (`assumir`): ele nunca vira clique */
+  private herdado = false;
 
   /** há gesto em curso? (o antigo `dragging`/`pauseDragging`) */
   get ativo(): boolean {
@@ -202,13 +204,28 @@ export class ArrastoDePonteiro {
   comecar(evento: ToqueDePonteiro, agora: number, botao = BOTAO_PRINCIPAL): boolean {
     if (this.dono !== null) return false;
     if (evento.button !== botao) return false;
-    this.dono = evento.pointerId;
-    this.tipoDoDono = evento.pointerType;
+    this.abrir(evento.pointerId, evento.pointerType, evento.clientX, evento.clientY, agora);
+    return true;
+  }
+
+  /**
+   * O DEDO QUE SOBROU DA PINÇA vira dono do arrasto, de onde está. A folga do
+   * toque vale para ele também: quem levanta os dois dedos quase juntos não
+   * pode girar a cena no meio-tempo. Clique ele nunca é.
+   */
+  assumir(pointerId: number, tipo: string | undefined, x: number, y: number, agora: number) {
+    this.abrir(pointerId, tipo, x, y, agora);
+    this.herdado = true;
+  }
+
+  private abrir(id: number, tipo: string | undefined, x: number, y: number, agora: number) {
+    this.dono = id;
+    this.tipoDoDono = tipo;
     this.andou = 0;
     this.desde = agora;
-    this.ultimoX = evento.clientX;
-    this.ultimoY = evento.clientY;
-    return true;
+    this.ultimoX = x;
+    this.ultimoY = y;
+    this.herdado = false;
   }
 
   /**
@@ -255,7 +272,7 @@ export class ArrastoDePonteiro {
     // abririam a faixa em que ele faz as duas coisas.
     const curto = aindaEhToque(this.andou, agora - this.desde, this.tipoDoDono);
     this.dono = null;
-    return curto;
+    return curto && !this.herdado;
   }
 
   /**

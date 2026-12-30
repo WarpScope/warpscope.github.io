@@ -184,6 +184,21 @@ export function ligarGestos(canvas: HTMLCanvasElement, fios: FiosDosGestos) {
   };
 
   /**
+   * UM DEDO SAIU, e a conta recomeça com os que ficaram: a pinça seguinte
+   * nunca se mede contra a distância de outro par, e o último dedo segue
+   * girando a cena sem precisar levantar e encostar de novo.
+   */
+  const dedoSaiu = (event: PointerEvent) => {
+    if (!dedos.delete(event.pointerId)) return;
+    pincaAnterior = distanciaDosDedos();
+    descidaDosDedos.clear();
+    if (dedos.size === 2) arrasto.esquecer();
+    if (dedos.size !== 1) return;
+    const [[id, { x, y }]] = dedos;
+    arrasto.assumir(id, event.pointerType, x, y, performance.now());
+  };
+
+  /**
    * Os MESMOS listeners servem o Atlas — arrastar orbita o alvo, clique
    * curto escolhe o nome mais próximo. Registrar um segundo conjunto para
    * a fase nova compraria dois donos do mesmo gesto no mesmo canvas; o
@@ -331,13 +346,7 @@ export function ligarGestos(canvas: HTMLCanvasElement, fios: FiosDosGestos) {
     // e um dedo anda o dobro disso só de apoiar.
     const fechouNesteGesto = gestoFechouGaveta;
     gestoFechouGaveta = false;
-    // O DEDO SAIU: fim da pinça enquanto sobrar menos de dois. O
-    // `pincaAnterior` zera para o próximo par começar do zero, senão a
-    // primeira razão do gesto seguinte seria medida contra uma distância
-    // de outro gesto — um salto de câmera no primeiro quadro.
-    dedos.delete(event.pointerId);
-    if (dedos.size < 2) pincaAnterior = 0;
-    if (dedos.size < 2) descidaDosDedos.clear();
+    dedoSaiu(event);
     const agora = performance.now();
     // o arrasto que inclina acaba aqui, e o clique curto dele não escolhe
     inclinando.soltar(event, agora);
@@ -393,9 +402,7 @@ export function ligarGestos(canvas: HTMLCanvasElement, fios: FiosDosGestos) {
    */
   const onPointerCancel = (event: PointerEvent) => {
     gestoFechouGaveta = false;
-    dedos.delete(event.pointerId);
-    if (dedos.size < 2) pincaAnterior = 0;
-    if (dedos.size < 2) descidaDosDedos.clear();
+    dedoSaiu(event);
     inclinando.cancelar(event);
     arrasto.cancelar(event);
   };

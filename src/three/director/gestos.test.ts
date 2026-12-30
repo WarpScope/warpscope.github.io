@@ -285,6 +285,37 @@ describe('a inclinação (07/10) — dois dedos juntos, Shift e o botão direito
     expect(g.punho.embalandoZoom).toBe(true);
   });
 
+  it('o dedo que sobra da pinça gira a cena, e levantar os dois não gira nem escolhe (29/12)', () => {
+    const g = gesto();
+    const pinca = () => {
+      g.down(1, 400, 500);
+      g.down(2, 600, 500);
+      g.move(1, 390, 500);
+      g.up(2, 600, 500);
+    };
+    pinca();
+    for (let i = 1; i <= 10; i++) g.move(1, 390 + 12 * i, 500);
+    g.up(1, 510, 500);
+    expect(g.feito.orbitar).toBeGreaterThan(5);
+    const girou = g.feito.orbitar;
+    pinca();
+    g.move(1, 394, 503);
+    g.up(1, 394, 503);
+    expect(g.feito.orbitar).toBe(girou);
+    expect(g.feito.selecionar).toBe(0);
+  });
+
+  it('de três dedos para dois, a pinça recomeça do par que ficou (29/12)', () => {
+    const g = gesto();
+    g.down(1, 400, 500);
+    g.down(2, 500, 500);
+    g.down(3, 500, 900);
+    g.up(1, 400, 500);
+    // o par que ficou está a 400 px, e o antigo a 100: parado, não há zoom
+    g.move(2, 500, 500);
+    expect(g.punho.embalandoZoom).toBe(false);
+  });
+
   it('Shift + arrastar inclina pelo vertical e não orbita', () => {
     const g = gesto();
     const mouse = { pointerType: 'mouse', shiftKey: true };
