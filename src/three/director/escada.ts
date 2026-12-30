@@ -77,6 +77,7 @@ import {
   orbitaMaisExterna,
   raioDaChegadaEstelar,
   raioDeEnquadramentoEstelar,
+  VOLTA_CURTA_S,
 } from '../cinematic/atlasRig';
 import { EX, EZ, GAL } from '../world/baseGalactica';
 import { RS_SGR_A_PC } from '../../lib/buracoNegro';
@@ -1953,7 +1954,19 @@ export class Escada {
       polo: e.polo,
       chegar,
       rampa: this.rampaDaEscada(),
+      segurar: e.pai !== null && this.voltaDaLuaS() < VOLTA_CURTA_S,
     });
+  }
+
+  /** em quantos segundos de relógio a lua em foco dá a volta no pai, na taxa de agora */
+  private voltaDaLuaS(): number {
+    const { efemeride, jdVivo, taxaViva } = this.maquinaDoTempo;
+    if (!efemeride || !this.focoCorpoId) return Infinity;
+    const r = efemeride.posicao(this.focoCorpoId, jdVivo);
+    const v = efemeride.velocidade(this.focoCorpoId, jdVivo);
+    const raio = new THREE.Vector3(r.x, r.y, r.z);
+    const porDia = raio.clone().cross(new THREE.Vector3(v.x, v.y, v.z)).length() / raio.lengthSq();
+    return (2 * Math.PI * 86400) / (porDia * taxaViva);
   }
 
   /**

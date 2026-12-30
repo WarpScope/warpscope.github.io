@@ -75,6 +75,13 @@ const RAMPA_POR_DECADA_S = 0.1;
  */
 const VIRADA_DA_LUA_RAD = 2 * GRAU;
 const VIRADA_DA_LUA_S = RAMPA_DO_DEGRAU_S + RAMPA_POR_RADIANO_S * 2 * MAX_SOLAR_DEVIATION_GRAUS * GRAU;
+/**
+ * A LUA DEPRESSA DEMAIS PARA SER SEGUIDA (30/12): a virada tem de caber na
+ * meia volta em que a lua passa por trás do pai. Numa volta mais curta do que
+ * isto, em segundos de relógio, a câmera fica do lado em que está em relação
+ * ao Sol, e quem corre é o pai, ao fundo.
+ */
+export const VOLTA_CURTA_S = 2 * VIRADA_DA_LUA_S;
 /** no meio de uma rampa, mais do que isto num quadro não é o dedo nem a órbita: é a lua trocando de lado */
 const VIRADA_NA_RAMPA_RAD = 15 * GRAU;
 
@@ -579,6 +586,7 @@ const _repousoDaChegada = new THREE.Vector3();
 const _chegada = new THREE.Vector3();
 const _upDaChegada = new THREE.Vector3();
 const _giroDeAgora = new THREE.Quaternion();
+const _giroDoLink = new THREE.Quaternion();
 /**
  * QUANTO A CHEGADA PODE ENVELHECER com o relógio andando sem que o link
  * precise carregar a pose (`poseDoLink`): menos de um grau não se vê, e
@@ -786,6 +794,9 @@ export class AtlasRig {
    */
   private pai: THREE.Vector3 | null = null;
   private readonly paiGuardado = new THREE.Vector3();
+  /** onde o pai está mesmo, enquanto `paiGuardado` segura o lado de uma lua
+   *  depressa demais (`VOLTA_CURTA_S`); `null` = os dois são o mesmo */
+  private paiDeVerdade: THREE.Vector3 | null = null;
   /**
    * O POLO QUE FICA NO ALTO deste enquadramento (Onda 7). Era a
    * constante `POLO_ECLIPTICO`, sempre, e a Terra saía 4,2° torta na
@@ -973,6 +984,7 @@ export class AtlasRig {
     this.nucleo = opcoes.nucleo ?? null;
     this.regua = opcoes.regua && opcoes.regua > 0 ? opcoes.regua : null;
     this.eixoDe.copy(eixoDe);
+    this.paiDeVerdade = null;
     if (pai) {
       this.paiGuardado.copy(pai);
       this.pai = this.paiGuardado;
@@ -1128,7 +1140,7 @@ export class AtlasRig {
     this.nucleo = null;
     this.regua = null;
     this.eixoDe.copy(eixoDe);
-    this.pai = null;
+    this.pai = this.paiDeVerdade = null;
     this.polo.copy(polo);
     this.guardarSolo(opcoes);
     this.esquecerAChegada();
@@ -1290,7 +1302,7 @@ export class AtlasRig {
     this.nucleo = null;
     this.regua = null;
     this.eixoDe.copy(eixoDe);
-    this.pai = null;
+    this.pai = this.paiDeVerdade = null;
     this.polo.copy(polo);
     this.guardarSolo(opcoes);
     this.esquecerAChegada();
@@ -1354,7 +1366,9 @@ export class AtlasRig {
    *
    * `chegar` avisa que a data SALTOU (e não que o relógio correu): quem
    * ainda está na pose da chegada chega de novo, com a luz do dia novo.
-   * `rampa` deixa a vista girar quando a lua vira (`VIRADA_DA_LUA_RAD`).
+   * `rampa` deixa a vista girar quando a lua vira (`VIRADA_DA_LUA_RAD`);
+   * `segurar` mantém o lado de uma lua depressa demais (`VOLTA_CURTA_S`), e ao
+   * soltá-lo a vista gira até o lado de agora do mesmo jeito.
    */
   recompor(
     alvo: THREE.Vector3,
@@ -1365,8 +1379,12 @@ export class AtlasRig {
       polo?: THREE.Vector3 | null;
       chegar?: boolean;
       rampa?: boolean;
+      segurar?: boolean;
     } = {}
   ) {
+    const pai = opcoes.pai ?? null;
+    const segurar = opcoes.segurar === true && !opcoes.chegar && this.pai !== null && pai !== null;
+    const soltou = this.paiDeVerdade !== null && !segurar;
     const podeVirar = opcoes.rampa === true && !opcoes.chegar && this.rampaT >= 1 && !!this.pai;
     if (podeVirar) this.partirDoEstado();
     const tomada = this.tomadaNoAr && !opcoes.chegar;
@@ -1376,12 +1394,17 @@ export class AtlasRig {
       _posAntes.copy(_posDestino);
       inclinarQuat(_quatAntes.copy(_quatDestino), this.incl);
     } else if (podeVirar || (this.rampaT < 1 && !this.viajando)) this.levarAPartida(_delta);
+    if (segurar) {
+      // o lado é o de antes em relação ao Sol, que também anda
+      _quatAgora.setFromUnitVectors(_dirA.copy(this.eixoDe).normalize(), _dirB.copy(eixoDe).normalize());
+      this.paiGuardado.sub(this.alvo).applyQuaternion(_quatAgora).add(alvo);
+    }
+    this.paiDeVerdade = segurar ? pai.clone() : null;
     this.alvo.copy(alvo);
     this.raio = raio;
     this.eixoDe.copy(eixoDe);
-    const pai = opcoes.pai ?? null;
     if (pai) {
-      this.paiGuardado.copy(pai);
+      if (!segurar) this.paiGuardado.copy(pai);
       this.pai = this.paiGuardado;
     } else {
       this.pai = null;
@@ -1390,16 +1413,16 @@ export class AtlasRig {
     if (this.naChegada && opcoes.chegar) this.giroDaChegada(this.giro);
     if (tomada) this.levarATomada(_delta);
     this.passoDaPartida.set(0, 0, 0);
-    if (podeVirar && this.pai && this.virouALua(this.pai)) {
+    if (podeVirar && this.pai && this.virouALua(this.pai, soltou)) {
       this.viajar();
       this.rampaDuracaoS = VIRADA_DA_LUA_S;
     }
   }
 
   /** neste passo do relógio, a vista pulou sem a lua andar? — ver `VIRADA_DA_LUA_RAD` */
-  private virouALua(pai: THREE.Vector3): boolean {
+  private virouALua(pai: THREE.Vector3, soltou: boolean): boolean {
     const p = this.partida;
-    const orbita = _dirA.copy(p.alvo).sub(p.pai).angleTo(_dirB.copy(this.alvo).sub(pai));
+    const orbita = soltou ? 0 : _dirA.copy(p.alvo).sub(p.pai).angleTo(_dirB.copy(this.alvo).sub(pai));
     this.escreverPontas(this.fatorDeEnquadramento * this.raio);
     return _quatPartida.angleTo(_quatDestino) > Math.max(VIRADA_DA_LUA_RAD, 4 * orbita);
   }
@@ -1928,14 +1951,24 @@ export class AtlasRig {
    * A POSE DO VISITANTE para o link (`?cam=`) — `null` quando ninguém
    * mexeu: a pose é a que o link refaz sozinho no instante dele — a chegada
    * (enquanto o relógio não a envelheceu, `CHEGADA_VELHA_RAD`) ou o giro de
-   * repouso —, com a inclinação que a altura pede e a lente da casa.
+   * repouso —, com a inclinação que a altura pede e a lente da casa. Quem abre
+   * o link tem o pai onde ele está: o lado preso (`VOLTA_CURTA_S`) vai no giro.
    */
   get poseDoLink(): PoseDoLink | null {
+    const g = _giroDoLink.copy(this.giro);
+    const { pai } = this;
+    if (this.paiDeVerdade) {
+      this.repousoDe(this.eixoDe, this.alvo, pai, this.polo, _dirAgora);
+      poseDoVisitante(_dirAgora, this.polo, this.giro, _dirAgora, _upAgora);
+      this.pai = this.paiDeVerdade;
+      this.repousoDe(this.eixoDe, this.alvo, this.pai, this.polo, _repouso);
+      giroQueProduz(_dirAgora, _upAgora, _repouso, this.polo, g);
+    }
     const repouso = this.naChegada
-      ? this.giro.angleTo(this.giroDaChegada(_giroDeAgora)) < CHEGADA_VELHA_RAD
-      : this.anguloDoGiro < 1e-9;
+      ? g.angleTo(this.giroDaChegada(_giroDeAgora)) < CHEGADA_VELHA_RAD
+      : this.paiDeVerdade === null && this.anguloDoGiro < 1e-9;
+    this.pai = pai;
     if (repouso && this.incl === this.horizonteSeguido && this.kLente === 1) return null;
-    const g = this.giro;
     // w ≥ 0: q e −q são a mesma rotação, e o link escreve uma só
     const s = g.w < 0 ? -1 : 1;
     return { giro: [s * g.x, s * g.y, s * g.z, s * g.w], incl: this.incl, k: this.kLente };

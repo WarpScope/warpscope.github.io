@@ -61,7 +61,7 @@ import {
   raioDeEnquadramentoEstelar,
   retanguloUtilDoAtlas,
 } from '../cinematic/atlasRig';
-import { MARGEM_DE_ENQUADRAMENTO } from '../cinematic/enquadramento';
+import { MARGEM_DE_ENQUADRAMENTO, MAX_SOLAR_DEVIATION_GRAUS } from '../cinematic/enquadramento';
 import { orientacaoInercialDoAnelNaCena } from '../world/corpos/orientacaoNaCena';
 import { ID_DO_PONTO_DO_ANEL, PISO_KM, RAIO_DO_PONTO_KM } from '../world/pontoDoAnel';
 import { construirIndice, resolverFoco } from '../../lib/buscaEstrelas';
@@ -104,6 +104,9 @@ function poloDe(id: string): THREE.Vector3 {
 const graus = (a: THREE.Vector3, b: THREE.Vector3) => (a.angleTo(b) * 180) / Math.PI;
 function efemerideDeMentira() {
   return {
+    // as luas daqui não andam em volta do pai (`Escada.voltaDaLuaS`)
+    posicao: () => ({ x: 1, y: 0, z: 0 }),
+    velocidade: () => ({ x: 0, y: 0, z: 0 }),
     posicaoHeliocentrica(id: string): { x: number; y: number; z: number } {
       // OS OITO HELIOCÊNTRICOS SEM PONTO saem do propagador do projeto
       // (`posicaoKepler`, `elementosOrbitais.ts`) e não de número
@@ -181,6 +184,7 @@ function bancada({
   const maquinaDoTempo = {
     jdVivo: EPOCA_JD_TDB,
     saltos: 0,
+    taxaViva: 1,
     efemeride: comEfemeride ? efemerideDeMentira() : null,
     garantirEfemerides() {},
   };
@@ -1169,6 +1173,7 @@ describe('a viagem entre dois mundos, com o relógio correndo', () => {
     // cada corpo corre na sua velocidade: a Terra, 0,017 UA por dia
     const parada = efemerideDeMentira();
     maquinaDoTempo.efemeride = {
+      ...parada,
       posicaoHeliocentrica(corpo: string, jd = maquinaDoTempo.jdVivo) {
         const p = parada.posicaoHeliocentrica(corpo);
         const dias = jd - EPOCA_JD_TDB;
@@ -1197,6 +1202,7 @@ describe('a viagem entre dois mundos, com o relógio correndo', () => {
     const parada = efemerideDeMentira();
     const PASSO_UA = 0.02;
     maquinaDoTempo.efemeride = {
+      ...parada,
       posicaoHeliocentrica(corpo: string, jd = maquinaDoTempo.jdVivo) {
         const p = parada.posicaoHeliocentrica(corpo);
         return corpo === 'earth' ? { ...p, x: p.x + PASSO_UA * (jd - EPOCA_JD_TDB) } : p;
@@ -1220,6 +1226,81 @@ describe('a viagem entre dois mundos, com o relógio correndo', () => {
     for (let i = 0; i < 5; i++) quadro();
     return { ...b, quadro };
   }
+
+  /** Io em volta de Júpiter, uma volta a cada 1,769 dia, com a câmera nela */
+  function acompanhandoIo(taxa: number, jd = EPOCA_JD_TDB) {
+    const b = bancada({ comEfemeride: true, comRampa: true });
+    const { escada, atlas, camera, maquinaDoTempo } = b;
+    const parada = efemerideDeMentira();
+    const W = (2 * Math.PI) / 1.769;
+    const R = 0.00282;
+    const em = (quando: number) => W * (quando - EPOCA_JD_TDB);
+    const posicao = () => {
+      const a = em(maquinaDoTempo.jdVivo);
+      return { x: R * Math.cos(a), y: R * Math.sin(a), z: 0 };
+    };
+    maquinaDoTempo.efemeride = {
+      posicao,
+      velocidade: () => ({ x: -W * posicao().y, y: W * posicao().x, z: 0 }),
+      posicaoHeliocentrica(corpo: string) {
+        const p = parada.posicaoHeliocentrica(corpo === 'io' ? 'jupiter' : corpo);
+        return corpo === 'io' ? { x: p.x + posicao().x, y: p.y + posicao().y, z: p.z } : p;
+      },
+    };
+    maquinaDoTempo.taxaViva = taxa;
+    maquinaDoTempo.jdVivo = jd;
+    escada.recomporAlvo();
+    escada.focarNoCorpo('io', 'corpo');
+    assentar(b);
+    const io = () => paraPc(maquinaDoTempo.efemeride!.posicaoHeliocentrica('io'));
+    /** `n` quadros: o maior giro num deles, e o mais longe do Sol que a câmera ficou, vistos de Io */
+    const correr = (n: number, sentido = 1) => {
+      let giro = 0;
+      let doSol = 0;
+      for (let i = 0; i < n; i++) {
+        const antes = camera.quaternion.clone();
+        maquinaDoTempo.jdVivo += (sentido * maquinaDoTempo.taxaViva * QUADRO_S) / 86400;
+        escada.recomporAlvo();
+        atlas.apply(camera, 1, 1200, QUADRO_S);
+        giro = Math.max(giro, (antes.angleTo(camera.quaternion) * 180) / Math.PI);
+        doSol = Math.max(doSol, graus(camera.position.clone().sub(io()), io().negate()));
+      }
+      return { giro, doSol };
+    };
+    return { ...b, correr };
+  }
+
+  it('numa lua depressa demais a vista fica do lado do Sol, e quem corre é o planeta', () => {
+    const { atlas, camera, maquinaDoTempo, correr } = acompanhandoIo(1e6);
+    for (const sentido of [1, -1]) {
+      const r = correr(90, sentido);
+      expect(r.giro).toBeLessThan(0.1);
+      expect(r.doSol).toBeLessThan(MAX_SOLAR_DEVIATION_GRAUS + 1);
+    }
+    // o dedo gira a vista, e ela fica onde ele a pôs
+    atlas.addOrbitDelta(200, 0);
+    expect(correr(1).giro).toBeGreaterThan(5);
+    correr(60);
+    expect(correr(60).giro).toBeLessThan(0.1);
+    // e o link aberto nesta data mostra esta vista
+    const nova = acompanhandoIo(1, maquinaDoTempo.jdVivo);
+    nova.atlas.aplicarPoseDoLink(atlas.poseDoLink!);
+    nova.atlas.apply(nova.camera, 1, 1200, QUADRO_S);
+    expect(nova.camera.quaternion.angleTo(camera.quaternion)).toBeLessThan(1e-6);
+  });
+
+  it('desacelerar leva a câmera de volta ao lado do planeta ao fundo, sem corte', () => {
+    const { maquinaDoTempo, camera, correr } = acompanhandoIo(1e6);
+    const comeco = maquinaDoTempo.jdVivo;
+    correr(37);
+    maquinaDoTempo.taxaViva = 1e3;
+    expect(correr(200).giro).toBeLessThan(5);
+    // é a vista de quem nunca acelerou
+    const devagar = acompanhandoIo(1, comeco);
+    devagar.maquinaDoTempo.jdVivo = maquinaDoTempo.jdVivo;
+    while (devagar.atlas.animando || devagar.correr(1).giro > 1e-3);
+    expect(camera.quaternion.angleTo(devagar.camera.quaternion)).toBeLessThan(0.01);
+  });
 
   it('trocar de destino no meio do caminho não arranca a câmera do mundo ao lado dela', () => {
     const { escada, quadro } = saindoDaTerra();
