@@ -207,7 +207,7 @@ export const BOLHA = {
 };
 /** o véu: profundidade óptica V por pc na tampa (~0,5 pc de espessura
  *  sobre a estrela, τ ≈ 0,8 com o grumo médio — autor; a Baía Escura,
- *  7× mais) */
+ *  ~8× mais) */
 const KAPPA_DO_VEU = 0.7;
 /**
  * A NUVEM MOLECULAR, com a densidade MEDIDA: em volta da crista (o
@@ -253,13 +253,14 @@ export const M43 = (() => {
 })();
 /** a Baía Escura e a faixa que a liga à faixa escura de M43: um traçado
  *  de autor (logo a leste do Trapézio → nordeste → passando ao sul e a
- *  oeste de M43, por baixo dela), em pc locais, com o raio da faixa em cada vértice */
-export const BAIA_ESCURA: readonly [number, number, number][] = [
-  [0.06, 0.03, 0.04],
-  [0.25, 0.1, 0.14],
-  [0.48, 0.22, 0.17],
-  [0.35, 0.36, 0.07],
-  [0.05, 0.42, 0.06],
+ *  oeste de M43, por baixo dela), em pc locais: x, y, o raio da faixa em cada
+ *  vértice e a altura z dela, dentro da tampa do véu (0,4 a 1,3 pc à frente) */
+export const BAIA_ESCURA: readonly [number, number, number, number][] = [
+  [0.06, 0.03, 0.04, 0.5],
+  [0.25, 0.1, 0.14, 0.72],
+  [0.48, 0.22, 0.17, 0.9],
+  [0.35, 0.36, 0.07, 0.68],
+  [0.05, 0.42, 0.06, 0.45],
 ];
 
 /**
@@ -645,15 +646,16 @@ float orLeque(vec2 xy) {
   float m43 = 1.0 - smoothstep(0.8, 1.2, length(xy - vec2(${n(M43.x)}, ${n(M43.y)})) * ${n(1 / M43.raio)});
   return max(mix(0.05 * exp(-r * 0.6), 1.0, 1.0 - smoothstep(0.7 * R, 1.2 * R, r)), m43);
 }
-// o traçado da Baía Escura: distância em raios da faixa
-float orBaia(vec2 xy) {
+// o traçado da Baía Escura: distância em raios da faixa, um rolo em três
+// dimensões (só no plano do céu, de lado ela era um tijolo)
+float orBaia(vec3 q) {
   float m = 1e9;
 ${BAIA_ESCURA.slice(0, -1)
   .map((a, i) => {
     const b = BAIA_ESCURA[i + 1];
-    return `  { vec2 A = vec2(${n(a[0])}, ${n(a[1])}); vec2 B = vec2(${n(b[0])}, ${n(b[1])});
-    vec2 ab = B - A; float k = clamp(dot(xy - A, ab) / dot(ab, ab), 0.0, 1.0);
-    m = min(m, length(xy - A - ab * k) / mix(${n(a[2])}, ${n(b[2])}, k)); }`;
+    return `  { vec3 A = vec3(${n(a[0])}, ${n(a[1])}, ${n(a[3])}); vec3 B = vec3(${n(b[0])}, ${n(b[1])}, ${n(b[3])});
+    vec3 ab = B - A; float k = clamp(dot(q - A, ab) / dot(ab, ab), 0.0, 1.0);
+    m = min(m, length((q - A - ab * k) * vec3(1.0, 1.0, 0.7)) / mix(${n(a[2])}, ${n(b[2])}, k)); }`;
   })
   .join('\n')}
   return m;
@@ -749,17 +751,19 @@ vec4 orCampo(vec3 q) {
     em += ${parte(4)} * orCorDaFrente(r, 0.3) * (fluxoB * den * junto * (0.3 + 0.7 * f) * ${n(GANHO_DO_INTERIOR)} * orLeque(q.xy));
     // 4) o véu: a tampa da casca, poeira neutra que absorve e espalha a
     //    luz da estrela; concentrado na tampa da frente, ralo nos lados
-    float casca = smoothstep(${n(BOLHA.cascaDe - 0.02)}, ${n(BOLHA.cascaDe + 0.06)}, s) * (1.0 - smoothstep(0.93, 1.03, s));
-    if (casca > 0.0) {
+    // a borda de fora é roída (inventado): lisa, de lado ela era uma faixa reta
+    float sr = s + 0.35 * (fbm(q * 1.3 + 23.0, 3) - 0.4375);
+    float casca = smoothstep(${n(BOLHA.cascaDe - 0.02)}, ${n(BOLHA.cascaDe + 0.06)}, s) * (1.0 - smoothstep(0.85, 1.03, sr));
+    float baia = 1.0 - smoothstep(0.45, 1.3, orBaia(q) + 1.4 * (fbm(q * 4.0 + 2.0, 3) - 0.4375));
+    if (casca + baia > 0.0) {
       float tampa = smoothstep(-0.1, 0.5, (q.z - OR_BOLHA_C.z) * OR_BOLHA_INV.z / max(s, 0.1));
       float grumo = 0.1 + 1.1 * smoothstep(0.2, 0.62, fbm(q * 1.6 + 5.0, 3));
-      float baia = 1.0 - smoothstep(0.45, 1.3, orBaia(q.xy) + 1.4 * (fbm(q * 4.0 + 2.0, 3) - 0.4375));
       // faixas largas de poeira na tampa: recortam o brilho de fora
       // (traçado inventado)
       float faixa = smoothstep(0.5, 0.85, 1.0 - abs(2.0 * fbm(q * 0.75 + 11.0, 3) / 0.875 - 1.0)) *
         smoothstep(0.4, 1.1, length(q.xy));
       float longeDeM43 = smoothstep(0.8, 1.3, length(q.xy - vec2(${n(M43.x)}, ${n(M43.y)})) * ${n(1 / M43.raio)});
-      float rho = casca * longeDeM43 * (tampa * (grumo + 2.5 * faixa) + 3.0 * baia);
+      float rho = casca * tampa * (grumo + 2.5 * faixa) + 5.0 * baia * longeDeM43;
       K += ${parte(16)} * rho * ${n(KAPPA_DO_VEU)};
       // espalhada: Henyey–Greenstein g = 0,6 para quem olha do lado do
       // Sol (+z), meio a meio com a isotrópica — o assado é um só para
