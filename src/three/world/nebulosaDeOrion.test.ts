@@ -1,8 +1,11 @@
 // Serve: lei — a nebulosa de Órion: geometria (frente, Barra, bolha de ~4 pc), luz D⁻²·cos e cores das linhas Hα/[O III] saem das medidas, e a ficha diz a lei que a tela usa
 import { readFileSync } from 'node:fs';
+import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { corDaLinhaDeEmissao } from '../luzDaCasa';
 import { LUGARES_DO_FILME } from '../../lib/lugaresDoFilme';
+import { STAR_VERT } from '../shaders/starShaders';
+import { ClaraoDeAsas } from './clarao';
 import { lugarDaTabela } from './lugaresDoCeu';
 import {
   ARCMIN_PC,
@@ -13,6 +16,7 @@ import {
   CAIXA_DO_VOLUME,
   CAMADA_IONIZADA_PC,
   GAMA_DO_BRILHO,
+  GLSL_ORION_BASE,
   GRADE_DA_SUPERFICIE,
   CENTRO_DE_ORION,
   ESTRELA_NA_FRENTE_DA_MIF_PC,
@@ -27,8 +31,8 @@ import {
   raioNaBolha,
   orionAssadoFrag,
   razaoOIII,
-  transmitanciaDaNuvem,
 } from './nebulosaDeOrion';
+import { UNIFORMES_DE_ORION } from './orionNaCena';
 
 const meta = JSON.parse(
   readFileSync(new URL('../../../public/data/stars_meta.json', import.meta.url), 'utf8')
@@ -107,18 +111,22 @@ describe('a nebulosa de Órion', () => {
     expect(tau / 0.0439).toBeLessThan(79);
   });
 
-  it('a nuvem tapa e avermelha o clarão de quem está atrás dela, e só para quem está lá', () => {
-    const { rumoAoSol: s } = REFERENCIAL_DE_ORION;
-    const em = (z: number) => CENTRO_DE_ORION.map((c, i) => c + z * s[i]) as [number, number, number];
-    // de costas para o Sol, o Trapézio está atrás da crista
-    expect(Math.max(...transmitanciaDaNuvem(em(-8), CENTRO_DE_ORION))).toBeLessThan(0.05);
-    // do lado do Sol, nada muda; e longe dali o termo não existe
-    expect(transmitanciaDaNuvem(em(8), CENTRO_DE_ORION)).toEqual([1, 1, 1]);
-    expect(transmitanciaDaNuvem([0, 0, 0], CENTRO_DE_ORION)).toEqual([1, 1, 1]);
-    // fora da crista ela é um véu: o vermelho passa mais que o azul
-    const [r, , b] = transmitanciaDaNuvem(em(-8), em(8).map((c, i) => c + 12 * REFERENCIAL_DE_ORION.leste[i]) as [number, number, number]);
-    expect(r).toBeGreaterThan(b);
-    expect(r).toBeGreaterThan(0.05);
+  it('o ponto e o clarão da mesma estrela perdem a mesma luz na nuvem: uma conta só, na mesma grade', () => {
+    const c = new ClaraoDeAsas([]);
+    const m = (c.group.children[0] as THREE.Mesh).material as THREE.ShaderMaterial;
+    for (const vert of [STAR_VERT, m.vertexShader]) {
+      expect(vert).toContain(GLSL_ORION_BASE);
+      const corpo = vert.slice(vert.indexOf('void main()'));
+      expect(corpo.match(/orPelaNuvem\(/g)).toHaveLength(1);
+      expect(corpo).not.toContain('orColunaDaNuvem');
+    }
+    expect(m.fragmentShader).toContain('* uTransmitancia * vDaNuvem.rgb * vDaNuvem.a;');
+    // o furo do clarão fecha com a poeira, e sem ela (a = 1) é o de sempre
+    expect(m.fragmentShader).toContain('mix(1.0, smoothstep(0.6 * uNucleoPx, uNucleoPx, rPx), vDaNuvem.a)');
+    // o MESMO objeto do assado: uma cópia ficaria com a grade vazia para sempre
+    expect(m.uniforms.uOrVolume).toBe(UNIFORMES_DE_ORION.uOrVolume);
+    expect(m.uniforms.uOrPronta).toBe(UNIFORMES_DE_ORION.uOrPronta);
+    c.dispose();
   });
 
   it('a lei fixa do brilho na tela: 100× de fluxo viram 100^0,12 ≈ 1,7×', () => {

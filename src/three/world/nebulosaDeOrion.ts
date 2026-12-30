@@ -448,48 +448,6 @@ export function extincaoDaNuvem(p: Trio): number {
   return NUVEM.tauPorPc * r2 ** (-NUVEM.expoente / 2) * (1 - (1 - sobra) * smooth(dePc, atePc, y));
 }
 
-const N_DA_COLUNA = 12;
-/** τ_V pela nuvem no segmento a→b (cena), sem os grumos: o que apaga o
- *  clarão das estrelas fortes (o ponto delas lê a grade, `orColunaDaNuvem`) */
-export function colunaDaNuvem(a: Trio, b: Trio): number {
-  const o = paraLocal(a);
-  const fim = paraLocal(b);
-  const v = fim.map((c, i) => c - o[i]) as Trio;
-  const len = norma(v);
-  if (len < 1e-6) return 0;
-  const d = v.map((c) => c / len) as Trio;
-  let t0 = 0;
-  let t1 = len;
-  for (let i = 0; i < 3; i++) {
-    const inverso = 1 / (Math.abs(d[i]) < 1e-7 ? 1e-7 : d[i]);
-    const [p, q] = [(CAIXA_DO_VOLUME.min[i] - o[i]) * inverso, (CAIXA_DO_VOLUME.max[i] - o[i]) * inverso];
-    t0 = Math.max(t0, Math.min(p, q));
-    t1 = Math.min(t1, Math.max(p, q));
-  }
-  if (t1 <= t0) return 0;
-  const tc = Math.min(t1, Math.max(t0, -(o[0] * d[0] + (o[2] - NUVEM.zDaCrista) * d[2]) / Math.max(d[0] ** 2 + d[2] ** 2, 1e-6)));
-  let tau = 0;
-  for (const ponta of [t0, t1])
-    for (let i = 0; i < N_DA_COLUNA; i++) {
-      const u = (i + 0.5) / N_DA_COLUNA;
-      const t = tc + (ponta - tc) * u * u;
-      const p = [0, 1, 2].map((e) => o[e] + d[e] * t) as Trio;
-      const h = p[2] - alturaDaFrente(p[0], p[1]);
-      if (h < 0) tau += (extincaoDaNuvem(p) * (1 + 4 * Math.exp(4 * h)) * Math.abs(ponta - tc) * 2 * u) / N_DA_COLUNA;
-    }
-  return tau;
-}
-
-/** o que atravessa a nuvem (RGB) da estrela à câmera, menos o que a
- *  magnitude do catálogo já perdeu até o Sol; 1 longe de Órion */
-export function transmitanciaDaNuvem(camera: Trio, estrela: Trio): Trio {
-  const longe = norma(paraLocal(camera));
-  const [de, ate] = ALCANCE_DA_EXTINCAO_PC;
-  if (!ORION_LIGADA || longe >= ate) return [1, 1, 1];
-  const tau = (1 - smooth(de, ate, longe)) * Math.max(colunaDaNuvem(camera, estrela) - colunaDaNuvem([0, 0, 0], estrela), 0);
-  return AVERMELHA.map((c) => Math.exp(-tau * c)) as Trio;
-}
-
 // ---- As grades assadas -----------------------------------------------------
 // Duas grades 3-D aninhadas e uma 2-D, assadas UMA VEZ na GPU (o modelo
 // abaixo, ponto a ponto, num passe por fatia — o mesmo jeito do gás da
@@ -868,6 +826,18 @@ float orColunaDaNuvem(vec3 a, vec3 b) {
     tau += textureLod(uOrVolume, (q - OR_V_MIN) * OR_V_INV, 0.0).a * abs(L) * u * 0.5;
   }
   return tau;
+}
+
+// o que a nuvem deixa passar da estrela à câmera, MENOS o que a magnitude do
+// catálogo já perdeu até o Sol: rgb = a cor que sobra, a = a luz que sobra; 1
+// longe de Órion. A CONTA É UMA SÓ, para o ponto da estrela (STAR_VERT) e para
+// o clarão dela (clarao.ts): com duas, o ponto apagava mais que o clarão em
+// volta e a estrela virava um miolo escuro com anel claro (30/12/2026)
+vec4 orPelaNuvem(vec3 camera, vec3 estrela) {
+  float perto = 1.0 - smoothstep(${ALCANCE_DA_EXTINCAO_PC.map(n).join(', ')}, length(camera - OR_C));
+  if (!OR_LIGADO || uOrPronta < 0.5 || perto <= 0.0) return vec4(1.0);
+  float tau = perto * max(orColunaDaNuvem(camera, estrela) - orColunaDaNuvem(vec3(0.0), estrela), 0.0);
+  return tau > 0.01 ? exp(-tau * vec4(0.0, 0.25, 0.5, 1.0)) : vec4(1.0);
 }
 `;
 
