@@ -796,6 +796,13 @@ describe('o "Aproximar" de cometas e de lugares do céu (13/11)', () => {
     expect(ultima[3]).toMatchObject({ pisoRaio: raio, regua: raio });
   });
 
+  it.each(['nebulosa-de-orion', 'pleiades'])('em %s, que não tem chão, o giro não freia e a roda aproxima (29/12)', (id) => {
+    const { escada, atlas } = bancada();
+    escada.visitarLugar(LUGARES_DA_BUSCA.find((l) => l.id === id)!);
+    expect(atlas.freioDoSolo).toBe(1);
+    expect(atlas.pisoDeZoom).toBeLessThan(atlas.distancia / 2);
+  });
+
   it('a nomeada fora da lista à mão também desce, pela ficha da regra única', () => {
     const arcturus: NamedStar = { n: 'Arcturus', x: 0, y: 11.26, z: 0, m: -0.05, s: 'K1.5III', d: 11.26, ci: 1.23 };
     const { escada } = bancada({ comPiloto: true, named: [arcturus] });

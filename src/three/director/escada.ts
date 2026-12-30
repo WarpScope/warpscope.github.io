@@ -71,6 +71,7 @@ import type { Rotulos } from './rotulos';
 import type { PoseDoLink, SoloDoAlvo } from '../cinematic/atlasRig';
 import {
   AtlasRig,
+  K_MIN_RAIOS,
   K_PISO_DO_CORPO,
   orbitaMaisExterna,
   raioDaChegadaEstelar,
@@ -155,6 +156,18 @@ export function soloDoCorpo(id: string, solRaioPc: number): SoloDoAlvo {
     kDoPiso: id === 'earth' ? K_PISO_DA_TERRA : K_PISO_DO_CORPO,
     raioMedio: Math.cbrt(a * b * c),
   };
+}
+
+/**
+ * O SOLO DE UM LUGAR DO CÉU: o que a linha da tabela pede (`pisoPc`) ou, sem
+ * ela, nenhum — e a roda para a um raio do lugar, ou no piso de estrela quando
+ * ele é maior que isso. Com o piso de estrela em todos, aproximar da Nebulosa
+ * de Órion (2,5 pc) jogava a câmera de 8 para 18 pc.
+ */
+function soloDoLugar(pose: PoseDoLugar): SoloDoAlvo {
+  if (pose.pisoRaio) return { pisoRaio: pose.pisoRaio };
+  const deEstrela = raioDeEnquadramentoEstelar(pose.alvo.length());
+  return { pisoRaio: Math.min(deEstrela, pose.raio / K_MIN_RAIOS), semChao: true };
 }
 
 /**
@@ -649,7 +662,7 @@ export class Escada {
     this.atlas.focar(pose.alvo, pose.raio, pose.eixoDe, {
       rampa: this.rampaDaEscada(),
       polo: pose.polo,
-      pisoRaio: pose.pisoRaio ?? raioDeEnquadramentoEstelar(pose.alvo.length()),
+      ...soloDoLugar(pose),
     });
     this.enquadrarAgora();
     this.lugarFocado = pose;
@@ -803,7 +816,7 @@ export class Escada {
         this.atlas.focar(pos, quadro, pos, {
           rampa: this.rampaDaEscada(),
           ...(centroGalactico ? { polo: GAL.NGP, pisoRaio: raioEstelar } : { regua: raioEstelar }),
-          ...(piloto ? { pisoRaio: raioDaEstrelaPc(piloto), luneta: true } : {}),
+          ...(piloto ? { pisoRaio: raioDaEstrelaPc(piloto), luneta: true } : { semChao: true }),
         });
       }
       this.enquadrarAgora();
@@ -1502,7 +1515,7 @@ export class Escada {
     this.atlas.focar(pose.alvo, pose.raio, pose.eixoDe, {
       rampa: this.rampaDaEscada(),
       polo: pose.polo,
-      pisoRaio: pose.pisoRaio ?? raioDeEnquadramentoEstelar(pose.alvo.length()),
+      ...soloDoLugar(pose),
     });
     this.enquadrarAgora();
     this.ver = 'corpo';
@@ -1997,7 +2010,7 @@ export class Escada {
       this.atlas.focar(l.alvo, l.raio, l.eixoDe, {
         rampa: this.rampaDaEscada(),
         polo: l.polo,
-        pisoRaio: l.pisoRaio ?? raioDeEnquadramentoEstelar(l.alvo.length()),
+        ...soloDoLugar(l),
       });
       this.enquadrarAgora();
       this.ver = 'orbita';

@@ -589,6 +589,11 @@ export interface SoloDoAlvo {
   pisoRaio?: number | null;
   /** quantos `pisoRaio` dá o piso; ausente = `K_MIN_RAIOS` */
   kDoPiso?: number;
+  /**
+   * o `pisoRaio` só diz até onde a roda desce: não há superfície ali (um
+   * aglomerado, uma nebulosa, o centro da galáxia), então nada freia o giro
+   */
+  semChao?: boolean;
   /** o alvo aceita a luneta no piso (ver `LENTE_MINIMA_DA_LUNETA_GRAUS`) */
   luneta?: boolean;
   /**
@@ -788,6 +793,8 @@ export class AtlasRig {
   private pisoRaio: number | null = null;
   /** quantos `pisoRaio` dá o piso — `K_PISO_DO_CORPO` num corpo, `K_MIN_RAIOS` no resto */
   private kDoPiso = K_MIN_RAIOS;
+  /** o alvo não tem superfície (ver `SoloDoAlvo.semChao`) */
+  private semChao = false;
   /** a régua do horizonte (ver `SoloDoAlvo.raioMedio`); `null` = alvo sem chão */
   private raioMedio: number | null = null;
   /**
@@ -1658,6 +1665,7 @@ export class AtlasRig {
         ? opcoes.pisoRaio
         : null;
     this.kDoPiso = opcoes.kDoPiso !== undefined && opcoes.kDoPiso > 0 ? opcoes.kDoPiso : K_MIN_RAIOS;
+    this.semChao = opcoes.semChao === true;
     this.aceitaLuneta = opcoes.luneta === true;
     this.raioMedio = opcoes.raioMedio ?? null;
     this.kLente = 1;
@@ -1861,6 +1869,7 @@ export class AtlasRig {
    * ali seria inventar um solo onde não se mediu nenhum.
    */
   get freioDoSolo(): number {
+    if (this.semChao) return this.lenteNaTela;
     const regua = this.reguaDoSolo;
     if (!(regua > 0)) return 1;
     const raios = this.distancia / regua;

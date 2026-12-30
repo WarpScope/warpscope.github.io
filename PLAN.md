@@ -1,6 +1,23 @@
-WarpScope — O som da Viagem solar sem repetir em aparelho lento, desde 29/12/2026
+WarpScope — Controles do Atlas e do voo livre: defeitos e toque novo, desde 29/12/2026
 
-## Som sem gagueira — leia isto primeiro; abaixo vêm a abertura, o filme com som, o motor das estrelas e a grande revisão (publicados) e o histórico
+## Controles e toque novo — leia isto primeiro; abaixo vem o que já está publicado
+- **Onde:** ramo `controles-toque`, a partir da `main` `c46f4e9e`. NÃO publicar: o tato quem julga é o dedo do dono, no aparelho dele.
+- **Pedido (29/12):** "Conserto os defeitos e preparo o toque novo para você experimentar, sem publicar" (itens 1 e 2 do parecer sobre os controles; medidas em `capturas/parecer-gemini-1229/controles/`).
+- **Fora desta rodada:** clicar no disco do astro, interromper a viagem com gesto, a rodada curta do primeiro relatório, voo livre no celular, câmera pelo teclado, o quadro da câmera com o relógio acelerado.
+
+### 1. Defeitos (valem para todos, sem chave)
+- **Lugar sem chão não freia o giro.** `SoloDoAlvo.semChao`: quem passa o raio de enquadramento como piso (`escada.ts`, os três `?? raioDeEnquadramentoEstelar`) diz que não há chão; só o freio lê. Piso do zoom e teto da inclinação ficam.
+- **O dedo que sobra da pinça assume o arrasto** (`gestos.ts`, `ArrastoDePonteiro`): do ponto em que está, com a folga do toque, e nunca vira clique. De três dedos para dois, a régua da pinça recomeça.
+- **Voo livre:** a roda vale pelo tamanho do gesto (`pixelsDoGiro`), não por evento; a velocidade inicial é a da cena (altura sobre o alvo do Atlas ou sobre o mundo mais perto), não a distância ao Sol; e a velocidade aparece na dica do voo.
+- **Horizonte com a Ficha aberta:** o deslocamento lateral passa a ser aplicado com a vista NO horizonte (`Rx(p)·Ry·Rx(incl−p+g)`, `p` indo de 0 ao limbo), que o mantém nivelado na área livre. Sem Ficha ou sem inclinação, a pose de sempre.
+
+### 2. Toque novo (atrás de uma chave; o de hoje continua)
+- **Giro 1:1:** o ganho passa de `(raios−1)/3` a `(raios−1)/(f·0,0022)`, com `f = (H/2)/tan 29°`, até o teto de uma volta por altura de tela (`2π/H`). Mesmo lugar (`freioDoSolo`), então o sobrevoo da chegada, que divide por ele, mantém a velocidade.
+- **Sem atraso:** o filtro cai de 0,8 para 0,5 por quadro.
+- **Embalo ao soltar:** a velocidade do dedo nos últimos 100 ms segue sozinha e morre em ~0,35 s; dedo parado antes de soltar não embala; qualquer toque, foco novo, bússola ou movimento reduzido o mata. Mora em `gestos.ts` e entra pela mesma porta (`orbitar`).
+- **Pinça e roda pela altura:** abrir os dedos ao dobro leva à metade da ALTURA sobre o chão (da distância, onde não há chão), direto, sem atraso; a roda anda em fração da altura, com o embalo que já tem. No piso de um alvo com luneta o resto vai para a lente.
+
+## Som sem gagueira — publicado em 29/12 (PR 17, `c46f4e9e`)
 - **Onde:** ramo `som-sem-gagueira`, a partir da `main` `46e6982d`. O Codex coordena o merge.
 - **Pedido (29/12, iPhone):** "O som do celular tá glitching, ele repete várias vezes no início, tá parecendo um robogago."
 - **Causa:** o relógio do filme andava no máximo 50 ms por quadro (o passo grampeado da física). Abaixo de 20 quadros por segundo, ou num engasgo, o filme atrasava; a voz e a música não esperam, e o acerto as puxava de volta a cada segundo, repetindo o trecho.
