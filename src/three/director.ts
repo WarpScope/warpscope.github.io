@@ -5297,6 +5297,8 @@ export class Director {
       if (jdAgora !== this.jdDoEnquadre) {
         this.jdDoEnquadre = jdAgora;
         this.recomporAlvo();
+      } else {
+        this.escada.anotarAPartida();
       }
     }
 

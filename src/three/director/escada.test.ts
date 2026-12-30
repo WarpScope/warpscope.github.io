@@ -1154,10 +1154,18 @@ describe('o alvo vivo: classe e id do que a escada anuncia (fase 3.1, 01/12/2026
 // ============================================================
 describe('a viagem entre dois mundos, com o relógio correndo', () => {
   const QUADRO_S = 1 / 30;
+  /** o tick com o relógio parado, até a câmera chegar */
+  const assentar = ({ escada, atlas, camera }: ReturnType<typeof bancada>) => {
+    while (atlas.animando) {
+      escada.anotarAPartida();
+      atlas.apply(camera, 1, 1200, 1);
+    }
+  };
 
   // (Éris anuncia a órbita e o corpo no mesmo gesto: o mundo deixado é um só)
   it.each(['jupiter', 'eris'])('a caminho de %s, o mundo que a câmera deixa anda junto e não some no primeiro quadro', (id) => {
-    const { escada, atlas, camera, maquinaDoTempo } = bancada({ comEfemeride: true, comAnoes: true, comRampa: true });
+    const b = bancada({ comEfemeride: true, comAnoes: true, comRampa: true });
+    const { escada, atlas, camera, maquinaDoTempo } = b;
     // cada corpo corre na sua velocidade: a Terra, 0,017 UA por dia
     const parada = efemerideDeMentira();
     maquinaDoTempo.efemeride = {
@@ -1169,7 +1177,7 @@ describe('a viagem entre dois mundos, com o relógio correndo', () => {
     };
     escada.recomporAlvo();
     escada.focarNoCorpo('earth', 'corpo');
-    while (atlas.animando) atlas.apply(camera, 1, 1200, 1);
+    assentar(b);
     escada.focarNoCorpo(id, 'corpo');
     for (let i = 1; i <= 12; i++) {
       // 40 dias de céu por segundo: a Terra anda milhares de raios por quadro
@@ -1179,6 +1187,41 @@ describe('a viagem entre dois mundos, com o relógio correndo', () => {
       const terra = paraPc(maquinaDoTempo.efemeride!.posicaoHeliocentrica('earth'));
       expect(noQuadro(camera, terra, RAIO_EQ_TERRA_PC).noEixo, `quadro ${i}`).toBe(true);
     }
+  });
+
+  it('trocar de destino no meio do caminho não arranca a câmera do mundo ao lado dela', () => {
+    const b = bancada({ comEfemeride: true, comAnoes: true, comRampa: true });
+    const { escada, atlas, camera, maquinaDoTempo } = b;
+    const parada = efemerideDeMentira();
+    const PASSO_UA = 0.02;
+    maquinaDoTempo.efemeride = {
+      // só a Terra anda: o passo dela na tela é todo de quem leva a câmera
+      posicaoHeliocentrica(corpo: string, jd = maquinaDoTempo.jdVivo) {
+        const p = parada.posicaoHeliocentrica(corpo);
+        return corpo === 'earth' ? { ...p, x: p.x + PASSO_UA * (jd - EPOCA_JD_TDB) } : p;
+      },
+    };
+    escada.recomporAlvo();
+    escada.focarNoCorpo('earth', 'corpo');
+    assentar(b);
+    escada.focarNoCorpo('jupiter', 'corpo');
+    const vista = new THREE.Vector3();
+    /** um quadro, um dia: quanto a Terra andou em relação à câmera, em passos dela */
+    const quadro = () => {
+      maquinaDoTempo.jdVivo += 1;
+      escada.recomporAlvo();
+      atlas.apply(camera, 1, 1200, QUADRO_S);
+      const terra = paraPc(maquinaDoTempo.efemeride!.posicaoHeliocentrica('earth'));
+      const antes = vista.clone();
+      return vista.copy(terra).sub(camera.position).distanceTo(antes) / (PASSO_UA * AU_PARA_PC);
+    };
+    for (let i = 0; i < 5; i++) quadro();
+    escada.focarNoCorpo('eris', 'corpo');
+    expect(quadro()).toBeLessThan(0.05);
+    // e de novo, saindo da viagem que já tinha saído do meio de outra
+    quadro();
+    escada.focarNoCorpo('jupiter', 'corpo');
+    expect(quadro()).toBeLessThan(0.05);
   });
 
   it('o primeiro Esc depois do zoom recua até o enquadramento, em vez de cortar', () => {

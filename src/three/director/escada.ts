@@ -299,11 +299,16 @@ export class Escada {
   /** ...e a mesma contagem para a CHEGADA num corpo (`AtlasRig.recompor`):
    *  a pose anda com o corpo, e só um salto da data a refaz */
   private saltosDaChegada = 0;
-  /** O MUNDO QUE A CÂMERA ESTÁ DEIXANDO (27/12/2026): o alvo anunciado antes
-   *  deste, ou ele mesmo, com a câmera assentada. Numa viagem com o relógio
-   *  correndo a partida anda com ele, senão ele some no primeiro quadro */
-  private alvoDeixado: AlvoEmFoco | null = null;
+  /** OS MUNDOS QUE A CÂMERA ESTÁ DEIXANDO, e quanto cada um a levava na saída
+   *  (27/12/2026; mais de um desde 30/12). Numa viagem com o relógio correndo
+   *  a partida anda com eles, senão eles somem no primeiro quadro. São dois
+   *  quando se troca de destino no meio do caminho: ali a câmera já não era de
+   *  um nem ainda do outro, e entregá-la inteira ao destino abandonado fazia o
+   *  mundo ao lado dela saltar 900 px num quadro (Io, a 10⁵) */
+  private deixados: { alvo: AlvoEmFoco | null; peso: number }[] = [];
   private alvoAnunciado: AlvoEmFoco | null = null;
+  /** o alvo em que a câmera estava no último quadro (`anotarAPartida`) */
+  private alvoDoQuadro: AlvoEmFoco | null = null;
   /** o instante do último alvo recomposto — de onde se mede o passo dele */
   private jdDoAlvo = Number.NaN;
   /** a SONDA em foco — id de `lib/sondas.ts`; `null` também apaga um cometa */
@@ -1148,12 +1153,7 @@ export class Escada {
   }
 
   private emitirEscada() {
-    // o mesmo alvo anunciado de novo (a órbita e, nela, o corpo; outra língua)
-    // não é outro mundo deixado
-    const alvo = this.alvoVivo();
-    const chave = (a: AlvoEmFoco | null) => a && chaveDoAlvo(a);
-    if (chave(alvo) !== chave(this.alvoAnunciado)) this.alvoDeixado = this.alvoAnunciado;
-    this.alvoAnunciado = alvo;
+    this.alvoAnunciado = this.alvoVivo();
     this.events.onEscada(this.escada);
   }
 
@@ -1937,12 +1937,13 @@ export class Escada {
     const { saltos, jdVivo } = this.maquinaDoTempo;
     const chegar = saltos !== this.saltosDaChegada;
     this.saltosDaChegada = saltos;
+    this.anotarAPartida();
     if (this.atlas.emViagem) {
-      const antes = this.posicaoNoInstante(this.alvoDeixado, this.jdDoAlvo);
-      const agora = this.posicaoNoInstante(this.alvoDeixado, jdVivo);
-      if (antes && agora) this.atlas.levarAPartida(agora.sub(antes));
-    } else {
-      this.alvoDeixado = this.alvoAnunciado;
+      for (const { alvo, peso } of this.deixados) {
+        const antes = this.posicaoNoInstante(alvo, this.jdDoAlvo);
+        const agora = this.posicaoNoInstante(alvo, jdVivo);
+        if (antes && agora) this.atlas.levarAPartida(agora.sub(antes).multiplyScalar(peso));
+      }
     }
     this.jdDoAlvo = jdVivo;
     const e = this.enquadreVivo();
@@ -1953,6 +1954,22 @@ export class Escada {
       chegar,
       rampa: this.rampaDaEscada(),
     });
+  }
+
+  /**
+   * DE QUEM A CÂMERA SAIU, se uma viagem começou desde o último quadro. Vem uma
+   * vez por quadro, com o relógio andando ou parado: a viagem que sai com ele
+   * parado pode vê-lo correr antes de chegar.
+   */
+  anotarAPartida() {
+    const parte = this.atlas.lerPartida();
+    if (parte !== null) {
+      this.deixados = [
+        ...this.deixados.map((d) => ({ alvo: d.alvo, peso: d.peso * (1 - parte) })),
+        { alvo: this.alvoDoQuadro, peso: parte },
+      ].filter((d) => d.peso > 0);
+    }
+    this.alvoDoQuadro = this.alvoAnunciado;
   }
 
   /** onde um alvo do sistema solar está num instante; `null` = não anda com o relógio */

@@ -887,6 +887,11 @@ export class AtlasRig {
     /** o `ateOHorizonte` que a câmera MOSTRAVA */
     horizonte: 0,
   };
+  /** quanto o alvo leva a câmera no quadro que está na tela: 1 assentada, e no
+   *  meio de uma viagem a parte do caminho já feita (o resto é da partida) */
+  private parteNaTela = 1;
+  /** ...e quanto levava quando a viagem ainda não lida saiu (`lerPartida`) */
+  private parteDaPartida: number | null = null;
 
   /**
    * Foca um ponto da cena, enquadrando uma esfera de `raio` pc nele.
@@ -999,6 +1004,9 @@ export class AtlasRig {
    * HUD de agora.
    */
   private viajar(pouso: number | null = null) {
+    // duas viagens pedidas no mesmo quadro (a órbita e, nela, o corpo) são uma:
+    // a câmera ainda não saiu do lugar, e quem ela deixa é o da primeira
+    this.parteDaPartida ??= this.parteNaTela;
     this.viajando = true;
     this.miraTomada = null;
     this.pouso = null;
@@ -1378,6 +1386,17 @@ export class AtlasRig {
     const orbita = _dirA.copy(p.alvo).sub(p.pai).angleTo(_dirB.copy(this.alvo).sub(pai));
     this.escreverPontas(this.fatorDeEnquadramento * this.raio);
     return _quatPartida.angleTo(_quatDestino) > Math.max(VIRADA_DA_LUA_RAD, 4 * orbita);
+  }
+
+  /**
+   * SAIU UMA VIAGEM desde a última leitura? Devolve quanto o alvo que estava em
+   * quadro já levava a câmera na saída (o resto é de quem levava a partida
+   * anterior), e `null` se nenhuma saiu. Quem sabe que alvos são é a escada.
+   */
+  lerPartida(): number | null {
+    const parte = this.parteDaPartida;
+    this.parteDaPartida = null;
+    return parte;
   }
 
   /** leva a pose de partida da rampa: `passo` é o quanto o mundo dela andou */
@@ -2658,6 +2677,7 @@ export class AtlasRig {
     );
     this.lenteNaTela = this.kLente;
     this.horizonteNaTela = this.ateOHorizonte;
+    this.parteNaTela = 1;
     // chegou: o que fica na tela é a pose pura, sem a volta pela viagem
     if (this.rampaT >= 1) return;
     this.escreverPontas(this.distancia);
@@ -2675,6 +2695,7 @@ export class AtlasRig {
     );
     this.lenteNaTela = lente;
     this.horizonteNaTela = horizonte;
+    if (this.viajando) this.parteNaTela = _ponto.daPartida;
   }
 
   /**
