@@ -2072,9 +2072,8 @@ export class AtlasRig {
   /**
    * O ARRASTO DO TOQUE NOVO, de um ponto da tela a outro (px): gira o que leva
    * o chão que estava sob o dedo a ficar sob ele — a conta é pelo raio que sai
-   * da câmera, então vale também com a vista no horizonte. Um eixo de cada vez,
-   * para o arrasto na borda do globo girar em vez de rolar. Entra na mesma
-   * caixa, dividido pelo freio que o consumo multiplica.
+   * da câmera, então vale também com a vista no horizonte. Entra na mesma caixa,
+   * dividido pelo freio que o consumo multiplica.
    */
   arrastarOChao(
     camera: THREE.PerspectiveCamera,
@@ -2093,8 +2092,8 @@ export class AtlasRig {
     const tan = Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2);
     const regua = this.semChao ? 0 : this.reguaDoSolo;
     const abaixo = (2 * tan * (this.distancia - regua)) / (alturaPx * regua);
-    const volta = (2 * Math.PI * this.lenteNaTela) / alturaPx;
-    const teto = regua > 0 && abaixo > 0 ? Math.min(volta, FOLGA_DO_CHAO * abaixo) : volta;
+    const deLonge = (2 * Math.PI * this.lenteNaTela) / alturaPx;
+    const teto = regua > 0 && abaixo > 0 ? Math.min(deLonge, FOLGA_DO_CHAO * abaixo) : deLonge;
     const chao = (x: number, y: number, out: THREE.Vector3): boolean => {
       out.set(
         ((2 * x) / larguraPx - 1) * tan * (larguraPx / alturaPx),
@@ -2108,17 +2107,27 @@ export class AtlasRig {
       out.multiplyScalar(-b - Math.sqrt(raiz)).add(_delta);
       return true;
     };
-    const noChao = chao(de.x, de.y, _dirA);
-    const gira = (px: number, x: number, y: number): number => {
-      const arco = noChao && chao(x, y, _dirB) ? _dirA.angleTo(_dirB) : Infinity;
-      return Math.sign(px) * Math.min(arco, Math.abs(px) * teto);
-    };
+    let volta = dx * teto;
+    let altura = dy * teto;
+    if (chao(de.x, de.y, _dirA) && chao(ate.x, ate.y, _dirB)) {
+      // nos eixos da tela sem a inclinação, girar (altura, volta) leva o ponto
+      // (x, y, z) a andar (volta·z, −altura·z): é só dividir o que falta por z
+      this.repousoDe(this.eixoDe, this.alvo, this.pai, this.polo, _dirAgora);
+      poseDoVisitante(_dirAgora, this.polo, this.giro, _dirAgora, _upAgora);
+      _eixoDaTela.crossVectors(_upAgora, _dirAgora).normalize();
+      _upAgora.crossVectors(_dirAgora, _eixoDaTela);
+      const z = (_dirA.dot(_dirAgora) + _dirB.dot(_dirAgora)) / 2;
+      _dirB.sub(_dirA);
+      const alturaDoChao = -_dirB.dot(_upAgora) / z;
+      const voltaDoChao = _dirB.dot(_eixoDaTela) / z;
+      const f = Math.min(1, (Math.hypot(dx, dy) * teto) / Math.hypot(alturaDoChao, voltaDoChao));
+      volta = voltaDoChao * f;
+      altura = alturaDoChao * f;
+    }
     const freio = this.freioDoSolo;
-    const giroVolta = gira(dx, ate.x, de.y) / freio;
-    const giroAltura = gira(dy, de.x, ate.y) / freio;
     this.naChegada = false;
-    if (Number.isFinite(giroVolta)) this.entrada.volta += giroVolta;
-    if (Number.isFinite(giroAltura)) this.entrada.altura += giroAltura;
+    if (Number.isFinite(volta)) this.entrada.volta += volta / freio;
+    if (Number.isFinite(altura)) this.entrada.altura += altura / freio;
   }
 
   /** O DEDO SOLTOU: o giro segue na velocidade dele e morre sozinho */
@@ -2250,8 +2259,13 @@ export class AtlasRig {
       const quadros = dt * 60;
       const k = this.suavizacao ** quadros;
       const morto = GIRO_MORTO_RAD * quadros;
-      passoAltura = entradaAltura * (1 - k) + this.suav.altura * k;
-      passoVolta = entradaVolta * (1 - k) + this.suav.volta * k;
+      // no toque novo `suav` é o que FALTA girar: a mesma curva em quadros
+      // iguais, e um engasgo não faz o chão passar do dedo
+      const novo = this.toqueNovo;
+      const passo = (entrada: number, suav: number) =>
+        novo ? (entrada + suav) * (1 - k) : entrada * (1 - k) + suav * k;
+      passoAltura = passo(entradaAltura, this.suav.altura);
+      passoVolta = passo(entradaVolta, this.suav.volta);
       // MORTO ZERA DE VEZ: sem o corte o exponencial nunca chega a zero e
       // sobra um tremor de float reescrevendo a pose para sempre. Só na
       // CAUDA (caixa vazia no eixo): uma entrada contínua e lenta — o
@@ -2259,9 +2273,9 @@ export class AtlasRig {
       // abaixo do corte e nunca sairia do repouso
       if (entradaAltura === 0 && Math.abs(passoAltura) < morto) passoAltura = 0;
       if (entradaVolta === 0 && Math.abs(passoVolta) < morto) passoVolta = 0;
-      this.suav.altura = passoAltura;
-      this.suav.volta = passoVolta;
-      if (this.toqueNovo) {
+      this.suav.altura = novo && passoAltura !== 0 ? entradaAltura + this.suav.altura - passoAltura : passoAltura;
+      this.suav.volta = novo && passoVolta !== 0 ? entradaVolta + this.suav.volta - passoVolta : passoVolta;
+      if (novo) {
         const lembra = Math.exp(-dt / MEMORIA_DO_DEDO_S);
         this.dedo.altura = this.dedo.altura * lembra + (entradaAltura / dt) * (1 - lembra);
         this.dedo.volta = this.dedo.volta * lembra + (entradaVolta / dt) * (1 - lembra);

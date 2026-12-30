@@ -121,6 +121,9 @@ const gavetaQueOToqueFecha = (): boolean => {
   return Boolean(nome) && nome !== 'ficha';
 };
 
+/** o dedo parado há mais que isto, ao soltar, não embala o giro */
+const DEDO_PARADO_MS = 80;
+
 /**
  * Liga os gestos no canvas e devolve o punho: `desligar()` (o teardown
  * — remove tudo e esquece o arrasto, porque o HMR do vite chama o
@@ -135,6 +138,9 @@ export function ligarGestos(canvas: HTMLCanvasElement, fios: FiosDosGestos) {
    *  máquina, para o clique curto dele nunca virar escolha */
   const inclinando = new ArrastoDePonteiro();
   const roda = new ZoomDaRoda();
+
+  /** quando o dedo girou a cena pela última vez (o relógio do evento, que um engasgo não atrasa) */
+  let ultimoGiroMs = 0;
 
   /** este gesto começou fechando uma folha, ou parando o giro? então ele não escolhe nada */
   let gestoJaServiu = false;
@@ -320,6 +326,7 @@ export function ligarGestos(canvas: HTMLCanvasElement, fios: FiosDosGestos) {
       // dica prometia "girar em torno do alvo" e o que existia era uma
       // subida em latitude. Agora a horizontal dá a volta e a vertical
       // sobe e desce, cada uma no seu eixo (ver `addOrbitDelta`).
+      ultimoGiroMs = event.timeStamp;
       fios.orbitar(passo.dx, passo.dy, event.clientX, event.clientY);
     } else if (fios.pauseLookAtivo()) {
       fios.olhar(passo.dx, passo.dy);
@@ -363,7 +370,7 @@ export function ligarGestos(canvas: HTMLCanvasElement, fios: FiosDosGestos) {
     // o arrasto que inclina acaba aqui, e o clique curto dele não escolhe
     inclinando.soltar(event, agora);
     const curto = arrasto.soltar(event, agora);
-    if (!curto && dedos.size === 0) fios.soltar();
+    if (!curto && dedos.size === 0 && event.timeStamp - ultimoGiroMs < DEDO_PARADO_MS) fios.soltar();
     if (!curto || !fios.noAtlas()) return;
     // o gesto já fez a coisa dele lá no `pointerdown`
     if (jaServiu) return;

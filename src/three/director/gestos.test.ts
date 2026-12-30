@@ -246,6 +246,7 @@ describe('a inclinação (07/10) — dois dedos juntos, Shift e o botão direito
       pointerId,
       pointerType: 'touch',
       target: canvas,
+      timeStamp: 0,
       ...extra,
     });
     return {
@@ -342,6 +343,11 @@ describe('a inclinação (07/10) — dois dedos juntos, Shift e o botão direito
     g.down(1, 700, 500);
     for (let i = 1; i <= 10; i++) g.move(1, 700 + 12 * i, 500);
     g.up(1, 820, 500);
+    expect(soltou).toBe(1);
+    // o dedo que parou antes de soltar não embala, nem com a página engasgada
+    g.down(1, 700, 500);
+    for (let i = 1; i <= 10; i++) g.move(1, 700 + 12 * i, 500);
+    g.up(1, 820, 500, { timeStamp: 200 });
     expect(soltou).toBe(1);
     girando = true;
     g.down(1, 200, 200);

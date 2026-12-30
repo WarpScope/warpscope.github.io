@@ -3918,7 +3918,7 @@ describe('o toque novo', () => {
   it('o ponto do chão sob o dedo segue o dedo, em qualquer altura, com e sem ficha', () => {
     for (const raios of [1.07, 1.12, 1.5, 2.5]) {
       for (const extra of [undefined, { base: 0, direita: 0.26 }]) {
-        for (const [dx, dy] of [[120, 0], [0, 80]]) {
+        for (const [dx, dy] of [[120, 0], [0, 80], [90, 60], [-70, -50]]) {
           const { cam, quadro, arrasta } = noCorpo(raios, extra);
           const [x, y] = [560, 640];
           const ponto = chaoSob(cam, x, y);
@@ -3926,13 +3926,23 @@ describe('o toque novo', () => {
           for (let i = 0; i < 30; i++) quadro();
           cam.updateMatrixWorld(true);
           const p = ponto.clone().project(cam);
-          // na direção do arrasto: o chão que se aproxima também abre para os lados
-          const andou = (((p.x + 1) * L) / 2 - x) * dx + (((1 - p.y) * A) / 2 - y) * dy;
-          const proporcao = andou / (dx * dx + dy * dy);
-          expect(Math.abs(proporcao - 1), `${raios} raios, ${dx} ${dy}: ${proporcao}`).toBeLessThan(0.05);
+          const falta = Math.hypot(((p.x + 1) * L) / 2 - x - dx, ((1 - p.y) * A) / 2 - y - dy);
+          expect(falta / Math.hypot(dx, dy), `${raios} raios, ${dx} ${dy}`).toBeLessThan(0.02);
         }
       }
     }
+  });
+
+  it('um engasgo da imagem no meio do arrasto não faz o chão passar do dedo', () => {
+    const { cam, rig, quadro } = noCorpo(1.5);
+    const ponto = chaoSob(cam, 560, 640);
+    for (let i = 0; i < 12; i++) {
+      rig.arrastarOChao(cam, { x: 560 + 10 * i, y: 640 }, { x: 570 + 10 * i, y: 640 }, L, A);
+      quadro(i % 4 === 3 ? 0.1 : 1 / 120);
+    }
+    for (let i = 0; i < 60; i++) quadro(1 / 120);
+    cam.updateMatrixWorld(true);
+    expect((ponto.project(cam).x + 1) * (L / 2)).toBeCloseTo(680, -0.5);
   });
 
   it('longe, ou sem chão sob o dedo, uma altura de tela é uma volta', () => {
