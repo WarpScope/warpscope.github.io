@@ -25,7 +25,7 @@ import { useIdioma } from './hooks/useIdioma';
 import { useSomDoFilme } from './hooks/useSomDoFilme';
 import { TitleVeil, Caption, ProgressBar } from './components/Hud';
 import { AvisoDoSom } from './components/AvisoDoSom';
-import { VelocidadeDoVoo } from './components/VelocidadeDoVoo';
+import { DicaDoVooNoToque, VelocidadeDoVoo } from './components/VelocidadeDoVoo';
 import { TelaDeCarga } from './components/telaDeCarga/TelaDeCarga';
 import { BarraOuAlcas } from './components/BarraOuAlcas';
 import {
@@ -889,9 +889,9 @@ export default function App() {
     // "o gesto do meio é a RODA, que não existe em tela de toque" —
     // verdade até 2026-08-23, e falsa desde que a PINÇA existe. Agora o
     // Atlas em toque tem os quatro gestos, e ensiná-los é o contrário de
-    // mentir. No VOO LIVRE o gate fica: lá dois dos três gestos são
-    // WASD, e ensinar teclado a quem não tem teclado continua sendo
-    // mentira.
+    // mentir. No VOO LIVRE o cartão segue só do mouse: ele ensina WASD, e
+    // no toque a própria dica (`DicaDoVooNoToque`) ensina os gestos dos
+    // dedos e fica na tela até o visitante pilotar — o cartão a repetiria.
     if (onde === 'voo' && telaDeToque()) return;
     // a chegada pela Terra não abre o cartão grande nem o marca visto: ele
     // aparece na próxima entrada no Atlas, a de uma visita comum
@@ -1467,53 +1467,47 @@ export default function App() {
         {/* Dica do modo livre. Os `data-spot` são os alvos que o convite
             aponta (F5): os três gestos que ele ensina são os três pedaços
             desta linha, que fica na tela depois que o convite sai. */}
-        {hud.dicaDeVoo && (
-          <div className="free-hint">
-            {telaDeToque() ? (
-              <>
-                <span data-spot="olhar">{t('dica.toque.olhar')}</span> ·{' '}
-                <span data-spot="visitar">{t('dica.toque.visitar')}</span>
-              </>
-            ) : (
-              <>
-                <span data-spot="olhar">{t('dica.mouse.olhar')}</span> ·{' '}
-                <span data-spot="voar">{t('dica.mouse.voar')}</span> ·{' '}
-                {t('dica.mouse.rolarEVelocidade')}
-                <br />
-                <span data-spot="visitar">{t('dica.mouse.visitar')}</span>
-                <br />
-                {/* O OPT-IN DA CAPTURA: quem decide é o visitante, e a dica
-                    é onde a decisão mora — é a linha que ele já está lendo
-                    para saber como voar. O `onMouseDown` não deixa o botão
-                    roubar o foco: com o foco nele, a guarda de alvo de
-                    formulário do rig engoliria o WASD. */}
-                <button
-                  type="button"
-                  className="free-hint-captura"
-                  disabled={capturado || capturaNegada}
-                  onMouseDown={(e) => e.preventDefault()}
-                  onClick={() => directorRef.current?.capturaDePonteiro.pedir()}
-                >
-                  {t(
-                    capturaNegada
-                      ? 'dica.captura.negada'
-                      : capturado
-                        ? 'dica.captura.capturado'
-                        : 'dica.captura.pedir'
-                  )}
-                  {/* U12 — o anel confirma só quando a captura LIGA de
-                      verdade (nunca ao negar/perder); `.realce-anel` é da
-                      casa (01-base.css), o botão ganhou `position: relative`
-                      em 03-controles.css para ancorá-lo. */}
-                  {capturado && realceCapturado > 0 && (
-                    <span className="realce-anel" aria-hidden="true" key={realceCapturado} />
-                  )}
-                </button>
-                <VelocidadeDoVoo director={directorRef} />
-              </>
-            )}
-          </div>
-        )}
+        {hud.dicaDeVoo &&
+          (telaDeToque() ? (
+            <DicaDoVooNoToque director={directorRef} />
+          ) : (
+            <div className="free-hint">
+              <span data-spot="olhar">{t('dica.mouse.olhar')}</span> ·{' '}
+              <span data-spot="voar">{t('dica.mouse.voar')}</span> ·{' '}
+              {t('dica.mouse.rolarEVelocidade')}
+              <br />
+              <span data-spot="visitar">{t('dica.mouse.visitar')}</span>
+              <br />
+              {/* O OPT-IN DA CAPTURA: quem decide é o visitante, e a dica
+                  é onde a decisão mora — é a linha que ele já está lendo
+                  para saber como voar. O `onMouseDown` não deixa o botão
+                  roubar o foco: com o foco nele, a guarda de alvo de
+                  formulário do rig engoliria o WASD. */}
+              <button
+                type="button"
+                className="free-hint-captura"
+                disabled={capturado || capturaNegada}
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => directorRef.current?.capturaDePonteiro.pedir()}
+              >
+                {t(
+                  capturaNegada
+                    ? 'dica.captura.negada'
+                    : capturado
+                      ? 'dica.captura.capturado'
+                      : 'dica.captura.pedir'
+                )}
+                {/* U12 — o anel confirma só quando a captura LIGA de
+                    verdade (nunca ao negar/perder); `.realce-anel` é da
+                    casa (01-base.css), o botão ganhou `position: relative`
+                    em 03-controles.css para ancorá-lo. */}
+                {capturado && realceCapturado > 0 && (
+                  <span className="realce-anel" aria-hidden="true" key={realceCapturado} />
+                )}
+              </button>
+              <VelocidadeDoVoo director={directorRef} />
+            </div>
+          ))}
 
         {/* dica do pausar-e-olhar — no toque sem a tecla de espaço (o
             botão Retomar logo abaixo já é o gesto), com o mesmo "olhar"

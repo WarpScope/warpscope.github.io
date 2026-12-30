@@ -7,6 +7,7 @@
 // ============================================================
 import * as THREE from 'three';
 import { ArrastoDePonteiro } from '../arrastoDePonteiro';
+import { DedosNaTela, EMPUXO_MAX, empuxoDosDedos } from '../dedosNaTela';
 import { estalosDoGiro } from '../zoomDaRoda';
 import { Journey } from './journey';
 
@@ -465,6 +466,10 @@ const RODA_DO_VOO = [0.01, 2000] as const;
 const ESTALO_DO_VOO = 1.18;
 /** a tecla voa a três vezes a velocidade do lugar */
 const FORCA_DA_TECLA = 3;
+/** soltar os dedos é parar: o embalo deles cai a um terço em um décimo de segundo */
+const FREIO_DOS_DEDOS_S = 0.1;
+/** abaixo desta altura (3 km) os dedos não descem mais */
+const CHAO_DOS_DEDOS_PC = 1e-13;
 
 /**
  * A VELOCIDADE DO LUGAR, em pc/s: um décimo por segundo da altura sobre o que
@@ -671,6 +676,19 @@ export class FreeRoam {
    * cancelamento pelo sistema estão escritos e testados.
    */
   private arrasto = new ArrastoDePonteiro();
+  /**
+   * PILOTAR COM OS DEDOS (30/12/2026): um dedo olha; dois são a alavanca —
+   * abrir avança, fechar recua, quanto mais gesto mais rápido, e soltar
+   * para. O que os dois andam juntos olha em volta sem parar de voar.
+   * Dedo parado não manda evento, então o empuxo é ESTADO, lido por quadro.
+   */
+  private readonly dedos = new DedosNaTela();
+  /** a distância entre os dois dedos quando viraram dois; 0 = sem alavanca */
+  private alavancaPx = 0;
+  /** a largura da tela quando o último dedo pousou */
+  private larguraDosDedos = 0;
+  /** quem fez o embalo que ainda corre: os dedos freiam mais curto que a tecla */
+  private embaloDosDedos = false;
   /** transição de entrada: slerp da orientação herdada para a canônica */
   private blend = 0; // 1 → puro herdado, 0 → puro yaw/pitch
   private fromQ = new THREE.Quaternion();
@@ -696,7 +714,9 @@ export class FreeRoam {
 
   set enabled(valor: boolean) {
     this.ligado = valor;
-    if (!valor) this.captura.sairDoModo();
+    if (valor) return;
+    this.captura.sairDoModo();
+    this.largarOsDedos();
   }
 
   constructor(canvas: HTMLCanvasElement, camera: THREE.PerspectiveCamera) {
@@ -728,11 +748,15 @@ export class FreeRoam {
     window.addEventListener('keydown', this.onKeyDown);
     window.addEventListener('keyup', this.onKeyUp);
     window.addEventListener('blur', this.onBlur);
+    // virar o aparelho ou esconder a aba tira os dedos do lugar sem avisar
+    window.addEventListener('resize', this.onResize);
+    document.addEventListener('visibilitychange', this.largarOsDedos);
     canvas.addEventListener('wheel', this.onWheel, { passive: true });
   }
 
-  /** captura a orientação ao entrar no modo livre */
-  syncFromCamera() {
+  /** captura a orientação ao entrar no modo livre; `gestoSegue` guarda os
+   *  dedos na tela, para o gesto que cancela a visita já ser o que pilota */
+  syncFromCamera(gestoSegue = false) {
     const fwd = new THREE.Vector3();
     this.camera.getWorldDirection(fwd);
     // yaw/pitch no referencial do polo galáctico — o MESMO norte da
@@ -746,7 +770,7 @@ export class FreeRoam {
     this.fromQ.copy(this.camera.quaternion);
     this.blend = 1;
     this.fatorDaRoda = 1;
-    this.resetMotion();
+    this.resetMotion(gestoSegue);
   }
 
   /** deep-links ?pos=: orientação canônica JÁ no frame 1 — o slerp de
@@ -770,6 +794,7 @@ export class FreeRoam {
       (this.visit !== null ||
         this.blend > 0.001 ||
         this.vel.length() > this.velocidade * 1e-3 ||
+        this.empuxo !== 0 ||
         this.keys.size > 0)
     );
   }
@@ -782,11 +807,33 @@ export class FreeRoam {
     return daRoda * FORCA_DA_TECLA;
   }
 
+  /** o que a alavanca de dois dedos pede agora: sinal e vezes a velocidade do lugar */
+  private get empuxo(): number {
+    return empuxoDosDedos(this.alavancaPx, this.dedos.distancia);
+  }
+
+  /** para onde e a que velocidade (pc/s) os dedos estão voando; `null` sem eles */
+  get pilotagem(): { avanca: boolean; velocidade: number } | null {
+    const empuxo = this.empuxo;
+    if (!this.enabled || empuxo === 0) return null;
+    const p = this.camera.position;
+    return { avanca: empuxo > 0, velocidade: this.velocidadeDosDedos(empuxo, this.alturaSobreOMundo(p)) };
+  }
+
+  private velocidadeDosDedos(empuxo: number, altura: number): number {
+    const doLugar = Math.max(velocidadeDeVoo(this.camera.position.length(), altura), VOO_MIN_PC_POR_S);
+    return Math.min(doLugar * Math.abs(empuxo), VOO_MAX_PC_POR_S);
+  }
+
   /** zera inércia/entradas — velocidade antiga não sobrevive à troca de modo */
-  resetMotion() {
+  resetMotion(gestoSegue = false) {
     this.vel.set(0, 0, 0);
+    this.embaloDosDedos = false;
     this.keys.clear();
-    this.arrasto.esquecer();
+    if (!gestoSegue) {
+      this.arrasto.esquecer();
+      this.largarOsDedos();
+    }
     this.visit = null;
     this.rollAngle = 0;
   }
@@ -846,10 +893,10 @@ export class FreeRoam {
     }
   }
 
-  private cancelVisit() {
+  private cancelVisit(gestoSegue = false) {
     if (!this.visit) return;
     this.visit = null;
-    this.syncFromCamera();
+    this.syncFromCamera(gestoSegue);
   }
 
   update(dt: number) {
@@ -901,10 +948,42 @@ export class FreeRoam {
       acc.normalize().multiplyScalar(velocidade);
       // o embalo de longe não atravessa o mundo a que se chega
       this.vel.clampLength(0, velocidade);
+      this.embaloDosDedos = false;
+    }
+    if (this.empuxo !== 0) this.embaloDosDedos = true;
+    if (this.embaloDosDedos) {
+      this.voarComOsDedos(f, dt);
+      return;
     }
     // inércia por tempo, não por frame (mesma resposta em 60/144 Hz)
     this.vel.lerp(acc, 1 - Math.exp(-dt / 0.27));
     this.camera.position.addScaledVector(this.vel, dt);
+  }
+
+  /**
+   * O quadro de quem pilota com os dedos, e o freio depois que eles saem. A
+   * velocidade nunca passa do que o lugar permite, então a descida freia
+   * sozinha até o chão — e do chão não passa.
+   */
+  private voarComOsDedos(frente: THREE.Vector3, dt: number) {
+    const p = this.camera.position;
+    const empuxo = this.empuxo;
+    const altura = this.alturaSobreOMundo(p);
+    const pedida = frente.multiplyScalar(Math.sign(empuxo) * this.velocidadeDosDedos(empuxo, altura));
+    this.vel
+      .clampLength(0, this.velocidadeDosDedos(EMPUXO_MAX, altura))
+      .lerp(pedida, 1 - Math.exp(-dt / FREIO_DOS_DEDOS_S));
+    if (empuxo === 0 && this.vel.length() < this.velocidadeDosDedos(0.01, altura)) {
+      this.vel.set(0, 0, 0);
+      this.embaloDosDedos = false;
+      return;
+    }
+    p.addScaledVector(this.vel, dt);
+    if (altura > 2 * CHAO_DOS_DEDOS_PC) return;
+    const agora = this.alturaSobreOMundo(p);
+    if (agora >= altura || agora >= CHAO_DOS_DEDOS_PC) return;
+    p.addScaledVector(this.vel, -dt);
+    this.vel.set(0, 0, 0);
   }
 
   dispose() {
@@ -916,16 +995,28 @@ export class FreeRoam {
     window.removeEventListener('keydown', this.onKeyDown);
     window.removeEventListener('keyup', this.onKeyUp);
     window.removeEventListener('blur', this.onBlur);
+    window.removeEventListener('resize', this.onResize);
+    document.removeEventListener('visibilitychange', this.largarOsDedos);
     this.canvas.removeEventListener('wheel', this.onWheel);
     // defesa 2: o HMR do vite chama isto a cada salvamento — listener de
     // captura que sobrevive mexe na câmera de uma sessão morta
     this.captura.dispose();
     this.keys.clear();
     this.arrasto.esquecer();
+    this.largarOsDedos();
   }
 
   private onPointerDown = (event: PointerEvent) => {
     if (!this.enabled) return;
+    if (event.pointerType === 'touch') {
+      this.dedos.pousar(event);
+      this.alavancaPx = this.dedos.distancia;
+      this.larguraDosDedos = window.innerWidth;
+      if (this.dedos.quantos > 1) {
+        this.arrasto.esquecer();
+        return;
+      }
+    }
     // o `comecar` recusa sozinho o que não é botão principal (arrastar
     // com o direito girava a cena) e o segundo dedo que chega com um
     // gesto já em curso — ver `arrastoDePonteiro.ts`
@@ -943,6 +1034,7 @@ export class FreeRoam {
     // devolve `false` para dedo que não é o dono do gesto — era assim
     // que levantar o segundo dedo disparava uma visita que ninguém
     // pediu e matava o arrasto do dedo que tinha ficado.
+    this.dedoSaiu(event);
     const curto = this.arrasto.soltar(event, performance.now());
     if (!curto || !this.enabled) return;
     if (this.captura.ativa) this.onTap?.(0.5, 0.5);
@@ -956,7 +1048,31 @@ export class FreeRoam {
 
   /** o sistema levou o ponteiro — encerra o gesto SEM clique curto */
   private onPointerCancel = (event: PointerEvent) => {
+    this.dedoSaiu(event);
     this.arrasto.cancelar(event);
+  };
+
+  /** UM DEDO SAIU: a alavanca acaba, e o que ficou segue olhando de onde está */
+  private dedoSaiu(event: PointerEvent) {
+    if (!this.dedos.levantar(event)) return;
+    this.alavancaPx = this.dedos.distancia;
+    const sobrou = this.dedos.sozinho;
+    if (sobrou) {
+      this.arrasto.assumir(sobrou.id, event.pointerType, sobrou.x, sobrou.y, performance.now());
+    }
+  }
+
+  /** só a largura conta: a barra do navegador que entra ou sai muda a altura */
+  private onResize = () => {
+    if (window.innerWidth !== this.larguraDosDedos) this.largarOsDedos();
+  };
+
+  /** a alavanca some; dedo que ainda esteja na tela só volta a valer ao pousar de novo */
+  private largarOsDedos = () => {
+    if (this.dedos.quantos === 0) return;
+    this.dedos.esquecer();
+    this.alavancaPx = 0;
+    this.arrasto.esquecer();
   };
 
   /** o giro do olhar em pixels de ponteiro — arrasto e captura entram aqui */
@@ -965,15 +1081,34 @@ export class FreeRoam {
     this.pitch = THREE.MathUtils.clamp(this.pitch - dy * 0.0022, -1.5, 1.5);
   }
 
+  /** com o dedo o céu vem junto, 1:1 na lente de agora, como no Atlas; o
+   *  mouse segue mirando, com o ganho de sempre */
+  private girarComODedo(dx: number, dy: number) {
+    const radPorPx =
+      (2 * Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2))) / window.innerHeight;
+    this.yaw += (dx * radPorPx) / Math.max(Math.cos(this.pitch), 0.2);
+    this.pitch = THREE.MathUtils.clamp(this.pitch + dy * radPorPx, -1.5, 1.5);
+  }
+
   private onPointerMove = (event: PointerEvent) => {
     if (!this.enabled) return;
+    const dedo = this.dedos.mover(event);
+    if (dedo && this.dedos.quantos > 1) {
+      if (this.visit) {
+        if (this.empuxo === 0) return;
+        this.cancelVisit(true);
+      }
+      this.girarComODedo(dedo.juntos.dx, dedo.juntos.dy);
+      return;
+    }
     // `null` para qualquer ponteiro que não seja o dono do gesto: é
     // esta linha que impede o segundo dedo de girar ~25° num evento só
     // (200 px × 0,0022 rad/px), medido contra a posição do primeiro
     const passo = this.arrasto.mover(event, performance.now());
     if (!passo) return;
-    if (this.visit && this.arrasto.percorrido > 8) this.cancelVisit();
-    this.girar(passo.dx, passo.dy);
+    if (this.visit && this.arrasto.percorrido > 8) this.cancelVisit(dedo !== null);
+    if (dedo) this.girarComODedo(passo.dx, passo.dy);
+    else this.girar(passo.dx, passo.dy);
   };
 
   /**
@@ -1009,6 +1144,7 @@ export class FreeRoam {
   /** a janela perdeu o foco: o `keyup` das teclas seguradas não vem mais */
   private onBlur = () => {
     this.keys.clear();
+    this.largarOsDedos();
   };
 
   private onWheel = (event: WheelEvent) => {

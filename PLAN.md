@@ -3,7 +3,7 @@ WarpScope — Controles do Atlas e do voo livre: defeitos e toque novo, desde 29
 ## Controles e toque novo — leia isto primeiro; abaixo vem o que já está publicado
 - **Onde:** ramo `controles-toque`, a partir da `main` `c46f4e9e`. NÃO publicar sem a palavra do dono.
 - **Pedido (29/12):** "Conserto os defeitos e preparo o toque novo para você experimentar, sem publicar" (itens 1 e 2 do parecer sobre os controles; medidas em `capturas/parecer-gemini-1229/controles/`).
-- **Fora desta rodada:** a rodada curta do primeiro relatório, voo livre no celular, câmera pelo teclado, o quadro da câmera com o relógio acelerado.
+- **Fora desta rodada:** a rodada curta do primeiro relatório e a câmera pelo teclado.
 
 ### 1. Defeitos (valem para todos, sem chave)
 - **Lugar sem chão não freia o giro.** `SoloDoAlvo.semChao`: quem passa o raio de enquadramento como piso (`escada.ts`, os três `?? raioDeEnquadramentoEstelar`) diz que não há chão; só o freio lê. Piso do zoom e teto da inclinação ficam.
@@ -23,6 +23,15 @@ WarpScope — Controles do Atlas e do voo livre: defeitos e toque novo, desde 29
 - **O disco vale o nome (`discoNoPonto`, `Escolha.alvoNoPonto`):** clicar ou tocar num astro que se vê (3 px de raio ou mais, 16 px de folga em volta) faz o mesmo que o nome dele, com ou sem nome na tela. Texto de nome e marca da lua ganham do disco; com dois discos no ponto vale o da frente. O astro em foco que já enche o quadro não é alvo. Só no Atlas.
 - **O gesto para a viagem (`AtlasRig.assumirAViagem`):** arrastar, inclinar ou pinçar além da folga do clique para a câmera onde está; o destino continua escolhido e só a mira termina de virar para ele. O toque que treme não para. A pinça do trackpad para no toque novo; no anterior ela é a roda. A roda não para: segue acertando a distância da chegada, porque o embalo dela pode ser de antes.
 - **Provas:** `capturas/estrelas-e-navegacao-1230/` (pranchas 1 e 2-v2, ferramentas em `ferramentas/`). Nas fotos, Io está AO LADO de Júpiter; o caso de um disco sobre o outro é só do teste automático (`escolha.test.ts`), e a pinça do trackpad também. Falta o aparelho de verdade.
+
+### 4. Voo livre no celular (30/12, pedido pela coordenação com o aceite do dono; não publicado)
+- **Antes:** com os dedos só dava para olhar e tocar num nome; nada fazia a câmera andar, e o céu corria ao contrário do dedo.
+- **Os gestos (`FreeRoam`, só com toque; mouse e teclado não mudam):** um dedo olha, e o céu acompanha o dedo; dois dedos são uma alavanca: abrir avança, fechar recua, quanto maior o gesto mais rápido (`empuxoDosDedos`: folga de 16 px, 5 vezes a velocidade do lugar em 100 px, no máximo 30), e os dois juntos para o lado olham sem parar de voar. Soltar um dedo para (freio de 0,1 s). Nunca desce abaixo de 3 km do chão. Passar da folga com dois dedos assume uma visita em curso.
+- **Nada fica preso:** toque cancelado, janela sem foco, aba escondida, aparelho girado e saída do modo largam os dedos. A mudança só de altura (a barra do navegador) não larga.
+- **A dica (`DicaDoVooNoToque`):** ensina os seis gestos até a primeira pilotagem; depois só aparece pilotando, com o sentido e a velocidade.
+- **A conta dos dois dedos é uma só** (`dedosNaTela.ts`), do Atlas e do voo.
+- **Provas (celular simulado):** `capturas/acabamento-1230/` (prancha 1, `provas/`, `ferramentas/voo.mjs`).
+- **Limites:** nenhum aparelho de verdade viu isto; no filme pausado o olhar com o dedo continua no sentido antigo; perto de um planeta a câmera do voo livre não o acompanha na órbita (Saturno anda ~20 km/s), como já era.
 
 ### Medido (29/12, simulado, computador e telefone; ferramentas e números em `capturas/parecer-gemini-1229/controles/`)
 - **Chão contra dedo,** de 1,06 a 4 raios da Terra: 1,00 no novo, de lado, para baixo e na diagonal (bancada, erro abaixo de 2%). No app, com os 12 px de folga que o toque guarda para o clique: 0,77 a 0,87 no novo, 0,32 a 0,50 no atual. A 8 raios o limite de uma volta por altura de tela já segura: 0,63.

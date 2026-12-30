@@ -3754,6 +3754,14 @@ export class Director {
     return texto('dica.voo.velocidade', { nota });
   }
 
+  /** o que os dedos estão pilotando agora, por extenso; '' sem dois dedos no comando */
+  get pilotagemComOsDedos(): string {
+    const pilotagem = this.roam.pilotagem;
+    if (!pilotagem) return '';
+    const nota = notaDeDistancia(pilotagem.velocidade * UA_POR_PC, numeroDoIdioma) ?? '—';
+    return texto(pilotagem.avanca ? 'dica.voo.avancando' : 'dica.voo.recuando', { nota });
+  }
+
   /**
    * O ZOOM DA RODA AINDA TEM EMBALO? Porta de LEITURA, publicada junto
    * com `captura` em `window.__director` pelo mesmo motivo dela: quem
