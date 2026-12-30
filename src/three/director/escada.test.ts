@@ -1189,13 +1189,14 @@ describe('a viagem entre dois mundos, com o relógio correndo', () => {
     }
   });
 
-  it('trocar de destino no meio do caminho não arranca a câmera do mundo ao lado dela', () => {
+  /** a câmera saindo da Terra para Júpiter, e só a Terra anda: o passo dela na
+   *  tela é todo de quem leva a câmera */
+  function saindoDaTerra() {
     const b = bancada({ comEfemeride: true, comAnoes: true, comRampa: true });
     const { escada, atlas, camera, maquinaDoTempo } = b;
     const parada = efemerideDeMentira();
     const PASSO_UA = 0.02;
     maquinaDoTempo.efemeride = {
-      // só a Terra anda: o passo dela na tela é todo de quem leva a câmera
       posicaoHeliocentrica(corpo: string, jd = maquinaDoTempo.jdVivo) {
         const p = parada.posicaoHeliocentrica(corpo);
         return corpo === 'earth' ? { ...p, x: p.x + PASSO_UA * (jd - EPOCA_JD_TDB) } : p;
@@ -1206,22 +1207,61 @@ describe('a viagem entre dois mundos, com o relógio correndo', () => {
     assentar(b);
     escada.focarNoCorpo('jupiter', 'corpo');
     const vista = new THREE.Vector3();
-    /** um quadro, um dia: quanto a Terra andou em relação à câmera, em passos dela */
-    const quadro = () => {
-      maquinaDoTempo.jdVivo += 1;
-      escada.recomporAlvo();
+    /** um quadro, `dias` depois: quanto a Terra andou em relação à câmera, em passos dela */
+    const quadro = (dias = 1) => {
+      maquinaDoTempo.jdVivo += dias;
+      if (dias) escada.recomporAlvo();
+      else escada.anotarAPartida();
       atlas.apply(camera, 1, 1200, QUADRO_S);
       const terra = paraPc(maquinaDoTempo.efemeride!.posicaoHeliocentrica('earth'));
       const antes = vista.clone();
       return vista.copy(terra).sub(camera.position).distanceTo(antes) / (PASSO_UA * AU_PARA_PC);
     };
     for (let i = 0; i < 5; i++) quadro();
+    return { ...b, quadro };
+  }
+
+  it('trocar de destino no meio do caminho não arranca a câmera do mundo ao lado dela', () => {
+    const { escada, quadro } = saindoDaTerra();
     escada.focarNoCorpo('eris', 'corpo');
     expect(quadro()).toBeLessThan(0.05);
     // e de novo, saindo da viagem que já tinha saído do meio de outra
     quadro();
     escada.focarNoCorpo('jupiter', 'corpo');
     expect(quadro()).toBeLessThan(0.05);
+  });
+
+  it('o gesto que toma a viagem entrega a câmera ao destino aos poucos, e não num quadro', () => {
+    const { escada, atlas, quadro } = saindoDaTerra();
+    const destino = atlas.alvo.clone();
+    expect(atlas.assumirAViagem()).toBe(true);
+    let antes = quadro();
+    expect(antes).toBeLessThan(0.05);
+    // pausa e inversão no meio da troca não dão tranco
+    for (let i = 1; atlas.animando; i++) {
+      const passo = quadro(i === 10 ? 0 : i > 20 ? -1 : 1);
+      if (i === 10) expect(passo).toBeLessThan(1e-6);
+      else {
+        expect(Math.abs(passo - antes)).toBeLessThan(0.1);
+        antes = passo;
+      }
+    }
+    // no fim a câmera é do destino, que continua o escolhido
+    expect(quadro()).toBeCloseTo(1, 6);
+    expect(atlas.alvo.distanceTo(destino)).toBe(0);
+    expect(escada.escadaViva.alvo).toMatchObject({ id: 'jupiter' });
+  });
+
+  it('a viagem que sai do meio da troca parte com a câmera dividida entre os dois mundos', () => {
+    const { escada, atlas, quadro } = saindoDaTerra();
+    atlas.assumirAViagem();
+    let antes = 0;
+    for (let i = 0; i < 12; i++) antes = quadro();
+    expect(antes).toBeGreaterThan(0.1);
+    expect(antes).toBeLessThan(0.9);
+    // o destino já leva a câmera nessa parte, e a Terra ainda no resto
+    escada.focarNoCorpo('eris', 'corpo');
+    expect(Math.abs(atlas.lerPartida()! - antes)).toBeLessThan(0.1);
   });
 
   it('um corte seco no meio da viagem assenta a câmera: a próxima parte inteira de onde ela está', () => {

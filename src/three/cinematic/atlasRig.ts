@@ -628,6 +628,9 @@ const _foco = new THREE.Vector3();
 const _inverso = new THREE.Quaternion();
 const _quatDaTela = new THREE.Quaternion();
 const _quatDoDesvio = new THREE.Quaternion();
+const _posAntes = new THREE.Vector3();
+const _quatAntes = new THREE.Quaternion();
+const _quatAgora = new THREE.Quaternion();
 /** a base de uma pose pura, montada como o `lookAt` da câmera monta */
 const _baseDaPose = new THREE.Matrix4();
 /** o eixo `z` do frame de repouso — a mira, e o eixo do roll */
@@ -864,9 +867,13 @@ export class AtlasRig {
   private readonly vistaNaRampa = new THREE.Quaternion();
   private readonly destinoNaRampa = new THREE.Quaternion();
   private giroNaRampa = 0;
-  /** o quanto a vista da tela estava virada em relação ao destino quando o
-   *  gesto tomou a viagem (`assumirAViagem`); `null` = a rampa é outra */
+  /** o quanto a vista do último quadro ainda está virada em relação ao destino,
+   *  depois que o gesto tomou a viagem (`assumirAViagem`); `null` = a rampa é outra */
   private miraTomada: THREE.Quaternion | null = null;
+  /** quanto a câmera ainda era do mundo de onde saiu quando o gesto a tomou, e
+   *  o que ele andou neste passo do relógio (`levarATomada`) */
+  private levadaNaTomada = 0;
+  private readonly passoDaPartida = new THREE.Vector3();
   /** a volta desta viagem em torno do destino (`desviarDoDestino`); `rad` 0 = caminho livre */
   private readonly desvio = { eixo: new THREE.Vector3(), rad: 0, meio: 0 };
   private readonly partida = {
@@ -1194,7 +1201,8 @@ export class AtlasRig {
    * quiser chegar pede de novo. A posição e a distância já são do dedo no
    * quadro seguinte; só a MIRA, que no meio do caminho não olha para o alvo,
    * termina de virar para ele por cima do gesto. Sem viagem não faz nada, e
-   * por isso cada viagem só é tomada uma vez.
+   * por isso cada viagem só é tomada uma vez. Com o relógio correndo ela
+   * também termina de trocar de mundo enquanto a mira vira (`levarATomada`).
    */
   assumirAViagem(): boolean {
     if (!this.emViagem) return false;
@@ -1222,6 +1230,8 @@ export class AtlasRig {
     this.rampaDuracaoS = Math.min(RAMPA_MAX_S, RAMPA_DO_DEGRAU_S + RAMPA_POR_RADIANO_S * pan);
     this.rampaT = 0;
     this.giroNaRampa = 0;
+    this.levadaNaTomada = 1 - this.parteNaTela;
+    this.passoDaPartida.set(0, 0, 0);
     return true;
   }
 
@@ -1359,9 +1369,13 @@ export class AtlasRig {
   ) {
     const podeVirar = opcoes.rampa === true && !opcoes.chegar && this.rampaT >= 1 && !!this.pai;
     if (podeVirar) this.partirDoEstado();
-    if (podeVirar || (this.rampaT < 1 && !this.viajando)) {
-      this.levarAPartida(_delta.copy(alvo).sub(this.alvo));
-    }
+    const tomada = this.tomadaNoAr && !opcoes.chegar;
+    _delta.copy(alvo).sub(this.alvo);
+    if (tomada) {
+      this.escreverPontas(this.distancia);
+      _posAntes.copy(_posDestino);
+      inclinarQuat(_quatAntes.copy(_quatDestino), this.incl);
+    } else if (podeVirar || (this.rampaT < 1 && !this.viajando)) this.levarAPartida(_delta);
     this.alvo.copy(alvo);
     this.raio = raio;
     this.eixoDe.copy(eixoDe);
@@ -1374,6 +1388,8 @@ export class AtlasRig {
     }
     this.polo.copy(opcoes.polo ?? POLO_ECLIPTICO);
     if (this.naChegada && opcoes.chegar) this.giroDaChegada(this.giro);
+    if (tomada) this.levarATomada(_delta);
+    this.passoDaPartida.set(0, 0, 0);
     if (podeVirar && this.pai && this.virouALua(this.pai)) {
       this.viajar();
       this.rampaDuracaoS = VIRADA_DA_LUA_S;
@@ -1399,8 +1415,57 @@ export class AtlasRig {
     return parte;
   }
 
+  /**
+   * A CÂMERA TOMADA TROCA DE MUNDO AOS POUCOS (30/12/2026). No meio da viagem
+   * ela andava em parte com o mundo de onde saiu; entregue inteira ao destino
+   * no quadro do gesto, o mundo ao lado dela fugia na velocidade relativa dos
+   * dois (Io a 10⁵: de 9 a 39 raios num quadro). A parte dele se desfaz com o
+   * giro da mira, e a pose que o gesto edita segue escrita em volta do destino:
+   * `_posAntes` e `_quatAntes` são ela antes do passo do relógio, `passo` é o
+   * do destino. O gesto vira a vista inteiro; o relógio, só na parte já feita.
+   */
+  private levarATomada(passo: THREE.Vector3) {
+    const levada = this.levadaDaPartida;
+    const vista = _quatDaTela.copy(_quatAntes).multiply(this.miraTomada!);
+    this.escreverPontas(this.distancia);
+    // a lua que troca de lado neste passo não leva a câmera junto
+    inclinarQuat(_quatAgora.copy(_quatDestino), this.incl);
+    if (_quatAgora.angleTo(_quatAntes) > VIRADA_NA_RAMPA_RAD) _posDestino.copy(_posAntes).add(passo);
+    _upAgora.set(0, 1, 0).applyQuaternion(_quatDestino);
+    _posDestino.lerp(_posAntes.add(this.passoDaPartida), levada);
+    _dirB.copy(_posDestino).sub(this.alvo);
+    const distancia = Math.max(_dirB.length(), this.pisoDeZoom);
+    this.repousoDe(this.eixoDe, this.alvo, this.pai, this.polo, _repouso);
+    giroQueProduz(_dirB.normalize(), _upAgora, _repouso, this.polo, this.giro);
+    this.distanciaPinada = distancia;
+    this.escreverPontas(distancia);
+    inclinarQuat(_quatDestino, this.incl);
+    const doRelogio = _quatDestino.clone().multiply(_inverso.copy(_quatAntes).invert());
+    vista.premultiply(_inverso.identity().slerp(doRelogio, this.giroNaRampa));
+    this.miraTomada!.copy(_quatDestino).invert().multiply(vista);
+  }
+
+  /** o gesto tomou a viagem e a mira ainda não chegou ao destino */
+  private get tomadaNoAr(): boolean {
+    return this.miraTomada !== null && this.rampaT < 1;
+  }
+
+  /** quanto da câmera ainda anda com o mundo de onde ela saiu */
+  private get levadaDaPartida(): number {
+    return this.tomadaNoAr ? this.levadaNaTomada * (1 - this.giroNaRampa) : 0;
+  }
+
+  /** o mundo de onde a câmera saiu ainda a leva? — na viagem, e na tomada que a desfaz */
+  get deixandoUmMundo(): boolean {
+    return this.emViagem || this.tomadaNoAr;
+  }
+
   /** leva a pose de partida da rampa: `passo` é o quanto o mundo dela andou */
   levarAPartida(passo: THREE.Vector3) {
+    if (this.tomadaNoAr) {
+      this.passoDaPartida.add(passo);
+      return;
+    }
     const p = this.partida;
     p.alvo.add(passo);
     p.eixoDe.add(passo);
@@ -1584,7 +1649,8 @@ export class AtlasRig {
     }
     // a viagem tomada pelo gesto: a câmera já é a do destino, e só a mira desliza
     if (this.miraTomada) {
-      vista.copy(_quatDestino).multiply(_inverso.identity().slerp(this.miraTomada, 1 - giro));
+      const falta = (1 - giro) / (1 - this.giroNaRampa);
+      vista.copy(_quatDestino).multiply(_inverso.identity().slerp(this.miraTomada, falta));
       quat.copy(vista);
       pos.copy(_posDestino);
       return 0;
@@ -2689,13 +2755,14 @@ export class AtlasRig {
     const incl = this.poseDaRampa(camera.position, this.vistaNaRampa, camera.quaternion);
     this.giroNaRampa = _ponto.giro;
     this.destinoNaRampa.copy(_quatDestino);
+    this.miraTomada?.copy(_quatDestino).invert().multiply(this.vistaNaRampa);
     const horizonte = this.partida.horizonte + (this.ateOHorizonte - this.partida.horizonte) * _ponto.giro;
     this.olharPelaLente(
       camera, incl, this.enquadrarNaTela(camera, fatorUi, larguraPx, this.raio, extra, lente), lente, horizonte
     );
     this.lenteNaTela = lente;
     this.horizonteNaTela = horizonte;
-    if (this.viajando) this.parteNaTela = _ponto.daPartida;
+    this.parteNaTela = this.viajando ? _ponto.daPartida : 1 - this.levadaDaPartida;
   }
 
   /**

@@ -1938,7 +1938,7 @@ export class Escada {
     const chegar = saltos !== this.saltosDaChegada;
     this.saltosDaChegada = saltos;
     this.anotarAPartida();
-    if (this.atlas.emViagem) {
+    if (this.atlas.deixandoUmMundo) {
       for (const { alvo, peso } of this.deixados) {
         const antes = this.posicaoNoInstante(alvo, this.jdDoAlvo);
         const agora = this.posicaoNoInstante(alvo, jdVivo);
