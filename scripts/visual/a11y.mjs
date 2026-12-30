@@ -1921,7 +1921,7 @@ try {
   );
   // um cartão só, com todas as linhas juntas, sem véu, furo nem "1 de N"
   conferir(
-    convite.linhas.length === N_PASSOS && /clique num nome/i.test(convite.linhas[0] || '')
+    convite.linhas.length === N_PASSOS && /clique no astro ou no nome/i.test(convite.linhas[0] || '')
       && !convite.veu && !convite.conta,
     `atlas: o convite mostra as ${N_PASSOS} linhas juntas, sem véu nem contagem`
       + ` ("${convite.linhas.join('" · "')}")`

@@ -560,8 +560,8 @@ export const PT = {
   'convite.olhar': 'arraste para olhar em volta',
   'convite.voar': 'w a s d para voar · q e para subir e descer',
   'convite.visitar': 'clique num nome para visitar a estrela',
-  'convite.atlas.escolherMouse': 'clique num nome para escolher o astro — dois cliques vão até ele',
-  'convite.atlas.escolherToque': 'toque num nome para escolher o astro — toque duas vezes para ir até ele',
+  'convite.atlas.escolherMouse': 'clique no astro ou no nome para escolher — dois cliques vão até ele',
+  'convite.atlas.escolherToque': 'toque no astro ou no nome para escolher — toque duas vezes para ir até ele',
   'convite.atlas.gestosMouse': 'arraste para girar · a roda aproxima · shift + arrastar inclina a vista',
   'convite.atlas.gestosToque': 'arraste para girar · a pinça aproxima e afasta · dois dedos para cima inclinam a vista',
   // a chegada pela Terra (`?entrada=terra`): os dois gestos, no mouse e no toque, e

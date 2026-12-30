@@ -525,8 +525,8 @@ export const EN: Record<keyof typeof PT, string> = {
   'convite.olhar': 'drag to look around',
   'convite.voar': 'w a s d to fly · q e to rise and sink',
   'convite.visitar': 'click a name to visit the star',
-  'convite.atlas.escolherMouse': 'click a name to choose it — double-click to travel there',
-  'convite.atlas.escolherToque': 'tap a name to choose it — double-tap to travel there',
+  'convite.atlas.escolherMouse': 'click an object or its name to choose it — double-click to travel there',
+  'convite.atlas.escolherToque': 'tap an object or its name to choose it — double-tap to travel there',
   'convite.atlas.gestosMouse': 'drag to orbit · the wheel zooms · shift + drag tilts the view',
   'convite.atlas.gestosToque': 'drag to orbit · pinch to zoom · two fingers up tilt the view',
   // the arrival by the Earth (`?entrada=terra`): both gestures, on mouse and on touch, and
