@@ -1099,6 +1099,8 @@ export default function App() {
     trocarEscalaUi,
     rotulos3d,
     trocarRotulos3d,
+    toqueNovo,
+    trocarToqueNovo,
     alternarCamada,
     espelharFilme,
   } = useEspelhoDaUrl({ directorRef, phase, alvo: escada.alvo, indice, quality });
@@ -1863,6 +1865,8 @@ export default function App() {
         onEscalaUi={trocarEscalaUi}
         rotulos3d={rotulos3d}
         onRotulos3d={trocarRotulos3d}
+        toqueNovo={toqueNovo}
+        onToqueNovo={trocarToqueNovo}
         urlParaCopiar={() => urlComMomento().toString()}
         onReverConvite={
           hud.dicaDeVoo || phase === 'atlas'

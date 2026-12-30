@@ -506,6 +506,25 @@ export const FREIO_DO_SOLO_RAIOS = 3;
 export const FREIO_MINIMO_DO_SOLO = 0.03;
 
 /**
+ * O TOQUE NOVO (29/12, atrás da chave `toqueNovo`): o ponto do chão que está
+ * sob o dedo fica sob o dedo (`arrastarOChao`). Longe, onde isso pediria giro
+ * demais, vale uma volta por altura de tela. Perto do horizonte um pixel cobre
+ * chão sem fim, e a FOLGA segura o giro em quatro vezes o do chão reto abaixo.
+ */
+const FOLGA_DO_CHAO = 4;
+/** quanto do giro anterior sobrevive a um quadro: tira o tremor, sem atraso que se sinta */
+const SUAVIZACAO_DO_TOQUE_NOVO = 0.5;
+/** a memória da velocidade do dedo: quem para antes de soltar não embala */
+const MEMORIA_DO_DEDO_S = 0.04;
+/** o embalo ao soltar: em quanto tempo ele cai a um terço... */
+export const EMBALO_DO_GIRO_S = 0.35;
+/** ...o mais forte (meia volta de longe, uma tela de chão de perto), o mais
+ *  fraco que conta como embalo e onde ele acaba, em rad/s antes do freio */
+const EMBALO_MAX = 9;
+const EMBALO_MINIMO = 0.15;
+const EMBALO_MORTO = 0.02;
+
+/**
  * QUANTO DEMORA O ENDIREITAR, em segundos — a rampa do botão de
  * bússola. Meio segundo é a mesma duração de `RAMPA_DO_DEGRAU_S`, e
  * pelo mesmo motivo: é o tempo em que o olho segue uma troca sem
@@ -685,6 +704,11 @@ export class AtlasRig {
    * MORRER MACIO ao soltar em vez de parar seco (item 102, P1).
    */
   private readonly suav = { altura: 0, volta: 0 };
+  /** o chão acompanha o dedo, com embalo ao soltar; desligado, o giro de sempre */
+  toqueNovo = false;
+  /** a velocidade do dedo e o embalo que ele deixou, em rad/s antes do freio */
+  private readonly dedo = { altura: 0, volta: 0 };
+  private readonly embalo = { altura: 0, volta: 0 };
   /**
    * A INCLINAÇÃO θ (07/10, "câmera mais livre"), em radianos: depois do
    * `lookAt(alvo)` a vista arfa θ rumo ao alto da tela — o olhar sai do
@@ -1707,6 +1731,23 @@ export class AtlasRig {
   }
 
   /**
+   * O ZOOM DO TOQUE NOVO: o `zoomEfetivo` que multiplica a ALTURA sobre o chão
+   * por `fator` (a distância, onde não há chão). É o que faz o chão crescer na
+   * medida dos dedos: por distância, dobrar a pinça a 3 raios já cortava a
+   * altura por 5. Do piso para dentro o resto vai à lente, na mesma régua.
+   */
+  zoomNaAltura(fator: number): number {
+    const zoom = this.zoomEfetivo;
+    if (!(fator > 0) || !Number.isFinite(fator)) return zoom;
+    const piso = this.pisoDeZoom;
+    const chao = this.semChao ? 0 : Math.min(this.reguaDoSolo, piso);
+    const doPiso = piso - chao;
+    const altura = (zoom >= piso || doPiso === 0 ? zoom - chao : (doPiso * zoom) / piso) * fator;
+    const novo = altura >= doPiso || doPiso === 0 ? chao + altura : (piso * altura) / doPiso;
+    return THREE.MathUtils.clamp(novo, this.pisoEfetivo, Math.max(piso, this.tetoDeZoom));
+  }
+
+  /**
    * PINA O ZOOM DA RODA (`zoomEfetivo`). Do piso para cima é
    * `pinarDistancia`, com a lente na casa; abaixo dele, num alvo com
    * luneta, a câmera fica NO piso e a lente fecha, até o batente. O
@@ -2029,6 +2070,90 @@ export class AtlasRig {
   }
 
   /**
+   * O ARRASTO DO TOQUE NOVO, de um ponto da tela a outro (px): gira o que leva
+   * o chão que estava sob o dedo a ficar sob ele — a conta é pelo raio que sai
+   * da câmera, então vale também com a vista no horizonte. Um eixo de cada vez,
+   * para o arrasto na borda do globo girar em vez de rolar. Entra na mesma
+   * caixa, dividido pelo freio que o consumo multiplica.
+   */
+  arrastarOChao(
+    camera: THREE.PerspectiveCamera,
+    de: { x: number; y: number },
+    ate: { x: number; y: number },
+    larguraPx: number,
+    alturaPx: number
+  ) {
+    const dx = ate.x - de.x;
+    const dy = ate.y - de.y;
+    // no meio de uma viagem a câmera não é a do alvo: vale o ganho de sempre
+    if (this.rampaT < 1) {
+      this.addOrbitDelta(dx, dy);
+      return;
+    }
+    const tan = Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2);
+    const regua = this.semChao ? 0 : this.reguaDoSolo;
+    const abaixo = (2 * tan * (this.distancia - regua)) / (alturaPx * regua);
+    const volta = (2 * Math.PI * this.lenteNaTela) / alturaPx;
+    const teto = regua > 0 && abaixo > 0 ? Math.min(volta, FOLGA_DO_CHAO * abaixo) : volta;
+    const chao = (x: number, y: number, out: THREE.Vector3): boolean => {
+      out.set(
+        ((2 * x) / larguraPx - 1) * tan * (larguraPx / alturaPx),
+        (1 - (2 * y) / alturaPx) * tan,
+        -1
+      ).normalize().applyQuaternion(camera.quaternion);
+      _delta.copy(camera.position).sub(this.alvo);
+      const b = _delta.dot(out);
+      const raiz = b * b - _delta.lengthSq() + regua * regua;
+      if (!(regua > 0 && b < 0 && raiz > 0)) return false;
+      out.multiplyScalar(-b - Math.sqrt(raiz)).add(_delta);
+      return true;
+    };
+    const noChao = chao(de.x, de.y, _dirA);
+    const gira = (px: number, x: number, y: number): number => {
+      const arco = noChao && chao(x, y, _dirB) ? _dirA.angleTo(_dirB) : Infinity;
+      return Math.sign(px) * Math.min(arco, Math.abs(px) * teto);
+    };
+    const freio = this.freioDoSolo;
+    const giroVolta = gira(dx, ate.x, de.y) / freio;
+    const giroAltura = gira(dy, de.x, ate.y) / freio;
+    this.naChegada = false;
+    if (Number.isFinite(giroVolta)) this.entrada.volta += giroVolta;
+    if (Number.isFinite(giroAltura)) this.entrada.altura += giroAltura;
+  }
+
+  /** O DEDO SOLTOU: o giro segue na velocidade dele e morre sozinho */
+  embalarOGiro() {
+    const { altura, volta } = this.dedo;
+    const v = Math.hypot(altura, volta);
+    this.segurarOGiro();
+    if (!(v > EMBALO_MINIMO)) return;
+    const f = Math.min(1, EMBALO_MAX / v);
+    this.embalo.altura = altura * f;
+    this.embalo.volta = volta * f;
+  }
+
+  /** O DEDO ENCOSTOU: o embalo para na hora. Diz se havia um. */
+  segurarOGiro(): boolean {
+    const ia = this.embalandoGiro;
+    this.dedo.altura = this.dedo.volta = 0;
+    this.embalo.altura = this.embalo.volta = 0;
+    return ia;
+  }
+
+  /** o giro ainda anda sozinho depois de o dedo soltar? (a captura espera) */
+  get embalandoGiro(): boolean {
+    return this.embalo.altura !== 0 || this.embalo.volta !== 0;
+  }
+
+  /** o que o embalo anda num eixo neste quadro (a integral exata, em qualquer taxa) */
+  private gastarOEmbalo(eixo: 'altura' | 'volta', dt: number): number {
+    const v = this.embalo[eixo];
+    const fica = Math.exp(-dt / EMBALO_DO_GIRO_S);
+    this.embalo[eixo] = Math.abs(v * fica) < EMBALO_MORTO ? 0 : v * fica;
+    return v * EMBALO_DO_GIRO_S * (1 - fica);
+  }
+
+  /**
    * O GESTO DA INCLINAÇÃO (07/10): o deslocamento VERTICAL, em px de tela,
    * de Shift + arrastar, do botão direito ou dos dois dedos juntos.
    * ARRASTAR PARA CIMA levanta a vista rumo ao horizonte (`dy < 0`
@@ -2063,7 +2188,7 @@ export class AtlasRig {
     let passo: number;
     if (dt > 0) {
       const quadros = dt * 60;
-      const k = SUAVIZACAO_DO_GIRO ** quadros;
+      const k = this.suavizacao ** quadros;
       passo = entrada * (1 - k) + e.suav * k;
       if (Math.abs(passo) < GIRO_MORTO_RAD * quadros) passo = 0;
       e.suav = passo;
@@ -2123,7 +2248,7 @@ export class AtlasRig {
     let passoVolta: number;
     if (dt > 0) {
       const quadros = dt * 60;
-      const k = SUAVIZACAO_DO_GIRO ** quadros;
+      const k = this.suavizacao ** quadros;
       const morto = GIRO_MORTO_RAD * quadros;
       passoAltura = entradaAltura * (1 - k) + this.suav.altura * k;
       passoVolta = entradaVolta * (1 - k) + this.suav.volta * k;
@@ -2136,6 +2261,13 @@ export class AtlasRig {
       if (entradaVolta === 0 && Math.abs(passoVolta) < morto) passoVolta = 0;
       this.suav.altura = passoAltura;
       this.suav.volta = passoVolta;
+      if (this.toqueNovo) {
+        const lembra = Math.exp(-dt / MEMORIA_DO_DEDO_S);
+        this.dedo.altura = this.dedo.altura * lembra + (entradaAltura / dt) * (1 - lembra);
+        this.dedo.volta = this.dedo.volta * lembra + (entradaVolta / dt) * (1 - lembra);
+        passoAltura += this.gastarOEmbalo('altura', dt);
+        passoVolta += this.gastarOEmbalo('volta', dt);
+      }
     } else {
       passoAltura = entradaAltura + this.suav.altura;
       passoVolta = entradaVolta + this.suav.volta;
@@ -2188,8 +2320,13 @@ export class AtlasRig {
     this.giro.multiply(_passoDoGiro).normalize();
   }
 
+  private get suavizacao(): number {
+    return this.toqueNovo ? SUAVIZACAO_DO_TOQUE_NOVO : SUAVIZACAO_DO_GIRO;
+  }
+
   /** o dedo largou e a inércia acabou: nada mais a girar neste alvo */
   private esquecerOGiro() {
+    this.segurarOGiro();
     this.entrada.altura = 0;
     this.entrada.volta = 0;
     this.suav.altura = 0;
@@ -2315,6 +2452,8 @@ export class AtlasRig {
   endireitar() {
     const desvio = this.desvioDoHorizonte;
     if (!Number.isFinite(desvio) || desvio === 0) return;
+    // o embalo cancelaria o endireitar como se fosse o dedo
+    this.segurarOGiro();
     // o alvo é ZERAR o desvio, então o que se aplica é o negativo dele
     this.endireitando.total = -desvio;
     this.endireitando.t = 0;

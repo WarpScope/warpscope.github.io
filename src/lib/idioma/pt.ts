@@ -377,6 +377,11 @@ export const PT = {
   'ajustes.rotulos3d': 'Rótulos 3D',
   'ajustes.rotulos3dNota':
     'Os nomes dos corpos viram texto dentro da própria cena, com profundidade — o visual do projeto irmão. Quem aparece continua sendo decidido pelas mesmas regras de sempre, e o anel segue sendo o alvo do clique. Vale no Atlas; experimental.',
+  'ajustes.toque': 'Toque e mouse',
+  'ajustes.toqueNota':
+    'No novo, o chão acompanha o dedo e segue girando um pouco quando você solta, e o zoom anda pela altura. No atual, tudo como sempre foi. Vale no Atlas; experimental.',
+  'ajustes.toqueAtual': 'Atual',
+  'ajustes.toqueNovo': 'Novo',
   'ajustes.desligados': 'Desligados',
   'ajustes.ligados': 'Ligados',
   'ajustes.convite': 'Convite',

@@ -77,6 +77,8 @@ export const ESTALO_EM_PX = 100;
  */
 export const PASSO_LOG_PERTO = 0.05;
 export const PASSO_LOG_LONGE = 0.2;
+/** o passo de perto no TOQUE NOVO, em décadas de ALTURA: um estalo muda um quarto dela */
+export const PASSO_LOG_DA_ALTURA = 0.1;
 
 /**
  * ATRITO exponencial, por segundo: `v ← v·exp(−F·dt)`. 8/s é o número
@@ -107,6 +109,18 @@ export const ZONA_MORTA = 0.1;
  * 1,25%).
  */
 export const IMPULSO_POR_ESTALO = ATRITO_POR_S;
+
+/** acima disto, em px, a roda com Ctrl é a roda de um mouse, não a pinça do trackpad */
+const PINCA_MAX_PX = 50;
+
+/**
+ * A PINÇA DO TRACKPAD no TOQUE NOVO: por quanto a altura se multiplica, ou
+ * `null` se o evento é de roda. O navegador escreve `deltaY = −100·ln(escala)`.
+ */
+export function fatorDaPincaDoTrackpad(giro: GiroDeRoda): number | null {
+  if (!giro.ctrlKey || giro.deltaMode !== 0 || !(Math.abs(giro.deltaY) < PINCA_MAX_PX)) return null;
+  return Math.exp(giro.deltaY / 100);
+}
 
 /** O que chega do navegador — só os três campos que decidem. */
 export interface GiroDeRoda {

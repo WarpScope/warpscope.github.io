@@ -24,15 +24,23 @@ import {
   BOTAO_SECUNDARIO,
   limiarDeClique,
 } from '../arrastoDePonteiro';
-import { ZoomDaRoda, pixelsDaPinca } from '../zoomDaRoda';
+import { ZoomDaRoda, fatorDaPincaDoTrackpad, pixelsDaPinca } from '../zoomDaRoda';
 
 export interface FiosDosGestos {
   /** viagem congelada — arrastar olha ao redor */
   pauseLookAtivo: () => boolean;
   /** a fase é 'atlas' — arrastar orbita, clique escolhe, roda dá zoom */
   noAtlas: () => boolean;
-  /** atlas.addOrbitDelta + perturbar (a captura recomeça) */
-  orbitar: (dx: number, dy: number) => void;
+  /** o giro do Atlas + perturbar (a captura recomeça); `x, y` = onde o dedo está */
+  orbitar: (dx: number, dy: number, x: number, y: number) => void;
+  /** o toque novo está ligado? (`AtlasRig.toqueNovo`) — a pinça é direta, sem embalo */
+  toqueNovo: () => boolean;
+  /** o último dedo soltou depois de arrastar: o giro pode seguir sozinho */
+  soltar: () => void;
+  /** um dedo encostou: o giro que seguia sozinho para. Diz se havia um. */
+  segurar: () => boolean;
+  /** a pinça do toque novo: por quanto a altura se multiplica agora */
+  pinca: (fator: number) => void;
   /**
    * atlas.addTiltDelta + perturbar — o deslocamento VERTICAL (px) do
    * gesto que inclina: dois dedos juntos, Shift + arrastar, botão direito
@@ -128,8 +136,8 @@ export function ligarGestos(canvas: HTMLCanvasElement, fios: FiosDosGestos) {
   const inclinando = new ArrastoDePonteiro();
   const roda = new ZoomDaRoda();
 
-  /** este gesto começou fechando uma folha? então ele não escolhe nada */
-  let gestoFechouGaveta = false;
+  /** este gesto começou fechando uma folha, ou parando o giro? então ele não escolhe nada */
+  let gestoJaServiu = false;
 
   /**
    * OS DEDOS VIVOS NO CANVAS — a memória da PINÇA, e ela existe porque a
@@ -209,8 +217,9 @@ export function ligarGestos(canvas: HTMLCanvasElement, fios: FiosDosGestos) {
     // toque foi no céu" — quem toca a própria folha não passa por aqui,
     // porque ela é outro nó, por cima. É o mesmo lugar em que o selo
     // escuta o clique fora dele.
-    gestoFechouGaveta = gavetaQueOToqueFecha();
-    if (gestoFechouGaveta) fios.fecharGavetas();
+    gestoJaServiu = gavetaQueOToqueFecha();
+    if (gestoJaServiu) fios.fecharGavetas();
+    if (fios.segurar()) gestoJaServiu = true;
     if (!fios.pauseLookAtivo() && !fios.noAtlas()) return;
     dedos.set(event.pointerId, { x: event.clientX, y: event.clientY });
     // O SEGUNDO DEDO SUSPENDE O ARRASTO. Sem isto o primeiro dedo
@@ -246,7 +255,7 @@ export function ligarGestos(canvas: HTMLCanvasElement, fios: FiosDosGestos) {
     // faria o cursor piscar. Classe direto no canvas, sem re-render.
     //
     // COM GAVETA ABERTA O CLIQUE NÃO ESCOLHE: o `pointerdown` fecha a
-    // folha e o `pointerup` engole a seleção (`gestoFechouGaveta`,
+    // folha e o `pointerup` engole a seleção (`gestoJaServiu`,
     // abaixo) — a promessa do cursor tem de calar quando o clique não a
     // cumpriria. `gavetaQueOToqueFecha()` é a MESMA guarda que o
     // `pointerdown` consulta; duas cópias da pergunta poderiam divergir.
@@ -281,7 +290,10 @@ export function ligarGestos(canvas: HTMLCanvasElement, fios: FiosDosGestos) {
       dedos.set(event.pointerId, { x: event.clientX, y: event.clientY });
       if (dedos.size === 2 && fios.noAtlas()) {
         const agora = distanciaDosDedos();
-        if (pincaAnterior > 0 && agora > 0) roda.empurrar(pixelsDaPinca(agora / pincaAnterior));
+        if (pincaAnterior > 0 && agora > 0) {
+          if (fios.toqueNovo()) fios.pinca(pincaAnterior / agora);
+          else roda.empurrar(pixelsDaPinca(agora / pincaAnterior));
+        }
         pincaAnterior = agora;
         // ...e o que os dois andaram juntos na vertical INCLINA
         const dy = inclinacaoDosDedos(event.pointerId, event.clientY - dedoAntes.y);
@@ -308,7 +320,7 @@ export function ligarGestos(canvas: HTMLCanvasElement, fios: FiosDosGestos) {
       // dica prometia "girar em torno do alvo" e o que existia era uma
       // subida em latitude. Agora a horizontal dá a volta e a vertical
       // sobe e desce, cada uma no seu eixo (ver `addOrbitDelta`).
-      fios.orbitar(passo.dx, passo.dy);
+      fios.orbitar(passo.dx, passo.dy, event.clientX, event.clientY);
     } else if (fios.pauseLookAtivo()) {
       fios.olhar(passo.dx, passo.dy);
     }
@@ -344,16 +356,17 @@ export function ligarGestos(canvas: HTMLCanvasElement, fios: FiosDosGestos) {
     // imobilidade do PAR usa o MESMO `limiarDeClique` — que desde
     // 2026-08-23 responde ao `pointerType`: 6 px são de mão sobre botão,
     // e um dedo anda o dobro disso só de apoiar.
-    const fechouNesteGesto = gestoFechouGaveta;
-    gestoFechouGaveta = false;
+    const jaServiu = gestoJaServiu;
+    gestoJaServiu = false;
     dedoSaiu(event);
     const agora = performance.now();
     // o arrasto que inclina acaba aqui, e o clique curto dele não escolhe
     inclinando.soltar(event, agora);
     const curto = arrasto.soltar(event, agora);
+    if (!curto && dedos.size === 0) fios.soltar();
     if (!curto || !fios.noAtlas()) return;
     // o gesto já fez a coisa dele lá no `pointerdown`
-    if (fechouNesteGesto) return;
+    if (jaServiu) return;
     const parado = limiarDeClique(event.pointerType);
     const segundoDoPar =
       agora - ultimoCliqueMs < JANELA_DO_DUPLO_MS &&
@@ -401,7 +414,7 @@ export function ligarGestos(canvas: HTMLCanvasElement, fios: FiosDosGestos) {
    * assumiu o gesto), este é o único aviso que chega.
    */
   const onPointerCancel = (event: PointerEvent) => {
-    gestoFechouGaveta = false;
+    gestoJaServiu = false;
     dedoSaiu(event);
     inclinando.cancelar(event);
     arrasto.cancelar(event);
@@ -428,7 +441,9 @@ export function ligarGestos(canvas: HTMLCanvasElement, fios: FiosDosGestos) {
   const onRoda = (evento: WheelEvent) => {
     if (fios.noAtlas()) {
       evento.preventDefault();
-      roda.girar(evento, window.innerHeight);
+      const pinca = fios.toqueNovo() ? fatorDaPincaDoTrackpad(evento) : null;
+      if (pinca !== null) fios.pinca(pinca);
+      else roda.girar(evento, window.innerHeight);
       return;
     }
     // NO FILME PAUSADO a roda é a LENTE (item 100, fase 2) — o modo

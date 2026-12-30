@@ -3879,3 +3879,113 @@ describe('a luneta (02/12) — no piso a roda fecha a lente, a câmera não anda
     expect(batente / casa).toBeCloseTo(K_MIN, 6);
   });
 });
+
+// O TOQUE NOVO (29/12, atrás da chave): o chão fica sob o dedo, embala ao
+// soltar, e o zoom anda pela altura.
+describe('o toque novo', () => {
+  const QUADRO = 1 / 60;
+  const R = 2e-10;
+  const [L, A] = [1600, 900];
+  const alvo = new THREE.Vector3(4.8e-6, 2e-7, 1e-7);
+  const noCorpo = (raios: number, extra?: { base: number; direita: number }) => {
+    const cam = new THREE.PerspectiveCamera(ATLAS_FOV_GRAUS, L / A, 1e-14, 1);
+    const rig = new AtlasRig();
+    rig.toqueNovo = true;
+    const quadro = (dt = QUADRO) => rig.apply(cam, 1, L, dt, extra);
+    rig.focar(alvo, R, alvo, { pisoRaio: R, kDoPiso: 1.064, raioMedio: R });
+    quadro();
+    rig.pinarDistancia(raios * R);
+    quadro();
+    const arrasta = (x: number, y: number, dx: number, dy: number, quadros: number) => {
+      for (let i = 0; i < quadros; i++) {
+        const de = { x: x + (dx * i) / quadros, y: y + (dy * i) / quadros };
+        rig.arrastarOChao(cam, de, { x: de.x + dx / quadros, y: de.y + dy / quadros }, L, A);
+        quadro();
+      }
+    };
+    return { cam, rig, quadro, arrasta };
+  };
+  /** o ponto do chão sob um pixel */
+  const chaoSob = (cam: THREE.PerspectiveCamera, x: number, y: number) => {
+    const v = new THREE.Vector3((2 * x) / L - 1, 1 - (2 * y) / A, 0.5);
+    const tan = Math.tan((cam.fov * GRAU) / 2);
+    v.set(v.x * tan * cam.aspect, v.y * tan, -1).normalize().applyQuaternion(cam.quaternion);
+    const ponto = new THREE.Ray(cam.position, v).intersectSphere(new THREE.Sphere(alvo, R), new THREE.Vector3());
+    if (!ponto) throw new Error('o dedo não está no chão');
+    return ponto;
+  };
+
+  it('o ponto do chão sob o dedo segue o dedo, em qualquer altura, com e sem ficha', () => {
+    for (const raios of [1.07, 1.12, 1.5, 2.5]) {
+      for (const extra of [undefined, { base: 0, direita: 0.26 }]) {
+        for (const [dx, dy] of [[120, 0], [0, 80]]) {
+          const { cam, quadro, arrasta } = noCorpo(raios, extra);
+          const [x, y] = [560, 640];
+          const ponto = chaoSob(cam, x, y);
+          arrasta(x, y, dx, dy, 12);
+          for (let i = 0; i < 30; i++) quadro();
+          cam.updateMatrixWorld(true);
+          const p = ponto.clone().project(cam);
+          // na direção do arrasto: o chão que se aproxima também abre para os lados
+          const andou = (((p.x + 1) * L) / 2 - x) * dx + (((1 - p.y) * A) / 2 - y) * dy;
+          const proporcao = andou / (dx * dx + dy * dy);
+          expect(Math.abs(proporcao - 1), `${raios} raios, ${dx} ${dy}: ${proporcao}`).toBeLessThan(0.05);
+        }
+      }
+    }
+  });
+
+  it('longe, ou sem chão sob o dedo, uma altura de tela é uma volta', () => {
+    const { cam, quadro, arrasta } = noCorpo(60);
+    const antes = cam.position.clone().sub(alvo);
+    arrasta(100, 100, A / 4, 0, 10);
+    for (let i = 0; i < 60; i++) quadro();
+    expect(cam.position.clone().sub(alvo).angleTo(antes)).toBeCloseTo(Math.PI / 2, 2);
+  });
+
+  it('ao soltar o giro segue e morre; quem para antes, ou encosta de novo, não embala', () => {
+    const andou = (parado: number, encosta = false) => {
+      const { cam, rig, quadro, arrasta } = noCorpo(1.5);
+      arrasta(560, 640, 120, 0, 10);
+      for (let i = 0; i < parado; i++) quadro();
+      rig.embalarOGiro();
+      if (encosta) expect(rig.segurarOGiro()).toBe(true);
+      const antes = cam.position.clone().sub(alvo);
+      for (let i = 0; i < 200; i++) quadro();
+      expect(rig.embalandoGiro).toBe(false);
+      return cam.position.clone().sub(alvo).angleTo(antes);
+    };
+    const solto = andou(0);
+    expect(andou(12)).toBeLessThan(solto * 0.02);
+    expect(andou(0, true)).toBeLessThan(solto * 0.15);
+    expect(solto).toBeGreaterThan(0.05);
+  });
+
+  it('o zoom multiplica a ALTURA, e para no piso', () => {
+    const { rig, quadro } = noCorpo(3);
+    rig.pinarZoom(rig.zoomNaAltura(0.5));
+    quadro();
+    expect(rig.distancia / R).toBeCloseTo(2, 9);
+    expect(rig.zoomNaAltura(1e-6)).toBe(rig.pisoEfetivo);
+    expect(rig.zoomNaAltura(1e12)).toBe(rig.tetoDeZoom);
+  });
+
+  it('com luneta o zoom atravessa o piso sem degrau, e volta ao mesmo lugar', () => {
+    const cam = new THREE.PerspectiveCamera(ATLAS_FOV_GRAUS, L / A, 1e-14, 1);
+    const rig = new AtlasRig();
+    rig.focar(alvo, R, alvo, { pisoRaio: R, luneta: true });
+    rig.apply(cam, 1, L, QUADRO);
+    rig.pinarZoom(rig.pisoDeZoom * 1.05);
+    const inicio = rig.zoomEfetivo;
+    let antes = inicio;
+    for (let i = 0; i < 20; i++) {
+      rig.pinarZoom(rig.zoomNaAltura(0.98));
+      expect(rig.zoomEfetivo).toBeLessThan(antes);
+      expect(rig.zoomEfetivo / antes).toBeGreaterThan(0.97);
+      antes = rig.zoomEfetivo;
+    }
+    expect(antes).toBeLessThan(rig.pisoDeZoom);
+    for (let i = 0; i < 20; i++) rig.pinarZoom(rig.zoomNaAltura(1 / 0.98));
+    expect(rig.zoomEfetivo / inicio).toBeCloseTo(1, 9);
+  });
+});

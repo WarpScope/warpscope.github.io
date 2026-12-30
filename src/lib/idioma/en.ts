@@ -361,6 +361,11 @@ export const EN: Record<keyof typeof PT, string> = {
   'ajustes.rotulos3d': 'Beta · 3D labels',
   'ajustes.rotulos3dNota':
     'Body names become text inside the scene itself, with depth — the look of the sister project. Who shows up is still decided by the same rules as always, and the ring is still what the click targets. Works in the Atlas; experimental.',
+  'ajustes.toque': 'Touch and mouse',
+  'ajustes.toqueNota':
+    'With New, the ground follows your finger and keeps turning a little when you let go, and zoom goes by altitude. With Current, everything as it was. Works in the Atlas; experimental.',
+  'ajustes.toqueAtual': 'Current',
+  'ajustes.toqueNovo': 'New',
   'ajustes.desligados': 'Off',
   'ajustes.ligados': 'On',
   'ajustes.convite': 'Walkthrough',

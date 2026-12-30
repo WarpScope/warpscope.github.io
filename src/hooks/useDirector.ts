@@ -10,7 +10,7 @@ import type { EstadoDaBussola } from '../three/cinematic/atlasRig';
 import { Director } from '../three/director';
 import type { EstadoDaEscada, EstadoDaQualidade, LoadStage, Phase } from '../three/director';
 import type { NamedStar } from '../three/config';
-import { lerPortaRotulos3d } from '../lib/beta';
+import { lerPortaRotulos3d, lerPortaToque } from '../lib/beta';
 import {
   FORCA_DA_LENTE,
   lerPortaDaBarra,
@@ -459,6 +459,7 @@ export function useDirector(fios: FiosDoDirector) {
         // ?r3d=1 — a beta dos rótulos 3D (item 109; porta catalogada em
         // lib/beta.ts, fora do selo por doutrina dele)
         if (lerPortaRotulos3d(query)) d.setRotulos3d(true);
+        if (lerPortaToque(query)) d.setToqueNovo(true);
 
         // o lugar vem do endereço COMO CHEGOU: o do recomeço já saiu da
         // barra na primeira linha deste efeito (`chegadaDaVisita`)

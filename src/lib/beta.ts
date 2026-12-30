@@ -11,3 +11,8 @@
 export function lerPortaRotulos3d(query: URLSearchParams): boolean {
   return query.get('r3d') === '1';
 }
+
+/** `?toque=novo` — o chão acompanha o dedo, em experiência ao lado do toque de sempre (29/12). */
+export function lerPortaToque(query: URLSearchParams): boolean {
+  return query.get('toque') === 'novo';
+}

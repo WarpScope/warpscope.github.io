@@ -8,14 +8,22 @@ WarpScope — Controles do Atlas e do voo livre: defeitos e toque novo, desde 29
 ### 1. Defeitos (valem para todos, sem chave)
 - **Lugar sem chão não freia o giro.** `SoloDoAlvo.semChao`: quem passa o raio de enquadramento como piso (`escada.ts`, os três `?? raioDeEnquadramentoEstelar`) diz que não há chão; só o freio lê. Piso do zoom e teto da inclinação ficam.
 - **O dedo que sobra da pinça assume o arrasto** (`gestos.ts`, `ArrastoDePonteiro`): do ponto em que está, com a folga do toque, e nunca vira clique. De três dedos para dois, a régua da pinça recomeça.
-- **Voo livre:** a roda vale pelo tamanho do gesto (`pixelsDoGiro`), não por evento; a velocidade inicial é a da cena (altura sobre o alvo do Atlas ou sobre o mundo mais perto), não a distância ao Sol; e a velocidade aparece na dica do voo.
-- **Horizonte com a Ficha aberta:** o deslocamento lateral passa a ser aplicado com a vista NO horizonte (`Rx(p)·Ry·Rx(incl−p+g)`, `p` indo de 0 ao limbo), que o mantém nivelado na área livre. Sem Ficha ou sem inclinação, a pose de sempre.
+- **Voo livre:** a roda vale pelo tamanho do gesto (`estalosDoGiro`), não por evento. A velocidade é lida a cada quadro: um décimo da altura sobre o mundo mais perto por segundo, até o teto antigo (2% da distância ao Sol, entre 2 e 600 pc/s), vezes a roda e o Shift. Por isso a descida freia sozinha e não atravessa o chão. A dica do voo mostra a velocidade de verdade.
+- **Horizonte com a Ficha aberta:** a virada de lado é dada olhando PARA o horizonte (`ateOHorizonte`), que o mantém nivelado no meio da área livre. Vale sempre que a vista está inclinada, com ou sem Ficha, porque o trilho de botões também vira a câmera (1° antes, zero agora). Com a vista no centro do corpo, a pose de sempre. As viagens levam o valor da tela ao do destino.
 
-### 2. Toque novo (atrás de uma chave; o de hoje continua)
-- **Giro 1:1:** o ganho passa de `(raios−1)/3` a `(raios−1)/(f·0,0022)`, com `f = (H/2)/tan 29°`, até o teto de uma volta por altura de tela (`2π/H`). Mesmo lugar (`freioDoSolo`), então o sobrevoo da chegada, que divide por ele, mantém a velocidade.
+### 2. Toque novo (atrás de uma chave; o de hoje continua, sem mudança)
+- **A chave:** `?toque=novo`, ou Ajustes > Interface > Toque e mouse. Nasce no atual. Um lugar só a guarda: `AtlasRig.toqueNovo`.
+- **O chão acompanha o dedo (`arrastarOChao`):** a conta é pelo raio que sai da câmera e passa pelo dedo, então vale também com o horizonte na tela. Longe, uma volta por altura de tela; rente ao horizonte, no máximo quatro vezes o giro do chão reto abaixo. Entra dividida pelo freio, como o sobrevoo da chegada, que não muda (0,040°/s com os dois toques).
 - **Sem atraso:** o filtro cai de 0,8 para 0,5 por quadro.
-- **Embalo ao soltar:** a velocidade do dedo nos últimos 100 ms segue sozinha e morre em ~0,35 s; dedo parado antes de soltar não embala; qualquer toque, foco novo, bússola ou movimento reduzido o mata. Mora em `gestos.ts` e entra pela mesma porta (`orbitar`).
-- **Pinça e roda pela altura:** abrir os dedos ao dobro leva à metade da ALTURA sobre o chão (da distância, onde não há chão), direto, sem atraso; a roda anda em fração da altura, com o embalo que já tem. No piso de um alvo com luneta o resto vai para a lente.
+- **Embalo ao soltar:** a velocidade dos últimos ~40 ms segue e cai a um terço em 0,35 s, até meia volta. Dedo parado antes de soltar não embala. Encostar de novo o para, e esse toque não escolhe nada; bússola, alvo novo e troca de modo também o encerram. Sem embalo com movimento reduzido.
+- **Pinça e roda pela altura (`zoomNaAltura`):** abrir os dedos ao dobro leva à metade da ALTURA (da distância, onde não há chão), direto; a roda muda um quarto da altura por estalo e guarda o embalo. A pinça do trackpad entra pela mesma conta. No piso de um alvo com luneta o resto vai para a lente.
+
+### Medido (29/12, simulado, computador e telefone; ferramentas e números em `capturas/parecer-gemini-1229/controles/`)
+- **Chão contra dedo,** de 1,06 a 4 raios da Terra: 0,98 a 1,04 no novo (bancada). No app, com os 12 px de folga que o toque guarda para o clique: 0,74 a 0,81 no novo, 0,32 a 0,50 no atual.
+- **Pinça ao dobro:** altura dividida por 2,00 a 2, 10 e 60 raios; no atual, por 15,6, 3,1 e 3,4.
+- **Um estalo da roda a 408 km:** 512 km no novo, 1.235 km no atual.
+- **Horizonte a 1,12 raio com a Ficha:** 3,0° e 9,0° (olhar mais baixo) antes; 0,6° e 0,4° agora.
+- **Nunca visto:** aparelho de verdade, trackpad de verdade, a roda no Firefox. Falta o dono experimentar; só depois se decide qual toque fica.
 
 ## Som sem gagueira — publicado em 29/12 (PR 17, `c46f4e9e`)
 - **Onde:** ramo `som-sem-gagueira`, a partir da `main` `46e6982d`. O Codex coordena o merge.
