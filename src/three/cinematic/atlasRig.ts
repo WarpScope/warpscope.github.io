@@ -807,6 +807,8 @@ export class AtlasRig {
   private kLente = 1;
   /** o fator da lente que o último quadro escreveu — a rampa o interpola */
   private lenteNaTela = 1;
+  /** quanto faltava do olhar ao horizonte no último quadro (`ateOHorizonte`) */
+  private horizonteNaTela = 0;
   /** a distância PURA do enquadramento, do último quadro escrito (pc) */
   private distanciaEnquadrada = 0;
   /**
@@ -855,6 +857,8 @@ export class AtlasRig {
     incl: 0,
     /** o fator da lente que a câmera MOSTRAVA — a rampa o leva ao do destino */
     lente: 1,
+    /** o `ateOHorizonte` que a câmera MOSTRAVA */
+    horizonte: 0,
   };
 
   /**
@@ -1539,6 +1543,7 @@ export class AtlasRig {
     p.distancia = this.distanciaPinada;
     p.incl = this.incl;
     p.lente = this.kLente;
+    p.horizonte = this.horizonteNaTela;
   }
 
   /**
@@ -1579,6 +1584,7 @@ export class AtlasRig {
     p.incl = 0;
     // a lente da tela é a do último quadro: a rampa nova parte dela
     p.lente = this.lenteNaTela;
+    p.horizonte = this.horizonteNaTela;
     this.repousoDe(p.eixoDe, p.alvo, null, p.polo, _repouso);
     _dir.copy(outMira).negate();
     giroQueProduz(_dir, outUp, _repouso, p.polo, p.giro);
@@ -1727,7 +1733,9 @@ export class AtlasRig {
   soltarLuneta(camera: THREE.PerspectiveCamera) {
     this.kLente = 1;
     this.lenteNaTela = 1;
+    this.horizonteNaTela = 0;
     this.partida.lente = 1;
+    this.partida.horizonte = 0;
     if (camera.fov !== ATLAS_FOV_GRAUS) {
       camera.fov = ATLAS_FOV_GRAUS;
       camera.updateProjectionMatrix();
@@ -2425,6 +2433,7 @@ export class AtlasRig {
         )
       );
       this.lenteNaTela = this.kLente;
+      this.horizonteNaTela = this.ateOHorizonte;
       return;
     }
 
@@ -2442,6 +2451,7 @@ export class AtlasRig {
       )
     );
     this.lenteNaTela = this.kLente;
+    this.horizonteNaTela = this.ateOHorizonte;
     // chegou: o que fica na tela é a pose pura, sem a volta pela viagem
     if (this.rampaT >= 1) return;
     this.escreverPontas(this.distancia);
@@ -2453,10 +2463,12 @@ export class AtlasRig {
     const incl = this.poseDaRampa(camera.position, this.vistaNaRampa, camera.quaternion);
     this.giroNaRampa = _ponto.giro;
     this.destinoNaRampa.copy(_quatDestino);
+    const horizonte = this.partida.horizonte + (this.ateOHorizonte - this.partida.horizonte) * _ponto.giro;
     this.olharPelaLente(
-      camera, incl, this.enquadrarNaTela(camera, fatorUi, larguraPx, this.raio, extra, lente), lente
+      camera, incl, this.enquadrarNaTela(camera, fatorUi, larguraPx, this.raio, extra, lente), lente, horizonte
     );
     this.lenteNaTela = lente;
+    this.horizonteNaTela = horizonte;
   }
 
   /**
@@ -2517,7 +2529,7 @@ export class AtlasRig {
     camera.position.copy(alvo).addScaledVector(_dir, escrita);
     camera.up.copy(_up);
     camera.lookAt(alvo);
-    this.olharPelaLente(camera, incl, quadro, lente);
+    this.olharPelaLente(camera, incl, quadro, lente, this.ateOHorizonte);
     return distancia;
   }
 
@@ -2545,18 +2557,39 @@ export class AtlasRig {
   }
 
   /**
+   * QUANTO FALTA DO OLHAR AO HORIZONTE, em radianos. Abrir espaço para a ficha
+   * é virar a câmera de lado, e virar com o olhar abaixo do horizonte o entorta
+   * no meio da área livre — `sen(giroY)·tan(o que falta)`, até 9° no alto da
+   * tela. Por isso a virada é feita olhando PARA ele. Com a vista no centro do
+   * corpo não há horizonte a nivelar, e o olhar passa de um caso ao outro aos
+   * poucos, até meia altura.
+   */
+  private get ateOHorizonte(): number {
+    const regua = this.raioMedio ?? this.reguaDoSolo;
+    const d = this.distancia;
+    if (this.semChao || !(this.incl > 0) || !(regua > 0) || !(d > 0)) return 0;
+    const limbo = Math.asin(Math.min(1, regua / d));
+    return limbo * suave(Math.min(1, this.incl / (limbo / 2))) - this.incl;
+  }
+
+  /**
    * A INCLINAÇÃO arfa a vista rumo ao alto da tela, e ANTES dos giros do HUD:
-   * ela é do olhar, eles são da lente — que é escrita aqui também.
+   * ela é do olhar, eles são da lente — que é escrita aqui também. O giro de
+   * lado é dado `horizonte` acima do olhar (`ateOHorizonte`), e o `cos` guarda
+   * o meio da área livre no lugar, como em `enquadrar`.
    */
   private olharPelaLente(
     camera: THREE.PerspectiveCamera,
     incl: number,
     { giroX, giroY }: Enquadramento,
-    lente: number
+    lente: number,
+    horizonte: number
   ) {
-    if (incl !== 0) camera.rotateX(incl);
-    if (giroY !== 0) camera.rotateY(giroY);
-    if (giroX !== 0) camera.rotateX(giroX);
+    const sobe = giroX - horizonte;
+    const lado = horizonte === 0 ? giroY : Math.atan((Math.tan(giroY) * Math.cos(sobe)) / Math.cos(giroX));
+    if (incl + horizonte !== 0) camera.rotateX(incl + horizonte);
+    if (lado !== 0) camera.rotateY(lado);
+    if (sobe !== 0) camera.rotateX(sobe);
     camera.fov = lenteDoFator(lente);
     camera.updateProjectionMatrix();
   }

@@ -3113,8 +3113,9 @@ describe('a inclinação θ (07/10) — o olhar sai do centro do corpo e sobe ao
     expect(rig.tetoDaInclinacao).toBeCloseTo(teto, 12);
     expect(rig.inclinacao).toBeCloseTo(teto, 12);
     expect(cam.position.equals(pos)).toBe(true);
-    // a orientação girou EXATAMENTE θ (os giros do HUD conjugam, não somam)
-    expect(angulo(reto, cam.quaternion)).toBeCloseTo(teto, 9);
+    // a orientação girou θ (os giros do HUD quase conjugam: o de lado é dado
+    // olhando para o horizonte, e a folga é de centésimo de grau)
+    expect(angulo(reto, cam.quaternion)).toBeCloseTo(teto, 3);
     // ...e para o ALTO da tela: a mira subiu rumo ao `up` da pose reta
     const frente = new THREE.Vector3(0, 0, -1);
     const upReto = new THREE.Vector3(0, 1, 0).applyQuaternion(reto);
@@ -3396,6 +3397,43 @@ describe('o horizonte perto do chão (27/12)', () => {
       for (let i = alturas.length - 1; i >= 0; i--) {
         ir(alturas[i]);
         expect(angulo(naIda[i], cam.quaternion), `${tela.nome} volta ${alturas[i]}`).toBeLessThan(1e-9);
+      }
+    }
+  });
+
+  it('com a ficha aberta o horizonte fica nivelado no meio da área livre, em qualquer inclinação (29/12)', () => {
+    const { cam, rig, quadro, ir } = noCorpo();
+    const ret = retanguloUtilDoAtlas(1, TELAS[0].largura, TELAS[0].extra);
+    const meio = ret.esquerda - ret.direita;
+    /** o ponto do horizonte em NDC, `rumo` radianos ao lado do alto da tela */
+    const limbo = (rumo: number) => {
+      const u = cam.position.clone().sub(alvo);
+      const sen = R / u.length();
+      u.normalize();
+      const alto = new THREE.Vector3(0, 1, 0).applyQuaternion(cam.quaternion);
+      alto.addScaledVector(u, -alto.dot(u)).normalize().applyAxisAngle(u, rumo);
+      return alvo.clone().addScaledVector(u, R * sen).addScaledVector(alto, R * Math.sqrt(1 - sen * sen)).project(cam);
+    };
+    const torto = () => {
+      cam.updateMatrixWorld(true);
+      let [a, b] = [-1, 1];
+      for (let i = 0; i < 60; i++) {
+        const m = (a + b) / 2;
+        // girar para um lado leva o ponto para o outro: a busca segue o sinal
+        if (limbo(m).x > meio === limbo(1).x > limbo(-1).x) b = m;
+        else a = m;
+      }
+      const p = limbo(a - 1e-4);
+      const q = limbo(a + 1e-4);
+      return Math.atan((q.y - p.y) / ((q.x - p.x) * TELAS[0].aspecto));
+    };
+    for (const raios of [1.07, 1.12, 1.6]) {
+      ir(raios);
+      for (const passo of [0, -4000, 300, 300]) {
+        rig.addTiltDelta(passo);
+        for (let i = 0; i < 90; i++) quadro();
+        if (rig.inclinacao < Math.asin(1 / raios) / 2) continue;
+        expect(Math.abs(torto()) / GRAU, `${raios} raios, ${rig.inclinacao / GRAU}°`).toBeLessThan(0.05);
       }
     }
   });
