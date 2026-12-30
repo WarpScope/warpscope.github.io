@@ -56,6 +56,10 @@ function anguloRad(a: PosicaoEcliptica, b: PosicaoEcliptica): number {
   return Math.atan2(Math.sqrt(normaQuadrada(cruz)), produto(a, b));
 }
 
+/** Dois pontos a menos de 15 m são o mesmo (UA²). Era 150 km, e a linha da
+ *  Ficha sumia com a câmera ao pé de uma lua miúda (Fobos, a 88 km). */
+const NO_MESMO_PONTO_UA2 = 1e-20;
+
 /**
  * Elongação e fração iluminada, dos dois vetores HELIOCÊNTRICOS em UA
  * (eclíptica média J2000 — o frame de `posicaoHeliocentrica`). `null` quando
@@ -76,7 +80,7 @@ export function geometriaNoCeu(
     y: -terraHelioUa.y,
     z: -terraHelioUa.z,
   };
-  if (normaQuadrada(terraAoCorpo) < 1e-12 || normaQuadrada(terraAoSol) < 1e-12) {
+  if (normaQuadrada(terraAoCorpo) < NO_MESMO_PONTO_UA2 || normaQuadrada(terraAoSol) < NO_MESMO_PONTO_UA2) {
     return null;
   }
 
@@ -87,7 +91,7 @@ export function geometriaNoCeu(
   // separa "Vênus meio iluminado na máxima elongação" de qualquer outra
   // coisa.
   const corpoAoSol = { x: -corpoHelioUa.x, y: -corpoHelioUa.y, z: -corpoHelioUa.z };
-  if (normaQuadrada(corpoAoSol) < 1e-12) {
+  if (normaQuadrada(corpoAoSol) < NO_MESMO_PONTO_UA2) {
     return { elongacaoDeg, fracaoIluminada: 1 };
   }
   const corpoATerra = {

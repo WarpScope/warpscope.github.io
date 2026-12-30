@@ -52,6 +52,7 @@ import type {
 } from './core/engine';
 import type { EstadoDaPoeira, EstadoDaVista } from './selo';
 import type { MotorEfemerides } from '../lib/atlas/efemerides';
+import type { CameraDaFicha } from '../lib/atlas/ficha';
 import { CAMADA_DO_CAMPO, Post } from './core/post';
 // C6 (docs/PLANO-MOTION-UI.md §7/§12.5) — o halo de contorno, adotado;
 // a matemática pura mora neste módulo, o desenho é o FILM_SHADER de
@@ -349,12 +350,12 @@ interface DirectorEvents {
    *  item 100); vazio = esconder */
   onLente: (text: string) => void;
   /**
-   * ONDE A CÂMERA ESTÁ, em eclíptica heliocêntrica UA — só no Atlas, a
-   * 4 Hz e só quando ela se move (item 74, parte B). É com ela que a ficha
+   * ONDE A CÂMERA ESTÁ E EM QUE INSTANTE (`CameraDaFicha`) — só no Atlas, a
+   * 4 Hz e só quando ela ou o relógio anda (item 74, parte B). É com ela que a ficha
    * do objeto diz quanto do disco está iluminado visto DAQUI, ao lado do
    * "visto da Terra". `null` fora do Atlas.
    */
-  onCamera: (posUA: readonly [number, number, number] | null) => void;
+  onCamera: (camera: CameraDaFicha | null) => void;
   /** etapa viva do carregamento — a mesma que o HUD desenha */
   onEsperaOpcional: (pular: (() => void) | null) => void;
   onStage: (stage: LoadStage) => void;
@@ -1358,7 +1359,7 @@ export class Director {
     onDest: (text) => this.events.onDest(text),
     onSol: (text) => this.events.onSol(text),
     onLente: (text) => this.events.onLente(text),
-    onCamera: (posUA) => this.events.onCamera(posUA),
+    onCamera: (camera) => this.events.onCamera(camera),
     beatDaViagem: () => this.rig.metaAt(this.journeyT),
     // o disco que esconde nome sai da MESMA escada que dá o raio das
     // malhas e o avanço do nome 3D sobre a casca (item 115, bloco B)

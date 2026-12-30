@@ -37,6 +37,7 @@ import {
 } from './components/HudDoAtlas';
 import type { AcoesDoRelogio } from './components/HudDoAtlas';
 import type { EstadoDoTempo } from './three/tempoDoAtlas';
+import type { CameraDaFicha } from './lib/atlas/ficha';
 import { PaletaDeBusca } from './components/PaletaDeBusca';
 import { FichaDoObjeto } from './components/FichaDoObjeto';
 import { construirIndice } from './lib/buscaEstrelas';
@@ -285,12 +286,12 @@ export default function App() {
   // o filme espera a primeira cena chegar, com a cortina própria baixada
   const [aberturaPorVir, setAberturaPorVir] = useState(false);
   /**
-   * ONDE A CÂMERA ESTÁ, em eclíptica heliocêntrica UA — só no Atlas, a
-   * 4 Hz e só quando ela anda (item 74, parte B). A ficha do objeto a usa
+   * ONDE A CÂMERA ESTÁ E EM QUE INSTANTE (`CameraDaFicha`) — só no Atlas, a
+   * 4 Hz e só quando ela ou o relógio anda (item 74, parte B). A ficha do objeto a usa
    * para dizer quanto do disco está iluminado visto DAQUI, ao lado do
    * "visto da Terra". `null` fora do Atlas, e aí a linha some.
    */
-  const [camera, setCamera] = useState<readonly [number, number, number] | null>(null);
+  const [camera, setCamera] = useState<CameraDaFicha | null>(null);
   // A semente é o padrão de produto e nada mais: quem publica a verdade
   // é o Director, no fim do construtor (`publicarQualidade`).
   const [quality, setQuality] = useState<EstadoDaQualidade>({
@@ -1774,7 +1775,7 @@ export default function App() {
         cometa={cometaEmFoco}
         exoplaneta={exoplanetaEmFoco}
         jd={tempo?.jd ?? null}
-        camaraUa={camera}
+        camara={camera}
         fonte={directorRef.current?.efemerideViva ?? null}
         podeAproximar={escada.podeAproximar}
         noSistema={escada.degrau === 'sistema'}

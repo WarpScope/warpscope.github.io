@@ -26,6 +26,7 @@ import { sondarGl } from '../lib/glProbe';
 import type { EstadoDoTempo } from '../three/tempoDoAtlas';
 import { construirIndice, resolverFoco } from '../lib/buscaEstrelas';
 import type { EntradaDaBusca } from '../lib/buscaEstrelas';
+import type { CameraDaFicha } from '../lib/atlas/ficha';
 import { LUGARES_DA_BUSCA } from '../three/world/lugaresDoCeu';
 import { ID_DO_PONTO_DO_ANEL, PLANETA_DO_PONTO_DO_ANEL } from '../three/world/pontoDoAnel';
 import { lerPortaAnel, lerPortaCam, lerPortaVer } from '../three/selo';
@@ -101,7 +102,7 @@ export interface FiosDoDirector {
   setDest: (v: string) => void;
   setSol: (v: string) => void;
   lenteRef: React.RefObject<HTMLDivElement | null>;
-  setCamera: (v: readonly [number, number, number] | null) => void;
+  setCamera: (v: CameraDaFicha | null) => void;
   setQuality: (v: EstadoDaQualidade) => void;
   mostrarOpcional: (pular: (() => void) | null) => void;
   setLoadStage: (v: LoadStage) => void;
