@@ -364,6 +364,7 @@ function bancada() {
     cam,
     toques,
     mira,
+    roda: (deltaY: number) => canvas.emitir('wheel', { deltaY, deltaMode: 0 }),
     down: (e: ToqueDePonteiro) => canvas.emitir('pointerdown', e),
     move: (e: ToqueDePonteiro) => janela.emitir('pointermove', e),
     up: (e: ToqueDePonteiro) => janela.emitir('pointerup', e),
@@ -523,6 +524,30 @@ describe('FreeRoam — o teardown leva TODOS os listeners do gesto', () => {
   });
 });
 
+describe('FreeRoam — a velocidade (29/12)', () => {
+  it('a roda conta o tamanho do giro: 30 eventos miúdos de touchpad valem um estalo e pouco', () => {
+    const { rig, roda } = bancada();
+    const antes = rig.velocidade;
+    for (let i = 0; i < 30; i++) roda(-4);
+    expect(rig.velocidade / antes).toBeCloseTo(1.18 ** 1.2, 9);
+    for (let i = 0; i < 30; i++) roda(4);
+    expect(rig.velocidade).toBeCloseTo(antes, 9);
+  });
+
+  it('quem chega acelerado a um mundo freia com a altura e não o atravessa', () => {
+    const { rig, cam, roda } = bancada();
+    const centro = cam.position.clone().add(cam.getWorldDirection(new THREE.Vector3()));
+    rig.alturaSobreOMundo = (p) => Math.abs(p.distanceTo(centro) - 0.1);
+    roda(-1500);
+    janela.emitir('keydown', { code: 'KeyW', target: null });
+    for (let i = 0; i < 600; i++) {
+      rig.update(1 / 60);
+      expect(cam.position.distanceTo(centro)).toBeGreaterThan(0.1 - 1e-9);
+    }
+    expect(cam.position.distanceTo(centro)).toBeCloseTo(0.1, 3);
+  });
+});
+
 describe('FreeRoam — tecla presa não sobrevive', () => {
   // `target: null`: a tecla não veio de um controle (o canvas tem o foco)
   const tecla = (code: string) => ({ code, target: null });
@@ -546,5 +571,159 @@ describe('FreeRoam — tecla presa não sobrevive', () => {
     b.rig.enabled = true;
     b.mira();
     expect(parada(b.cam)).toBe(true);
+  });
+});
+
+describe('FreeRoam — pilotar com os dedos (30/12)', () => {
+  const dedo = (pointerId: number, clientX: number, clientY = 400) => ({
+    pointerId, button: 0, clientX, clientY, pointerType: 'touch',
+  });
+  /** dois dedos pousam a 100 px um do outro e vão até `px` de distância */
+  const alavanca = (b: ReturnType<typeof bancada>, px: number) => {
+    b.down(dedo(1, 450));
+    b.down(dedo(2, 550));
+    b.move(dedo(1, 500 - px / 2));
+    b.move(dedo(2, 500 + px / 2));
+  };
+  const voar = (b: ReturnType<typeof bancada>, quadros: number) => {
+    for (let i = 0; i < quadros; i++) b.rig.update(1 / 60);
+  };
+  const frente = (b: ReturnType<typeof bancada>) => {
+    const de = b.cam.position.clone();
+    const mira = b.cam.getWorldDirection(new THREE.Vector3());
+    return () => b.cam.position.clone().sub(de).dot(mira);
+  };
+
+  it('abrir avança, fechar recua, e quanto maior o gesto mais rápido', () => {
+    const andou = [130, 200, 280].map((px) => {
+      const b = bancada();
+      const quanto = frente(b);
+      alavanca(b, px);
+      voar(b, 30);
+      return quanto();
+    });
+    expect(andou[0]).toBeGreaterThan(0);
+    expect(andou[1]).toBeGreaterThan(andou[0] * 5);
+    expect(andou[2]).toBeGreaterThan(andou[1] * 5);
+    const b = bancada();
+    const quanto = frente(b);
+    alavanca(b, 40);
+    voar(b, 30);
+    expect(quanto()).toBeLessThan(0);
+    expect(b.toques).toEqual([]);
+  });
+
+  it('os dedos parados seguem voando; dentro da folga do toque nada anda', () => {
+    const b = bancada();
+    alavanca(b, 112);
+    voar(b, 60);
+    expect(b.cam.position.x).toBe(10);
+    expect(b.rig.animando).toBe(false);
+    b.move(dedo(2, 650));
+    voar(b, 60);
+    expect(b.rig.pilotagem?.avanca).toBe(true);
+    janela.emitir('resize', {}); // a barra do navegador: a largura é a mesma
+    voar(b, 60);
+    expect(b.rig.pilotagem).not.toBeNull();
+    expect(b.rig.animando).toBe(true);
+  });
+
+  it.each([
+    ['levantar um dedo', (b: ReturnType<typeof bancada>) => b.up(dedo(2, 640))],
+    ['o sistema cancelar um dedo', (b: ReturnType<typeof bancada>) => b.cancel(dedo(1, 360))],
+    ['a captura cair', (b: ReturnType<typeof bancada>) => b.perdeuCaptura(dedo(1, 360))],
+    ['a janela perder o foco', () => janela.emitir('blur', {})],
+    ['virar o aparelho', () => {
+      janela.innerWidth = 800;
+      janela.emitir('resize', {});
+      janela.innerWidth = 1000;
+    }],
+    ['a aba sumir', () => documento.emitir('visibilitychange', {})],
+    ['um terceiro dedo', (b: ReturnType<typeof bancada>) => b.down(dedo(3, 500))],
+  ])('para de vez ao %s', (_nome, solta) => {
+    const b = bancada();
+    alavanca(b, 280);
+    voar(b, 30);
+    solta(b);
+    voar(b, 90);
+    const parou = b.cam.position.clone();
+    voar(b, 30);
+    expect(b.cam.position.equals(parou)).toBe(true);
+    expect(b.rig.animando).toBe(false);
+    expect(b.toques).toEqual([]);
+  });
+
+  it('sair do voo com os dedos na tela não deixa movimento guardado para a volta', () => {
+    const b = bancada();
+    alavanca(b, 280);
+    voar(b, 30);
+    b.rig.enabled = false;
+    b.rig.syncFromCamera();
+    b.rig.enabled = true;
+    const volta = b.cam.position.clone();
+    b.move(dedo(2, 700));
+    voar(b, 60);
+    expect(b.cam.position.equals(volta)).toBe(true);
+  });
+
+  it('descendo com tudo, freia com a altura, para no chão e sabe subir de volta', () => {
+    const b = bancada();
+    const centro = b.cam.position.clone().addScaledVector(b.cam.getWorldDirection(new THREE.Vector3()), 1);
+    b.rig.alturaSobreOMundo = (p) => Math.abs(p.distanceTo(centro) - 0.1);
+    alavanca(b, 700);
+    let menor = Infinity;
+    for (let i = 0; i < 900; i++) {
+      b.rig.update(1 / 20);
+      menor = Math.min(menor, b.cam.position.distanceTo(centro) - 0.1);
+    }
+    expect(menor).toBeGreaterThan(0);
+    expect(menor).toBeLessThan(1e-9);
+    b.move(dedo(1, 495));
+    b.move(dedo(2, 505));
+    for (let i = 0; i < 900; i++) b.rig.update(1 / 20);
+    expect(b.cam.position.distanceTo(centro) - 0.1).toBeGreaterThan(menor * 1000);
+  });
+
+  it('um dedo leva o céu junto, do tamanho do gesto; os dois juntos olham sem parar de voar', () => {
+    const b = bancada();
+    b.cam.updateMatrixWorld();
+    const estrela = b.cam.position.clone().addScaledVector(b.cam.getWorldDirection(new THREE.Vector3()), 100);
+    const naTela = () => {
+      b.rig.update(1 / 60);
+      b.cam.updateMatrixWorld();
+      const p = estrela.clone().project(b.cam);
+      return { x: (p.x * 1000 * (b.cam.aspect * 800)) / 1000 / 2, y: (-p.y * 800) / 2 };
+    };
+    const antes = naTela();
+    b.down(dedo(1, 300, 300));
+    b.move(dedo(1, 320, 300)); // a folga do toque
+    b.move(dedo(1, 360, 330));
+    const depois = naTela();
+    expect(depois.x - antes.x).toBeCloseTo(60, -1);
+    expect(depois.y - antes.y).toBeCloseTo(30, -1);
+    b.up(dedo(1, 360, 330));
+
+    alavanca(b, 200);
+    const mira = b.mira();
+    b.move(dedo(1, 440));
+    expect(b.mira().angleTo(mira)).toBeLessThan(1e-6); // só um andou: ninguém virou
+    b.move(dedo(2, 640));
+    expect(b.mira().angleTo(mira)).toBeGreaterThan(0.02);
+    expect(b.rig.pilotagem?.avanca).toBe(true);
+  });
+
+  it('dois dedos tomam a câmera da visita e já pilotam no mesmo gesto', () => {
+    const b = bancada();
+    b.rig.startVisit({ pos: new THREE.Vector3(500, 0, 0), arriveDist: 1 });
+    voar(b, 10);
+    alavanca(b, 105);
+    voar(b, 1);
+    expect(b.rig.pilotagem).toBeNull(); // na folga a visita segue
+    b.move(dedo(2, 700));
+    voar(b, 30);
+    expect(b.rig.pilotagem?.avanca).toBe(true);
+    b.up(dedo(2, 700));
+    voar(b, 90);
+    expect(b.rig.animando).toBe(false);
   });
 });

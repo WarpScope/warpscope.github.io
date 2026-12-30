@@ -10,7 +10,7 @@ import {
   GLSL_STAR_PSF,
   GLSL_COMPRESSAO,
 } from './common';
-import { ALCANCE_DA_EXTINCAO_PC, GLSL_ORION_BASE } from '../world/nebulosaDeOrion';
+import { GLSL_ORION_BASE } from '../world/nebulosaDeOrion';
 import { glslNumber } from '../glslNumber';
 import { lerBetaDaEmissao } from '../luzDaCasa';
 import { BRANQUEAMENTO_MEIA_ALTURA, FRACAO_DOS_ESPINHOS, LIMIAR_DO_CLARAO } from '../estrela';
@@ -237,15 +237,10 @@ void main() {
   // as estrelas atrás dela: a coluna da câmera à estrela, MENOS a do Sol
   // à estrela — a magnitude do catálogo já traz o apagamento visto daqui.
   // Só com a câmera na vizinhança dela: longe, o termo nem roda e o
-  // caminho das estrelas é o de sempre
-  float orPerto = 1.0 - smoothstep(${ALCANCE_DA_EXTINCAO_PC.map(glslNumber).join(', ')}, length(uCamPos - OR_C));
-  if (OR_LIGADO && uOrPronta > 0.5 && orPerto > 0.0) {
-    float tauOrion = orPerto * max(orColunaDaNuvem(uCamPos, worldPos) - orColunaDaNuvem(vec3(0.0), worldPos), 0.0);
-    if (tauOrion > 0.01) {
-      alpha *= exp(-tauOrion);
-      col *= exp(-tauOrion * vec3(0.0, 0.25, 0.5));
-    }
-  }
+  // caminho das estrelas é o de sempre. O clarão lê a MESMA função
+  vec4 daNuvem = orPelaNuvem(uCamPos, worldPos);
+  alpha *= daNuvem.a;
+  col *= daNuvem.rgb;
   alpha *= uFade; // some ao deixar a vizinhança solar
   alpha *= 1.0 - aFocus; // cede ao corpo da estrela (piloto 12/11)
   // o anel com perfil no caminho a apaga pela opacidade DELE (a lei do

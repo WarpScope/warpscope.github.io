@@ -31,12 +31,15 @@
 //    quadro custaria a travessia; nenhuma delas alcança asa visível sem
 //    a câmera colar (aí é o M3/E3 que responde, com corpo);
 //  · a extinção não entra no fluxo do candidato (as elegíveis vivem a
-//    poucos pc, onde τ é ruído) — unifica no M3, com o campo;
+//    poucos pc, onde τ é ruído) — unifica no M3, com o campo; só a nuvem
+//    de Órion apaga o clarão, pela MESMA conta do ponto (`orPelaNuvem`);
 //  · a cintilação de plasma do desenho velho morreu de propósito:
 //    coerência quadro-a-quadro é cláusula (§5.17), não polimento.
 // ============================================================
 import * as THREE from 'three';
 import type { NamedStar } from '../config';
+import { GLSL_ORION_BASE } from './nebulosaDeOrion';
+import { UNIFORMES_DE_ORION } from './orionNaCena';
 import {
   GLSL_BRANCO_DO_NUCLEO,
   GLSL_COMPRESSAO,
@@ -267,9 +270,15 @@ varying vec2 vUv;
 // zoom não infla clarão, exatamente como não infla a PSF do campo.
 uniform float uMeiaPx;
 uniform float uScreenH;
+uniform vec3 uCamPos;
+uniform vec3 uEstrela;
+varying vec4 vDaNuvem; // o que a nuvem de Órion deixa passar da estrela (orPelaNuvem)
+
+${GLSL_ORION_BASE}
 
 void main() {
   vUv = position.xy; // -1..1
+  vDaNuvem = orPelaNuvem(uCamPos, uEstrela);
   vec4 c = modelViewMatrix * vec4(0.0, 0.0, 0.0, 1.0);
   // extensão de vista que projeta em uMeiaPx: px = extent·P11·(H/2)/(−z).
   // O piso de −z é só guarda de divisão: era 1e-6 pc (0,2 UA) e, com a
@@ -296,6 +305,7 @@ uniform float uBeta;     // compressão na emissão — o MESMO β do campo
 uniform vec3 uTransmitancia; // o ar da Terra no raio até a fonte (1 longe dela)
 
 varying vec2 vUv;
+varying vec4 vDaNuvem;
 
 ${GLSL_COMPRESSAO}
 
@@ -316,9 +326,11 @@ void main() {
   // A MÁSCARA DO SPRITE: dentro do raio do ponto quem desenha é o
   // STAR_FRAG — esta camada continua DALI para fora (sem dupla conta).
   float rPx = r * uMeiaPx;
-  float mascara = smoothstep(0.6 * uNucleoPx, uNucleoPx, rPx);
+  // O furo só não se vê porque o ponto o enche ESTOURADO; atrás da poeira ele
+  // deixa de estourar, e o furo fecha na mesma medida (sem poeira, a = 1)
+  float mascara = mix(1.0, smoothstep(0.6 * uNucleoPx, uNucleoPx, rPx), vDaNuvem.a);
 
-  vec3 col = (${GLSL_BRANCO_DO_NUCLEO} * core + uCor * (glow + spikes)) * mascara * uGanho * uTransmitancia;
+  vec3 col = (${GLSL_BRANCO_DO_NUCLEO} * core + uCor * (glow + spikes)) * mascara * uGanho * uTransmitancia * vDaNuvem.rgb * vDaNuvem.a;
   float a = clamp(core + glow + spikes, 0.0, 1.0) * mascara * uGanho;
   vec3 comprimida = comprimir3(col, uBeta);
   gl_FragColor = vec4(comprimida, a);
@@ -956,6 +968,8 @@ export class ClaraoDeAsas {
   private readonly nNomeadas: number;
   /** os gêmeos da camada do campo (vazios sem `camadaDoCampo`) */
   private readonly matsDoCampo: THREE.ShaderMaterial[] = [];
+  /** a câmera do quadro, um objeto só em todo material da camada */
+  private readonly uCamPos = { value: new THREE.Vector3() };
   private readonly meshesDoCampo: THREE.Mesh[] = [];
 
   // ── a sonda de oclusão, UMA POR VAGA — ver a seção dedicada, logo
@@ -1071,6 +1085,9 @@ export class ClaraoDeAsas {
           uScreenH: { value: 1080 },
           uBeta: { value: BETA_DA_EMISSAO },
           uTransmitancia: { value: new THREE.Vector3(1, 1, 1) },
+          uCamPos: this.uCamPos,
+          uEstrela: { value: new THREE.Vector3() },
+          ...UNIFORMES_DE_ORION,
           ...UNIFORMES_DA_ASSINATURA,
         },
         blending: THREE.AdditiveBlending,
@@ -1213,6 +1230,7 @@ export class ClaraoDeAsas {
   atualizar(q: QuadroDoClarao): void {
     const el = this.elegiveis;
     el.length = 0;
+    this.uCamPos.value.copy(q.camPos);
     const pr = Number.isFinite(q.pr) && (q.pr as number) > 0 ? (q.pr as number) : 1;
     // a régua de REFERÊNCIA (DPR 1): toda a decisão roda em px de CSS
     // (cssH) — pico, gatilho, tamanho — idêntica em qualquer resolução;
@@ -1391,7 +1409,10 @@ export class ClaraoDeAsas {
       this.restoDaVaga[k] = s.ganho * fronteira * soltura * vis * veuDosAneis;
       this.mDaVaga[k] = m;
       this.meiaDaVaga[k] = meiaPx;
+      // o ar da Terra só está no caminho do Sol; a nuvem de Órion, que apaga e
+      // avermelha quem está atrás dela, o shader lê sozinho (`orPelaNuvem`)
       const t = i === 0 ? q.transmitanciaDoSol : undefined;
+      (u.uEstrela.value as THREE.Vector3).copy(sonda.position);
       (u.uTransmitancia.value as THREE.Vector3).set(t ? t[0] : 1, t ? t[1] : 1, t ? t[2] : 1);
       u.uMeiaPx.value = meiaPx;
       u.uNucleoPx.value = 0.5 * nucleoPx * pr;
@@ -1410,6 +1431,7 @@ export class ClaraoDeAsas {
         const g = this.matsDoCampo[k].uniforms;
         (g.uCor.value as THREE.Color).copy(u.uCor.value as THREE.Color);
         (g.uTransmitancia.value as THREE.Vector3).copy(u.uTransmitancia.value as THREE.Vector3);
+        (g.uEstrela.value as THREE.Vector3).copy(sonda.position);
         g.uGanho.value = u.uGanho.value * fatia;
         g.uMeiaPx.value = meiaPx;
         g.uNucleoPx.value = u.uNucleoPx.value;

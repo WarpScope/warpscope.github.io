@@ -26,6 +26,7 @@ import {
   ZoomDaRoda,
   distanciaAposEstalos,
   estalosDoGiro,
+  fatorDaPincaDoTrackpad,
   passoDeZoomLog,
   pixelsDaPinca,
   pixelsDoGiro,
@@ -305,21 +306,19 @@ describe('Director — a roda está ligada, e ligada do jeito que funciona', () 
   // ============================================================
   // O EMBALO NÃO QUEIMA CONTRA A PAREDE (item 115).
   //
-  // A bancada roda o CORPO REAL do fio `zoom` do Director — o texto é
+  // A bancada roda o CORPO REAL do `darZoom` do Director — o texto é
   // extraído e executado, com um rig de mentira do outro lado —, ligado
   // à `ZoomDaRoda` de verdade e ao `distanciaAposEstalos` de verdade. É
   // a máquina inteira do gesto, sem navegador: o que se mede é o TEMPO
   // até a roda responder a uma inversão, que é a queixa.
   // ============================================================
-  /** o corpo do fio `zoom` do Director, executável com um `this` de mentira */
+  /** o corpo do `darZoom` do Director, executável com um `this` de mentira */
   const fioDeZoom = (alvo: object) => {
-    const m = DIRECTOR.match(/\n {6}zoom: \(estalos\) => \{\n([\s\S]*?)\n {6}\},\n/);
-    expect(m, 'o fio `zoom` sumiu do director.ts').not.toBeNull();
-    const corpo = new Function(
-      'distanciaAposEstalos',
-      `return function (estalos) {${m![1]}};`
-    )(distanciaAposEstalos);
-    return (estalos: number) => corpo.call(alvo, estalos);
+    const m = DIRECTOR.match(/\n {2}private darZoom\([^\n]*\n([\s\S]*?)\n {2}\}\n/);
+    expect(m, 'o `darZoom` sumiu do director.ts').not.toBeNull();
+    const corpo = new Function('calcula', m![1]);
+    return (estalos: number) =>
+      corpo.call(alvo, (d: number, piso: number, teto: number) => distanciaAposEstalos(d, piso, teto, estalos));
   };
 
   /**
@@ -457,5 +456,18 @@ describe('?cam= e ?anel= — o texto da porta', () => {
     const boot = BOOT.slice(BOOT.indexOf("const foco = query.get('foco');"));
     expect(boot.indexOf('d.aplicarAnelDoLink(')).toBeLessThan(boot.indexOf('d.pinarEmRaios('));
     expect(boot.indexOf('d.pinarEmRaios(')).toBeLessThan(boot.indexOf('d.aplicarCamDoLink('));
+  });
+});
+
+describe('a pinça do trackpad no toque novo (29/12)', () => {
+  it('multiplica a altura pela escala dos dedos, e a roda com Ctrl segue roda', () => {
+    const giro = (deltaY: number, ctrlKey = true, deltaMode = 0) =>
+      fatorDaPincaDoTrackpad({ deltaY, deltaMode, ctrlKey });
+    // o navegador parte a dobra em vários eventos: −100·ln 2 ao todo
+    const passo = giro(-10 * Math.LN2) ?? NaN;
+    expect(passo ** 10).toBeCloseTo(0.5, 9);
+    expect(giro(-100)).toBeNull();
+    expect(giro(-3, true, 1)).toBeNull();
+    expect(giro(-4, false)).toBeNull();
   });
 });

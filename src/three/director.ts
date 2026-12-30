@@ -52,6 +52,7 @@ import type {
 } from './core/engine';
 import type { EstadoDaPoeira, EstadoDaVista } from './selo';
 import type { MotorEfemerides } from '../lib/atlas/efemerides';
+import type { CameraDaFicha } from '../lib/atlas/ficha';
 import { CAMADA_DO_CAMPO, Post } from './core/post';
 // C6 (docs/PLANO-MOTION-UI.md §7/§12.5) — o halo de contorno, adotado;
 // a matemática pura mora neste módulo, o desenho é o FILM_SHADER de
@@ -101,16 +102,17 @@ import { Orbitas, type QuadroEmPx } from './world/orbitas';
 import { TrajetoriasDasSondas } from './world/sondas';
 import { OrbitasDosCometas } from './world/cometas';
 import { CaudasDosCometas } from './world/caudasDosCometas';
-import { SistemasPlanetarios } from './world/exoplanetas';
+import { CHAVE_DE_EXOPLANETA, SistemasPlanetarios } from './world/exoplanetas';
 import { comAnfitrias } from '../lib/exoplanetas';
 import type { PoliticaDeLuz } from '../lib/atlas/luz';
 import { exposicaoDoQuadro, stopsDaVisita } from '../lib/atlas/luzDaVisita';
+import { notaDeDistancia } from '../lib/unidades';
 import { lerPortaCam, lerPortaLuz } from './selo';
 import type { VerDaEscada } from './selo';
 import { sondarGl } from '../lib/glProbe';
 import { montarContadorDeFps } from '../lib/contadorDeFps';
 import { EPOCA_JD_TDB } from './world/planetas/retrato2026';
-import { grampearJd, lerPortaJd } from './tempoDoAtlas';
+import { grampearJd, lerPortaJd, numeroDoIdioma } from './tempoDoAtlas';
 import { dateToTDB } from '../lib/atlas/time';
 import type { EstadoDoTempo, SentidoDoTempo } from './tempoDoAtlas';
 import { RAIO_DO_SOL_NA_CENA } from './escala';
@@ -150,7 +152,7 @@ import {
 } from './director/prontidao';
 import { MaquinaDoTempo } from './director/maquinaDoTempo';
 import { ligarGestos } from './director/gestos';
-import { distanciaAposEstalos } from './zoomDaRoda';
+import { PASSO_LOG_DA_ALTURA, distanciaAposEstalos, passoDeZoomLog } from './zoomDaRoda';
 import { Rotulos } from './director/rotulos';
 import { SolNoQuadro } from './director/solNoQuadro';
 import { EstrelasNoQuadro, SOL_PARAMS, lerPortaEstrelasComLugar } from './director/estrelasNoQuadro';
@@ -348,12 +350,12 @@ interface DirectorEvents {
    *  item 100); vazio = esconder */
   onLente: (text: string) => void;
   /**
-   * ONDE A CÂMERA ESTÁ, em eclíptica heliocêntrica UA — só no Atlas, a
-   * 4 Hz e só quando ela se move (item 74, parte B). É com ela que a ficha
+   * ONDE A CÂMERA ESTÁ E EM QUE INSTANTE (`CameraDaFicha`) — só no Atlas, a
+   * 4 Hz e só quando ela ou o relógio anda (item 74, parte B). É com ela que a ficha
    * do objeto diz quanto do disco está iluminado visto DAQUI, ao lado do
    * "visto da Terra". `null` fora do Atlas.
    */
-  onCamera: (posUA: readonly [number, number, number] | null) => void;
+  onCamera: (camera: CameraDaFicha | null) => void;
   /** etapa viva do carregamento — a mesma que o HUD desenha */
   onEsperaOpcional: (pular: (() => void) | null) => void;
   onStage: (stage: LoadStage) => void;
@@ -991,6 +993,19 @@ export class Director {
     );
   }
 
+  /** o astro cujo disco está sob o ponteiro, se a camada dele está na tela */
+  private discoNoPonto(x: number, y: number) {
+    if (this.phase !== 'atlas') return null;
+    const disco = this.rotulos.discoNoPonto(this.engine.camera, x, y, window.innerWidth, window.innerHeight);
+    const chave = disco?.chave ?? '';
+    const oculto = chave.startsWith(CHAVE_DE_EXOPLANETA)
+      ? this.hide.has('noexoplanetas')
+      : chave === `${CHAVE_DE_CORPO}sun`
+        ? this.hide.has('nosun')
+        : chave.startsWith(CHAVE_DE_CORPO) && !this.querCorpos();
+    return oculto ? null : disco;
+  }
+
   private querCorpos(): boolean {
     return (CORPOS_DEFAULT_ON || this.debug.has('corpos')) && !this.hide.has('nocorpos');
   }
@@ -1344,7 +1359,7 @@ export class Director {
     onDest: (text) => this.events.onDest(text),
     onSol: (text) => this.events.onSol(text),
     onLente: (text) => this.events.onLente(text),
-    onCamera: (posUA) => this.events.onCamera(posUA),
+    onCamera: (camera) => this.events.onCamera(camera),
     beatDaViagem: () => this.rig.metaAt(this.journeyT),
     // o disco que esconde nome sai da MESMA escada que dá o raio das
     // malhas e o avanço do nome 3D sobre a casca (item 115, bloco B)
@@ -1714,6 +1729,8 @@ export class Director {
         this.phase === 'atlas' && this.orbitas
           ? this.orbitas.corpoNoPonto(x, y, this.engine.camera, window.innerWidth, window.innerHeight)
           : null,
+      // ...e a quarta: o DISCO do astro, com ou sem nome escrito
+      discoNoPonto: (x, y) => this.discoNoPonto(x, y),
       estrelasComLugar: () => lerPortaEstrelasComLugar(this.debug.get('estrelaslugar')),
       posicaoDaEstrelaComLugar: (nome) => this.posicaoDaEstrelaEmFoco(nome),
     },
@@ -1984,8 +2001,12 @@ export class Director {
     this.gestos = ligarGestos(canvas, {
       pauseLookAtivo: () => this.pauseLookActive,
       noAtlas: () => this.phase === 'atlas',
-      orbitar: (dx, dy) => {
-        this.atlas.addOrbitDelta(dx, dy);
+      orbitar: (dx, dy, x, y) => {
+        if (this.atlas.toqueNovo) {
+          this.atlas.arrastarOChao(
+            this.engine.camera, { x: x - dx, y: y - dy }, { x, y }, window.innerWidth, window.innerHeight
+          );
+        } else this.atlas.addOrbitDelta(dx, dy);
         this.escada.esquecerCamDoLink();
         this.perturbar();
         // o primeiro arrasto apaga a dica dos gestos (item 73) — uma vez
@@ -1994,6 +2015,21 @@ export class Director {
           this.jaGirouNoAtlas = true;
           this.events.onGirou();
         }
+      },
+      toqueNovo: () => this.atlas.toqueNovo,
+      soltar: () => {
+        if (this.atlas.toqueNovo && !this.reducedMotion) this.atlas.embalarOGiro();
+      },
+      segurar: () => this.atlas.segurarOGiro(),
+      assumirAViagem: () => {
+        if (!this.atlas.assumirAViagem()) return;
+        this.escada.esquecerPinoDoLink();
+        this.perturbar();
+      },
+      // a pinça do toque novo é direta: o embalo que a roda tinha acaba nela
+      pinca: (fator) => {
+        this.gestos?.esquecerRoda();
+        this.darZoom(() => this.atlas.zoomNaAltura(fator));
       },
       // a INCLINAÇÃO da vista rumo ao horizonte (07/10) — dois dedos
       // juntos, Shift + arrastar, botão direito; só o vertical
@@ -2021,39 +2057,19 @@ export class Director {
       // `focoCorpoId`, nem alvo, nem degrau. É por construção que o
       // objeto escolhido nunca troca sozinho — a queixa "nem conseguimos
       // mais selecionar para onde vamos" morre aqui, não num remendo.
-      zoom: (estalos) => {
-        // a pinça e a roda também são o primeiro gesto útil: a dica dos
-        // gestos sai como no primeiro arrasto (o mesmo aviso, uma vez)
-        if (!this.jaGirouNoAtlas) {
-          this.jaGirouNoAtlas = true;
-          this.events.onGirou();
-        }
-        // a coordenada é o ZOOM (distância × lente): num alvo com luneta
-        // a roda passa do piso para a lente, e a parede é o batente dela
-        const antes = this.atlas.zoomEfetivo;
-        const piso = this.atlas.pisoEfetivo;
-        const teto = this.atlas.tetoDeZoom;
-        const d = distanciaAposEstalos(antes, piso, teto, estalos);
-        this.atlas.pinarZoom(d);
-        // NA PAREDE O EMBALO MORRE (item 115). Sem isto a inércia
-        // continua queimando contra o grampo: um detente deixa 8
-        // estalos/s, que só caem na zona morta 0,55 s depois; uma rajada
-        // de dez deixa 80 estalos/s e 0,84 s. Como o impulso do gesto
-        // SOMA na mesma velocidade, a primeira inversão do visitante era
-        // gasta só em cancelar embalo morto — ele descia até o piso,
-        // queria voltar, e a roda não fazia nada. A condição é o grampo
-        // MEDIDO, não a intenção do gesto: a distância não andou E o
-        // valor é a parede. Quem só CHEGA na parede neste quadro ainda
-        // entrega o movimento; morre no seguinte.
-        if (d === antes && (d === piso || d === teto)) this.gestos?.esquecerRoda();
-        // o `?d=` que veio no link deixa de mandar no primeiro gesto
-        this.escada.esquecerPinoDoLink();
-        this.perturbar();
-      },
+      zoom: (estalos) =>
+        this.darZoom((antes, piso, teto) =>
+          this.atlas.toqueNovo
+            ? this.atlas.zoomNaAltura(
+                10 ** (estalos * Math.max(PASSO_LOG_DA_ALTURA, passoDeZoomLog(antes, piso, teto)))
+              )
+            : distanciaAposEstalos(antes, piso, teto, estalos)
+        ),
     });
 
     // clique curto no voo livre → mini-viagem até a estrela nomeada
     this.roam.onTap = (x, y) => this.escada.tryVisit(x, y);
+    this.roam.alturaSobreOMundo = (posicao) => this.escada.alturaSobreOMundo(posicao);
 
     // O TICK NÃO PODE ESTOURAR PARA O NADA. Sem este try, uma exceção
     // em quadro saía do rAF como "Uncaught" e o laço a repetia 60×/s
@@ -3025,6 +3041,7 @@ export class Director {
     // trocar de fase encerra o gesto da roda: meio empurrão guardado não
     // pode virar degrau na próxima entrada no Atlas
     this.gestos?.esquecerRoda();
+    this.atlas.segurarOGiro();
     this.roam.enabled = this.escritorDeCamera === 'voo';
     this.events.onPhase(p);
     // o HUD da fase nova pode ter mostrador de tempo, e ele monta com o
@@ -3255,6 +3272,7 @@ export class Director {
       // A RAMPA ENTRE DEGRAUS (F2b/D7): o rig anima entre dois
       // enquadramentos — cena mudando por construção até assentar
       this.atlas.animando ||
+      this.atlas.embalandoGiro ||
       // TROCA DE TIER EM VOO (Ajustes C): mudança JÁ PEDIDA que ainda
       // não chegou — o mesmo argumento da efeméride e da textura acima.
       // Sem este termo o gate fotografaria o mundo VELHO com o `?q=`
@@ -3494,6 +3512,44 @@ export class Director {
   }
 
   // ---- pausar-e-olhar (viagem congelada) -------------------------
+  /** O ZOOM DO GESTO: `calcula` diz a distância nova; daqui sai tudo o que vem com ela */
+  private darZoom(calcula: (antes: number, piso: number, teto: number) => number) {
+    // a pinça e a roda também são o primeiro gesto útil: a dica dos
+    // gestos sai como no primeiro arrasto (o mesmo aviso, uma vez)
+    if (!this.jaGirouNoAtlas) {
+      this.jaGirouNoAtlas = true;
+      this.events.onGirou();
+    }
+    // a coordenada é o ZOOM (distância × lente): num alvo com luneta
+    // a roda passa do piso para a lente, e a parede é o batente dela
+    const antes = this.atlas.zoomEfetivo;
+    const piso = this.atlas.pisoEfetivo;
+    const teto = this.atlas.tetoDeZoom;
+    const d = calcula(antes, piso, teto);
+    this.atlas.pinarZoom(d);
+    // NA PAREDE O EMBALO MORRE (item 115). Sem isto a inércia
+    // continua queimando contra o grampo: um detente deixa 8
+    // estalos/s, que só caem na zona morta 0,55 s depois; uma rajada
+    // de dez deixa 80 estalos/s e 0,84 s. Como o impulso do gesto
+    // SOMA na mesma velocidade, a primeira inversão do visitante era
+    // gasta só em cancelar embalo morto — ele descia até o piso,
+    // queria voltar, e a roda não fazia nada. A condição é o grampo
+    // MEDIDO, não a intenção do gesto: a distância não andou E o
+    // valor é a parede. Quem só CHEGA na parede neste quadro ainda
+    // entrega o movimento; morre no seguinte.
+    if (d === antes && (d === piso || d === teto)) this.gestos?.esquecerRoda();
+    // o `?d=` que veio no link deixa de mandar no primeiro gesto
+    this.escada.esquecerPinoDoLink();
+    this.perturbar();
+  }
+
+  /** O TOQUE NOVO do Atlas, ligado e desligado ao vivo pelo Ajustes (29/12) */
+  setToqueNovo(ligado: boolean) {
+    this.atlas.toqueNovo = ligado;
+    this.atlas.segurarOGiro();
+    this.gestos?.esquecerRoda();
+  }
+
   /**
    * A BETA DOS RÓTULOS 3D (item 109) — liga/desliga ao vivo, pelo
    * Ajustes. O 2D continua dono das leis; a camada 3D só pinta.
@@ -3691,6 +3747,20 @@ export class Director {
    */
   get capturaDePonteiro() {
     return this.roam.captura;
+  }
+
+  /** a velocidade do voo livre onde a câmera está, por segundo e por extenso */
+  get velocidadeDoVoo(): string {
+    const nota = notaDeDistancia(this.roam.velocidade * UA_POR_PC, numeroDoIdioma) ?? '—';
+    return texto('dica.voo.velocidade', { nota });
+  }
+
+  /** o que os dedos estão pilotando agora, por extenso; '' sem dois dedos no comando */
+  get pilotagemComOsDedos(): string {
+    const pilotagem = this.roam.pilotagem;
+    if (!pilotagem) return '';
+    const nota = notaDeDistancia(pilotagem.velocidade * UA_POR_PC, numeroDoIdioma) ?? '—';
+    return texto(pilotagem.avanca ? 'dica.voo.avancando' : 'dica.voo.recuando', { nota });
   }
 
   /**
@@ -5228,6 +5298,8 @@ export class Director {
       if (jdAgora !== this.jdDoEnquadre) {
         this.jdDoEnquadre = jdAgora;
         this.recomporAlvo();
+      } else {
+        this.escada.anotarAPartida();
       }
     }
 

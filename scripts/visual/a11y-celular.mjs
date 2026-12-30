@@ -255,7 +255,7 @@ export async function julgarCelular(s, { conferir, medirCobertura, PIN, trocarUi
     `convite no telefone: as ${N_PASSOS} linhas aparecem juntas, sem véu`
   );
   conferir(
-    /toque num nome/i.test(convite.linhas[0]) && /duas vezes/i.test(convite.linhas[0])
+    /toque no astro ou no nome/i.test(convite.linhas[0]) && /duas vezes/i.test(convite.linhas[0])
       && /pinça/i.test(convite.linhas[1]) && /inclinam/i.test(convite.linhas[1]),
     `convite no telefone: os gestos são os do DEDO — "${convite.linhas.join('" · "')}"`
   );

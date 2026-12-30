@@ -24,7 +24,7 @@ import { EMENDAS } from './emendasDoEditorial';
 import { elementosDe } from './kepler';
 import type { StarsMeta } from '../../three/config';
 import type { EntradaDeTextura, ManifestDeTexturas } from '../../three/world/corpos/texturas';
-import type { CorpoNoJson, CorposDoAtlas, EditorialDoCorpo, Ficha } from './ficha';
+import type { CameraDaFicha, CorpoNoJson, CorposDoAtlas, EditorialDoCorpo, Ficha } from './ficha';
 import { ESTRELAS_VISITAVEIS, estrelaVisitavelPorNome } from './estrelasVisitaveis';
 import {
   formatarDuracao,
@@ -818,7 +818,7 @@ describe('iluminado daqui — o ponto de vista da câmera (item 74, parte B)', (
   // Se um dia os dois números divergirem com o observador no mesmo ponto, um
   // dos dois caminhos passou a medir outra coisa.
   const daTerra = motor.posicaoHeliocentrica('earth', JD);
-  const naTerra: [number, number, number] = [daTerra.x, daTerra.y, daTerra.z];
+  const naTerra: CameraDaFicha = { posUa: [daTerra.x, daTerra.y, daTerra.z], jd: JD };
 
   it('com a câmera na Terra, "daqui" bate com "visto da Terra"', () => {
     for (const id of ['mercury', 'venus', 'mars', 'jupiter', 'moon']) {
@@ -828,7 +828,7 @@ describe('iluminado daqui — o ponto de vista da câmera (item 74, parte B)', (
         fonte: motor,
         editorial: porId.get(id),
         texturas,
-        camaraUa: naTerra,
+        camara: naTerra,
       })!;
       const daqui = f.secoes
         .find((s) => s.id === 'agora')!
@@ -850,7 +850,7 @@ describe('iluminado daqui — o ponto de vista da câmera (item 74, parte B)', (
       fonte: motor,
       editorial: porId.get('titan'),
       texturas,
-      camaraUa: naTerra,
+      camara: naTerra,
     })!;
     expect(f.secoes.map((s) => s.id)).not.toContain('ceu');
     const agora = f.secoes.find((s) => s.id === 'agora')!;
@@ -873,11 +873,35 @@ describe('iluminado daqui — o ponto de vista da câmera (item 74, parte B)', (
       (marte.z / r) * (r + 0.5),
     ];
     const ler = (cam: [number, number, number]) =>
-      montarFicha({ id: 'mars', jd: JD, fonte: motor, editorial: porId.get('mars'), camaraUa: cam })!
+      montarFicha({ id: 'mars', jd: JD, fonte: motor, editorial: porId.get('mars'), camara: { posUa: cam, jd: JD } })!
         .secoes.find((s) => s.id === 'agora')!
         .linhas.find((l) => l.rotulo === 'iluminado daqui')!.valor;
     expect(ler(dentro)).toBe('100%');
     expect(ler(fora)).toBe('0%');
+  });
+
+  it('com o relógio rápido vale o corpo no instante DA CÂMERA, não no do mostrador', () => {
+    // Io anda 0,6 volta em um dia; a câmera fica 0,001 UA para o lado do Sol,
+    // onde o disco é cheio, e o mostrador já está noutra data
+    const io = motor.posicaoHeliocentrica('io', JD);
+    const k = 1 - 0.001 / Math.hypot(io.x, io.y, io.z);
+    const camara: CameraDaFicha = { posUa: [io.x * k, io.y * k, io.z * k], jd: JD };
+    for (const atraso of [0, 0.5, 1]) {
+      const f = montarFicha({ id: 'io', jd: JD + atraso, fonte: motor, editorial: porId.get('io'), camara })!;
+      const agora = f.secoes.find((s) => s.id === 'agora')!;
+      expect(agora.linhas.find((l) => l.rotulo === 'iluminado daqui')!.valor).toBe('100%');
+    }
+  });
+
+  it('ao pé de uma lua miúda a linha continua lá', () => {
+    // a chegada em Fobos para a 8 raios, 88 km: menos do que a margem com que
+    // a conta tomava os dois pontos por um só (150 km)
+    const p = motor.posicaoHeliocentrica('phobos', JD);
+    const k = 1 - 88 / (Math.hypot(p.x, p.y, p.z) * 149_597_870.7);
+    const camara: CameraDaFicha = { posUa: [p.x * k, p.y * k, p.z * k], jd: JD };
+    const f = montarFicha({ id: 'phobos', jd: JD, fonte: motor, editorial: porId.get('phobos'), camara })!;
+    const agora = f.secoes.find((s) => s.id === 'agora')!;
+    expect(agora.linhas.find((l) => l.rotulo === 'iluminado daqui')?.valor).toBe('100%');
   });
 
   it('sem câmera a linha some — fora do Atlas não há "daqui"', () => {
@@ -885,7 +909,7 @@ describe('iluminado daqui — o ponto de vista da câmera (item 74, parte B)', (
     const agora = f.secoes.find((s) => s.id === 'agora')!;
     expect(agora.linhas.map((l) => l.rotulo)).not.toContain('iluminado daqui');
     // e o Sol não tem "daqui" nem com câmera: ele é a fonte da luz
-    const sol = montarFicha({ id: 'sun', jd: JD, fonte: motor, camaraUa: naTerra })!;
+    const sol = montarFicha({ id: 'sun', jd: JD, fonte: motor, camara: naTerra })!;
     expect(sol.secoes.map((s) => s.id)).not.toContain('agora');
   });
 });

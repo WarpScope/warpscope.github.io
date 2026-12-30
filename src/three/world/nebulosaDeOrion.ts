@@ -19,16 +19,16 @@
 // catálogo da casa a desenha; x = leste, y = norte no céu, z = rumo ao
 // Sol). Três volumes, todos com espessura — nada é pele infinitamente
 // fina:
-//  1. A NUVEM MOLECULAR (OMC-1 / Órion A): um corpo escuro muito maior
-//     que a parte acesa, mais comprido de norte a sul, com borda roída e
-//     fundo irregular; a face dela que a estrela enxerga é a frente de
+//  1. A NUVEM MOLECULAR (OMC-1 / Órion A): uma crista opaca de norte a
+//     sul com a densidade caindo em volta dela como foi medida (Stutz &
+//     Gould 2016) — por trás, a crista é escura e o brilho da nebulosa
+//     vaza avermelhado dos dois lados; a face dela que a estrela enxerga é a frente de
 //     ionização (MIF), uma parede côncava — mais alta a nordeste, onde a
 //     Baía Escura e M43 fecham o brilho, baixa a sudoeste, por onde a
 //     cavidade se abre — com a escarpa da Barra a sudeste.
 //  2. A CAMADA IONIZADA sobre a MIF, com o brilho Q/(4πd²)·cos da
-//     estrela; perto dela a camada tem ~0,1 pc, e engrossa para longe
-//     (extrapolado: o gás que evapora da parede se espalha ao sair).
-//     Na borda de baixo, a frente de ionização propriamente dita, fina e
+//     estrela e ~0,1 pc de espessura; o gás que evapora dela e se
+//     espalha é o difuso do volume. Na borda de baixo, a frente de ionização propriamente dita, fina e
 //     vermelha ([N II], [S II], [O I]); embaixo dela, a poeira da região
 //     de fotodissociação, e a nuvem.
 //  3. A BOLHA DO VÉU: a casca de ~4 pc soprada pelo vento de θ¹ Ori C
@@ -66,8 +66,8 @@
 //    arXiv:1103.3628; Pabst et al. 2020, arXiv:2005.03917).
 // INVENTADO e declarado na ficha: a forma exata da parede e da bolha
 // fora desses pontos, o comprimento da Barra, o traçado da Baía Escura,
-// o engrossar da camada com a distância e todo o detalhe fino (fios
-// que escorrem para longe do Trapézio, dobras da parede) — ruído
+// os grumos da nuvem e todo o detalhe fino (fios que escorrem para
+// longe do Trapézio, dobras da parede, o serpentear das cristas) — ruído
 // procedural, estatisticamente plausível, sem medida por trás. E o
 // GANHO: o brilho que chega à tela é o fluxo da estrela elevado a 0,12
 // (lei fixa do objeto, a mesma de qualquer câmera — ver `GAMA_DO_BRILHO`).
@@ -141,14 +141,15 @@ export const BORDA_DA_TIGELA = {
 const QUEDA_FORA_PC = 0.8;
 /** raio da curva da parede (forma de autor entre os pontos medidos) */
 const RAIO_DA_PAREDE_PC = 1.1;
-/** espessura e-folding da camada ionizada junto à estrela (~0,1 pc no
- *  total, O'Dell & Henney 2008); engrossa 80% por pc além de 0,25 pc
- *  (extrapolado: o fluxo de fotoevaporação se espalha ao sair) */
-export const CAMADA_IONIZADA = { pertoPc: 0.05, crescePorPc: 0.8 };
+/** espessura TOTAL da camada ionizada (~0,1 pc, O'Dell & Henney 2008), na
+ *  vertical sobre a frente. O fluxo que evapora e se espalha acima dela é o gás
+ *  difuso de `orCampo`, com fios próprios: engrossar a camada repetia na
+ *  vertical o desenho da parede, em riscos retos vistos de lado */
+export const CAMADA_IONIZADA_PC = 0.1;
 /** a frente de ionização propriamente dita: a borda de baixa
- *  ionização, ~0,015 pc (autor, guiado pelas camadas da Barra de
+ *  ionização, ~0,04 pc no total (autor, guiado pelas camadas da Barra de
  *  Pellegrini 2009) */
-const FRENTE_FINA_PC = 0.015;
+const FRENTE_FINA_PC = 0.04;
 /** a Barra: 2′ a SE da estrela (Berné 2022), escarpa de 0,25 pc */
 export const BARRA = {
   distanciaPc: 2 * ARCMIN_PC,
@@ -177,7 +178,7 @@ const asa = (r: number, angulo: number, a: (typeof ASAS)[number]) => {
   const k = Math.min(1, Math.max(0, (angulo - a.de) / (a.ate - a.de)));
   const ponta = smooth(0, 0.2, k) * (1 - smooth(0.75, 1, k));
   const u = r - (a.raioDe + (a.raioAte - a.raioDe) * k);
-  return a.alturaPc * smooth(-0.06, 0.06, u) * (1 - smooth(0.1, 0.5, u)) * ponta;
+  return a.alturaPc * smooth(-0.12, 0.12, u) * (1 - smooth(0.1, 0.5, u)) * ponta;
 };
 /** a métrica da parede [m00, m01, m11]: 1,5× mais longa ao longo de
  *  NE–SW (autor, guiado pelo leque de SW de Güdel 2008) */
@@ -206,15 +207,39 @@ export const BOLHA = {
 };
 /** o véu: profundidade óptica V por pc na tampa (~0,5 pc de espessura
  *  sobre a estrela, τ ≈ 0,8 com o grumo médio — autor; a Baía Escura,
- *  7× mais) */
+ *  ~8× mais) */
 const KAPPA_DO_VEU = 0.7;
-/** a nuvem molecular: V por pc no miolo (opaca em ~0,3 pc) e o reforço
- *  da camada comprimida logo atrás da frente (autor) */
-const KAPPA_DA_NUVEM = 12;
-/** a extensão da nuvem (semi-eixos L–O e N–S no céu, e o fundo médio):
- *  muito maior que a parte acesa, mais comprida de norte a sul como
- *  Órion A (autor) */
-const NUVEM = { lestePc: 5.5, nortePc: 9, fundoPc: 3.5 };
+/**
+ * A NUVEM MOLECULAR, com a densidade MEDIDA: em volta da crista (o
+ * filamento em forma de integral) ela cai como 17 M☉/pc³ · (r/pc)^(−13/8),
+ * de 0,05 a 8,5 pc (Stutz & Gould 2016, arXiv:1512.04944). Em extinção
+ * (1,4 m_H por hidrogênio, N_H/A_V = 1,87×10²¹ cm⁻²) isso dá τ_V ≈ 0,75 por
+ * pc a 1 pc da crista: ela é opaca, o resto é um véu que a luz atravessa.
+ */
+export const NUVEM = {
+  tauPorPc: 0.75,
+  expoente: 13 / 8,
+  /** o miolo da crista, arredondado na resolução das grades */
+  mioloPc: 0.12,
+  /** a crista passa logo atrás da frente (OMC-1; autor) */
+  zDaCrista: -0.45,
+  /** ao norte da crista o gás quase acaba (NGC 1977, idem) */
+  norte: { dePc: 3, atePc: 5, sobra: 0.3 },
+};
+/** a extinção em R, V e B por unidade de V, com o R_V ≈ 5,5 dos grãos grandes
+ *  de Órion (Cardelli et al. 1989) */
+export const AVERMELHA: Trio = [0.82, 1, 1.19];
+/** o traçado da crista no céu, (y, x) em pc: L1641-N, OMC-4, OMC-1, OMC-2 e
+ *  OMC-3 pelas posições de catálogo, com as pontas estendidas (autor) */
+export const CRISTA: readonly [number, number][] = [
+  [-13, 3.3],
+  [-7.06, 1.9],
+  [-1.5, -0.4],
+  [0.1, -0.1],
+  [1.6, 0.32],
+  [2.7, 0.11],
+  [13, -1.2],
+];
 /** a amplitude do relevo da face da nuvem longe da parte acesa (autor) */
 const RELEVO_DE_FORA_PC = 1.6;
 /** M43: centro do céu (RA 5h35m31,8s, Dec −5°17′57″) menos a estrela
@@ -228,13 +253,14 @@ export const M43 = (() => {
 })();
 /** a Baía Escura e a faixa que a liga à faixa escura de M43: um traçado
  *  de autor (logo a leste do Trapézio → nordeste → passando ao sul e a
- *  oeste de M43, por baixo dela), em pc locais, com o raio da faixa em cada vértice */
-export const BAIA_ESCURA: readonly [number, number, number][] = [
-  [0.06, 0.03, 0.04],
-  [0.25, 0.1, 0.14],
-  [0.48, 0.22, 0.17],
-  [0.35, 0.36, 0.07],
-  [0.05, 0.42, 0.06],
+ *  oeste de M43, por baixo dela), em pc locais: x, y, o raio da faixa em cada
+ *  vértice e a altura z dela, dentro da tampa do véu (0,4 a 1,3 pc à frente) */
+export const BAIA_ESCURA: readonly [number, number, number, number][] = [
+  [0.06, 0.03, 0.04, 0.5],
+  [0.25, 0.1, 0.14, 0.72],
+  [0.48, 0.22, 0.17, 0.9],
+  [0.35, 0.36, 0.07, 0.68],
+  [0.05, 0.42, 0.06, 0.45],
 ];
 
 /**
@@ -347,11 +373,6 @@ export function raioNaBolha(p: Trio): number {
   return Math.hypot(...([0, 1, 2].map((i) => (p[i] - centro[i]) / semiEixos[i]) as Trio));
 }
 
-/** a espessura e-folding da camada ionizada a uma distância d da estrela */
-export function espessuraDaCamada(dPc: number): number {
-  return CAMADA_IONIZADA.pertoPc * (1 + CAMADA_IONIZADA.crescePorPc * Math.max(dPc - 0.25, 0));
-}
-
 /**
  * O BRILHO DA CAMADA IONIZADA num ponto da frente: o equilíbrio de
  * fotoionização põe na frente uma medida de emissão proporcional aos
@@ -413,6 +434,19 @@ export function corDaFrente(dPc: number, comOIII = true): Trio {
 const COR_DA_FRENTE_FINA: Trio = [0, 1, 2].map(
   (i) => CORES_DAS_LINHAS.nii[i] + 0.6 * CORES_DAS_LINHAS.sii[i] + 0.3 * CORES_DAS_LINHAS.oi[i] + 0.5 * CORES_DAS_LINHAS.halfa[i]
 ) as Trio;
+
+/** a extinção (τ_V por pc) da nuvem num ponto local, sem os grumos e sem a
+ *  camada comprimida — espelho de `orNuvem` */
+export function extincaoDaNuvem(p: Trio): number {
+  const [x, y, z] = p;
+  let i = 0;
+  while (i < CRISTA.length - 2 && y > CRISTA[i + 1][0]) i++;
+  const k = Math.min(1, Math.max(0, (y - CRISTA[i][0]) / (CRISTA[i + 1][0] - CRISTA[i][0])));
+  const xc = CRISTA[i][1] + (CRISTA[i + 1][1] - CRISTA[i][1]) * k;
+  const r2 = (x - xc) ** 2 + (z - NUVEM.zDaCrista) ** 2 + NUVEM.mioloPc ** 2;
+  const { dePc, atePc, sobra } = NUVEM.norte;
+  return NUVEM.tauPorPc * r2 ** (-NUVEM.expoente / 2) * (1 - (1 - sobra) * smooth(dePc, atePc, y));
+}
 
 // ---- As grades assadas -----------------------------------------------------
 // Duas grades 3-D aninhadas e uma 2-D, assadas UMA VEZ na GPU (o modelo
@@ -481,7 +515,7 @@ float orAsa(float r, float th, float th0, float th1, float R0, float R1, float A
   float k = clamp((th - th0) / (th1 - th0), 0.0, 1.0);
   float ponta = smoothstep(0.0, 0.2, k) * (1.0 - smoothstep(0.75, 1.0, k));
   float u = r - mix(R0, R1, k);
-  return A * smoothstep(-0.06, 0.06, u) * (1.0 - smoothstep(0.1, 0.5, u)) * ponta;
+  return A * smoothstep(-0.12, 0.12, u) * (1.0 - smoothstep(0.1, 0.5, u)) * ponta;
 }
 // a frente sem detalhe — espelho de alturaDaFrente
 float orAlturaLisa(vec2 xy) {
@@ -519,7 +553,13 @@ float orRelevoDeFora(vec2 xy) {
   return ${n(RELEVO_DE_FORA_PC)} * (fbm(vec3(xy * 0.3 + vec2(4.1, 1.9), 0.7), 3) - 0.4375) *
     smoothstep(1.8, 4.0, length(xy));
 }
-float orFrenteComDobras(vec2 xy) { return orAlturaLisa(xy) + orDobra(xy) + orRelevoDeFora(xy); }
+// e o traçado das cristas serpenteia (±0,15 pc, só longe do Trapézio): arcos
+// perfeitos viravam, de lado, paredões de borda reta (inventado)
+vec2 orSerpenteia(vec2 xy) {
+  return 0.7 * smoothstep(0.2, 0.7, length(xy)) *
+    (vec2(fbm(vec3(xy * 2.0, 5.3), 1), fbm(vec3(xy * 2.0, 12.9), 1)) - 0.25);
+}
+float orFrenteComDobras(vec2 xy) { return orAlturaLisa(xy + orSerpenteia(xy)) + orDobra(xy) + orRelevoDeFora(xy); }
 
 // O DETALHE FINO (inventado, declarado): fios que ESCORREM para longe do
 // Trapézio — ruído em coordenadas de direção (alta frequência de lado) e
@@ -564,36 +604,43 @@ float orLeque(vec2 xy) {
   float m43 = 1.0 - smoothstep(0.8, 1.2, length(xy - vec2(${n(M43.x)}, ${n(M43.y)})) * ${n(1 / M43.raio)});
   return max(mix(0.05 * exp(-r * 0.6), 1.0, 1.0 - smoothstep(0.7 * R, 1.2 * R, r)), m43);
 }
-// o traçado da Baía Escura: distância em raios da faixa
-float orBaia(vec2 xy) {
+// o traçado da Baía Escura: distância em raios da faixa, um rolo em três
+// dimensões (só no plano do céu, de lado ela era um tijolo)
+float orBaia(vec3 q) {
   float m = 1e9;
 ${BAIA_ESCURA.slice(0, -1)
   .map((a, i) => {
     const b = BAIA_ESCURA[i + 1];
-    return `  { vec2 A = vec2(${n(a[0])}, ${n(a[1])}); vec2 B = vec2(${n(b[0])}, ${n(b[1])});
-    vec2 ab = B - A; float k = clamp(dot(xy - A, ab) / dot(ab, ab), 0.0, 1.0);
-    m = min(m, length(xy - A - ab * k) / mix(${n(a[2])}, ${n(b[2])}, k)); }`;
+    return `  { vec3 A = vec3(${n(a[0])}, ${n(a[1])}, ${n(a[3])}); vec3 B = vec3(${n(b[0])}, ${n(b[1])}, ${n(b[3])});
+    vec3 ab = B - A; float k = clamp(dot(q - A, ab) / dot(ab, ab), 0.0, 1.0);
+    m = min(m, length((q - A - ab * k) * vec3(1.0, 1.0, 0.7)) / mix(${n(a[2])}, ${n(b[2])}, k)); }`;
   })
   .join('\n')}
   return m;
 }
 
-// O CORPO DA NUVEM MOLECULAR, 0..~2: muito maior que a parte acesa, mais
-// comprido de norte a sul como Órion A, contorno torcido por um ruído
-// largo (nunca um círculo), fundo irregular de ~2–5 pc e grumos por
-// dentro (forma de autor)
-float orMassa(vec3 q) {
-  vec2 w = vec2(fbm(q * 0.16 + vec3(3.1, 0.0, 0.0), 3), fbm(q * 0.16 + vec3(0.0, 7.7, 0.0), 3)) - 0.4375;
-  vec2 e = (q.xy + 6.0 * w) * vec2(${n(1 / NUVEM.lestePc)}, ${n(1 / NUVEM.nortePc)});
-  float rr = length(e) * (0.75 + 0.6 * fbm(q * 0.45 + vec3(1.1, 0.0, 0.0), 3));
-  // e some antes da borda da grade grossa, para a caixa nunca aparecer
-  vec2 caixa = abs(q.xy) * vec2(${n(1 / CAIXA_DO_VOLUME.max[0])}, ${n(1 / CAIXA_DO_VOLUME.max[1])});
-  float lado = (1.0 - smoothstep(0.45, 1.0, rr)) * (1.0 - smoothstep(0.75, 0.95, max(caixa.x, caixa.y)));
-  if (lado <= 0.0) return 0.0;
-  float fundo = ${n(-NUVEM.fundoPc)} * (0.55 + 0.9 * fbm(vec3(q.xy * 0.3 + 5.0, 2.2), 3));
-  float embaixo = smoothstep(fundo - 0.9, fundo + 0.9, q.z);
-  float grumo = 0.3 + 1.6 * fbm(q * 0.8 + vec3(9.0, 0.0, 0.0), 4);
-  return lado * lado * embaixo * grumo;
+// A NUVEM MOLECULAR (τ_V por pc): a densidade medida em volta da crista
+// (espelho de extincaoDaNuvem), com a crista torcida por um ruído largo e
+// grumos e fios por dentro, de média ~1 (inventados)
+float orNuvem(vec3 q) {
+  // some antes da borda da grade grossa, para a caixa nunca aparecer
+  vec3 meio = 0.5 * (${v3(CAIXA_DO_VOLUME.min)} + ${v3(CAIXA_DO_VOLUME.max)});
+  vec3 caixa = abs(q - meio) * 2.0 * ${inv(CAIXA_DO_VOLUME)};
+  float dentro = 1.0 - smoothstep(0.55, 0.96, max(caixa.x, max(caixa.y, q.z < 0.0 ? caixa.z : 0.0)));
+  if (dentro <= 0.0) return 0.0;
+  float xc = ${n(CRISTA[0][1])};
+${CRISTA.slice(1)
+  .map(([y, x], i) => `  xc = mix(xc, ${n(x)}, clamp((q.y - ${n(CRISTA[i][0])}) * ${n(1 / (y - CRISTA[i][0]))}, 0.0, 1.0));`)
+  .join('\n')}
+  vec2 torce = vec2(fbm(q * 0.5 + 3.1, 3), fbm(q * 0.5 + 7.7, 3)) - 0.4375;
+  vec2 e = vec2(q.x - xc, q.z - ${n(NUVEM.zDaCrista)});
+  // perto da crista a torção é pequena: ela passa onde foi medida
+  e += torce * min(length(e), 2.0);
+  float perfil = ${n(NUVEM.tauPorPc)} * pow(dot(e, e) + ${n(NUVEM.mioloPc ** 2)}, ${n(-NUVEM.expoente / 2)});
+  float fio = 1.0 - abs(2.0 * fbm(q * 0.6 + 21.0, 4) / 0.9375 - 1.0);
+  float grumo = 0.25 + 1.4 * fbm(q * 0.9 + 9.0, 4) + 1.1 * fio * fio * fio;
+  float norte = 1.0 - ${n(1 - NUVEM.norte.sobra)} * smoothstep(${n(NUVEM.norte.dePc)}, ${n(NUVEM.norte.atePc)}, q.y);
+  return perfil * grumo * norte * dentro;
 }
 
 // A SUPERFÍCIE num ponto (x, y): (altura da frente, 1/√(1+|∇z|²), brilho
@@ -611,9 +658,11 @@ vec4 orSuperficie(vec2 xy) {
   float d = max(r, ${n(ESTRELA_NA_FRENTE_DA_MIF_PC)});
   // n = (−zx, −zy, 1)·nf; a luz chega de −sup
   float cosInc = (zx * xy.x + zy * xy.y - z) * nf / d;
-  // a grade acaba na borda do núcleo: o brilho some antes dela
+  // a grade acaba na borda do núcleo: o brilho some antes dela, num oval
+  // roído por ruído largo (nunca o retângulo da grade)
   vec2 c = (xy - ${v3(CAIXA_DO_NUCLEO.min)}.xy) * ${inv(CAIXA_DO_NUCLEO)}.xy * 2.0 - 1.0;
-  float borda = 1.0 - smoothstep(0.85, 0.98, max(abs(c.x), abs(c.y)));
+  float borda = 1.0 - smoothstep(0.6, 0.97, length(c) * (0.85 + 0.35 * fbm(vec3(xy * 0.7 + 31.0, 1.0), 3)));
+  borda *= 1.0 - smoothstep(0.85, 0.98, max(abs(c.x), abs(c.y)));
   // a parede da tigela é acesa até a borda: a luz que chega a ela é a
   // da cavidade inteira, mais larga que a bolha do véu (autor)
   float luz = pow(max(cosInc, ${n(PISO_DA_INCIDENCIA)}) / (d * d), ${n(GAMA_DO_BRILHO)}) *
@@ -636,7 +685,7 @@ vec4 orCampo(vec3 q) {
     //    frente mais densa (autor) — 0,03 pc abaixo, para o borrão da
     //    grade não cobrir a camada acesa
     float hh = h + 0.03;
-    if (hh < 0.0) K += ${parte(64)} * ${n(KAPPA_DA_NUVEM)} * orMassa(q) * (1.0 - smoothstep(-0.05, 0.0, hh)) * (1.0 + 4.0 * exp(hh * 4.0));
+    if (hh < 0.0) K += ${parte(64)} * orNuvem(q) * (1.0 - smoothstep(-0.05, 0.0, hh)) * (1.0 + 4.0 * exp(hh * 4.0));
   } else if (length((q - OR_BOLHA_C) * OR_BOLHA_INV) < 2.2) {
     float s = orBolha(q);
     float den = orDentro(s, r);
@@ -660,17 +709,19 @@ vec4 orCampo(vec3 q) {
     em += ${parte(4)} * orCorDaFrente(r, 0.3) * (fluxoB * den * junto * (0.3 + 0.7 * f) * ${n(GANHO_DO_INTERIOR)} * orLeque(q.xy));
     // 4) o véu: a tampa da casca, poeira neutra que absorve e espalha a
     //    luz da estrela; concentrado na tampa da frente, ralo nos lados
-    float casca = smoothstep(${n(BOLHA.cascaDe - 0.02)}, ${n(BOLHA.cascaDe + 0.06)}, s) * (1.0 - smoothstep(0.93, 1.03, s));
-    if (casca > 0.0) {
+    // a borda de fora é roída (inventado): lisa, de lado ela era uma faixa reta
+    float sr = s + 0.35 * (fbm(q * 1.3 + 23.0, 3) - 0.4375);
+    float casca = smoothstep(${n(BOLHA.cascaDe - 0.02)}, ${n(BOLHA.cascaDe + 0.06)}, s) * (1.0 - smoothstep(0.85, 1.03, sr));
+    float baia = 1.0 - smoothstep(0.45, 1.3, orBaia(q) + 1.4 * (fbm(q * 4.0 + 2.0, 3) - 0.4375));
+    if (casca + baia > 0.0) {
       float tampa = smoothstep(-0.1, 0.5, (q.z - OR_BOLHA_C.z) * OR_BOLHA_INV.z / max(s, 0.1));
       float grumo = 0.1 + 1.1 * smoothstep(0.2, 0.62, fbm(q * 1.6 + 5.0, 3));
-      float baia = 1.0 - smoothstep(0.45, 1.3, orBaia(q.xy) + 1.4 * (fbm(q * 4.0 + 2.0, 3) - 0.4375));
       // faixas largas de poeira na tampa: recortam o brilho de fora
       // (traçado inventado)
       float faixa = smoothstep(0.5, 0.85, 1.0 - abs(2.0 * fbm(q * 0.75 + 11.0, 3) / 0.875 - 1.0)) *
         smoothstep(0.4, 1.1, length(q.xy));
       float longeDeM43 = smoothstep(0.8, 1.3, length(q.xy - vec2(${n(M43.x)}, ${n(M43.y)})) * ${n(1 / M43.raio)});
-      float rho = casca * longeDeM43 * (tampa * (grumo + 2.5 * faixa) + 3.0 * baia);
+      float rho = casca * tampa * (grumo + 2.5 * faixa) + 5.0 * baia * longeDeM43;
       K += ${parte(16)} * rho * ${n(KAPPA_DO_VEU)};
       // espalhada: Henyey–Greenstein g = 0,6 para quem olha do lado do
       // Sol (+z), meio a meio com a isotrópica — o assado é um só para
@@ -764,13 +815,29 @@ float orColunaDaNuvem(vec3 a, vec3 b) {
   vec2 iv = orCaixa(o, d, OR_V_MIN, OR_V_MAX);
   float t1 = min(iv.y, len);
   if (t1 <= iv.x) return 0.0;
-  float dt = (t1 - iv.x) / 8.0;
+  // as amostras se juntam onde o raio passa mais perto da crista (que corre
+  // de norte a sul, ao longo de y): é ali que está quase toda a coluna
+  float tc = clamp(-dot(o.xz - vec2(0.0, ${n(NUVEM.zDaCrista)}), d.xz) / max(dot(d.xz, d.xz), 1e-6), iv.x, t1);
   float tau = 0.0;
   for (int i = 0; i < 8; i++) {
-    vec3 q = o + d * (iv.x + (float(i) + 0.5) * dt);
-    tau += textureLod(uOrVolume, (q - OR_V_MIN) * OR_V_INV, 0.0).a;
+    float u = (float(i / 2) + 0.5) * 0.25;
+    float L = (i % 2 == 0 ? iv.x : t1) - tc;
+    vec3 q = o + d * (tc + L * u * u);
+    tau += textureLod(uOrVolume, (q - OR_V_MIN) * OR_V_INV, 0.0).a * abs(L) * u * 0.5;
   }
-  return tau * dt;
+  return tau;
+}
+
+// o que a nuvem deixa passar da estrela à câmera, MENOS o que a magnitude do
+// catálogo já perdeu até o Sol: rgb = a cor que sobra, a = a luz que sobra; 1
+// longe de Órion. A CONTA É UMA SÓ, para o ponto da estrela (STAR_VERT) e para
+// o clarão dela (clarao.ts): com duas, o ponto apagava mais que o clarão em
+// volta e a estrela virava um miolo escuro com anel claro (30/12/2026)
+vec4 orPelaNuvem(vec3 camera, vec3 estrela) {
+  float perto = 1.0 - smoothstep(${ALCANCE_DA_EXTINCAO_PC.map(n).join(', ')}, length(camera - OR_C));
+  if (!OR_LIGADO || uOrPronta < 0.5 || perto <= 0.0) return vec4(1.0);
+  float tau = perto * max(orColunaDaNuvem(camera, estrela) - orColunaDaNuvem(vec3(0.0), estrela), 0.0);
+  return tau > 0.01 ? exp(-tau * vec4(0.0, 0.25, 0.5, 1.0)) : vec4(1.0);
 }
 `;
 
@@ -788,82 +855,106 @@ uniform float uOrNaVista;
 const vec3 OR_N_MIN = ${v3(CAIXA_DO_NUCLEO.min)};
 const vec3 OR_N_MAX = ${v3(CAIXA_DO_NUCLEO.max)};
 const vec3 OR_N_INV = ${inv(CAIXA_DO_NUCLEO)};
+// a poeira tira mais azul que vermelho: A_R : A_V : A_B com o R_V ≈ 5,5 de Órion
+const vec3 OR_AVERMELHA = ${v3(AVERMELHA)};
 ${GLSL_CORES}
 
-// ∫ g(h)/H ao longo de um passo com h linear de h0 a h1, g = e^(−h/H)
-// acima da frente (a camada) e e^(h/0,01) abaixo dela; a coluna
-// perpendicular vale 1
-float orG(float h, float H) {
-  return h >= 0.0 ? H * (1.0 - exp(-h / H)) : 0.01 * (exp(h * 100.0) - 1.0);
+// a camada ao longo de um passo com a altura VERTICAL linear de z0 a z1: o
+// perfil é (1 − z/H)² da frente até H, onde ACABA, e um rabo curto (0,01
+// pc) abaixo dela. Dividida pelo cosseno da inclinação da parede (nf), ela
+// dá a coluna certa vista de frente (1/nf) E de lado (1/seno), seja qual
+// for H. Por isso H é finito e afina com a inclinação: esticado a H/nf, ou
+// com cauda sem fim, ele virava, de lado, uma cortina de riscos retos
+float orG(float z, float H) {
+  float r = 1.0 - min(z / H, 1.0);
+  return z >= 0.0 ? H / 3.0 * (1.0 - r * r * r) : 0.01 * (exp(z * 100.0) - 1.0);
 }
-float orPele(float h0, float h1, float dt, float H) {
-  if (abs(h1 - h0) < 1e-4) {
-    float hm = 0.5 * (h0 + h1);
-    return dt * (hm >= 0.0 ? exp(-hm / H) : exp(hm * 100.0)) / H;
+float orTrechoDaPele(float z0, float z1, float dt, float H) {
+  if (abs(z1 - z0) < 1e-4) {
+    float zm = 0.5 * (z0 + z1);
+    float r = max(1.0 - zm / H, 0.0);
+    return dt * (zm >= 0.0 ? r * r : exp(zm * 100.0)) * 3.0 / H;
   }
-  return dt * (orG(h1, H) - orG(h0, H)) / ((h1 - h0) * H);
+  return dt * (orG(z1, H) - orG(z0, H)) * 3.0 / ((z1 - z0) * H);
+}
+// o passo quebrado em dois no cruzamento com a frente (alturas z, trechos dt)
+float orPele(vec3 z, vec2 dt, float H) {
+  return orTrechoDaPele(z.x, z.y, dt.x, H) + orTrechoDaPele(z.y, z.z, dt.y, H);
 }
 
-// a altura sobre a frente num ponto do núcleo, e a superfície lida
+// a altura vertical sobre a frente num ponto do núcleo, e a superfície lida
 float orAltura(vec3 q, out vec4 s) {
   s = textureLod(uOrSup, (q.xy - OR_N_MIN.xy) * OR_N_INV.xy, 0.0);
-  return (q.z - s.x) * s.y;
+  return q.z - s.x;
 }
 
 // um trecho do raio [ta, tb] numa das grades, em passos de ~dtAlvo
 void orTrecho(vec3 o, vec3 d, float ta, float tb, float dtAlvo, float jitter, bool nucleo,
-              inout vec3 acc, inout float T) {
+              inout vec3 acc, inout vec3 T) {
   float len = tb - ta;
-  if (len <= 0.0 || T < 0.01) return;
+  if (len <= 0.0 || T.r < 0.01) return;
   int passos = int(min(ceil(len / dtAlvo), 96.0));
   float dt = len / float(passos);
   vec4 s;
   float hPrev = nucleo ? orAltura(o + d * ta, s) : 0.0;
   for (int i = 0; i < 96; i++) {
-    if (i >= passos || T < 0.01) break;
+    if (i >= passos || T.r < 0.01) break;
     vec3 q = o + d * (ta + (float(i) + jitter) * dt);
     vec4 v;
     if (nucleo) {
       v = textureLod(uOrNucleo, (q - OR_N_MIN) * OR_N_INV, 0.0);
       // 1) a camada ionizada sobre a frente e a frente fina, exatas
       float h = orAltura(q, s);
-      float dS = max(length(vec3(q.xy, s.x)), ${n(ESTRELA_NA_FRENTE_DA_MIF_PC)});
-      float H = ${n(CAMADA_IONIZADA.pertoPc)} * (1.0 + ${n(CAMADA_IONIZADA.crescePorPc)} * max(dS - 0.25, 0.0));
       float dtc = i == 0 ? dt * jitter : dt;
-      acc += T * (orCorDaFrente(dS, ${n(O3_DA_CAMADA)}) * (orPele(hPrev, h, dtc, H) * s.z) +
-                  OR_COR_FINA * (orPele(hPrev, h, dtc, ${n(FRENTE_FINA_PC)}) * s.w));
+      // onde o passo cruza a frente, a superfície é lida NO cruzamento: lida
+      // no fim do passo, uma parede íngreme pegava o brilho e a inclinação
+      // de outro lugar e saía granulada
+      float km = 1.0;
+      float hm = h;
+      if (hPrev * h < 0.0) {
+        km = hPrev / (hPrev - h);
+        q = o + d * (ta + (float(i) + jitter) * dt - dtc * (1.0 - km));
+        hm = orAltura(q, s);
+      }
+      float dS = max(length(vec3(q.xy, s.x)), ${n(ESTRELA_NA_FRENTE_DA_MIF_PC)});
+      vec3 z = vec3(hPrev, hm, h);
+      vec2 passo = dtc * vec2(km, 1.0 - km);
+      float fino = max(s.y, 0.2);
+      acc += T * (orCorDaFrente(dS, ${n(O3_DA_CAMADA)}) * (orPele(z, passo, fino * ${n(CAMADA_IONIZADA_PC)}) * s.z) +
+                  OR_COR_FINA * (orPele(z, passo, fino * ${n(FRENTE_FINA_PC)}) * s.w)) / s.y;
       hPrev = h;
     } else {
       v = textureLod(uOrVolume, (q - OR_V_MIN) * OR_V_INV, 0.0);
     }
     // 2–6) o volume: emissão com a absorção do próprio passo
-    float tau = v.a * dt;
-    float k = tau > 1e-3 ? (1.0 - exp(-tau)) / tau : 1.0;
+    vec3 tau = v.a * dt * OR_AVERMELHA;
+    vec3 passa = exp(-tau);
+    vec3 k = v.a * dt > 1e-3 ? (1.0 - passa) / tau : vec3(1.0);
     acc += T * v.rgb * (dt * k);
-    T *= exp(-tau);
+    T *= passa;
   }
 }
 
 vec4 orMarcha(vec3 roCena, vec3 rdCena, float jitter, int passos) {
   vec3 acc = vec3(0.0);
-  float T = 1.0;
-  if (!OR_LIGADO || uOrPronta < 0.5) return vec4(acc, T);
+  vec3 T = vec3(1.0);
+  if (!OR_LIGADO || uOrPronta < 0.5) return vec4(acc, T.g);
   vec3 o = orLocal(roCena);
   // fora de 3 kpc o objeto é menor que um pixel do alvo de meia resolução
-  if (dot(o, o) > 9.0e6) return vec4(acc, T);
+  if (dot(o, o) > 9.0e6) return vec4(acc, T.g);
   vec3 d = orDir(rdCena);
   vec2 iv = orCaixa(o, d, OR_V_MIN, OR_V_MAX);
-  if (iv.y <= iv.x) return vec4(acc, T);
+  if (iv.y <= iv.x) return vec4(acc, T.g);
   vec2 ivN = orCaixa(o, d, OR_N_MIN, OR_N_MAX);
   float dtV = max((iv.y - iv.x) / float(passos / 2), ${n(PASSO_MINIMO_PC.volume)});
   if (ivN.y <= ivN.x) {
     orTrecho(o, d, iv.x, iv.y, dtV, jitter, false, acc, T);
-    return vec4(acc, T);
+    return vec4(acc, T.g);
   }
   float dtN = max((ivN.y - ivN.x) / float(passos), ${n(PASSO_MINIMO_PC.nucleo)});
   orTrecho(o, d, iv.x, ivN.x, dtV, jitter, false, acc, T);
   orTrecho(o, d, ivN.x, ivN.y, dtN, jitter, true, acc, T);
   orTrecho(o, d, ivN.y, iv.y, dtV, jitter, false, acc, T);
-  return vec4(acc, T);
+  return vec4(acc, T.g);
 }
 `;

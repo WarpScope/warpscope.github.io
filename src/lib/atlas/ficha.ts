@@ -262,6 +262,17 @@ export interface FonteDaFicha {
   notaDeValidade(bodyId: string, jdTdb: number): TextoBilingue;
 }
 
+/**
+ * ONDE A CÂMERA ESTÁ E QUANDO: a posição (eclíptica heliocêntrica, UA) e o
+ * instante do MESMO quadro. Andam juntas porque a câmera acompanha o corpo:
+ * com o relógio rápido, a posição de um quadro contra o corpo de outro dava
+ * uma fase que ninguém viu (Io a 10⁶: de 11% a 91% com a tela parada em 67%).
+ */
+export interface CameraDaFicha {
+  posUa: readonly [number, number, number];
+  jd: number;
+}
+
 export interface EntradaDaFicha {
   id: string;
   /** o instante MOSTRADO pela máquina do tempo; sem ele não há "agora" */
@@ -272,9 +283,8 @@ export interface EntradaDaFicha {
   editorial?: CorpoNoJson | null;
   /** o manifesto de `texturas.json`; `null` antes de o arquivo chegar */
   texturas?: ManifestDeTexturas | null;
-  /** onde a CÂMERA está, em eclíptica heliocêntrica UA; `null` fora do
-   *  Atlas — é o "daqui" da linha de iluminação */
-  camaraUa?: readonly [number, number, number] | null;
+  /** a CÂMERA; `null` fora do Atlas — é o "daqui" da linha de iluminação */
+  camara?: CameraDaFicha | null;
   /** o fator das alturas que a TELA desenha (item 232) — 1 (ou ausente)
    *  é o relevo medido; acima disso a seção da imagem confessa o realce */
   realceDoRelevo?: number;
@@ -367,17 +377,15 @@ function selo(
  * seria ruído), e não desta.
  */
 function iluminacaoDaqui(entrada: EntradaDaFicha): string | null {
-  const { id, jd, fonte, camaraUa } = entrada;
-  if (!fonte || !camaraUa || jd === null || jd === undefined || !Number.isFinite(jd)) {
-    return null;
-  }
-  if (id === 'sun') return null;
+  const { id, fonte, camara } = entrada;
+  if (!fonte || !camara || id === 'sun') return null;
   let geometria: ReturnType<typeof geometriaNoCeu> = null;
   try {
-    geometria = geometriaNoCeu(fonte.posicaoHeliocentrica(id, jd), {
-      x: camaraUa[0],
-      y: camaraUa[1],
-      z: camaraUa[2],
+    // o corpo no instante DA CÂMERA, não no do mostrador
+    geometria = geometriaNoCeu(fonte.posicaoHeliocentrica(id, camara.jd), {
+      x: camara.posUa[0],
+      y: camara.posUa[1],
+      z: camara.posUa[2],
     });
   } catch {
     return null;

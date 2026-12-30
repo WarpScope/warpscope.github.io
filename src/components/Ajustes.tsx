@@ -328,6 +328,8 @@ export function Ajustes({
   onEscalaUi,
   rotulos3d,
   onRotulos3d,
+  toqueNovo,
+  onToqueNovo,
   urlParaCopiar,
   onReverConvite,
   onCreditos,
@@ -390,6 +392,8 @@ export function Ajustes({
   /** a BETA dos rótulos 3D (item 109) — só muda o desenho dos nomes */
   rotulos3d: boolean;
   onRotulos3d: (v: boolean) => void;
+  toqueNovo: boolean;
+  onToqueNovo: (v: boolean) => void;
   /** a URL de agora COM o instante da viagem (App.urlComMomento) */
   urlParaCopiar: () => string;
   /**
@@ -678,6 +682,24 @@ export function Ajustes({
               { valor: true, nome: t('ajustes.ligados') },
             ]}
             onEscolher={onRotulos3d}
+          />
+        </LinhaDeAjuste>
+
+        <LinhaDeAjuste
+          id="toque"
+          rotulo={t('ajustes.toque')}
+          dica={t('ajustes.toqueNota')}
+          dicaPresa={dicaPresa}
+          onAlternarDica={alternarDica}
+        >
+          <Segmentado
+            aria={t('ajustes.toque')}
+            valor={toqueNovo}
+            opcoes={[
+              { valor: true, nome: t('ajustes.toqueNovo') },
+              { valor: false, nome: t('ajustes.toqueAnterior') },
+            ]}
+            onEscolher={onToqueNovo}
           />
         </LinhaDeAjuste>
       </section>

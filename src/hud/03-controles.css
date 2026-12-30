@@ -593,8 +593,16 @@
   padding: 0.5rem 0.75rem;
 }
 /* a linha quebra entre um gesto e o outro, nunca no meio de um */
-.hud-root[data-fase='free'] .free-hint > [data-spot] {
+.hud-root[data-fase='free'] .free-hint > :is([data-spot], .free-hint-gesto) {
   white-space: nowrap;
+}
+/* no toque são seis gestos curtos, dois por linha: a folga os separa, sem
+   ponto pendurado no fim, e deitado a caixa não atravessa a tela */
+.free-hint-toque {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 0.75rem;
+  max-width: 24rem;
 }
 
 /* A DICA DO ATLAS SOME DEPOIS DO PRIMEIRO ARRASTO — e some por
@@ -634,6 +642,10 @@
 .free-hint-captura:focus-visible {
   outline: 2px solid var(--foco);
   outline-offset: 2px;
+}
+.free-hint-velocidade {
+  margin-left: 0.75rem;
+  font-variant-numeric: tabular-nums;
 }
 .free-hint-captura:disabled {
   cursor: default;

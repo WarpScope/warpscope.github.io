@@ -72,6 +72,11 @@ function fiosMock(overrides: Partial<FiosDosGestos> = {}): FiosDosGestos {
     pauseLookAtivo: () => false,
     noAtlas: () => true,
     orbitar: () => {},
+    toqueNovo: () => false,
+    soltar: () => {},
+    segurar: () => false,
+    assumirAViagem: () => {},
+    pinca: () => {},
     inclinar: () => {},
     olhar: () => {},
     selecionar: () => {},
@@ -217,7 +222,7 @@ describe('o cursor não promete o que a gaveta impede', () => {
 });
 
 describe('a inclinação (07/10) — dois dedos juntos, Shift e o botão direito', () => {
-  function gesto() {
+  function gesto(outros: Partial<FiosDosGestos> = {}) {
     const canvas = Object.assign(new Barramento(), { classList: new ClasseFake() });
     const feito = { inclinar: [] as number[], orbitar: 0, selecionar: 0 };
     const punho = ligarGestos(
@@ -230,6 +235,7 @@ describe('a inclinação (07/10) — dois dedos juntos, Shift e o botão direito
         selecionar: () => {
           feito.selecionar++;
         },
+        ...outros,
       })
     );
     punhos.push(punho);
@@ -241,11 +247,13 @@ describe('a inclinação (07/10) — dois dedos juntos, Shift e o botão direito
       pointerId,
       pointerType: 'touch',
       target: canvas,
+      timeStamp: 0,
       ...extra,
     });
     return {
       feito,
       punho,
+      roda: (giro: object) => canvas.emitir('wheel', { ...giro, preventDefault: () => {} }),
       down: (id: number, x: number, y: number, extra?: object) =>
         canvas.emitir('pointerdown', evento(id, x, y, extra)),
       move: (id: number, x: number, y: number, extra?: object) =>
@@ -283,6 +291,114 @@ describe('a inclinação (07/10) — dois dedos juntos, Shift e o botão direito
     }
     expect(soma(g.feito.inclinar)).toBe(0);
     expect(g.punho.embalandoZoom).toBe(true);
+  });
+
+  it('o dedo que sobra da pinça gira a cena, e levantar os dois não gira nem escolhe (29/12)', () => {
+    const g = gesto();
+    const pinca = () => {
+      g.down(1, 400, 500);
+      g.down(2, 600, 500);
+      g.move(1, 390, 500);
+      g.up(2, 600, 500);
+    };
+    pinca();
+    for (let i = 1; i <= 10; i++) g.move(1, 390 + 12 * i, 500);
+    g.up(1, 510, 500);
+    expect(g.feito.orbitar).toBeGreaterThan(5);
+    const girou = g.feito.orbitar;
+    pinca();
+    g.move(1, 394, 503);
+    g.up(1, 394, 503);
+    expect(g.feito.orbitar).toBe(girou);
+    expect(g.feito.selecionar).toBe(0);
+  });
+
+  it('só o gesto deliberado toma a câmera da viagem, e ele nunca escolhe (30/12)', () => {
+    let tomou = 0;
+    let novo = false;
+    const g = gesto({ assumirAViagem: () => void tomou++, toqueNovo: () => novo });
+    // o toque que treme escolhe, e a viagem segue
+    g.down(1, 500, 400);
+    g.move(1, 503, 402);
+    g.up(1, 503, 402);
+    expect([tomou, g.feito.selecionar]).toEqual([0, 1]);
+    // o tremor de dois dedos parados também não é gesto
+    g.down(1, 400, 500);
+    g.down(2, 600, 500);
+    g.move(1, 402, 501);
+    g.up(2, 600, 500);
+    g.up(1, 402, 501);
+    expect(tomou).toBe(0);
+    // o arrasto, a pinça e a inclinação tomam
+    g.down(1, 500, 400);
+    g.move(1, 540, 400);
+    g.up(1, 540, 400);
+    expect(tomou).toBeGreaterThan(0);
+    tomou = 0;
+    g.down(1, 400, 500);
+    g.down(2, 600, 500);
+    g.move(1, 360, 500);
+    g.up(2, 600, 500);
+    g.up(1, 360, 500);
+    expect(tomou).toBeGreaterThan(0);
+    tomou = 0;
+    g.down(1, 500, 400, { shiftKey: true });
+    g.move(1, 500, 360);
+    g.up(1, 500, 360);
+    expect(tomou).toBeGreaterThan(0);
+    expect(g.feito.selecionar).toBe(1);
+    // a roda não toma: o embalo dela pode ser de antes da viagem
+    tomou = 0;
+    g.roda({ deltaY: -120, deltaMode: 0, ctrlKey: false });
+    expect(tomou).toBe(0);
+    // ...mas a pinça do trackpad no toque novo, que chega como roda com Ctrl, é gesto
+    novo = true;
+    g.roda({ deltaY: -10, deltaMode: 0, ctrlKey: true });
+    expect(tomou).toBe(1);
+  });
+
+  it('de três dedos para dois, a pinça recomeça do par que ficou (29/12)', () => {
+    const g = gesto();
+    g.down(1, 400, 500);
+    g.down(2, 500, 500);
+    g.down(3, 500, 900);
+    g.up(1, 400, 500);
+    // o par que ficou está a 400 px, e o antigo a 100: parado, não há zoom
+    g.move(2, 500, 500);
+    expect(g.punho.embalandoZoom).toBe(false);
+  });
+
+  it('no toque novo a pinça vai direto à altura, sem embalo de roda (29/12)', () => {
+    const fatores: number[] = [];
+    const g = gesto({ toqueNovo: () => true, pinca: (f) => fatores.push(f) });
+    g.down(1, 400, 500);
+    g.down(2, 600, 500);
+    for (let i = 1; i <= 10; i++) g.move(1, 400 - 20 * i, 500);
+    // os dedos ao dobro: a altura à metade
+    expect(fatores.reduce((a, b) => a * b, 1)).toBeCloseTo(0.5, 9);
+    expect(g.punho.embalandoZoom).toBe(false);
+  });
+
+  it('o giro pode embalar só quando o último dedo solta um arrasto, e o toque que o para não escolhe (29/12)', () => {
+    let soltou = 0;
+    let girando = false;
+    const g = gesto({ soltar: () => soltou++, segurar: () => girando });
+    g.down(1, 400, 500);
+    g.up(1, 400, 500);
+    expect([soltou, g.feito.selecionar]).toEqual([0, 1]);
+    g.down(1, 700, 500);
+    for (let i = 1; i <= 10; i++) g.move(1, 700 + 12 * i, 500);
+    g.up(1, 820, 500);
+    expect(soltou).toBe(1);
+    // o dedo que parou antes de soltar não embala, nem com a página engasgada
+    g.down(1, 700, 500);
+    for (let i = 1; i <= 10; i++) g.move(1, 700 + 12 * i, 500);
+    g.up(1, 820, 500, { timeStamp: 200 });
+    expect(soltou).toBe(1);
+    girando = true;
+    g.down(1, 200, 200);
+    g.up(1, 200, 200);
+    expect(g.feito.selecionar).toBe(1);
   });
 
   it('Shift + arrastar inclina pelo vertical e não orbita', () => {

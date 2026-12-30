@@ -48,7 +48,7 @@ import { Glossario } from './Glossario';
 import { CabecalhoDoPainel } from './CabecalhoDoPainel';
 import { Icone } from './Icone';
 import { Sanfona } from './Sanfona';
-import type { CorpoNoJson, CorposDoAtlas, FonteDaFicha, IdDeSecao, LinhaDaFicha } from '../lib/atlas/ficha';
+import type { CameraDaFicha, CorpoNoJson, CorposDoAtlas, FonteDaFicha, IdDeSecao, LinhaDaFicha } from '../lib/atlas/ficha';
 import {
   montarFicha,
   montarFichaDeCometa,
@@ -124,7 +124,7 @@ export function FichaDoObjeto({
   cometa = null,
   exoplaneta = null,
   jd,
-  camaraUa,
+  camara,
   fonte,
   podeAproximar,
   noSistema,
@@ -167,9 +167,9 @@ export function FichaDoObjeto({
   exoplaneta?: { planeta: Exoplaneta; sistema: SistemaPlanetario } | null;
   /** o instante MOSTRADO pela máquina do tempo */
   jd: number | null;
-  /** onde a CÂMERA está, em eclíptica heliocêntrica UA — `null` fora do
-   *  Atlas, e aí a linha do "daqui" some */
-  camaraUa: readonly [number, number, number] | null;
+  /** onde a CÂMERA está, e em que instante — `null` fora do Atlas, e aí a
+   *  linha do "daqui" some */
+  camara: CameraDaFicha | null;
   /** a efeméride viva; `null` até ela chegar pela rede */
   fonte: FonteDaFicha | null;
   /** o corpo em foco tem degrau abaixo (mesh resolvido)? */
@@ -321,7 +321,7 @@ export function FichaDoObjeto({
             fonte,
             editorial: corpos?.get(corpoId) ?? null,
             texturas,
-            camaraUa,
+            camara,
             realceDoRelevo,
             ladrilhosEmUso,
             relevoDosLadrilhos,
@@ -343,7 +343,7 @@ export function FichaDoObjeto({
     // memo devolveria a ficha da língua anterior (item 130). O lint não
     // vê a dependência porque ela chega pelo dicionário, não pelo nome.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [corpoId, estrelaEmFoco, estrela, lugar, sonda, cometa, exoplaneta, jd, fonte, corpos, texturas, camaraUa, realceDoRelevo, ladrilhosEmUso, relevoDosLadrilhos, nuvemFinaDosLadrilhos, idioma]
+    [corpoId, estrelaEmFoco, estrela, lugar, sonda, cometa, exoplaneta, jd, fonte, corpos, texturas, camara, realceDoRelevo, ladrilhosEmUso, relevoDosLadrilhos, nuvemFinaDosLadrilhos, idioma]
   );
 
   // A primeira descrição aparece uma única vez, acima das seções de dados.

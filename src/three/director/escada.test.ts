@@ -61,7 +61,7 @@ import {
   raioDeEnquadramentoEstelar,
   retanguloUtilDoAtlas,
 } from '../cinematic/atlasRig';
-import { MARGEM_DE_ENQUADRAMENTO } from '../cinematic/enquadramento';
+import { MARGEM_DE_ENQUADRAMENTO, MAX_SOLAR_DEVIATION_GRAUS } from '../cinematic/enquadramento';
 import { orientacaoInercialDoAnelNaCena } from '../world/corpos/orientacaoNaCena';
 import { ID_DO_PONTO_DO_ANEL, PISO_KM, RAIO_DO_PONTO_KM } from '../world/pontoDoAnel';
 import { construirIndice, resolverFoco } from '../../lib/buscaEstrelas';
@@ -104,6 +104,9 @@ function poloDe(id: string): THREE.Vector3 {
 const graus = (a: THREE.Vector3, b: THREE.Vector3) => (a.angleTo(b) * 180) / Math.PI;
 function efemerideDeMentira() {
   return {
+    // as luas daqui não andam em volta do pai (`Escada.voltaDaLuaS`)
+    posicao: () => ({ x: 1, y: 0, z: 0 }),
+    velocidade: () => ({ x: 0, y: 0, z: 0 }),
     posicaoHeliocentrica(id: string): { x: number; y: number; z: number } {
       // OS OITO HELIOCÊNTRICOS SEM PONTO saem do propagador do projeto
       // (`posicaoKepler`, `elementosOrbitais.ts`) e não de número
@@ -181,6 +184,7 @@ function bancada({
   const maquinaDoTempo = {
     jdVivo: EPOCA_JD_TDB,
     saltos: 0,
+    taxaViva: 1,
     efemeride: comEfemeride ? efemerideDeMentira() : null,
     garantirEfemerides() {},
   };
@@ -202,6 +206,7 @@ function bancada({
       roam: () => ({}) as unknown as FreeRoam,
       fase: () => 'atlas',
       corpoNaOrbita: () => null,
+      discoNoPonto: () => null,
       // 0 = primeiro quadro do modo: sem rampa, o enquadramento é direto
       quadrosDaFase: () => (comRampa ? 1 : 0),
       shotMode: () => !comRampa,
@@ -796,6 +801,13 @@ describe('o "Aproximar" de cometas e de lugares do céu (13/11)', () => {
     expect(ultima[3]).toMatchObject({ pisoRaio: raio, regua: raio });
   });
 
+  it.each(['nebulosa-de-orion', 'pleiades'])('em %s, que não tem chão, o giro não freia e a roda aproxima (29/12)', (id) => {
+    const { escada, atlas } = bancada();
+    escada.visitarLugar(LUGARES_DA_BUSCA.find((l) => l.id === id)!);
+    expect(atlas.freioDoSolo).toBe(1);
+    expect(atlas.pisoDeZoom).toBeLessThan(atlas.distancia / 2);
+  });
+
   it('a nomeada fora da lista à mão também desce, pela ficha da regra única', () => {
     const arcturus: NamedStar = { n: 'Arcturus', x: 0, y: 11.26, z: 0, m: -0.05, s: 'K1.5III', d: 11.26, ci: 1.23 };
     const { escada } = bancada({ comPiloto: true, named: [arcturus] });
@@ -1146,13 +1158,22 @@ describe('o alvo vivo: classe e id do que a escada anuncia (fase 3.1, 01/12/2026
 // ============================================================
 describe('a viagem entre dois mundos, com o relógio correndo', () => {
   const QUADRO_S = 1 / 30;
+  /** o tick com o relógio parado, até a câmera chegar */
+  const assentar = ({ escada, atlas, camera }: ReturnType<typeof bancada>) => {
+    while (atlas.animando) {
+      escada.anotarAPartida();
+      atlas.apply(camera, 1, 1200, 1);
+    }
+  };
 
   // (Éris anuncia a órbita e o corpo no mesmo gesto: o mundo deixado é um só)
   it.each(['jupiter', 'eris'])('a caminho de %s, o mundo que a câmera deixa anda junto e não some no primeiro quadro', (id) => {
-    const { escada, atlas, camera, maquinaDoTempo } = bancada({ comEfemeride: true, comAnoes: true, comRampa: true });
+    const b = bancada({ comEfemeride: true, comAnoes: true, comRampa: true });
+    const { escada, atlas, camera, maquinaDoTempo } = b;
     // cada corpo corre na sua velocidade: a Terra, 0,017 UA por dia
     const parada = efemerideDeMentira();
     maquinaDoTempo.efemeride = {
+      ...parada,
       posicaoHeliocentrica(corpo: string, jd = maquinaDoTempo.jdVivo) {
         const p = parada.posicaoHeliocentrica(corpo);
         const dias = jd - EPOCA_JD_TDB;
@@ -1161,7 +1182,7 @@ describe('a viagem entre dois mundos, com o relógio correndo', () => {
     };
     escada.recomporAlvo();
     escada.focarNoCorpo('earth', 'corpo');
-    while (atlas.animando) atlas.apply(camera, 1, 1200, 1);
+    assentar(b);
     escada.focarNoCorpo(id, 'corpo');
     for (let i = 1; i <= 12; i++) {
       // 40 dias de céu por segundo: a Terra anda milhares de raios por quadro
@@ -1171,6 +1192,188 @@ describe('a viagem entre dois mundos, com o relógio correndo', () => {
       const terra = paraPc(maquinaDoTempo.efemeride!.posicaoHeliocentrica('earth'));
       expect(noQuadro(camera, terra, RAIO_EQ_TERRA_PC).noEixo, `quadro ${i}`).toBe(true);
     }
+  });
+
+  /** a câmera saindo da Terra para Júpiter, e só a Terra anda: o passo dela na
+   *  tela é todo de quem leva a câmera */
+  function saindoDaTerra() {
+    const b = bancada({ comEfemeride: true, comAnoes: true, comRampa: true });
+    const { escada, atlas, camera, maquinaDoTempo } = b;
+    const parada = efemerideDeMentira();
+    const PASSO_UA = 0.02;
+    maquinaDoTempo.efemeride = {
+      ...parada,
+      posicaoHeliocentrica(corpo: string, jd = maquinaDoTempo.jdVivo) {
+        const p = parada.posicaoHeliocentrica(corpo);
+        return corpo === 'earth' ? { ...p, x: p.x + PASSO_UA * (jd - EPOCA_JD_TDB) } : p;
+      },
+    };
+    escada.recomporAlvo();
+    escada.focarNoCorpo('earth', 'corpo');
+    assentar(b);
+    escada.focarNoCorpo('jupiter', 'corpo');
+    const vista = new THREE.Vector3();
+    /** um quadro, `dias` depois: quanto a Terra andou em relação à câmera, em passos dela */
+    const quadro = (dias = 1) => {
+      maquinaDoTempo.jdVivo += dias;
+      if (dias) escada.recomporAlvo();
+      else escada.anotarAPartida();
+      atlas.apply(camera, 1, 1200, QUADRO_S);
+      const terra = paraPc(maquinaDoTempo.efemeride!.posicaoHeliocentrica('earth'));
+      const antes = vista.clone();
+      return vista.copy(terra).sub(camera.position).distanceTo(antes) / (PASSO_UA * AU_PARA_PC);
+    };
+    for (let i = 0; i < 5; i++) quadro();
+    return { ...b, quadro };
+  }
+
+  /** Io em volta de Júpiter, uma volta a cada 1,769 dia, com a câmera nela */
+  function acompanhandoIo(taxa: number, jd = EPOCA_JD_TDB) {
+    const b = bancada({ comEfemeride: true, comRampa: true });
+    const { escada, atlas, camera, maquinaDoTempo } = b;
+    const parada = efemerideDeMentira();
+    const W = (2 * Math.PI) / 1.769;
+    const R = 0.00282;
+    const em = (quando: number) => W * (quando - EPOCA_JD_TDB);
+    const posicao = () => {
+      const a = em(maquinaDoTempo.jdVivo);
+      return { x: R * Math.cos(a), y: R * Math.sin(a), z: 0 };
+    };
+    maquinaDoTempo.efemeride = {
+      posicao,
+      velocidade: () => ({ x: -W * posicao().y, y: W * posicao().x, z: 0 }),
+      posicaoHeliocentrica(corpo: string) {
+        const p = parada.posicaoHeliocentrica(corpo === 'io' ? 'jupiter' : corpo);
+        return corpo === 'io' ? { x: p.x + posicao().x, y: p.y + posicao().y, z: p.z } : p;
+      },
+    };
+    maquinaDoTempo.taxaViva = taxa;
+    maquinaDoTempo.jdVivo = jd;
+    escada.recomporAlvo();
+    escada.focarNoCorpo('io', 'corpo');
+    assentar(b);
+    const io = () => paraPc(maquinaDoTempo.efemeride!.posicaoHeliocentrica('io'));
+    /** `n` quadros: o maior giro num deles, e o mais longe do Sol que a câmera ficou, vistos de Io */
+    const correr = (n: number, sentido = 1) => {
+      let giro = 0;
+      let doSol = 0;
+      for (let i = 0; i < n; i++) {
+        const antes = camera.quaternion.clone();
+        maquinaDoTempo.jdVivo += (sentido * maquinaDoTempo.taxaViva * QUADRO_S) / 86400;
+        escada.recomporAlvo();
+        atlas.apply(camera, 1, 1200, QUADRO_S);
+        giro = Math.max(giro, (antes.angleTo(camera.quaternion) * 180) / Math.PI);
+        doSol = Math.max(doSol, graus(camera.position.clone().sub(io()), io().negate()));
+      }
+      return { giro, doSol };
+    };
+    return { ...b, correr };
+  }
+
+  it('numa lua depressa demais a vista fica do lado do Sol, e quem corre é o planeta', () => {
+    const { atlas, camera, maquinaDoTempo, correr } = acompanhandoIo(1e6);
+    for (const sentido of [1, -1]) {
+      const r = correr(90, sentido);
+      expect(r.giro).toBeLessThan(0.1);
+      expect(r.doSol).toBeLessThan(MAX_SOLAR_DEVIATION_GRAUS + 1);
+    }
+    // o dedo gira a vista, e ela fica onde ele a pôs
+    atlas.addOrbitDelta(200, 0);
+    expect(correr(1).giro).toBeGreaterThan(5);
+    correr(60);
+    expect(correr(60).giro).toBeLessThan(0.1);
+    // e o link aberto nesta data mostra esta vista
+    const nova = acompanhandoIo(1, maquinaDoTempo.jdVivo);
+    nova.atlas.aplicarPoseDoLink(atlas.poseDoLink!);
+    nova.atlas.apply(nova.camera, 1, 1200, QUADRO_S);
+    expect(nova.camera.quaternion.angleTo(camera.quaternion)).toBeLessThan(1e-6);
+  });
+
+  it('desacelerar no fim da viagem até a lua não troca o lado dela no meio da rampa', () => {
+    const { escada, atlas, maquinaDoTempo, correr } = acompanhandoIo(1e6);
+    escada.focarNoCorpo('jupiter', 'corpo');
+    while (atlas.animando) correr(1);
+    escada.focarNoCorpo('io', 'corpo');
+    correr(Math.floor((0.95 * atlas.duracaoDaRampa) / QUADRO_S));
+    expect(atlas.animando).toBe(true);
+    maquinaDoTempo.taxaViva = 1e3;
+    expect(correr(250).giro).toBeLessThan(5);
+  });
+
+  it('desacelerar leva a câmera de volta ao lado do planeta ao fundo, sem corte', () => {
+    const { maquinaDoTempo, camera, correr } = acompanhandoIo(1e6);
+    const comeco = maquinaDoTempo.jdVivo;
+    correr(37);
+    maquinaDoTempo.taxaViva = 1e3;
+    expect(correr(200).giro).toBeLessThan(5);
+    // é a vista de quem nunca acelerou
+    const devagar = acompanhandoIo(1, comeco);
+    devagar.maquinaDoTempo.jdVivo = maquinaDoTempo.jdVivo;
+    while (devagar.atlas.animando || devagar.correr(1).giro > 1e-3);
+    expect(camera.quaternion.angleTo(devagar.camera.quaternion)).toBeLessThan(0.01);
+    // a vista que o dedo pôs não sai do lugar
+    const comDedo = acompanhandoIo(1e6);
+    comDedo.atlas.addOrbitDelta(200, 0);
+    comDedo.correr(100);
+    comDedo.maquinaDoTempo.taxaViva = 1e3;
+    expect(comDedo.correr(200).giro).toBeLessThan(0.1);
+  });
+
+  it('trocar de destino no meio do caminho não arranca a câmera do mundo ao lado dela', () => {
+    const { escada, quadro } = saindoDaTerra();
+    escada.focarNoCorpo('eris', 'corpo');
+    expect(quadro()).toBeLessThan(0.05);
+    // e de novo, saindo da viagem que já tinha saído do meio de outra
+    quadro();
+    escada.focarNoCorpo('jupiter', 'corpo');
+    expect(quadro()).toBeLessThan(0.05);
+  });
+
+  it('o gesto que toma a viagem entrega a câmera ao destino aos poucos, e não num quadro', () => {
+    const { escada, atlas, quadro } = saindoDaTerra();
+    const destino = atlas.alvo.clone();
+    expect(atlas.assumirAViagem()).toBe(true);
+    let antes = quadro();
+    expect(antes).toBeLessThan(0.05);
+    // pausa e inversão no meio da troca não dão tranco
+    for (let i = 1; atlas.animando; i++) {
+      const passo = quadro(i === 10 ? 0 : i > 20 ? -1 : 1);
+      if (i === 10) expect(passo).toBeLessThan(1e-6);
+      else {
+        expect(Math.abs(passo - antes)).toBeLessThan(0.1);
+        antes = passo;
+      }
+    }
+    // no fim a câmera é do destino, que continua o escolhido
+    expect(quadro()).toBeCloseTo(1, 6);
+    expect(atlas.alvo.distanceTo(destino)).toBe(0);
+    expect(escada.escadaViva.alvo).toMatchObject({ id: 'jupiter' });
+  });
+
+  it('a viagem que sai do meio da troca parte com a câmera dividida entre os dois mundos', () => {
+    const { escada, atlas, quadro } = saindoDaTerra();
+    atlas.assumirAViagem();
+    let antes = 0;
+    for (let i = 0; i < 12; i++) antes = quadro();
+    expect(antes).toBeGreaterThan(0.1);
+    expect(antes).toBeLessThan(0.9);
+    // o destino já leva a câmera nessa parte, e a Terra ainda no resto
+    escada.focarNoCorpo('eris', 'corpo');
+    expect(Math.abs(atlas.lerPartida()! - antes)).toBeLessThan(0.1);
+  });
+
+  it('um corte seco no meio da viagem assenta a câmera: a próxima parte inteira de onde ela está', () => {
+    const b = bancada({ comEfemeride: true, comAnoes: true, comRampa: true });
+    const { escada, atlas, camera } = b;
+    escada.focarNoCorpo('earth', 'corpo');
+    assentar(b);
+    escada.focarNoCorpo('jupiter', 'corpo');
+    for (let i = 0; i < 5; i++) atlas.apply(camera, 1, 1200, QUADRO_S);
+    atlas.lerPartida();
+    atlas.focar(TERRA, RAIO_EQ_TERRA_PC);
+    atlas.apply(camera, 1, 1200, QUADRO_S);
+    escada.focarNoCorpo('eris', 'corpo');
+    expect(atlas.lerPartida()).toBe(1);
   });
 
   it('o primeiro Esc depois do zoom recua até o enquadramento, em vez de cortar', () => {

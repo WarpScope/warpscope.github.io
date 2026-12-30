@@ -10,7 +10,7 @@ import type { EstadoDaBussola } from '../three/cinematic/atlasRig';
 import { Director } from '../three/director';
 import type { EstadoDaEscada, EstadoDaQualidade, LoadStage, Phase } from '../three/director';
 import type { NamedStar } from '../three/config';
-import { lerPortaRotulos3d } from '../lib/beta';
+import { lerPortaRotulos3d, lerPortaToque } from '../lib/beta';
 import {
   FORCA_DA_LENTE,
   lerPortaDaBarra,
@@ -26,6 +26,7 @@ import { sondarGl } from '../lib/glProbe';
 import type { EstadoDoTempo } from '../three/tempoDoAtlas';
 import { construirIndice, resolverFoco } from '../lib/buscaEstrelas';
 import type { EntradaDaBusca } from '../lib/buscaEstrelas';
+import type { CameraDaFicha } from '../lib/atlas/ficha';
 import { LUGARES_DA_BUSCA } from '../three/world/lugaresDoCeu';
 import { ID_DO_PONTO_DO_ANEL, PLANETA_DO_PONTO_DO_ANEL } from '../three/world/pontoDoAnel';
 import { lerPortaAnel, lerPortaCam, lerPortaVer } from '../three/selo';
@@ -101,7 +102,7 @@ export interface FiosDoDirector {
   setDest: (v: string) => void;
   setSol: (v: string) => void;
   lenteRef: React.RefObject<HTMLDivElement | null>;
-  setCamera: (v: readonly [number, number, number] | null) => void;
+  setCamera: (v: CameraDaFicha | null) => void;
   setQuality: (v: EstadoDaQualidade) => void;
   mostrarOpcional: (pular: (() => void) | null) => void;
   setLoadStage: (v: LoadStage) => void;
@@ -459,6 +460,7 @@ export function useDirector(fios: FiosDoDirector) {
         // ?r3d=1 — a beta dos rótulos 3D (item 109; porta catalogada em
         // lib/beta.ts, fora do selo por doutrina dele)
         if (lerPortaRotulos3d(query)) d.setRotulos3d(true);
+        d.setToqueNovo(lerPortaToque(query));
 
         // o lugar vem do endereço COMO CHEGOU: o do recomeço já saiu da
         // barra na primeira linha deste efeito (`chegadaDaVisita`)

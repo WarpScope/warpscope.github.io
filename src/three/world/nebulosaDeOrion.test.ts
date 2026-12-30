@@ -1,8 +1,11 @@
 // Serve: lei — a nebulosa de Órion: geometria (frente, Barra, bolha de ~4 pc), luz D⁻²·cos e cores das linhas Hα/[O III] saem das medidas, e a ficha diz a lei que a tela usa
 import { readFileSync } from 'node:fs';
+import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { corDaLinhaDeEmissao } from '../luzDaCasa';
 import { LUGARES_DO_FILME } from '../../lib/lugaresDoFilme';
+import { STAR_VERT } from '../shaders/starShaders';
+import { ClaraoDeAsas } from './clarao';
 import { lugarDaTabela } from './lugaresDoCeu';
 import {
   ARCMIN_PC,
@@ -11,8 +14,9 @@ import {
   BORDA_DA_TIGELA,
   CAIXA_DO_NUCLEO,
   CAIXA_DO_VOLUME,
-  CAMADA_IONIZADA,
+  CAMADA_IONIZADA_PC,
   GAMA_DO_BRILHO,
+  GLSL_ORION_BASE,
   GRADE_DA_SUPERFICIE,
   CENTRO_DE_ORION,
   ESTRELA_NA_FRENTE_DA_MIF_PC,
@@ -22,12 +26,13 @@ import {
   brilhoDaFrente,
   brilhoNaTela,
   corDaFrente,
-  espessuraDaCamada,
+  extincaoDaNuvem,
   paraLocal,
   raioNaBolha,
   orionAssadoFrag,
   razaoOIII,
 } from './nebulosaDeOrion';
+import { UNIFORMES_DE_ORION } from './orionNaCena';
 
 const meta = JSON.parse(
   readFileSync(new URL('../../../public/data/stars_meta.json', import.meta.url), 'utf8')
@@ -94,9 +99,34 @@ describe('a nebulosa de Órion', () => {
     expect(zEm(1)).toBeLessThan(1.35);
   });
 
-  it('a camada ionizada tem ~0,1 pc junto à estrela e engrossa para longe', () => {
-    expect(2 * espessuraDaCamada(0.2)).toBeCloseTo(0.1, 9);
-    expect(espessuraDaCamada(2)).toBeGreaterThan(2 * espessuraDaCamada(0.2));
+  it('a nuvem cai em volta da crista com a massa medida: 385 M☉/pc · (w/pc)^(3/8) (Stutz & Gould 2016)', () => {
+    // essa massa por comprimento dentro de |b| < w dá Σ(1 pc) = 385·(3/8)/2 = 72
+    // M☉/pc² (o 37 do resumo do artigo não fecha com ela nem com os 17 M☉/pc³);
+    // aqui, a coluna a 1 pc da crista do norte, somada ao longo de z
+    const [x, y] = [0.21 + 1, 2.15];
+    let tau = 0;
+    for (let z = -60; z < 60; z += 0.01) tau += extincaoDaNuvem([x, y, z]) * 0.01;
+    // 1 M☉/pc² = 8,9×10¹⁹ H/cm² (1,4 m_H por H) = 0,0439 de τ_V (N_H/A_V = 1,87×10²¹)
+    expect(tau / 0.0439).toBeGreaterThan(65);
+    expect(tau / 0.0439).toBeLessThan(79);
+  });
+
+  it('o ponto e o clarão da mesma estrela perdem a mesma luz na nuvem: uma conta só, na mesma grade', () => {
+    const c = new ClaraoDeAsas([]);
+    const m = (c.group.children[0] as THREE.Mesh).material as THREE.ShaderMaterial;
+    for (const vert of [STAR_VERT, m.vertexShader]) {
+      expect(vert).toContain(GLSL_ORION_BASE);
+      const corpo = vert.slice(vert.indexOf('void main()'));
+      expect(corpo.match(/orPelaNuvem\(/g)).toHaveLength(1);
+      expect(corpo).not.toContain('orColunaDaNuvem');
+    }
+    expect(m.fragmentShader).toContain('* uTransmitancia * vDaNuvem.rgb * vDaNuvem.a;');
+    // o furo do clarão fecha com a poeira, e sem ela (a = 1) é o de sempre
+    expect(m.fragmentShader).toContain('mix(1.0, smoothstep(0.6 * uNucleoPx, uNucleoPx, rPx), vDaNuvem.a)');
+    // o MESMO objeto do assado: uma cópia ficaria com a grade vazia para sempre
+    expect(m.uniforms.uOrVolume).toBe(UNIFORMES_DE_ORION.uOrVolume);
+    expect(m.uniforms.uOrPronta).toBe(UNIFORMES_DE_ORION.uOrPronta);
+    c.dispose();
   });
 
   it('a lei fixa do brilho na tela: 100× de fluxo viram 100^0,12 ≈ 1,7×', () => {
@@ -172,10 +202,10 @@ describe('a nebulosa de Órion', () => {
       expect(CAIXA_DO_VOLUME.min[e]).toBeLessThan(CAIXA_DO_NUCLEO.min[e]);
       expect(CAIXA_DO_VOLUME.max[e]).toBeGreaterThan(CAIXA_DO_NUCLEO.max[e]);
     }
-    // a superfície é mais fina que a camada ionizada (0,05 pc), e o núcleo
+    // a superfície é mais fina que a camada ionizada (0,1 pc), e o núcleo
     // mais fino que a escarpa da Barra (0,25 pc)
     const texel = (CAIXA_DO_NUCLEO.max[0] - CAIXA_DO_NUCLEO.min[0]) / GRADE_DA_SUPERFICIE[0];
-    expect(texel).toBeLessThan(CAMADA_IONIZADA.pertoPc / 2);
+    expect(texel).toBeLessThan(CAMADA_IONIZADA_PC / 4);
     for (let e = 0; e < 3; e++)
       expect((CAIXA_DO_NUCLEO.max[e] - CAIXA_DO_NUCLEO.min[e]) / CAIXA_DO_NUCLEO.dims[e]).toBeLessThan(BARRA.alturaPc / 4);
     // o assado de cada fatia anda pela mesma caixa que a marcha lê

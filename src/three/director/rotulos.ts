@@ -27,6 +27,7 @@ import {
   aplicarReguaDeRelevancia,
   alvoDoCanalDeTexto,
   classeDeSgrA,
+  discoNoPonto,
   discosNaTela,
   nomeDoSolEmCaixaAlta,
   prioridadeDeEstrela,
@@ -43,6 +44,7 @@ import { GAL } from '../world/galaxy';
 import { numeroDoIdioma } from '../tempoDoAtlas';
 import { t } from '../../lib/idioma';
 import { notaDeDistancia } from '../../lib/unidades';
+import type { CameraDaFicha } from '../../lib/atlas/ficha';
 import { cenaPcParaHeliocentricaEclipticaUA } from '../../lib/atlas/frameGalactico';
 import { UA_POR_PC } from '../world/planetas/planetas';
 import { foraDoAlcance } from '../core/profundidade';
@@ -86,8 +88,9 @@ export interface QuadroDeRotulos {
   /** o ALVO do Atlas (13/11) — quando ele é o centro de um lugar do céu,
    *  esse lugar está em foco e as membros e companheiras dele têm a vez */
   alvoDoAtlas?: THREE.Vector3 | null;
-  /** o instante vivo (JD TDB) — as sondas se põem no lugar por ele;
-   *  ausente = nenhuma sonda (os quadros de teste antigos) */
+  /** o instante vivo (JD TDB) — as sondas se põem no lugar por ele, e a
+   *  câmera sobe para a ficha com ele; ausente = nenhuma das duas (os
+   *  quadros de teste antigos) */
   jd?: number;
   /**
    * O PRIMEIRO QUADRO DE UM PLANO DO FILME (a junta ou o seek,
@@ -309,6 +312,7 @@ export class Rotulos {
   /** a última posição de câmera PUBLICADA, em pc de cena (item 74) */
   private readonly ultimaCam = new THREE.Vector3(NaN, NaN, NaN);
   private camTimer = 0;
+  private jdDaCam = NaN;
   /** alguém do outro lado está LENDO a câmera? Ver `emitCamera`. */
   private cameraTemLeitor = false;
   /** posições VIVAS das luas para os rótulos (projectCorpos) —
@@ -390,7 +394,7 @@ export class Rotulos {
      * arrasto. `null` fora do Atlas: lá não há ficha, e mandar posição
      * para ninguém é pagar alocação por quadro no filme.
      */
-    onCamera: (posUA: readonly [number, number, number] | null) => void;
+    onCamera: (camera: CameraDaFicha | null) => void;
     /**
      * O INDICADOR DE FOTOGRAFIA (item 100) — "LENTE 34° · SOL 412 UA",
      * só no FILME; vazio = esconder. É a resposta ao caso das Três
@@ -482,6 +486,11 @@ export class Rotulos {
     if (!planetas) return;
     this.somarOclusores(CORPOS_DO_SISTEMA, planetas.posicoes);
     this.somarOclusores(LUAS_DO_SISTEMA, this.luaPosParaRotulo);
+  }
+
+  /** o disco sob o ponto, entre os corpos DESTE quadro — ver `discoNoPonto` (`labels.ts`) */
+  discoNoPonto(cam: THREE.PerspectiveCamera, x: number, y: number, largura: number, altura: number) {
+    return discoNoPonto(cam, this.oclusoresDeRotulo, x, y, largura, altura);
   }
 
   private somarOclusores(
@@ -1023,10 +1032,11 @@ export class Rotulos {
   }
 
   /**
-   * A CÂMERA EM ECLÍPTICA, a 4 Hz, só quando ela andou e SÓ COM A FICHA
-   * ABERTA. O gatilho do movimento é o MESMO de `escreverFase` na camada
-   * de planetas — comparar o vetor com o anterior —, porque a pergunta é
-   * a mesma: mudou o ponto de onde se olha?
+   * A CÂMERA EM ECLÍPTICA COM O INSTANTE DELA, a 4 Hz, só quando um dos
+   * dois andou e SÓ COM A FICHA ABERTA. O gatilho do movimento é o MESMO de
+   * `escreverFase` na camada de planetas — comparar o vetor com o anterior —,
+   * porque a pergunta é a mesma: mudou o ponto de onde se olha? O instante
+   * vai junto porque o mostrador publica o dele noutro quadro (`CameraDaFicha`).
    *
    * O LEITOR ENTRA NA CONTA porque o destino é `setState`: a
    * ficha é a única que lê esta posição, e com ela FECHADA cada
@@ -1037,18 +1047,19 @@ export class Rotulos {
    * com a câmera parada — que é o que faz a ficha nascer com a posição
    * de AGORA e não com a da última vez.
    */
-  private emitCamera(camPos: THREE.Vector3, fase: Phase) {
-    if (fase !== 'atlas' || !this.cameraTemLeitor) {
+  private emitCamera(camPos: THREE.Vector3, fase: Phase, jd: number | undefined) {
+    if (fase !== 'atlas' || !this.cameraTemLeitor || jd === undefined) {
       if (!Number.isNaN(this.ultimaCam.x)) {
         this.ultimaCam.set(NaN, NaN, NaN);
         this.fios.onCamera(null);
       }
       return;
     }
-    if (this.ultimaCam.equals(camPos) || this.camTimer <= 0.25) return;
+    if ((this.ultimaCam.equals(camPos) && this.jdDaCam === jd) || this.camTimer <= 0.25) return;
     this.ultimaCam.copy(camPos);
+    this.jdDaCam = jd;
     this.camTimer = 0;
-    this.fios.onCamera(cenaPcParaHeliocentricaEclipticaUA([camPos.x, camPos.y, camPos.z]));
+    this.fios.onCamera({ posUa: cenaPcParaHeliocentricaEclipticaUA([camPos.x, camPos.y, camPos.z]), jd });
   }
 
   /**
@@ -1155,7 +1166,7 @@ export class Rotulos {
       this.emitDest(roteiro?.dest, cam.position, named);
       this.emitSol(cam.position, fase);
       this.emitLente(cam, fase);
-      this.emitCamera(cam.position, fase);
+      this.emitCamera(cam.position, fase, quadro.jd);
       return;
     }
     if ((fase === 'journey' || fase === 'free' || fase === 'atlas') && named) {
@@ -1388,6 +1399,6 @@ export class Rotulos {
     // o indicador de fotografia — roda todo tique e se auto-apaga fora do filme
     this.emitLente(cam, fase);
     // e onde a câmera ESTÁ, para a ficha dizer o que se vê iluminado daqui
-    this.emitCamera(cam.position, fase);
+    this.emitCamera(cam.position, fase, quadro.jd);
   }
 }

@@ -17,6 +17,7 @@ import * as THREE from 'three';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import type { JourneyMeta } from '../cinematic/journey';
 import type { NamedStar } from '../config';
+import type { CameraDaFicha } from '../../lib/atlas/ficha';
 import { CORPOS_DO_SISTEMA, LUAS_DO_SISTEMA } from '../atlasConfig';
 import { definirIdioma } from '../../lib/idioma';
 import type { Planetas } from '../world/planetas/planetas';
@@ -48,7 +49,7 @@ beforeAll(async () => {
   exo = await import('../world/exoplanetas');
 });
 
-type Publicada = readonly [number, number, number] | null;
+type Publicada = CameraDaFicha | null;
 
 /** um produtor de rótulos mudo em tudo menos na câmera */
 function bancada() {
@@ -58,7 +59,7 @@ function bancada() {
     onDest: () => {},
     onSol: () => {},
     onLente: () => {},
-    onCamera: (posUA) => publicadas.push(posUA),
+    onCamera: (camera) => publicadas.push(camera),
     beatDaViagem: () => ({}) as JourneyMeta,
     // sem raio não há disco: estas bancadas só têm o Sol como oclusor
     raioFisicoDe: () => null,
@@ -70,11 +71,11 @@ function bancada() {
     fase: 'atlas', named: null, dHome: 0, planetas: null, foco: null,
     nomesEscondidos: false, iconesEscondidos: false, texto3d: false,
   };
-  /** um quadro do Atlas com a câmera em `x` (pc de cena) */
-  const passo = (x: number) => {
+  /** um quadro do Atlas com a câmera em `x` (pc de cena), no instante `jd` */
+  const passo = (x: number, jd = 2461000) => {
     cam.position.set(x, 0, 0);
     rotulos.tique(0.5); // > 0,25 s: o remédio de 4 Hz não segura nada aqui
-    rotulos.projetar(cam, quadro);
+    rotulos.projetar(cam, { ...quadro, jd });
   };
   return { rotulos, publicadas, passo };
 }
@@ -93,7 +94,16 @@ describe('a câmera só sobe para o React com quem a leia', () => {
     passo(2);
     expect(publicadas).toHaveLength(2);
     expect(publicadas[0]).not.toEqual(publicadas[1]);
-    expect(publicadas[1]?.every(Number.isFinite)).toBe(true);
+    expect(publicadas[1]?.posUa.every(Number.isFinite)).toBe(true);
+  });
+
+  it('a posição sobe com o instante DO QUADRO dela, e o relógio sozinho também a publica', () => {
+    const { rotulos, publicadas, passo } = bancada();
+    rotulos.lerCamera(true);
+    passo(1, 2461000);
+    passo(1, 2461000); // nada mudou: calada
+    passo(1, 2461003);
+    expect(publicadas.map((p) => p?.jd)).toEqual([2461000, 2461003]);
   });
 
   it('a ficha que FECHA apaga a posição uma vez e cala', () => {
@@ -160,7 +170,7 @@ describe('a camada "Nomes na tela" (item 82, N2)', () => {
       onDest: () => {},
       onSol: () => {},
       onLente: () => {},
-      onCamera: (posUA) => camPublicadas.push(posUA),
+      onCamera: (camera) => camPublicadas.push(camera),
       beatDaViagem: () => ({}) as JourneyMeta,
     // sem raio não há disco: estas bancadas só têm o Sol como oclusor
     raioFisicoDe: () => null,
@@ -248,9 +258,9 @@ describe('a camada "Nomes na tela" (item 82, N2)', () => {
     const { rotulos, camPublicadas, cam, quadro } = comCeu();
     rotulos.lerCamera(true);
     rotulos.tique(0.5);
-    rotulos.projetar(cam, { ...quadro(true), fase: 'atlas' });
+    rotulos.projetar(cam, { ...quadro(true), fase: 'atlas', jd: 2461000 });
     expect(camPublicadas).toHaveLength(1);
-    expect(camPublicadas[0]?.every(Number.isFinite)).toBe(true);
+    expect(camPublicadas[0]?.posUa.every(Number.isFinite)).toBe(true);
   });
 
   it('religar devolve os nomes — a camada não é caminho sem volta', () => {
