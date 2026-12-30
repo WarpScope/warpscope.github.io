@@ -3,7 +3,7 @@ WarpScope — Controles do Atlas e do voo livre: defeitos e toque novo, desde 29
 ## Controles e toque novo — leia isto primeiro; abaixo vem o que já está publicado
 - **Onde:** ramo `controles-toque`, a partir da `main` `c46f4e9e`. NÃO publicar sem a palavra do dono.
 - **Pedido (29/12):** "Conserto os defeitos e preparo o toque novo para você experimentar, sem publicar" (itens 1 e 2 do parecer sobre os controles; medidas em `capturas/parecer-gemini-1229/controles/`).
-- **Fora desta rodada:** clicar no disco do astro, interromper a viagem com gesto, a rodada curta do primeiro relatório, voo livre no celular, câmera pelo teclado, o quadro da câmera com o relógio acelerado.
+- **Fora desta rodada:** a rodada curta do primeiro relatório, voo livre no celular, câmera pelo teclado, o quadro da câmera com o relógio acelerado.
 
 ### 1. Defeitos (valem para todos, sem chave)
 - **Lugar sem chão não freia o giro.** `SoloDoAlvo.semChao`: quem passa o raio de enquadramento como piso (`escada.ts`, os três `?? raioDeEnquadramentoEstelar`) diz que não há chão; só o freio lê. Piso do zoom e teto da inclinação ficam.
@@ -18,6 +18,11 @@ WarpScope — Controles do Atlas e do voo livre: defeitos e toque novo, desde 29
 - **Sem atraso:** o filtro cai de 0,8 para 0,5 por quadro, e um engasgo da imagem não muda o giro (23,5° com e sem). No toque atual muda (6,9° viram 5,4°; visto em 29/12, não mexido).
 - **Embalo ao soltar:** a velocidade dos últimos ~40 ms segue e cai a um terço em 0,35 s, até meia volta. Dedo parado há mais de 80 ms antes de soltar não embala. Encostar de novo o para, e esse toque não escolhe nada; bússola, alvo novo e troca de modo também o encerram. Sem embalo com movimento reduzido.
 - **Pinça e roda pela altura (`zoomNaAltura`):** abrir os dedos ao dobro leva à metade da ALTURA (da distância, onde não há chão), direto; a roda muda um quarto da altura por estalo e guarda o embalo. A pinça do trackpad entra pela mesma conta. No piso de um alvo com luneta o resto vai para a lente.
+
+### 3. Navegação do Atlas (30/12, pedida pela coordenação com o aceite do dono; não publicado)
+- **O disco vale o nome (`discoNoPonto`, `Escolha.alvoNoPonto`):** clicar ou tocar num astro que se vê (3 px de raio ou mais, 16 px de folga em volta) faz o mesmo que o nome dele, com ou sem nome na tela. Texto de nome e marca da lua ganham do disco; com dois discos no ponto vale o da frente. O astro em foco que já enche o quadro não é alvo. Só no Atlas.
+- **O gesto para a viagem (`AtlasRig.assumirAViagem`):** arrastar, inclinar ou pinçar além da folga do clique para a câmera onde está; o destino continua escolhido e só a mira termina de virar para ele. O toque que treme não para. A pinça do trackpad para no toque novo; no anterior ela é a roda. A roda não para: segue acertando a distância da chegada, porque o embalo dela pode ser de antes.
+- **Provas:** `capturas/estrelas-e-navegacao-1230/` (pranchas 1 e 2-v2, ferramentas em `ferramentas/`). Nas fotos, Io está AO LADO de Júpiter; o caso de um disco sobre o outro é só do teste automático (`escolha.test.ts`), e a pinça do trackpad também. Falta o aparelho de verdade.
 
 ### Medido (29/12, simulado, computador e telefone; ferramentas e números em `capturas/parecer-gemini-1229/controles/`)
 - **Chão contra dedo,** de 1,06 a 4 raios da Terra: 1,00 no novo, de lado, para baixo e na diagonal (bancada, erro abaixo de 2%). No app, com os 12 px de folga que o toque guarda para o clique: 0,77 a 0,87 no novo, 0,32 a 0,50 no atual. A 8 raios o limite de uma volta por altura de tela já segura: 0,63.

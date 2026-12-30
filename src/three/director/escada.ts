@@ -68,6 +68,7 @@ import type { MaquinaDoTempo } from './maquinaDoTempo';
 import type { MotorEfemerides } from '../../lib/atlas/efemerides';
 import { meioConeDaTela } from '../world/corpos/texturas';
 import type { Rotulos } from './rotulos';
+import type { DiscoApontado } from '../world/labels';
 import type { PoseDoLink, SoloDoAlvo } from '../cinematic/atlasRig';
 import {
   AtlasRig,
@@ -415,6 +416,8 @@ export class Escada {
     gigantes: () => readonly { corpo: GiganteResolvido }[];
     /** o corpo cuja LINHA de órbita está sob o ponteiro (0..1), ou null */
     corpoNaOrbita: (x: number, y: number) => string | null;
+    /** o disco de um astro sob o ponteiro (0..1), ou null */
+    discoNoPonto: (x: number, y: number) => DiscoApontado | null;
     /** o piloto "toda estrela é um lugar" está ligado (`?estrelaslugar`)? */
     estrelasComLugar?: () => boolean;
     /** onde o CORPO da estrela com lugar está (a posição do ponto do
@@ -444,6 +447,7 @@ export class Escada {
         fase: dono.fios.fase,
         meta: dono.fios.meta,
         corpoNaOrbita: dono.fios.corpoNaOrbita,
+        discoNoPonto: dono.fios.discoNoPonto,
         // a tela do canvas da cena: o canvas dos rótulos cobre o mesmo
         // retângulo, então as caixas dele lêem-se nestes px de CSS
         tela: () => {
@@ -1093,6 +1097,12 @@ export class Escada {
    *  dela antes da câmera chegar (`estrelasNoQuadro.ts`) lê daqui */
   get nomeDaEstrelaEmFoco(): string | null {
     return this.phase === 'atlas' && this.focoEstrela ? (this.estrelaFocada?.nome ?? null) : null;
+  }
+
+  /** a CHAVE do que está em foco, a mesma dos nomes e dos discos na tela */
+  get chaveEmFoco(): string | null {
+    const alvo = this.alvoVivo();
+    return alvo && (alvo.classe === 'estrela' ? alvo.id : chaveDoAlvo(alvo));
   }
 
   /** o id do LUGAR que viaja com esse nome (Sgr A✱), com a mesma guarda —

@@ -101,7 +101,7 @@ import { Orbitas, type QuadroEmPx } from './world/orbitas';
 import { TrajetoriasDasSondas } from './world/sondas';
 import { OrbitasDosCometas } from './world/cometas';
 import { CaudasDosCometas } from './world/caudasDosCometas';
-import { SistemasPlanetarios } from './world/exoplanetas';
+import { CHAVE_DE_EXOPLANETA, SistemasPlanetarios } from './world/exoplanetas';
 import { comAnfitrias } from '../lib/exoplanetas';
 import type { PoliticaDeLuz } from '../lib/atlas/luz';
 import { exposicaoDoQuadro, stopsDaVisita } from '../lib/atlas/luzDaVisita';
@@ -992,6 +992,19 @@ export class Director {
     );
   }
 
+  /** o astro cujo disco está sob o ponteiro, se a camada dele está na tela */
+  private discoNoPonto(x: number, y: number) {
+    if (this.phase !== 'atlas') return null;
+    const disco = this.rotulos.discoNoPonto(this.engine.camera, x, y, window.innerWidth, window.innerHeight);
+    const chave = disco?.chave ?? '';
+    const oculto = chave.startsWith(CHAVE_DE_EXOPLANETA)
+      ? this.hide.has('noexoplanetas')
+      : chave === `${CHAVE_DE_CORPO}sun`
+        ? this.hide.has('nosun')
+        : chave.startsWith(CHAVE_DE_CORPO) && !this.querCorpos();
+    return oculto ? null : disco;
+  }
+
   private querCorpos(): boolean {
     return (CORPOS_DEFAULT_ON || this.debug.has('corpos')) && !this.hide.has('nocorpos');
   }
@@ -1715,6 +1728,8 @@ export class Director {
         this.phase === 'atlas' && this.orbitas
           ? this.orbitas.corpoNoPonto(x, y, this.engine.camera, window.innerWidth, window.innerHeight)
           : null,
+      // ...e a quarta: o DISCO do astro, com ou sem nome escrito
+      discoNoPonto: (x, y) => this.discoNoPonto(x, y),
       estrelasComLugar: () => lerPortaEstrelasComLugar(this.debug.get('estrelaslugar')),
       posicaoDaEstrelaComLugar: (nome) => this.posicaoDaEstrelaEmFoco(nome),
     },
@@ -2005,6 +2020,11 @@ export class Director {
         if (this.atlas.toqueNovo && !this.reducedMotion) this.atlas.embalarOGiro();
       },
       segurar: () => this.atlas.segurarOGiro(),
+      assumirAViagem: () => {
+        if (!this.atlas.assumirAViagem()) return;
+        this.escada.esquecerPinoDoLink();
+        this.perturbar();
+      },
       // a pinça do toque novo é direta: o embalo que a roda tinha acaba nela
       pinca: (fator) => {
         this.gestos?.esquecerRoda();

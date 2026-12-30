@@ -27,6 +27,7 @@ import {
   aplicarReguaDeRelevancia,
   alvoDoCanalDeTexto,
   classeDeSgrA,
+  discoNoPonto,
   discosNaTela,
   nomeDoSolEmCaixaAlta,
   prioridadeDeEstrela,
@@ -482,6 +483,11 @@ export class Rotulos {
     if (!planetas) return;
     this.somarOclusores(CORPOS_DO_SISTEMA, planetas.posicoes);
     this.somarOclusores(LUAS_DO_SISTEMA, this.luaPosParaRotulo);
+  }
+
+  /** o disco sob o ponto, entre os corpos DESTE quadro — ver `discoNoPonto` (`labels.ts`) */
+  discoNoPonto(cam: THREE.PerspectiveCamera, x: number, y: number, largura: number, altura: number) {
+    return discoNoPonto(cam, this.oclusoresDeRotulo, x, y, largura, altura);
   }
 
   private somarOclusores(

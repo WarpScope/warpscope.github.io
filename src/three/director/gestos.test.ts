@@ -75,6 +75,7 @@ function fiosMock(overrides: Partial<FiosDosGestos> = {}): FiosDosGestos {
     toqueNovo: () => false,
     soltar: () => {},
     segurar: () => false,
+    assumirAViagem: () => {},
     pinca: () => {},
     inclinar: () => {},
     olhar: () => {},
@@ -252,6 +253,7 @@ describe('a inclinação (07/10) — dois dedos juntos, Shift e o botão direito
     return {
       feito,
       punho,
+      roda: (giro: object) => canvas.emitir('wheel', { ...giro, preventDefault: () => {} }),
       down: (id: number, x: number, y: number, extra?: object) =>
         canvas.emitir('pointerdown', evento(id, x, y, extra)),
       move: (id: number, x: number, y: number, extra?: object) =>
@@ -309,6 +311,50 @@ describe('a inclinação (07/10) — dois dedos juntos, Shift e o botão direito
     g.up(1, 394, 503);
     expect(g.feito.orbitar).toBe(girou);
     expect(g.feito.selecionar).toBe(0);
+  });
+
+  it('só o gesto deliberado toma a câmera da viagem, e ele nunca escolhe (30/12)', () => {
+    let tomou = 0;
+    let novo = false;
+    const g = gesto({ assumirAViagem: () => void tomou++, toqueNovo: () => novo });
+    // o toque que treme escolhe, e a viagem segue
+    g.down(1, 500, 400);
+    g.move(1, 503, 402);
+    g.up(1, 503, 402);
+    expect([tomou, g.feito.selecionar]).toEqual([0, 1]);
+    // o tremor de dois dedos parados também não é gesto
+    g.down(1, 400, 500);
+    g.down(2, 600, 500);
+    g.move(1, 402, 501);
+    g.up(2, 600, 500);
+    g.up(1, 402, 501);
+    expect(tomou).toBe(0);
+    // o arrasto, a pinça e a inclinação tomam
+    g.down(1, 500, 400);
+    g.move(1, 540, 400);
+    g.up(1, 540, 400);
+    expect(tomou).toBeGreaterThan(0);
+    tomou = 0;
+    g.down(1, 400, 500);
+    g.down(2, 600, 500);
+    g.move(1, 360, 500);
+    g.up(2, 600, 500);
+    g.up(1, 360, 500);
+    expect(tomou).toBeGreaterThan(0);
+    tomou = 0;
+    g.down(1, 500, 400, { shiftKey: true });
+    g.move(1, 500, 360);
+    g.up(1, 500, 360);
+    expect(tomou).toBeGreaterThan(0);
+    expect(g.feito.selecionar).toBe(1);
+    // a roda não toma: o embalo dela pode ser de antes da viagem
+    tomou = 0;
+    g.roda({ deltaY: -120, deltaMode: 0, ctrlKey: false });
+    expect(tomou).toBe(0);
+    // ...mas a pinça do trackpad no toque novo, que chega como roda com Ctrl, é gesto
+    novo = true;
+    g.roda({ deltaY: -10, deltaMode: 0, ctrlKey: true });
+    expect(tomou).toBe(1);
   });
 
   it('de três dedos para dois, a pinça recomeça do par que ficou (29/12)', () => {

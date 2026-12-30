@@ -864,6 +864,9 @@ export class AtlasRig {
   private readonly vistaNaRampa = new THREE.Quaternion();
   private readonly destinoNaRampa = new THREE.Quaternion();
   private giroNaRampa = 0;
+  /** o quanto a vista da tela estava virada em relação ao destino quando o
+   *  gesto tomou a viagem (`assumirAViagem`); `null` = a rampa é outra */
+  private miraTomada: THREE.Quaternion | null = null;
   /** a volta desta viagem em torno do destino (`desviarDoDestino`); `rad` 0 = caminho livre */
   private readonly desvio = { eixo: new THREE.Vector3(), rad: 0, meio: 0 };
   private readonly partida = {
@@ -997,6 +1000,7 @@ export class AtlasRig {
    */
   private viajar(pouso: number | null = null) {
     this.viajando = true;
+    this.miraTomada = null;
     this.pouso = null;
     this.rampaT = 0;
     this.giroNaRampa = 0;
@@ -1100,6 +1104,9 @@ export class AtlasRig {
     this.naChegada = false;
     this.pouso = null;
     this.viajando = false;
+    this.miraTomada = null;
+    // o zoom era do alvo antigo: não vale como teto do novo (`tetoDeZoom`)
+    this.distanciaPinada = null;
     const polo = opcoes.polo ?? POLO_ECLIPTICO;
     this.alvo.copy(alvo);
     this.raio = raio;
@@ -1171,6 +1178,43 @@ export class AtlasRig {
     } else {
       this.rampaT = 1;
     }
+  }
+
+  /**
+   * O GESTO TOMA A CÂMERA NO MEIO DA VIAGEM (30/12/2026): ela para onde está
+   * e o destino continua escolhido, como se só tivesse sido clicado — quem
+   * quiser chegar pede de novo. A posição e a distância já são do dedo no
+   * quadro seguinte; só a MIRA, que no meio do caminho não olha para o alvo,
+   * termina de virar para ele por cima do gesto. Sem viagem não faz nada, e
+   * por isso cada viagem só é tomada uma vez.
+   */
+  assumirAViagem(): boolean {
+    if (!this.emViagem) return false;
+    this.partirDaTela(_posPartida, _miraNaTela, _upAgora);
+    const daTela = _quatDaTela.clone();
+    _dirB.copy(_posPartida).sub(this.alvo);
+    const distancia = _dirB.length();
+    if (!(distancia > 0)) return false;
+    _dirB.multiplyScalar(1 / distancia);
+    this.esquecerOGiro();
+    this.esquecerAChegada();
+    this.naChegada = false;
+    this.pouso = null;
+    this.viajando = false;
+    this.repousoDe(this.eixoDe, this.alvo, this.pai, this.polo, _repouso);
+    giroQueProduz(_dirB, _upAgora, _repouso, this.polo, this.giro);
+    // sem grampo, como no `pousar`: o meio do caminho entre duas estrelas
+    // fica além do teto de quem volta para casa, e grampear seria seguir viagem
+    this.distanciaPinada = distancia;
+    this.kLente = 1;
+    this.inclinarPara(this.horizonteEm(distancia));
+    this.escreverPontas(distancia);
+    this.miraTomada = inclinarQuat(_quatDestino, this.incl).clone().invert().multiply(daTela);
+    const pan = 2 * Math.acos(Math.min(1, Math.abs(this.miraTomada.w)));
+    this.rampaDuracaoS = Math.min(RAMPA_MAX_S, RAMPA_DO_DEGRAU_S + RAMPA_POR_RADIANO_S * pan);
+    this.rampaT = 0;
+    this.giroNaRampa = 0;
+    return true;
   }
 
   /**
@@ -1484,8 +1528,8 @@ export class AtlasRig {
     const t = this.rampaT;
     if (!this.viajando) {
       const k = suave(t);
-      const dA = Math.max(_posPartida.distanceTo(this.alvo), 1e-30);
       const dB = Math.max(_posDestino.distanceTo(this.alvo), 1e-30);
+      const dA = this.miraTomada ? dB : Math.max(_posPartida.distanceTo(this.alvo), 1e-30);
       _ponto.d = Math.exp((1 - k) * Math.log(dA) + k * Math.log(dB));
       _ponto.giro = k;
       return k;
@@ -1518,6 +1562,13 @@ export class AtlasRig {
     if (!this.viajando) {
       inclinarQuat(_quatPartida, this.partida.incl);
       inclinarQuat(_quatDestino, this.incl);
+    }
+    // a viagem tomada pelo gesto: a câmera já é a do destino, e só a mira desliza
+    if (this.miraTomada) {
+      vista.copy(_quatDestino).multiply(_inverso.identity().slerp(this.miraTomada, 1 - giro));
+      quat.copy(vista);
+      pos.copy(_posDestino);
+      return 0;
     }
     const ja = this.giroNaRampa;
     vista.copy(ja > 0 ? this.vistaNaRampa : _quatPartida);
@@ -1990,7 +2041,9 @@ export class AtlasRig {
       this.fatorDeEnquadramento > 0
         ? this.fatorDeEnquadramento * (orbitaMaisExterna().raio + this.alvo.length())
         : 0;
-    return Math.max(this.distanciaEnquadrada, doSistema);
+    // ...e nunca abaixo de onde a câmera JÁ está: quem parou uma viagem além
+    // dele aproxima dali, sem ser puxado para dentro no primeiro estalo
+    return Math.max(this.distanciaEnquadrada, doSistema, this.distanciaPinada ?? 0);
   }
 
   /**

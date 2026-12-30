@@ -35,6 +35,8 @@ export interface FiosDosGestos {
   orbitar: (dx: number, dy: number, x: number, y: number) => void;
   /** o toque novo está ligado? (`AtlasRig.toqueNovo`) — a pinça é direta, sem embalo */
   toqueNovo: () => boolean;
+  /** um gesto deliberado no Atlas: se há viagem no ar, a câmera para onde está */
+  assumirAViagem: () => void;
   /** o último dedo soltou depois de arrastar: o giro pode seguir sozinho */
   soltar: () => void;
   /** um dedo encostou: o giro que seguia sozinho para. Diz se havia um. */
@@ -164,6 +166,18 @@ export function ligarGestos(canvas: HTMLCanvasElement, fios: FiosDosGestos) {
   const dedos = new Map<number, { x: number; y: number }>();
   /** a distância entre os dois dedos no último evento; 0 = sem pinça */
   let pincaAnterior = 0;
+  /** o que os dois dedos andaram desde que são dois, em px */
+  let andouADupla = 0;
+
+  /**
+   * O GESTO DELIBERADO TOMA A CÂMERA DA VIAGEM (30/12/2026): girar, inclinar
+   * ou pinçar além da folga do clique. A roda fica de fora: ela traz embalo
+   * próprio, até do sistema, e um resto dele pararia a viagem sem ninguém
+   * pedir — no meio do caminho ela segue acertando a distância da chegada.
+   */
+  const tomarAViagem = (andou: number, event: PointerEvent) => {
+    if (andou >= limiarDeClique(event.pointerType)) fios.assumirAViagem();
+  };
 
   const distanciaDosDedos = (): number => {
     if (dedos.size !== 2) return 0;
@@ -205,6 +219,7 @@ export function ligarGestos(canvas: HTMLCanvasElement, fios: FiosDosGestos) {
   const dedoSaiu = (event: PointerEvent) => {
     if (!dedos.delete(event.pointerId)) return;
     pincaAnterior = distanciaDosDedos();
+    andouADupla = 0;
     descidaDosDedos.clear();
     if (dedos.size === 2) arrasto.esquecer();
     if (dedos.size !== 1) return;
@@ -238,6 +253,7 @@ export function ligarGestos(canvas: HTMLCanvasElement, fios: FiosDosGestos) {
       arrasto.esquecer();
       inclinando.esquecer();
       pincaAnterior = distanciaDosDedos();
+      andouADupla = 0;
       descidaDosDedos.clear();
       return;
     }
@@ -296,6 +312,8 @@ export function ligarGestos(canvas: HTMLCanvasElement, fios: FiosDosGestos) {
       dedos.set(event.pointerId, { x: event.clientX, y: event.clientY });
       if (dedos.size === 2 && fios.noAtlas()) {
         const agora = distanciaDosDedos();
+        andouADupla += Math.abs(event.clientX - dedoAntes.x) + Math.abs(event.clientY - dedoAntes.y);
+        tomarAViagem(andouADupla, event);
         if (pincaAnterior > 0 && agora > 0) {
           if (fios.toqueNovo()) fios.pinca(pincaAnterior / agora);
           else roda.empurrar(pixelsDaPinca(agora / pincaAnterior));
@@ -310,7 +328,10 @@ export function ligarGestos(canvas: HTMLCanvasElement, fios: FiosDosGestos) {
     // o arrasto que inclina (botão direito, Shift) — só o vertical conta
     const passoQueInclina = inclinando.mover(event, performance.now());
     if (passoQueInclina) {
-      if (fios.noAtlas()) fios.inclinar(passoQueInclina.dy);
+      if (fios.noAtlas()) {
+        tomarAViagem(inclinando.percorrido, event);
+        fios.inclinar(passoQueInclina.dy);
+      }
       return;
     }
     // o passo vem `null` em dois casos, e os dois querem dizer "não mexa
@@ -327,6 +348,7 @@ export function ligarGestos(canvas: HTMLCanvasElement, fios: FiosDosGestos) {
       // subida em latitude. Agora a horizontal dá a volta e a vertical
       // sobe e desce, cada uma no seu eixo (ver `addOrbitDelta`).
       ultimoGiroMs = event.timeStamp;
+      tomarAViagem(arrasto.percorrido, event);
       fios.orbitar(passo.dx, passo.dy, event.clientX, event.clientY);
     } else if (fios.pauseLookAtivo()) {
       fios.olhar(passo.dx, passo.dy);
@@ -449,8 +471,10 @@ export function ligarGestos(canvas: HTMLCanvasElement, fios: FiosDosGestos) {
     if (fios.noAtlas()) {
       evento.preventDefault();
       const pinca = fios.toqueNovo() ? fatorDaPincaDoTrackpad(evento) : null;
-      if (pinca !== null) fios.pinca(pinca);
-      else roda.girar(evento, window.innerHeight);
+      if (pinca !== null) {
+        fios.assumirAViagem();
+        fios.pinca(pinca);
+      } else roda.girar(evento, window.innerHeight);
       return;
     }
     // NO FILME PAUSADO a roda é a LENTE (item 100, fase 2) — o modo

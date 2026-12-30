@@ -994,7 +994,9 @@ export interface DiscoNaTela {
 export function discosNaTela(
   camera: THREE.PerspectiveCamera,
   oclusores: readonly OclusorDeRotulo[],
-  out: DiscoNaTela[] = []
+  out: DiscoNaTela[] = [],
+  /** o menor disco que entra (o clique pede os menores que os dos nomes) */
+  raioMinimoNdc = RAIO_NDC_DE_CESSAO
 ): DiscoNaTela[] {
   out.length = 0;
   const tanHalfFov = Math.tan(THREE.MathUtils.degToRad(camera.fov) * 0.5);
@@ -1003,7 +1005,7 @@ export function discosNaTela(
     const dist = _aoCorpo.distanceTo(camera.position);
     if (!(o.raio > 0) || dist <= o.raio) continue;
     const raioNdc = raioAparenteNdc(o.raio, dist, tanHalfFov);
-    if (!(raioNdc > RAIO_NDC_DE_CESSAO)) continue;
+    if (!(raioNdc > raioMinimoNdc)) continue;
     _aoCorpo.project(camera);
     if (foraDoAlcance(_aoCorpo.z, camera)) continue;
     out.push({
@@ -1015,6 +1017,48 @@ export function discosNaTela(
     });
   }
   return out;
+}
+
+/** o menor raio, em px, em que um corpo é um DISCO para quem aponta */
+const RAIO_DO_DISCO_APONTAVEL_PX = 3;
+/** a folga em volta da marca ou do disco pequeno: o dedo não acerta 3 px */
+export const FOLGA_DO_DISCO_PX = 16;
+
+/** O disco sob o ponteiro: de quem é, e se o ponto caiu nele ou só na folga. */
+export interface DiscoApontado {
+  chave?: string;
+  dentro: boolean;
+  /** o raio aparente em NDC, a régua de `proximidadeDoAssunto` */
+  raioNdc: number;
+}
+
+const _discosApontaveis: DiscoNaTela[] = [];
+
+/**
+ * O DISCO QUE O PONTEIRO TOCA (30/12/2026) — os mesmos corpos que escondem
+ * nome, então o que se clica é o que se vê: com dois discos no ponto vale o
+ * da FRENTE. A folga só serve a quem não acertou disco nenhum.
+ */
+export function discoNoPonto(
+  camera: THREE.PerspectiveCamera,
+  oclusores: readonly OclusorDeRotulo[],
+  x: number,
+  y: number,
+  largura: number,
+  altura: number
+): DiscoApontado | null {
+  if (!(largura > 0) || !(altura > 0)) return null;
+  let melhor: DiscoNaTela | null = null;
+  let dentro = false;
+  for (const d of discosNaTela(camera, oclusores, _discosApontaveis, (2 * RAIO_DO_DISCO_APONTAVEL_PX) / altura)) {
+    const px = Math.hypot((d.x - x) * largura, (d.y - y) * altura);
+    const acertou = px <= d.raio * altura;
+    if (!acertou && (dentro || px > FOLGA_DO_DISCO_PX)) continue;
+    if (melhor && acertou === dentro && d.alem >= melhor.alem) continue;
+    melhor = d;
+    dentro = acertou;
+  }
+  return melhor && { chave: melhor.chave, dentro, raioNdc: melhor.raio * 2 };
 }
 
 /** o nome do centro galáctico — o rótulo `sgr-a` e o foco dele na escada */

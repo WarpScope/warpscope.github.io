@@ -21,7 +21,7 @@
 import * as THREE from 'three';
 import type { Phase } from '../fases';
 import type { StarsMeta } from '../config';
-import type { StarLabel } from '../world/labels';
+import { FOLGA_DO_DISCO_PX, proximidadeDoAssunto, type DiscoApontado, type StarLabel } from '../world/labels';
 import { chegadaDoDestino } from '../../lib/destinosDaBusca';
 import type { Rotulos } from './rotulos';
 import type { Escada } from './escada';
@@ -34,6 +34,9 @@ import { CHAVE_DE_LUGAR, LUGARES_DA_BUSCA } from '../world/lugaresDoCeu';
 import { CHAVE_DE_SONDA } from '../world/sondas';
 import { CHAVE_DE_COMETA } from '../world/cometas';
 import { CHAVE_DE_EXOPLANETA } from '../world/exoplanetas';
+
+/** o que o clique lê de um alvo — do rótulo desenhado, ou do disco sem nome */
+type AlvoApontado = Pick<StarLabel, 'key' | 'name'>;
 
 /** o lugar do céu cujo rótulo tem esta chave, ou `undefined` */
 const lugarDaChave = (chave: string): LugarBuscavel | undefined =>
@@ -70,6 +73,8 @@ export class Escolha {
      * o comportamento é o de sempre.
      */
     corpoNaOrbita?: (x: number, y: number) => string | null;
+    /** O DISCO sob o ponto (`discoNoPonto`) — só no Atlas, como a linha */
+    discoNoPonto?: (x: number, y: number) => DiscoApontado | null;
     /** o tamanho da tela em px de CSS — para ler as caixas que o desenho julgou */
     tela: () => { largura: number; altura: number };
   };
@@ -113,7 +118,7 @@ export class Escolha {
    * desenhado ainda) a marca é `undefined` — aí vale a lista projetada,
    * que é o comportamento de sempre.
    */
-  private alvoNoPonto(x: number, y: number): StarLabel | null {
+  private alvoNoPonto(x: number, y: number): AlvoApontado | null {
     // O TEXTO É ALVO (07/09). O nome desenhado se estende dezenas de px
     // para o lado da âncora, e um nome longo passa do raio de 6% de
     // baixo — medido no juiz de a11y: a ponta de "Júpiter" ficava a 77 px
@@ -143,7 +148,19 @@ export class Escolha {
         best = label;
       }
     }
+    // O DISCO VALE O NOME DELE (30/12/2026): clicar no corpo que se vê é
+    // clicar no nome, esteja ele escrito ou não. Dentro do disco ele ganha
+    // do nome vizinho, salvo quando a MARCA de outro (a lua que passa na
+    // frente) está sob o dedo; fora, só quando nenhum nome acertou.
+    const disco = this.fios.discoNoPonto?.(x, y) ?? null;
+    const chave = disco && !this.jaEORetrato(disco) ? disco.chave : undefined;
+    if (disco?.dentro && chave !== undefined) {
+      const naMarca =
+        best && Math.hypot(best.x * tela.largura - px, best.y * tela.altura - py) <= FOLGA_DO_DISCO_PX;
+      return naMarca ? best : { key: chave, name: chave };
+    }
     if (best) return best;
+    if (chave !== undefined) return { key: chave, name: chave };
     // NENHUM NOME ACERTOU — a pergunta que falta é a da LINHA (item 120,
     // F1 · L11): apontar/clicar o TRAÇO da órbita vale como apontar/
     // clicar o nome dela (§5g de `orbitas.ts`), mesmo com o rótulo
@@ -152,6 +169,19 @@ export class Escolha {
     const id = this.fios.corpoNaOrbita?.(x, y);
     if (!id) return null;
     return this.rotulos.alvos.find((l) => l.key === CHAVE_DE_CORPO + id) ?? null;
+  }
+
+  /**
+   * O corpo em foco que já enche o quadro não é alvo: escolhê-lo de novo não
+   * leva a lugar nenhum, o duplo clique afastaria quem está de perto, e o
+   * cursor viraria mãozinha sobre o globo inteiro.
+   */
+  private jaEORetrato(disco: DiscoApontado): boolean {
+    const { largura, altura } = this.fios.tela();
+    return (
+      disco.chave === this.escada.chaveEmFoco &&
+      proximidadeDoAssunto(disco.raioNdc, largura / altura) >= 1
+    );
   }
 
   /**

@@ -2464,6 +2464,72 @@ describe('clique com rampa em voo — a partida é a pose da tela', () => {
     // a distância final REFLETE o ajuste — o gesto chegou inteiro
     expect(camera.position.distanceTo(estrelaA) / (antes * 0.5)).toBeCloseTo(1, 10);
   });
+
+  // O GESTO TOMA A CÂMERA NO MEIO DA VIAGEM (30/12/2026)
+  const casa = new THREE.Vector3(0, 0, 0);
+  const rotas = [
+    ['de planeta a planeta', new THREE.Vector3(2.5e-5, 0, 0), 2e-9, new THREE.Vector3(-4.6e-5, 1e-6, 0), 2e-9],
+    // a volta para casa passa muito além do teto do zoom de quem está em casa
+    ['de estrela para casa', new THREE.Vector3(40, 30, 10), 0.05, casa, 2.2e-8],
+  ] as const;
+  for (const [rota, de, raioDe, para, raioPara] of rotas) {
+    for (const parte of [0.1, 0.5, 0.9]) {
+      it(`o gesto a ${parte * 100}% da viagem ${rota} não move a câmera, e ela fica lá`, () => {
+        const camera = cam();
+        const rig = new AtlasRig();
+        rig.focar(de, raioDe, de);
+        rig.apply(camera);
+        rig.focar(para, raioPara, para, { rampa: true });
+        passoMaximo(rig, camera, Math.round((parte * rig.duracaoDaRampa) / QUADRO_S));
+        expect(rig.emViagem).toBe(true);
+        const pos = camera.position.clone();
+        const vista = camera.quaternion.clone();
+        const d = pos.distanceTo(para);
+        expect(rig.assumirAViagem()).toBe(true);
+        rig.apply(camera, 1, LARGURA_DE_MESA_PX, 0);
+        expect(camera.position.distanceTo(pos) / d).toBeLessThan(1e-9);
+        expect(camera.quaternion.angleTo(vista)).toBeLessThan(1e-6);
+        // uma vez por viagem: o resto do gesto não recomeça nada
+        expect(rig.assumirAViagem()).toBe(false);
+        // a mira desliza até o destino, e a câmera não anda mais
+        const maior = passoMaximo(rig, camera, Math.ceil(rig.duracaoDaRampa / QUADRO_S) + 2);
+        expect(rig.animando).toBe(false);
+        expect(maior).toBeLessThan(5);
+        expect(camera.position.distanceTo(pos) / d).toBeLessThan(1e-9);
+        const mira = camera.getWorldDirection(new THREE.Vector3());
+        expect(THREE.MathUtils.radToDeg(mira.angleTo(para.clone().sub(pos)))).toBeLessThan(10);
+        // ...e o zoom sai dali, sem puxão para dentro do teto
+        rig.pinarDistancia(d * 0.9);
+        expect(rig.distancia / d).toBeCloseTo(0.9, 9);
+      });
+    }
+  }
+
+  it('o arrasto que toma a viagem já gira a câmera inteiro no mesmo quadro', () => {
+    const camera = cam();
+    const rig = new AtlasRig();
+    const [, de, raio, para] = rotas[0];
+    rig.focar(de, raio, de);
+    rig.apply(camera);
+    rig.focar(para, raio, para, { rampa: true });
+    passoMaximo(rig, camera, Math.round((0.5 * rig.duracaoDaRampa) / QUADRO_S));
+    const antes = camera.position.clone().sub(para);
+    rig.assumirAViagem();
+    rig.addOrbitDelta(100, 0);
+    rig.apply(camera, 1, LARGURA_DE_MESA_PX, 0);
+    expect(camera.position.clone().sub(para).angleTo(antes)).toBeCloseTo(100 * ARRASTO_RAD_POR_PX, 6);
+  });
+
+  it('sem viagem o gesto não toma nada — nem na re-mira da escolha', () => {
+    const camera = cam();
+    const rig = new AtlasRig();
+    rig.focar(corpoA, 1e-9, corpoA);
+    rig.apply(camera);
+    expect(rig.assumirAViagem()).toBe(false);
+    rig.selecionar(estrelaA, 0.05, estrelaA, { rampa: true });
+    expect(rig.assumirAViagem()).toBe(false);
+    expect(rig.animando).toBe(true);
+  });
 });
 
 // ============================================================

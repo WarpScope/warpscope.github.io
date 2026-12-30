@@ -202,6 +202,7 @@ function bancada({
       roam: () => ({}) as unknown as FreeRoam,
       fase: () => 'atlas',
       corpoNaOrbita: () => null,
+      discoNoPonto: () => null,
       // 0 = primeiro quadro do modo: sem rampa, o enquadramento é direto
       quadrosDaFase: () => (comRampa ? 1 : 0),
       shotMode: () => !comRampa,
