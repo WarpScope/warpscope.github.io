@@ -1368,7 +1368,8 @@ export class AtlasRig {
    * ainda está na pose da chegada chega de novo, com a luz do dia novo.
    * `rampa` deixa a vista girar quando a lua vira (`VIRADA_DA_LUA_RAD`);
    * `segurar` mantém o lado de uma lua depressa demais (`VOLTA_CURTA_S`), e ao
-   * soltá-lo a vista gira até o lado de agora do mesmo jeito.
+   * soltá-lo a vista gira até o lado de agora do mesmo jeito; a que o visitante
+   * girou com o dedo fica onde ele a pôs.
    */
   recompor(
     alvo: THREE.Vector3,
@@ -1383,8 +1384,14 @@ export class AtlasRig {
     } = {}
   ) {
     const pai = opcoes.pai ?? null;
-    const segurar = opcoes.segurar === true && !opcoes.chegar && this.pai !== null && pai !== null;
+    // no meio de uma rampa ela não se solta: o destino trocaria de lado com a rampa já no fim
+    const presa = opcoes.segurar === true || (this.paiDeVerdade !== null && this.rampaT < 1);
+    const segurar = presa && !opcoes.chegar && this.pai !== null && pai !== null;
     const soltou = this.paiDeVerdade !== null && !segurar;
+    if (soltou && !opcoes.chegar && !this.naChegada && this.anguloDoGiro > 1e-9) {
+      this.recomporSemMover(alvo, raio, eixoDe, opcoes);
+      return;
+    }
     const podeVirar = opcoes.rampa === true && !opcoes.chegar && this.rampaT >= 1 && !!this.pai;
     if (podeVirar) this.partirDoEstado();
     const tomada = this.tomadaNoAr && !opcoes.chegar;
@@ -1399,7 +1406,7 @@ export class AtlasRig {
       _quatAgora.setFromUnitVectors(_dirA.copy(this.eixoDe).normalize(), _dirB.copy(eixoDe).normalize());
       this.paiGuardado.sub(this.alvo).applyQuaternion(_quatAgora).add(alvo);
     }
-    this.paiDeVerdade = segurar ? pai.clone() : null;
+    this.paiDeVerdade = segurar ? (this.paiDeVerdade ?? new THREE.Vector3()).copy(pai) : null;
     this.alvo.copy(alvo);
     this.raio = raio;
     this.eixoDe.copy(eixoDe);
@@ -1463,8 +1470,8 @@ export class AtlasRig {
     this.distanciaPinada = distancia;
     this.escreverPontas(distancia);
     inclinarQuat(_quatDestino, this.incl);
-    const doRelogio = _quatDestino.clone().multiply(_inverso.copy(_quatAntes).invert());
-    vista.premultiply(_inverso.identity().slerp(doRelogio, this.giroNaRampa));
+    _quatAgora.copy(_quatDestino).multiply(_inverso.copy(_quatAntes).invert());
+    vista.premultiply(_inverso.identity().slerp(_quatAgora, this.giroNaRampa));
     this.miraTomada!.copy(_quatDestino).invert().multiply(vista);
   }
 
@@ -1672,7 +1679,7 @@ export class AtlasRig {
     }
     // a viagem tomada pelo gesto: a câmera já é a do destino, e só a mira desliza
     if (this.miraTomada) {
-      const falta = (1 - giro) / (1 - this.giroNaRampa);
+      const falta = giro < 1 ? (1 - giro) / (1 - this.giroNaRampa) : 0;
       vista.copy(_quatDestino).multiply(_inverso.identity().slerp(this.miraTomada, falta));
       quat.copy(vista);
       pos.copy(_posDestino);

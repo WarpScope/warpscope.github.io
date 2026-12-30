@@ -88,6 +88,7 @@ import {
   HELIO_SEM_PONTO,
   nomeDoCorpo,
 } from '../atlasConfig';
+import { elementosDe } from '../../lib/atlas/kepler';
 import { AU_PARA_PC, eclipticaParaEquatorial } from '../../lib/atlas/frameGalactico';
 import { baseCorpoEquatorial } from '../../lib/atlas/orientacao';
 import { BODY_AXES, IAU_ORIENTATIONS } from '../../lib/atlas/iauOrientation';
@@ -1958,15 +1959,21 @@ export class Escada {
     });
   }
 
-  /** em quantos segundos de relógio a lua em foco dá a volta no pai, na taxa de agora */
+  /**
+   * Em quantos segundos de relógio a lua em foco dá a volta no pai, na taxa de
+   * agora. É a volta MÉDIA: na órbita oval de Febe a do instante varia quase ao
+   * dobro, e a câmera se prenderia e soltaria a cada volta. A Lua não tem
+   * elementos, e a órbita dela é redonda o bastante para a do instante.
+   */
   private voltaDaLuaS(): number {
     const { efemeride, jdVivo, taxaViva } = this.maquinaDoTempo;
     if (!efemeride || !this.focoCorpoId) return Infinity;
+    const media = elementosDe(this.focoCorpoId)?.nDegPerDay;
+    if (media) return (360 * 86400) / (media * taxaViva);
     const r = efemeride.posicao(this.focoCorpoId, jdVivo);
     const v = efemeride.velocidade(this.focoCorpoId, jdVivo);
-    const raio = new THREE.Vector3(r.x, r.y, r.z);
-    const porDia = raio.clone().cross(new THREE.Vector3(v.x, v.y, v.z)).length() / raio.lengthSq();
-    return (2 * Math.PI * 86400) / (porDia * taxaViva);
+    const area = Math.hypot(r.y * v.z - r.z * v.y, r.z * v.x - r.x * v.z, r.x * v.y - r.y * v.x);
+    return (2 * Math.PI * 86400 * (r.x * r.x + r.y * r.y + r.z * r.z)) / (area * taxaViva);
   }
 
   /**

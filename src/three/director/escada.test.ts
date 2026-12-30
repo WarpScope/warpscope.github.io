@@ -1289,6 +1289,17 @@ describe('a viagem entre dois mundos, com o relógio correndo', () => {
     expect(nova.camera.quaternion.angleTo(camera.quaternion)).toBeLessThan(1e-6);
   });
 
+  it('desacelerar no fim da viagem até a lua não troca o lado dela no meio da rampa', () => {
+    const { escada, atlas, maquinaDoTempo, correr } = acompanhandoIo(1e6);
+    escada.focarNoCorpo('jupiter', 'corpo');
+    while (atlas.animando) correr(1);
+    escada.focarNoCorpo('io', 'corpo');
+    correr(Math.floor((0.95 * atlas.duracaoDaRampa) / QUADRO_S));
+    expect(atlas.animando).toBe(true);
+    maquinaDoTempo.taxaViva = 1e3;
+    expect(correr(250).giro).toBeLessThan(5);
+  });
+
   it('desacelerar leva a câmera de volta ao lado do planeta ao fundo, sem corte', () => {
     const { maquinaDoTempo, camera, correr } = acompanhandoIo(1e6);
     const comeco = maquinaDoTempo.jdVivo;
@@ -1300,6 +1311,12 @@ describe('a viagem entre dois mundos, com o relógio correndo', () => {
     devagar.maquinaDoTempo.jdVivo = maquinaDoTempo.jdVivo;
     while (devagar.atlas.animando || devagar.correr(1).giro > 1e-3);
     expect(camera.quaternion.angleTo(devagar.camera.quaternion)).toBeLessThan(0.01);
+    // a vista que o dedo pôs não sai do lugar
+    const comDedo = acompanhandoIo(1e6);
+    comDedo.atlas.addOrbitDelta(200, 0);
+    comDedo.correr(100);
+    comDedo.maquinaDoTempo.taxaViva = 1e3;
+    expect(comDedo.correr(200).giro).toBeLessThan(0.1);
   });
 
   it('trocar de destino no meio do caminho não arranca a câmera do mundo ao lado dela', () => {
