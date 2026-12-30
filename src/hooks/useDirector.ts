@@ -459,7 +459,7 @@ export function useDirector(fios: FiosDoDirector) {
         // ?r3d=1 — a beta dos rótulos 3D (item 109; porta catalogada em
         // lib/beta.ts, fora do selo por doutrina dele)
         if (lerPortaRotulos3d(query)) d.setRotulos3d(true);
-        if (lerPortaToque(query)) d.setToqueNovo(true);
+        d.setToqueNovo(lerPortaToque(query));
 
         // o lugar vem do endereço COMO CHEGOU: o do recomeço já saiu da
         // barra na primeira linha deste efeito (`chegadaDaVisita`)

@@ -1,7 +1,7 @@
 WarpScope — Controles do Atlas e do voo livre: defeitos e toque novo, desde 29/12/2026
 
 ## Controles e toque novo — leia isto primeiro; abaixo vem o que já está publicado
-- **Onde:** ramo `controles-toque`, a partir da `main` `c46f4e9e`. NÃO publicar: o tato quem julga é o dedo do dono, no aparelho dele.
+- **Onde:** ramo `controles-toque`, a partir da `main` `c46f4e9e`. NÃO publicar sem a palavra do dono.
 - **Pedido (29/12):** "Conserto os defeitos e preparo o toque novo para você experimentar, sem publicar" (itens 1 e 2 do parecer sobre os controles; medidas em `capturas/parecer-gemini-1229/controles/`).
 - **Fora desta rodada:** clicar no disco do astro, interromper a viagem com gesto, a rodada curta do primeiro relatório, voo livre no celular, câmera pelo teclado, o quadro da câmera com o relógio acelerado.
 
@@ -11,8 +11,9 @@ WarpScope — Controles do Atlas e do voo livre: defeitos e toque novo, desde 29
 - **Voo livre:** a roda vale pelo tamanho do gesto (`estalosDoGiro`), não por evento. A velocidade é lida a cada quadro: um décimo da altura sobre o mundo mais perto por segundo, até o teto antigo (2% da distância ao Sol, entre 2 e 600 pc/s), vezes a roda e o Shift. Por isso a descida freia sozinha e não atravessa o chão. A dica do voo mostra a velocidade de verdade.
 - **Horizonte com a Ficha aberta:** a virada de lado é dada olhando PARA o horizonte (`ateOHorizonte`), que o mantém nivelado no meio da área livre. Vale sempre que a vista está inclinada, com ou sem Ficha, porque o trilho de botões também vira a câmera (0,4° e, olhando mais baixo, 1,2° antes; 0,1° agora). Com a vista no centro do corpo, a pose de sempre. As viagens levam o valor da tela ao do destino, sem salto no começo, no fim nem quando são trocadas no meio.
 
-### 2. Toque novo (atrás de uma chave; o de hoje continua, sem mudança)
-- **A chave:** `?toque=novo`, ou Ajustes > Interface > Toque e mouse. Nasce no atual. Um lugar só a guarda: `AtlasRig.toqueNovo`.
+### 2. Toque novo (o padrão desde 29/12; o anterior fica em Ajustes, sem mudança)
+- **Decisão do dono (29/12):** "Fica o novo. Vira o padrão; o atual continua em Ajustes. Não publico nada."
+- **A chave:** Ajustes > Interface > Toque e mouse (Novo | Anterior), ou `?toque=anterior` no link. Quem decide o padrão é `lerPortaToque`; ao vivo, `AtlasRig.toqueNovo`. Nas medidas abaixo, "atual" é o anterior.
 - **O chão acompanha o dedo (`arrastarOChao`):** a conta é pelo raio que sai da câmera e passa pelo dedo, então vale em qualquer direção e também com o horizonte na tela. Longe, uma volta por altura de tela; rente ao horizonte, no máximo quatro vezes o giro do chão reto abaixo. Entra dividida pelo freio, como o sobrevoo da chegada, que não muda (0,040°/s com os dois toques).
 - **Sem atraso:** o filtro cai de 0,8 para 0,5 por quadro, e um engasgo da imagem não muda o giro (23,5° com e sem). No toque atual muda (6,9° viram 5,4°; visto em 29/12, não mexido).
 - **Embalo ao soltar:** a velocidade dos últimos ~40 ms segue e cai a um terço em 0,35 s, até meia volta. Dedo parado há mais de 80 ms antes de soltar não embala. Encostar de novo o para, e esse toque não escolhe nada; bússola, alvo novo e troca de modo também o encerram. Sem embalo com movimento reduzido.
@@ -23,7 +24,9 @@ WarpScope — Controles do Atlas e do voo livre: defeitos e toque novo, desde 29
 - **Pinça ao dobro:** altura dividida por 2,00 a 2, 10 e 60 raios; no atual, por 15,6, 3,1 e 3,4.
 - **Um estalo da roda a 408 km:** 512 km no novo, 1.235 km no atual.
 - **Horizonte a 1,12 raio com a Ficha:** 3,0° e 9,0° (olhar mais baixo) antes; 0,6° e 0,4° agora.
-- **Nunca visto:** aparelho de verdade, trackpad de verdade, a roda no Firefox. Falta o dono experimentar; só depois se decide qual toque fica.
+- **Fora dos planetas (app, 29/12):** Betelgeuse, Órion, o Sol e o sistema inteiro. 120 px longe giram 44°, a pinça ao dobro divide a distância por 2,00, a roda vai do piso ao teto, e no piso da estrela a pinça passa à lente e volta.
+- **Nunca medido por nós:** trackpad de verdade e a roda no Firefox.
+- **Achado, não mexido:** a Nebulosa de Órion foi desenhada para ser vista daqui. De lado aparecem faixas retas; por trás ela some. Com o giro solto o visitante chega lá (`neb-prancha-v2.jpg`).
 
 ## Som sem gagueira — publicado em 29/12 (PR 17, `c46f4e9e`)
 - **Onde:** ramo `som-sem-gagueira`, a partir da `main` `46e6982d`. O Codex coordena o merge.

@@ -137,7 +137,7 @@ export function useEspelhoDaUrl(dep: {
   const trocarToqueNovo = (ligado: boolean) => {
     setToqueNovo(ligado);
     directorRef.current?.setToqueNovo(ligado);
-    window.history.replaceState(null, '', comParam('toque', ligado ? 'novo' : null));
+    window.history.replaceState(null, '', comParam('toque', ligado ? null : 'anterior'));
   };
 
   const [tom, setTom] = useState<ToneMapMode>(

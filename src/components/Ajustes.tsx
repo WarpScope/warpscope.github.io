@@ -696,8 +696,8 @@ export function Ajustes({
             aria={t('ajustes.toque')}
             valor={toqueNovo}
             opcoes={[
-              { valor: false, nome: t('ajustes.toqueAtual') },
               { valor: true, nome: t('ajustes.toqueNovo') },
+              { valor: false, nome: t('ajustes.toqueAnterior') },
             ]}
             onEscolher={onToqueNovo}
           />

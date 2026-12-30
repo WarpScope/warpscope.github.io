@@ -506,7 +506,7 @@ export const FREIO_DO_SOLO_RAIOS = 3;
 export const FREIO_MINIMO_DO_SOLO = 0.03;
 
 /**
- * O TOQUE NOVO (29/12, atrás da chave `toqueNovo`): o ponto do chão que está
+ * O TOQUE NOVO (29/12, o padrão; `toqueNovo` desliga): o ponto do chão que está
  * sob o dedo fica sob o dedo (`arrastarOChao`). Longe, onde isso pediria giro
  * demais, vale uma volta por altura de tela. Perto do horizonte um pixel cobre
  * chão sem fim, e a FOLGA segura o giro em quatro vezes o do chão reto abaixo.
@@ -704,7 +704,7 @@ export class AtlasRig {
    * MORRER MACIO ao soltar em vez de parar seco (item 102, P1).
    */
   private readonly suav = { altura: 0, volta: 0 };
-  /** o chão acompanha o dedo, com embalo ao soltar; desligado, o giro de sempre */
+  /** o chão acompanha o dedo, com embalo ao soltar; desligado, o giro anterior (quem decide é `lerPortaToque`) */
   toqueNovo = false;
   /** a velocidade do dedo e o embalo que ele deixou, em rad/s antes do freio */
   private readonly dedo = { altura: 0, volta: 0 };
