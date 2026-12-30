@@ -11,7 +11,7 @@ import {
   BORDA_DA_TIGELA,
   CAIXA_DO_NUCLEO,
   CAIXA_DO_VOLUME,
-  CAMADA_IONIZADA,
+  CAMADA_IONIZADA_PC,
   GAMA_DO_BRILHO,
   GRADE_DA_SUPERFICIE,
   CENTRO_DE_ORION,
@@ -22,11 +22,12 @@ import {
   brilhoDaFrente,
   brilhoNaTela,
   corDaFrente,
-  espessuraDaCamada,
+  extincaoDaNuvem,
   paraLocal,
   raioNaBolha,
   orionAssadoFrag,
   razaoOIII,
+  transmitanciaDaNuvem,
 } from './nebulosaDeOrion';
 
 const meta = JSON.parse(
@@ -94,9 +95,30 @@ describe('a nebulosa de Órion', () => {
     expect(zEm(1)).toBeLessThan(1.35);
   });
 
-  it('a camada ionizada tem ~0,1 pc junto à estrela e engrossa para longe', () => {
-    expect(2 * espessuraDaCamada(0.2)).toBeCloseTo(0.1, 9);
-    expect(espessuraDaCamada(2)).toBeGreaterThan(2 * espessuraDaCamada(0.2));
+  it('a nuvem cai em volta da crista com a massa medida: 385 M☉/pc · (w/pc)^(3/8) (Stutz & Gould 2016)', () => {
+    // essa massa por comprimento dentro de |b| < w dá Σ(1 pc) = 385·(3/8)/2 = 72
+    // M☉/pc² (o 37 do resumo do artigo não fecha com ela nem com os 17 M☉/pc³);
+    // aqui, a coluna a 1 pc da crista do norte, somada ao longo de z
+    const [x, y] = [0.21 + 1, 2.15];
+    let tau = 0;
+    for (let z = -60; z < 60; z += 0.01) tau += extincaoDaNuvem([x, y, z]) * 0.01;
+    // 1 M☉/pc² = 8,9×10¹⁹ H/cm² (1,4 m_H por H) = 0,0439 de τ_V (N_H/A_V = 1,87×10²¹)
+    expect(tau / 0.0439).toBeGreaterThan(65);
+    expect(tau / 0.0439).toBeLessThan(79);
+  });
+
+  it('a nuvem tapa e avermelha o clarão de quem está atrás dela, e só para quem está lá', () => {
+    const { rumoAoSol: s } = REFERENCIAL_DE_ORION;
+    const em = (z: number) => CENTRO_DE_ORION.map((c, i) => c + z * s[i]) as [number, number, number];
+    // de costas para o Sol, o Trapézio está atrás da crista
+    expect(Math.max(...transmitanciaDaNuvem(em(-8), CENTRO_DE_ORION))).toBeLessThan(0.05);
+    // do lado do Sol, nada muda; e longe dali o termo não existe
+    expect(transmitanciaDaNuvem(em(8), CENTRO_DE_ORION)).toEqual([1, 1, 1]);
+    expect(transmitanciaDaNuvem([0, 0, 0], CENTRO_DE_ORION)).toEqual([1, 1, 1]);
+    // fora da crista ela é um véu: o vermelho passa mais que o azul
+    const [r, , b] = transmitanciaDaNuvem(em(-8), em(8).map((c, i) => c + 12 * REFERENCIAL_DE_ORION.leste[i]) as [number, number, number]);
+    expect(r).toBeGreaterThan(b);
+    expect(r).toBeGreaterThan(0.05);
   });
 
   it('a lei fixa do brilho na tela: 100× de fluxo viram 100^0,12 ≈ 1,7×', () => {
@@ -172,10 +194,10 @@ describe('a nebulosa de Órion', () => {
       expect(CAIXA_DO_VOLUME.min[e]).toBeLessThan(CAIXA_DO_NUCLEO.min[e]);
       expect(CAIXA_DO_VOLUME.max[e]).toBeGreaterThan(CAIXA_DO_NUCLEO.max[e]);
     }
-    // a superfície é mais fina que a camada ionizada (0,05 pc), e o núcleo
+    // a superfície é mais fina que a camada ionizada (0,1 pc), e o núcleo
     // mais fino que a escarpa da Barra (0,25 pc)
     const texel = (CAIXA_DO_NUCLEO.max[0] - CAIXA_DO_NUCLEO.min[0]) / GRADE_DA_SUPERFICIE[0];
-    expect(texel).toBeLessThan(CAMADA_IONIZADA.pertoPc / 2);
+    expect(texel).toBeLessThan(CAMADA_IONIZADA_PC / 4);
     for (let e = 0; e < 3; e++)
       expect((CAIXA_DO_NUCLEO.max[e] - CAIXA_DO_NUCLEO.min[e]) / CAIXA_DO_NUCLEO.dims[e]).toBeLessThan(BARRA.alturaPc / 4);
     // o assado de cada fatia anda pela mesma caixa que a marcha lê

@@ -31,12 +31,14 @@
 //    quadro custaria a travessia; nenhuma delas alcança asa visível sem
 //    a câmera colar (aí é o M3/E3 que responde, com corpo);
 //  · a extinção não entra no fluxo do candidato (as elegíveis vivem a
-//    poucos pc, onde τ é ruído) — unifica no M3, com o campo;
+//    poucos pc, onde τ é ruído) — unifica no M3, com o campo; só a nuvem
+//    de Órion apaga o clarão, na transmitância (`transmitanciaDaNuvem`);
 //  · a cintilação de plasma do desenho velho morreu de propósito:
 //    coerência quadro-a-quadro é cláusula (§5.17), não polimento.
 // ============================================================
 import * as THREE from 'three';
 import type { NamedStar } from '../config';
+import { transmitanciaDaNuvem } from './nebulosaDeOrion';
 import {
   GLSL_BRANCO_DO_NUCLEO,
   GLSL_COMPRESSAO,
@@ -1391,7 +1393,11 @@ export class ClaraoDeAsas {
       this.restoDaVaga[k] = s.ganho * fronteira * soltura * vis * veuDosAneis;
       this.mDaVaga[k] = m;
       this.meiaDaVaga[k] = meiaPx;
-      const t = i === 0 ? q.transmitanciaDoSol : undefined;
+      // a nuvem de Órion apaga e avermelha o clarão de quem está atrás dela
+      // (o Sol olha para ela de fora: só o ar da Terra o apaga)
+      const t = i === 0
+        ? q.transmitanciaDoSol
+        : transmitanciaDaNuvem(q.camPos.toArray(), sonda.position.toArray());
       (u.uTransmitancia.value as THREE.Vector3).set(t ? t[0] : 1, t ? t[1] : 1, t ? t[2] : 1);
       u.uMeiaPx.value = meiaPx;
       u.uNucleoPx.value = 0.5 * nucleoPx * pr;
