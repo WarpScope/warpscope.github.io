@@ -2646,6 +2646,7 @@ export class AtlasRig {
     // a inclinação depois da distância do quadro já pinada (a roda chega
     // antes do `apply`): o teto dela é medido na distância de agora
     this.consumirAInclinacao(dt);
+    this.parteNaTela = 1;
     if (this.rampaT >= 1) {
       // o caminho de SEMPRE, intocado bit a bit quando não há pino — é o
       // que as provas de idempotência (?foco) e os md5 do atlas-smoke
@@ -2677,7 +2678,6 @@ export class AtlasRig {
     );
     this.lenteNaTela = this.kLente;
     this.horizonteNaTela = this.ateOHorizonte;
-    this.parteNaTela = 1;
     // chegou: o que fica na tela é a pose pura, sem a volta pela viagem
     if (this.rampaT >= 1) return;
     this.escreverPontas(this.distancia);

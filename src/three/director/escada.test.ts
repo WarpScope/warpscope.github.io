@@ -1224,6 +1224,20 @@ describe('a viagem entre dois mundos, com o relógio correndo', () => {
     expect(quadro()).toBeLessThan(0.05);
   });
 
+  it('um corte seco no meio da viagem assenta a câmera: a próxima parte inteira de onde ela está', () => {
+    const b = bancada({ comEfemeride: true, comAnoes: true, comRampa: true });
+    const { escada, atlas, camera } = b;
+    escada.focarNoCorpo('earth', 'corpo');
+    assentar(b);
+    escada.focarNoCorpo('jupiter', 'corpo');
+    for (let i = 0; i < 5; i++) atlas.apply(camera, 1, 1200, QUADRO_S);
+    atlas.lerPartida();
+    atlas.focar(TERRA, RAIO_EQ_TERRA_PC);
+    atlas.apply(camera, 1, 1200, QUADRO_S);
+    escada.focarNoCorpo('eris', 'corpo');
+    expect(atlas.lerPartida()).toBe(1);
+  });
+
   it('o primeiro Esc depois do zoom recua até o enquadramento, em vez de cortar', () => {
     const { escada, atlas, camera } = bancada({ comRampa: true });
     escada.focarNoCorpo('jupiter', 'corpo');
