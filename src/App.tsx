@@ -25,6 +25,7 @@ import { useIdioma } from './hooks/useIdioma';
 import { useSomDoFilme } from './hooks/useSomDoFilme';
 import { TitleVeil, Caption, ProgressBar } from './components/Hud';
 import { AvisoDoSom } from './components/AvisoDoSom';
+import { VelocidadeDoVoo } from './components/VelocidadeDoVoo';
 import { TelaDeCarga } from './components/telaDeCarga/TelaDeCarga';
 import { BarraOuAlcas } from './components/BarraOuAlcas';
 import {
@@ -1506,6 +1507,7 @@ export default function App() {
                     <span className="realce-anel" aria-hidden="true" key={realceCapturado} />
                   )}
                 </button>
+                <VelocidadeDoVoo director={directorRef} />
               </>
             )}
           </div>

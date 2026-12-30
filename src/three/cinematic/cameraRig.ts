@@ -6,8 +6,8 @@
 // era a diferença de norte que invertia o horizonte ao entrar).
 // ============================================================
 import * as THREE from 'three';
-import { LIMIAR_SISTEMA_SOLAR_PC } from '../escala';
 import { ArrastoDePonteiro } from '../arrastoDePonteiro';
+import { estalosDoGiro } from '../zoomDaRoda';
 import { Journey } from './journey';
 
 // Manter o polo galáctico no alto faz o plano da Via Láctea ler como
@@ -454,53 +454,27 @@ export interface VisitTarget {
   arriveDist: number;
 }
 
-/**
- * Guarda mínima da velocidade no domínio profundo: 1e-9 pc/s = 2,06e-4
- * UA/s = 31 km/s. Não é calibração — é o anteparo contra `speed = 0` na
- * origem exata (câmera no centro do Sol), onde o voo travaria sem
- * explicação. Na faixa navegável quem manda é a proporcionalidade.
- */
-export const VOO_MIN_PC_POR_S = 1e-9;
-
-/** Piso da roda do mouse FORA do domínio profundo, verbatim de antes. */
-export const RODA_MIN_PC_POR_S = 0.01;
-
-/**
- * VELOCIDADE DE ENTRADA DO VOO LIVRE, PIECEWISE PELO LIMIAR DO DOMÍNIO
- * PROFUNDO (decisão D6 da Onda 4). Puro e exportado para o oráculo.
- *
- * ACIMA de `LIMIAR_SISTEMA_SOLAR_PC`, a fórmula de sempre, verbatim: 2% da
- * distância de casa, entre 2 e 600 pc/s. ABAIXO, o PISO DE 2 pc/s SAI —
- * ele é o que tornava o mergulho inavegável: 2 pc/s são 412.500 UA/s,
- * ou seja o sistema solar inteiro atravessado em menos de 1 ms, e
- * nenhum toque de tecla conseguiria parar dentro dele. Sobra a mesma
- * proporcionalidade de sempre (2% da distância: a 150 UA são 3 UA/s),
- * que é o que dá ao mergulho a escala do lugar.
- *
- * O DEGRAU NA FRONTEIRA, declarado: em 0,05 pc a velocidade de entrada
- * cai de 2 pc/s (o piso) para 0,001 pc/s (a proporção) — 2.000× de uma
- * vez. Ninguém sente isso como solavanco porque esta função NÃO roda por
- * quadro: ela é lida ao ENTRAR no voo livre (`syncFromCamera`, e o
- * deep-link `?pos=` que passa por ela), e daí em diante quem manda é a
- * roda do mouse. E o degrau é do PISO, não da lei: abaixo do limiar a
- * regra "2% da distância por segundo" passa a valer sem interrupção, que
- * é justamente o que o piso de 2 pc/s quebrava lá dentro.
- */
-export function velocidadeDeVoo(dPc: number): number {
-  if (dPc >= LIMIAR_SISTEMA_SOLAR_PC) return THREE.MathUtils.clamp(dPc * 0.02, 2, 600);
-  return Math.max(dPc * 0.02, VOO_MIN_PC_POR_S);
-}
+/** Guarda contra velocidade zero rente ao chão: 1e-14 pc/s = 0,3 km/s. */
+const VOO_MIN_PC_POR_S = 1e-14;
+const VOO_MAX_PC_POR_S = 4000;
+/** a fração da altura que o voo anda por segundo, com a roda em repouso */
+const ALTURA_POR_S = 0.1;
+/** até onde a roda desacelera e acelera o voo do lugar */
+const RODA_DO_VOO = [0.01, 2000] as const;
+/** o quanto cada estalo da roda (100 px) acelera */
+const ESTALO_DO_VOO = 1.18;
+/** a tecla voa a três vezes a velocidade do lugar */
+const FORCA_DA_TECLA = 3;
 
 /**
- * O OUTRO grampo de velocidade: a roda do mouse MULTIPLICA a velocidade
- * corrente e reclampa. Sem tratar este piso junto, a D6 seria letra
- * morta na prática — a roda devolveria a 0,01 pc/s (2.063 UA/s) tudo o
- * que o piecewise de `velocidadeDeVoo` tivesse acabado de dar. O teto de
- * 4.000 pc/s não muda: o piloto continua podendo acelerar até ver a
- * galáxia de fora, de onde quer que esteja.
+ * A VELOCIDADE DO LUGAR, em pc/s: um décimo por segundo da altura sobre o que
+ * está mais perto (um mundo, o Sol, o alvo de onde se partiu), sem passar da
+ * lei das estrelas — 2% da distância de casa, entre 2 e 600. É lida a cada
+ * quadro: perto de Plutão o voo é de aproximação, e entre as estrelas é viagem,
+ * sem que ninguém precise girar a roda no caminho.
  */
-export function pisoDaRoda(dPc: number): number {
-  return dPc >= LIMIAR_SISTEMA_SOLAR_PC ? RODA_MIN_PC_POR_S : VOO_MIN_PC_POR_S;
+export function velocidadeDeVoo(dPc: number, alturaPc: number): number {
+  return Math.min(THREE.MathUtils.clamp(dPc * 0.02, 2, 600), alturaPc * ALTURA_POR_S);
 }
 
 // ---- CAPTURA DE PONTEIRO (Onda 5, F5) ------------------------------
@@ -683,7 +657,10 @@ export class FreeRoam {
   /** rolagem manual no próprio eixo (Z/X); persiste até o piloto nivelar */
   private rollAngle = 0;
   private vel = new THREE.Vector3();
-  private speed = 4; // pc/s
+  /** quanto a roda multiplicou a velocidade do lugar */
+  private fatorDaRoda = 1;
+  /** a altura (pc) sobre o que está mais perto; quem conhece os mundos responde */
+  alturaSobreOMundo: (posicao: THREE.Vector3) => number = (p) => p.length();
   private keys = new Set<string>();
   /**
    * O GESTO de arrastar-para-olhar. Era o mesmo punhado de campos
@@ -768,9 +745,7 @@ export class FreeRoam {
     // se dissolve em ~0,7 s em vez de saltar
     this.fromQ.copy(this.camera.quaternion);
     this.blend = 1;
-    // velocidade inicial proporcional à escala do lugar (piecewise pelo
-    // limiar do domínio profundo desde a Onda 4 — ver `velocidadeDeVoo`)
-    this.speed = velocidadeDeVoo(this.camera.position.length());
+    this.fatorDaRoda = 1;
     this.resetMotion();
   }
 
@@ -794,9 +769,17 @@ export class FreeRoam {
       this.enabled &&
       (this.visit !== null ||
         this.blend > 0.001 ||
-        this.vel.lengthSq() > 1e-12 ||
+        this.vel.length() > this.velocidade * 1e-3 ||
         this.keys.size > 0)
     );
+  }
+
+  /** a velocidade (pc/s) com que a tecla voa AQUI — é o número que a dica mostra */
+  get velocidade(): number {
+    const p = this.camera.position;
+    const doLugar = velocidadeDeVoo(p.length(), this.alturaSobreOMundo(p));
+    const daRoda = THREE.MathUtils.clamp(doLugar * this.fatorDaRoda, VOO_MIN_PC_POR_S, VOO_MAX_PC_POR_S);
+    return daRoda * FORCA_DA_TECLA;
   }
 
   /** zera inércia/entradas — velocidade antiga não sobrevive à troca de modo */
@@ -913,7 +896,12 @@ export class FreeRoam {
     if (this.keys.has('KeyA')) acc.sub(r);
     if (this.keys.has('KeyE')) acc.add(GALACTIC_NORTH);
     if (this.keys.has('KeyQ')) acc.sub(GALACTIC_NORTH);
-    if (acc.lengthSq() > 0) acc.normalize().multiplyScalar(this.speed * 3);
+    if (acc.lengthSq() > 0) {
+      const velocidade = this.velocidade;
+      acc.normalize().multiplyScalar(velocidade);
+      // o embalo de longe não atravessa o mundo a que se chega
+      this.vel.clampLength(0, velocidade);
+    }
     // inércia por tempo, não por frame (mesma resposta em 60/144 Hz)
     this.vel.lerp(acc, 1 - Math.exp(-dt / 0.27));
     this.camera.position.addScaledVector(this.vel, dt);
@@ -1025,13 +1013,11 @@ export class FreeRoam {
 
   private onWheel = (event: WheelEvent) => {
     if (!this.enabled) return;
-    // até 4.000 pc/s — dá para voar da vizinhança até ver a galáxia; o
-    // piso é que depende do lugar (`pisoDaRoda`, D6): 0,01 pc/s fora do
-    // domínio profundo, como sempre, e proporcional dentro dele
-    this.speed = THREE.MathUtils.clamp(
-      this.speed * (event.deltaY > 0 ? 0.85 : 1.18),
-      pisoDaRoda(this.camera.position.length()),
-      4000
+    // pelo TAMANHO do giro: o touchpad manda dezenas de eventos por gesto, e
+    // contar evento multiplicava a velocidade por 143 num deslize curto
+    this.fatorDaRoda = THREE.MathUtils.clamp(
+      this.fatorDaRoda * ESTALO_DO_VOO ** -estalosDoGiro(event, window.innerHeight),
+      ...RODA_DO_VOO
     );
   };
 }

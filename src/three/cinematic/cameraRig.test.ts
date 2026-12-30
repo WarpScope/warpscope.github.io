@@ -1,18 +1,10 @@
 // Serve: dono — o filme cumpre o corte editorial e a composição que ele aprovou, do arranque ao pouso em casa
 // ============================================================
-// Oráculo do VOO NO DOMÍNIO PROFUNDO (Onda 4, fase 2 — decisão D6) e
-// da varredura do ROTEIRO INTEIRO.
+// A VELOCIDADE DO VOO LIVRE e a varredura do ROTEIRO INTEIRO: o filme,
+// DEPOIS DA ABERTURA, fica acima do limiar do sistema solar — e por isso os
+// planos de corte saem bit a bit idênticos em cada instante dele.
 //
-// Duas afirmações:
-//  1. acima do limiar do sistema solar a velocidade de entrada do voo
-//     livre é o MESMO double de antes da Onda 4 (oráculo: a fórmula
-//     antiga reescrita aqui, do commit em que ela vivia inline no
-//     `syncFromCamera`);
-//  2. o filme, DEPOIS DA ABERTURA, fica acima desse limiar — e por isso
-//     os planos de corte e a velocidade saem bit a bit idênticos em
-//     cada instante dele.
-//
-// A SEGUNDA AFIRMAÇÃO MUDOU NA F3, e a mudança é a fase. Até
+// ISSO MUDOU NA F3, e a mudança é a fase. Até
 // 2026-08-13 o filme INTEIRO ficava acima do limiar, porque a abertura
 // era filmada a 13.027 UA de um Sol 487.441× maior. Agora ela é filmada
 // a 5,74 raios solares do Sol de verdade, e os primeiros ~20 s do filme
@@ -47,11 +39,8 @@ const {
   ERROS_ATE_DESISTIR,
   EstadoDaCaptura,
   JourneyRig,
-  RODA_MIN_PC_POR_S,
-  VOO_MIN_PC_POR_S,
   cimaDoFilme,
   galacticUp,
-  pisoDaRoda,
   velocidadeDeVoo,
 } = await import('./cameraRig');
 const {
@@ -71,119 +60,28 @@ const { TERRA_PC, LUA_PC } = await import('./filmes/galactico/atos/volta');
 const { GAL } = await import('../world/galaxy');
 const { still } = await import('./movimentos');
 
-/** A fórmula ANTIGA, verbatim da linha que vivia no `syncFromCamera`. */
-const velocidadeAntiga = (d: number) => THREE.MathUtils.clamp(d * 0.02, 2, 600);
 const nearAntigo = (d: number) => THREE.MathUtils.clamp(d * 0.004, 0.001, 40);
 const farAntigo = (d: number) => THREE.MathUtils.clamp(d * 12, 60000, 400000);
 
-/** As onze vistas por `?pos=` do `ab-identidade`, |pos| em pc. */
-const VISTAS_POS: readonly (readonly [string, number])[] = [
-  ['soldisco', 0.1],
-  ['solrampa', 0.25],
-  ['solestouro', 0.32],
-  ['solestrela', 0.5],
-  ['hero200', 352.67182647915047],
-  ['hero600', 752.6718049107726],
-  ['hero950', 1102.671756611173],
-  ['hero8', 144.67177658942327],
-  ['ua500', 0.0024241],
-  ['ua150', 0.00072722],
-  ['ua40', 0.00019393],
-];
-
-/** 0,05 → 40.000 pc */
-const ACIMA: number[] = [];
-for (let i = 0; i <= 2000; i++) ACIMA.push(LIMIAR_SISTEMA_SOLAR_PC + i * 0.0001);
-for (let i = 1; i <= 1000; i++) ACIMA.push(i * 0.05);
-for (let i = 1; i <= 1000; i++) ACIMA.push(i * 40);
-
 const UA_POR_PC = 206264.80624548031;
 
-describe('velocidadeDeVoo — acima do limiar é a de sempre (D6)', () => {
-  it('bate o oráculo antigo em toda a faixa de 0,05 a 40.000 pc', () => {
-    for (const d of ACIMA) {
-      expect(Object.is(velocidadeDeVoo(d), velocidadeAntiga(d))).toBe(true);
+describe('velocidadeDeVoo — a escala é a do lugar', () => {
+  const KM_POR_PC = UA_POR_PC * 149_597_870.7;
+
+  it('perto de um mundo é um décimo da altura por segundo, e entre as estrelas é a lei de sempre', () => {
+    // Plutão a 31 mil km: 3.100 km/s, e não 0,7 UA/s
+    expect(velocidadeDeVoo(1.6e-4, 31_000 / KM_POR_PC) * KM_POR_PC).toBeCloseTo(3100, 6);
+    expect(velocidadeDeVoo(50, 50)).toBe(2);
+    expect(velocidadeDeVoo(500, 500)).toBe(10);
+    expect(velocidadeDeVoo(30_000, 30_000)).toBe(600);
+  });
+
+  it('não dá salto em distância nenhuma: dobrar o caminho nunca passa de dobrar a velocidade', () => {
+    for (let d = 1e-6; d < 40_000; d *= 1.1) {
+      const razao = velocidadeDeVoo(d * 1.1, d * 1.1) / velocidadeDeVoo(d, d);
+      expect(razao).toBeGreaterThanOrEqual(1);
+      expect(razao).toBeLessThanOrEqual(1.1 + 1e-9);
     }
-  });
-
-  it('nas oito vistas por `?pos=` que ficam fora do domínio profundo', () => {
-    for (const [nome, d] of VISTAS_POS.filter(([, d]) => d >= LIMIAR_SISTEMA_SOLAR_PC)) {
-      expect(Object.is(velocidadeDeVoo(d), velocidadeAntiga(d)), nome).toBe(true);
-    }
-  });
-
-  it('os três regimes do clamp antigo seguem inteiros: piso, proporção, teto', () => {
-    expect(velocidadeDeVoo(LIMIAR_SISTEMA_SOLAR_PC)).toBe(2); // piso
-    expect(velocidadeDeVoo(1)).toBe(2); // piso ainda
-    expect(velocidadeDeVoo(500)).toBe(10); // proporção
-    expect(velocidadeDeVoo(30000)).toBe(600); // teto
-  });
-});
-
-describe('velocidadeDeVoo — abaixo do limiar o piso de 2 pc/s SAI', () => {
-  it('nas três vistas do domínio profundo a escala é a do lugar', () => {
-    for (const [nome, d] of VISTAS_POS.filter(([, d]) => d < LIMIAR_SISTEMA_SOLAR_PC)) {
-      expect(velocidadeDeVoo(d), nome).toBe(d * 0.02);
-      expect(velocidadeDeVoo(d), nome).toBeLessThan(velocidadeAntiga(d));
-    }
-    // em UA/s, para leitura humana: a 150 UA de casa o voo entra a 3 UA/s
-    // (o antigo entrava a 2 pc/s = 412.530 UA/s — o sistema solar inteiro
-    // atravessado em menos de 1 ms)
-    // (as vistas cravam a distância arredondada, daí a 5ª casa)
-    expect(velocidadeDeVoo(0.00072722) * UA_POR_PC).toBeCloseTo(3, 5);
-    expect(velocidadeDeVoo(0.00019393) * UA_POR_PC).toBeCloseTo(0.8, 4);
-    expect(velocidadeAntiga(0.00072722) * UA_POR_PC).toBeCloseTo(412529.6, 1);
-  });
-
-  it('é a MESMA lei de 2% da distância por segundo, agora sem interrupção', () => {
-    for (let i = 1; i <= 4999; i++) {
-      const d = i * 1e-5; // 1e-5 → 0,04999 pc
-      expect(velocidadeDeVoo(d)).toBe(d * 0.02);
-    }
-    // e a lei é contínua ATRAVÉS do limiar quando lida como proporção:
-    // o degrau é do PISO, não dela
-    expect(velocidadeDeVoo(LIMIAR_SISTEMA_SOLAR_PC - 1e-15)).toBeCloseTo(0.001, 12);
-    expect(velocidadeDeVoo(LIMIAR_SISTEMA_SOLAR_PC)).toBe(2);
-  });
-
-  it('a guarda mínima é 1e-9 pc/s e só age praticamente na origem', () => {
-    expect(VOO_MIN_PC_POR_S).toBe(1e-9);
-    expect(velocidadeDeVoo(0)).toBe(VOO_MIN_PC_POR_S);
-    expect(velocidadeDeVoo(1e-9)).toBe(VOO_MIN_PC_POR_S);
-    // fronteira: 1e-9/0,02 = 5e-8 pc = 0,0103 UA (1,5 milhão de km)
-    expect(velocidadeDeVoo(0.01 / UA_POR_PC)).toBe(VOO_MIN_PC_POR_S);
-    expect(velocidadeDeVoo(1 / UA_POR_PC)).toBe((1 / UA_POR_PC) * 0.02);
-    expect(velocidadeDeVoo(0)).toBeGreaterThan(0); // nunca trava
-  });
-
-  it('é monotônica: chegar mais perto nunca acelera o voo', () => {
-    let anterior = 0;
-    for (let i = 1; i <= 20000; i++) {
-      const v = velocidadeDeVoo(i * 1e-5);
-      expect(v).toBeGreaterThanOrEqual(anterior);
-      anterior = v;
-    }
-  });
-});
-
-describe('pisoDaRoda — o OUTRO grampo de velocidade (D6)', () => {
-  it('fora do domínio profundo é o 0,01 pc/s de sempre', () => {
-    expect(RODA_MIN_PC_POR_S).toBe(0.01);
-    expect(pisoDaRoda(LIMIAR_SISTEMA_SOLAR_PC)).toBe(0.01);
-    expect(pisoDaRoda(0.1)).toBe(0.01);
-    expect(pisoDaRoda(8000)).toBe(0.01);
-  });
-
-  it('dentro dele cede à guarda: sem isso a D6 seria letra morta', () => {
-    // 0,01 pc/s são 2.063 UA/s — a roda devolveria num tique tudo o que
-    // a velocidade proporcional tinha acabado de dar
-    expect(RODA_MIN_PC_POR_S * UA_POR_PC).toBeCloseTo(2062.6, 1);
-    expect(pisoDaRoda(0.00072722)).toBe(VOO_MIN_PC_POR_S);
-    expect(pisoDaRoda(0.049)).toBe(VOO_MIN_PC_POR_S);
-    // e a roda continua podendo desacelerar até parar de fato: 0,85^n
-    let v = velocidadeDeVoo(0.00072722);
-    for (let i = 0; i < 50; i++) v = Math.max(v * 0.85, pisoDaRoda(0.00072722));
-    expect(v).toBeLessThan(velocidadeDeVoo(0.00072722) * 1e-3);
   });
 });
 
@@ -191,7 +89,7 @@ describe('O ROTEIRO INTEIRO — onde o filme encosta no domínio profundo', () =
   // A varredura que o desenho da onda pede: o filme INTEIRO em passos
   // de 0,01 s, e em cada instante as consequências julgadas contra os
   // oráculos antigos. O `updateClip` recebe `min(dHome, dGC)`
-  // (director.ts) e a velocidade recebe `dHome` (|posição|).
+  // (director.ts).
   const j = new Journey();
   const AMOSTRAS: { t: number; dHome: number; dClip: number }[] = [];
   for (let i = 0; i <= Math.round(j.duration * 100); i++) {
@@ -263,12 +161,6 @@ describe('O ROTEIRO INTEIRO — onde o filme encosta no domínio profundo', () =
     for (const a of AMOSTRAS.filter((x) => x.dClip >= LIMIAR_SISTEMA_SOLAR_PC)) {
       expect(Object.is(nearPlanePc(a.dClip), nearAntigo(a.dClip))).toBe(true);
       expect(Object.is(farPlanePc(a.dClip), farAntigo(a.dClip))).toBe(true);
-    }
-  });
-
-  it('fora do domínio profundo: a velocidade de voo é a de antes, bit a bit', () => {
-    for (const a of AMOSTRAS.filter((x) => x.dHome >= LIMIAR_SISTEMA_SOLAR_PC)) {
-      expect(Object.is(velocidadeDeVoo(a.dHome), velocidadeAntiga(a.dHome))).toBe(true);
     }
   });
 

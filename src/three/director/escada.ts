@@ -79,7 +79,7 @@ import {
 } from '../cinematic/atlasRig';
 import { EX, EZ, GAL } from '../world/baseGalactica';
 import { RS_SGR_A_PC } from '../../lib/buracoNegro';
-import { ENTREGA_DO_BURACO_PC } from '../escala';
+import { ENTREGA_DO_BURACO_PC, LIMIAR_SISTEMA_SOLAR_PC } from '../escala';
 import {
   CORPOS_DO_SISTEMA,
   LUAS_DO_SISTEMA,
@@ -1340,6 +1340,34 @@ export class Escada {
   /** o solo da câmera deste corpo — ver `soloDoCorpo` */
   private soloDe(id: string): SoloDoAlvo {
     return soloDoCorpo(id, this.solRaioPc);
+  }
+
+  /**
+   * A ALTURA (pc) SOBRE O QUE ESTÁ MAIS PERTO: o Sol, um mundo, ou o alvo do
+   * Atlas de onde o voo partiu (estrela, sonda, cometa) — este no lugar em que
+   * estava, porque fora do Atlas ninguém o acompanha. Das luas só entram as do
+   * planeta mais perto: é a escala do voo livre, lida a cada quadro.
+   */
+  alturaSobreOMundo(posicao: THREE.Vector3): number {
+    let menor = Math.abs(posicao.length() - this.solRaioPc);
+    const medir = (id: string): number => {
+      const raio = this.raioFisicoDe(id);
+      const centro = raio === null ? null : this.centroDoCorpo(id);
+      const altura = centro ? Math.abs(centro.distanceTo(posicao) - raio!) : Infinity;
+      menor = Math.min(menor, altura);
+      return altura;
+    };
+    if (posicao.length() < LIMIAR_SISTEMA_SOLAR_PC) {
+      let planeta = { id: '', altura: Infinity };
+      for (const { id } of CORPOS_DO_SISTEMA) {
+        if (id === 'sun') continue;
+        const altura = medir(id);
+        if (altura < planeta.altura) planeta = { id, altura };
+      }
+      for (const lua of LUAS_DO_SISTEMA) if (lua.pai === planeta.id) medir(lua.id);
+    }
+    if (this.focoCorpoId && this.raioFisicoDe(this.focoCorpoId) !== null) return menor;
+    return Math.min(menor, this.atlas.alturaSobreOAlvo(posicao));
   }
 
   /**

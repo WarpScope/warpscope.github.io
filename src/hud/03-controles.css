@@ -635,6 +635,10 @@
   outline: 2px solid var(--foco);
   outline-offset: 2px;
 }
+.free-hint-velocidade {
+  margin-left: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
 .free-hint-captura:disabled {
   cursor: default;
   color: var(--texto-2);

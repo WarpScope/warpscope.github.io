@@ -105,12 +105,13 @@ import { SistemasPlanetarios } from './world/exoplanetas';
 import { comAnfitrias } from '../lib/exoplanetas';
 import type { PoliticaDeLuz } from '../lib/atlas/luz';
 import { exposicaoDoQuadro, stopsDaVisita } from '../lib/atlas/luzDaVisita';
+import { notaDeDistancia } from '../lib/unidades';
 import { lerPortaCam, lerPortaLuz } from './selo';
 import type { VerDaEscada } from './selo';
 import { sondarGl } from '../lib/glProbe';
 import { montarContadorDeFps } from '../lib/contadorDeFps';
 import { EPOCA_JD_TDB } from './world/planetas/retrato2026';
-import { grampearJd, lerPortaJd } from './tempoDoAtlas';
+import { grampearJd, lerPortaJd, numeroDoIdioma } from './tempoDoAtlas';
 import { dateToTDB } from '../lib/atlas/time';
 import type { EstadoDoTempo, SentidoDoTempo } from './tempoDoAtlas';
 import { RAIO_DO_SOL_NA_CENA } from './escala';
@@ -2054,6 +2055,7 @@ export class Director {
 
     // clique curto no voo livre → mini-viagem até a estrela nomeada
     this.roam.onTap = (x, y) => this.escada.tryVisit(x, y);
+    this.roam.alturaSobreOMundo = (posicao) => this.escada.alturaSobreOMundo(posicao);
 
     // O TICK NÃO PODE ESTOURAR PARA O NADA. Sem este try, uma exceção
     // em quadro saía do rAF como "Uncaught" e o laço a repetia 60×/s
@@ -3691,6 +3693,12 @@ export class Director {
    */
   get capturaDePonteiro() {
     return this.roam.captura;
+  }
+
+  /** a velocidade do voo livre onde a câmera está, por segundo e por extenso */
+  get velocidadeDoVoo(): string {
+    const nota = notaDeDistancia(this.roam.velocidade * UA_POR_PC, numeroDoIdioma) ?? '—';
+    return texto('dica.voo.velocidade', { nota });
   }
 
   /**

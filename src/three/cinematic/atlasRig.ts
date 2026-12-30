@@ -1671,6 +1671,16 @@ export class AtlasRig {
     this.kLente = 1;
   }
 
+  /**
+   * A que altura (pc) um ponto está do alvo: da superfície ou, se ele não tem
+   * uma, do centro — sem encolher além do raio em que a roda para.
+   */
+  alturaSobreOAlvo(posicao: THREE.Vector3): number {
+    const d = posicao.distanceTo(this.alvo);
+    if (this.semChao || this.pisoRaio === null) return Math.max(d, this.pisoDeZoom);
+    return Math.abs(d - this.pisoRaio);
+  }
+
   /** PISO do zoom: `kDoPiso` réguas do solo. Ver `K_MIN_RAIOS` e `K_PISO_DO_CORPO`. */
   get pisoDeZoom(): number {
     return this.kDoPiso * this.reguaDoSolo;

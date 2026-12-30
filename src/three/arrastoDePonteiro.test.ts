@@ -364,6 +364,7 @@ function bancada() {
     cam,
     toques,
     mira,
+    roda: (deltaY: number) => canvas.emitir('wheel', { deltaY, deltaMode: 0 }),
     down: (e: ToqueDePonteiro) => canvas.emitir('pointerdown', e),
     move: (e: ToqueDePonteiro) => janela.emitir('pointermove', e),
     up: (e: ToqueDePonteiro) => janela.emitir('pointerup', e),
@@ -520,6 +521,30 @@ describe('FreeRoam — o teardown leva TODOS os listeners do gesto', () => {
     b.rig.dispose();
     expect(janela.quantos('pointercancel')).toBe(antesCancel);
     expect(janela.quantos('lostpointercapture')).toBe(antesPerda);
+  });
+});
+
+describe('FreeRoam — a velocidade (29/12)', () => {
+  it('a roda conta o tamanho do giro: 30 eventos miúdos de touchpad valem um estalo e pouco', () => {
+    const { rig, roda } = bancada();
+    const antes = rig.velocidade;
+    for (let i = 0; i < 30; i++) roda(-4);
+    expect(rig.velocidade / antes).toBeCloseTo(1.18 ** 1.2, 9);
+    for (let i = 0; i < 30; i++) roda(4);
+    expect(rig.velocidade).toBeCloseTo(antes, 9);
+  });
+
+  it('quem chega acelerado a um mundo freia com a altura e não o atravessa', () => {
+    const { rig, cam, roda } = bancada();
+    const centro = cam.position.clone().add(cam.getWorldDirection(new THREE.Vector3()));
+    rig.alturaSobreOMundo = (p) => Math.abs(p.distanceTo(centro) - 0.1);
+    roda(-1500);
+    janela.emitir('keydown', { code: 'KeyW', target: null });
+    for (let i = 0; i < 600; i++) {
+      rig.update(1 / 60);
+      expect(cam.position.distanceTo(centro)).toBeGreaterThan(0.1 - 1e-9);
+    }
+    expect(cam.position.distanceTo(centro)).toBeCloseTo(0.1, 3);
   });
 });
 

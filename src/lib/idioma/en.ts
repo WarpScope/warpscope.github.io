@@ -1241,6 +1241,7 @@ export const EN: Record<keyof typeof PT, string> = {
   'dica.mouse.olhar': 'drag — look',
   'dica.mouse.voar': 'WASD/QE — fly',
   'dica.mouse.rolarEVelocidade': 'Z/X — roll · wheel — speed',
+  'dica.voo.velocidade': 'Speed: {nota} per second',
   'dica.mouse.visitar': 'click a name — travel to the star',
   'dica.captura.negada': 'This browser did not grant pointer capture',
   'dica.captura.capturado': 'Pointer captured — Esc releases it',

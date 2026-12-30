@@ -1292,6 +1292,7 @@ export const PT = {
   'dica.mouse.olhar': 'arrastar — olhar',
   'dica.mouse.voar': 'WASD/QE — voar',
   'dica.mouse.rolarEVelocidade': 'Z/X — rolar · roda — velocidade',
+  'dica.voo.velocidade': 'Velocidade: {nota} por segundo',
   'dica.mouse.visitar': 'clique num nome — viajar até a estrela',
   'dica.captura.negada': 'Este navegador não devolveu a captura do ponteiro',
   'dica.captura.capturado': 'Ponteiro capturado — Esc devolve',
