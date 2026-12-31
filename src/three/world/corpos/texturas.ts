@@ -1238,6 +1238,11 @@ export class VezDaImagem {
         (malha) => aquecerProgramas(quemSobe, malha)
       );
       if (!this.compactacao.passo(semFaixas)) return false;
+      if (!daParaCompactar(quemSobe, tex)) {
+        // a placa recusou: o mapa recomeça pelo caminho de baixo
+        this.largarACompactacao();
+        return false;
+      }
       // a original nunca foi à placa: o `onUpdate` dela fecha o bitmap
       tex.onUpdate?.(tex);
       return true;
