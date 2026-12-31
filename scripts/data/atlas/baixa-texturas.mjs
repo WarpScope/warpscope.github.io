@@ -1155,6 +1155,7 @@ function linhaDoRelatorio(alvo, r) {
     g: r.g.map((v) => casas(v, 4)),
     medias: r.medias.map((v) => casas(v, 4)),
     ...(r.razaoDaAncora !== undefined ? { razaoDaAncora: casas(r.razaoDaAncora, 3), razaoMedida: casas(alvo.ancora.razao, 3) } : {}),
+    ...(r.deslocamentoDoPiso !== undefined ? { pisoDoVermelho: { ...alvo.pisoDoVermelho, deslocamento: casas(r.deslocamentoDoPiso, 4) } } : {}),
   };
 }
 
@@ -1193,6 +1194,7 @@ async function gravaMapaNaRegua(cru, destino, fonte) {
       `γ ${linha.gama} (antes do teto ${linha.gamaAntesDoTeto}), g ${linha.g.join('/')}, ` +
       `área comprimida ${(100 * r.fracaoComprimida).toFixed(2)} %, acima de 1 ${(100 * r.fracaoNoTeto).toFixed(3)} %` +
       (linha.razaoDaAncora !== undefined ? `; âncora ${linha.razaoDaAncora} (medida ${linha.razaoMedida})` : '') +
+      (linha.pisoDoVermelho ? `; piso do vermelho, deslocamento ${linha.pisoDoVermelho.deslocamento}` : '') +
       `; médias R/G/B ${linha.medias.join('/')}.`
   );
   await sharp(Buffer.from(r.pixels.buffer, r.pixels.byteOffset, r.pixels.length), {

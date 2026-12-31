@@ -1254,6 +1254,7 @@ tocar num `.mjs`.
 | titan/map | medido | 720×360, só a névoa laranja: o mosaico Cassini de mais resolução mostra emendas de longitude na esfera e não entrou |
 | europa/map | derivado | mosaico real da Voyager e da Galileo, em cinza: não existe mapa global em cor de Europa, e a cor é INFERIDA do brilho pelo app, com os tons medidos numa foto em cor da Galileo de um só hemisfério; a calota sul sem imagem leva o tom da faixa vizinha |
 | venus/map | medido | é o topo de nuvens, não o chão: a superfície de Vênus não tem foto em luz visível — o que existe é radar, e radar não é cor |
+| mars/map | medido 97,6 · derivado 2,4 | foto da Viking com a cor média do planeta medida; no gelo e nas manchas mais neutras (2,4 % da área) o vermelho foi reposto por uma conta do app, para o gelo sair branco como na foto; o tom exato do gelo não foi medido |
 | enceladus/height | medido 94,4 · derivado 0,6 · inventado 5 | relevo medido: 82 % pelo DEM de 200 m (Schenk & McKinnon 2024) e 2 % pelo modelo de 100 m do polo sul (Park et al. 2024); 5 % inventado com pedaços dele; 10 % alisado; 0,6 % derivado das fotos |
 | enceladus/normal | medido 94,4 · derivado 0,6 · inventado 5 | relevo medido: 82 % pelo DEM de 200 m (Schenk & McKinnon 2024) e 2 % pelo modelo de 100 m do polo sul (Park et al. 2024); 5 % inventado com pedaços dele; 10 % alisado; 0,6 % derivado das fotos |
 | mimas/height | medido | medido pelo modelo de forma da Cassini (SPC, 2025); o que é menor que ~2,2 km não está no modelo e fica liso: aparece a bacia de Herschel, não as crateras pequenas |

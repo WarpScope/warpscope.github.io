@@ -28,9 +28,18 @@
 //     canal mais alto, o γ baixa — nunca o g — até sobrar 0,1 %. A média fica
 //     a medida e nada estoura; a área que estouraria no γ de antes é a
 //     `fracaoComprimida`, que a ficha confessa junto do γ.
+//  5. O PISO DO VERMELHO (`pisoDoVermelho`, só Marte; 31/12/2026): a foto de
+//     Marte é vermelha demais e a régua corta o R à metade no planeta todo,
+//     então o gelo, branco na foto, saía turquesa. Com o piso a razão R/G de
+//     cada texel não desce de 1 — ln(R/G) passa por s·ln(1 + e^((x + t)/s)) —,
+//     e o deslocamento t, um só para o mapa, devolve a média de R à medida.
+//     G e B não mudam. Sem máscara nem latitude: a mesma conta em todo texel.
+//     O teto da regra 4 é medido antes do piso: em Marte o R de mais 0,1 % da
+//     área (o gelo das calotas) encosta em 1.
 //
-// IDEMPOTENTE: passada de novo sobre o próprio resultado, a régua acha as
-// médias no alvo, o γ em 1 e não muda nada além do arredondamento de 8 bits.
+// IDEMPOTENTE (menos com o piso, que sai sempre da foto de antes da régua):
+// passada de novo sobre o próprio resultado, a régua acha as médias no alvo,
+// o γ em 1 e não muda nada além do arredondamento de 8 bits.
 // Exata e rápida porque tudo é tabela: na foto cada canal é um byte (256
 // níveis), na tinta a luminância vai a 16 bits (65536 níveis) — as médias
 // saem de histogramas ponderados e a saída de uma tabela de consulta.
@@ -149,22 +158,59 @@ function gamaDaAncora(hClara, hEscura, niveis, razao, rotulo) {
 }
 
 /**
+ * O PISO DO VERMELHO (regra 5): o R de cada par de bytes (R, G) da foto,
+ * numa tabela de 256×256. Os dois bytes mais escuros valem por 2 na razão
+ * (abaixo disso ela é ruído do jpg). Devolve a `tabela` (byte de R por
+ * `R << 8 | G`), o `deslocamento` t e a área em que só o R passa de 1.
+ */
+function pisoDoVermelho({ pixels, largura, altura, pesos, g, gama, alvoR, suavidade, rotulo }) {
+  const h = new Float64Array(NIVEIS_DA_FOTO ** 2);
+  for (let j = 0; j < altura; j += 1) {
+    for (let k = 3 * j * largura, fim = k + 3 * largura; k < fim; k += 3) h[(pixels[k] << 8) | pixels[k + 1]] += pesos[j];
+  }
+  const total = h.reduce((s, v) => s + v, 0);
+  const verde = Float64Array.from(LINEAR_DO_BYTE, (v) => Math.min(1, g[1] * elevado(v, gama)));
+  const naRazao = (b) => Math.log(Math.max(LINEAR_DO_BYTE[b], LINEAR_DO_BYTE[2]));
+  const ganho = Math.log(g[0] / g[1]);
+  const vermelho = (k, t) => {
+    const x = ganho + gama * (naRazao(k >> 8) - naRazao(k & 255));
+    return verde[k & 255] * (1 + Math.exp((x + t) / suavidade)) ** suavidade;
+  };
+  const media = (t) => h.reduce((s, w, k) => (w ? s + w * Math.min(1, vermelho(k, t)) : s), 0) / total;
+  let lo = -1;
+  let hi = 1;
+  if (media(lo) > alvoR || media(hi) < alvoR) throw new Error(`${rotulo}: o piso do vermelho não alcança a média ${alvoR}.`);
+  for (let i = 0; i < PASSOS_DA_BISSECCAO; i += 1) {
+    const m = (lo + hi) / 2;
+    if (media(m) < alvoR) lo = m;
+    else hi = m;
+  }
+  const deslocamento = (lo + hi) / 2;
+  return {
+    tabela: Uint8Array.from(h, (_, k) => byteDoLinear(vermelho(k, deslocamento))),
+    deslocamento,
+    fracaoSoDoR: h.reduce((s, w, k) => (w && verde[k & 255] < 1 && vermelho(k, deslocamento) > 1 ? s + w : s), 0) / total,
+  };
+}
+
+/**
  * A RÉGUA sobre um mapa. `pixels`: bytes sRGB de `canais` (1 ou 3)
  * intercalados, `largura`×`altura` equiretangular na convenção da casa;
- * `alvo`: `{ p0, BG, RG, matiz: 'foto' | 'tinta', ancora? }` (`alvoDoMapa` da
- * tabela). Pura e determinística. Devolve `{ pixels }` (RGB, 3 canais) e os
+ * `alvo`: `{ p0, BG, RG, matiz: 'foto' | 'tinta', ancora?, pisoDoVermelho? }`
+ * (`alvoDoMapa` da tabela). Pura e determinística. Devolve `{ pixels }` (RGB, 3 canais) e os
  * números: `g` [R, G, B], `gama`, `gamaAntesDoTeto` (1 ou o da âncora),
  * `fracaoComprimida` (a área acima de 1 no γ de antes, 0 sem teto),
  * `fracaoNoTeto` (a que sobra acima de 1, ≤ 0,1 %), `razaoDaAncora` (a obtida,
- * com âncora) e `medias` [R, G, B] lineares do resultado em 8 bits.
+ * com âncora), `deslocamentoDoPiso` (com o piso do vermelho) e `medias` [R, G, B] lineares do resultado em 8 bits.
  */
 export function nivelaMapa({ pixels, largura, altura, canais, alvo, rotulo = 'régua' }) {
   const n = largura * altura;
   if (pixels.length !== n * canais) throw new Error(`${rotulo}: ${pixels.length} bytes para ${largura}×${altura}×${canais}.`);
-  const { p0, BG, RG, matiz, ancora } = alvo;
+  const { p0, BG, RG, matiz, ancora, pisoDoVermelho: piso } = alvo;
   if (matiz !== 'foto' && matiz !== 'tinta') throw new Error(`${rotulo}: matiz desconhecido ${matiz}.`);
   const alvoDoCanal = [p0 * RG, p0, p0 * BG];
   const tinta = matiz === 'tinta' || canais === 1;
+  if (piso && tinta) throw new Error(`${rotulo}: o piso do vermelho é da foto em cor, não da tinta.`);
   const pesos = pesosDasLinhas(altura);
   const { codigos, niveis, tamanho } = codigosDoMapa(pixels, n, canais, tinta);
   const hs = tinta ? [0, 0, 0].fill(histograma(codigos[1], tamanho, largura, altura, pesos)) : codigos.map((c) => histograma(c, tamanho, largura, altura, pesos));
@@ -226,6 +272,11 @@ export function nivelaMapa({ pixels, largura, altura, canais, alvo, rotulo = 'r�
     const tabela = tabelas[c];
     for (let k = 0; k < n; k += 1) saida[3 * k + c] = tabela[arr[passo * k + desvio]];
   }
+  let doPiso;
+  if (piso) {
+    doPiso = pisoDoVermelho({ pixels, largura, altura, pesos, g, gama, alvoR: alvoDoCanal[0], suavidade: piso.suavidade, rotulo });
+    for (let k = 0; k < 3 * n; k += 3) saida[k] = doPiso.tabela[(pixels[k] << 8) | pixels[k + 1]];
+  }
   let razaoDaAncora;
   if (ancora) {
     const media = (regiao) => mediasPonderadas(saida, largura, altura, 3, regiao)[1];
@@ -237,8 +288,9 @@ export function nivelaMapa({ pixels, largura, altura, canais, alvo, rotulo = 'r�
     gama,
     gamaAntesDoTeto,
     fracaoComprimida: gama < gamaAntesDoTeto ? fracaoAntes : 0,
-    fracaoNoTeto: fracaoAcima(gama),
+    fracaoNoTeto: fracaoAcima(gama) + (doPiso?.fracaoSoDoR ?? 0),
     ...(ancora ? { razaoDaAncora } : {}),
+    ...(doPiso ? { deslocamentoDoPiso: doPiso.deslocamento } : {}),
     medias: mediasPonderadas(saida, largura, altura, 3),
   };
 }

@@ -754,6 +754,11 @@ export const EM_INGLES = new Map([
     'é o topo de nuvens, não o chão: a superfície de Vênus não tem foto em luz visível — o que existe é radar, e radar não é cor',
     'this is the cloud tops, not the ground: the surface of Venus has no photograph in visible light — what exists is radar, and radar is not color',
   ],
+  // 31/12/2026 — o gelo de Marte com o piso do vermelho da régua
+  [
+    'foto da Viking com a cor média do planeta medida; no gelo e nas manchas mais neutras (2,4 % da área) o vermelho foi reposto por uma conta do app, para o gelo sair branco como na foto; o tom exato do gelo não foi medido',
+    "Viking photo with the planet's measured mean color; on the ice and the most neutral patches (2.4 % of the area) the red was restored by a calculation in the app, so the ice comes out white as in the photo; the exact tone of the ice has not been measured",
+  ],
   // 13/10/2026 — Encélado com o relevo assado do DEM de 200 m e o polo sul do SPC de 100 m (R4)
   [
     'relevo medido: 82 % pelo DEM de 200 m (Schenk & McKinnon 2024) e 2 % pelo modelo de 100 m do polo sul (Park et al. 2024); 5 % inventado com pedaços dele; 10 % alisado; 0,6 % derivado das fotos',

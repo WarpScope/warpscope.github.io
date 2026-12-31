@@ -473,7 +473,7 @@
     "gama": 0.7895,
     "gamaAntesDoTeto": 1,
     "fracaoComprimida": 0.00731,
-    "fracaoNoTeto": 0.00062,
+    "fracaoNoTeto": 0.00172,
     "g": [
       0.4803,
       1.0071,
@@ -483,7 +483,11 @@
       0.2616,
       0.1702,
       0.0891
-    ]
+    ],
+    "pisoDoVermelho": {
+      "suavidade": 0.12,
+      "deslocamento": -0.0228
+    }
   },
   "mercury": {
     "alvo": {
