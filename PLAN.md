@@ -1,6 +1,6 @@
 WarpScope — Cinco consertos da terceira auditoria, desde 30/12/2026
 
-## Cinco consertos da terceira auditoria — no ramo `consertos-auditoria`, NÃO publicado
+## Cinco consertos da terceira auditoria — PR 19, publicação autorizada por ele em 30/12
 - **Pedido (30/12):** "Conserto link, eixo do Sol, falha, chegada e ícone; o ar nos mundos fica depois". O ar de Titã, Vênus, Marte e Plutão fica para outra rodada.
 - **Língua do link (`ad632a6c`):** `/sobre/pt.html` abre em português mesmo para quem já escolheu inglês.
 - **Ícone e buscadores (`9fcca928`):** ícone novo (arte nossa, gosto dele), `robots.txt`, `sitemap.xml`, endereço oficial e as duas línguas da apresentação ligadas.
