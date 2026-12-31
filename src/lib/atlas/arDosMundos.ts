@@ -275,7 +275,7 @@ vec3 arSobreODisco(vec3 chao, vec3 nChao, vec3 dirCam, vec3 p) {
   float massaDoSol = 1.0;
   float parte = 1.0;
   for (int i = 0; i < 3; i++) {
-    n = normalize(nChao + dirCam * (sqrt(sobe * sobe + nivel * nivel - 1.0) - sobe));
+    n = normalize(nChao + dirCam * (sqrt(max(sobe * sobe + nivel * nivel - 1.0, 1.0e-6)) - sobe));
     float mu0 = clamp(dot(n, uDirSolLocal), -1.0, 1.0);
     float x = nivel / uArAltura;
     massa = massaDeArDeChapman(x, clamp(dot(n, dirCam), 0.0, 1.0));
@@ -335,7 +335,7 @@ ${GLSL_AR_DOS_MUNDOS}
 // a coluna do ponto até o Sol, em colunas verticais do chão
 float colunaAteOSol(float r, float c, float densidade) {
   if (c >= 0.0) return densidade * massaDeArDeChapman(r / uArAltura, min(c, 1.0));
-  float rasante = r * sqrt(max(1.0 - c * c, 0.0));
+  float rasante = r * sqrt(max(1.0 - c * c, 1.0e-6));
   if (rasante < 1.0) return 1.0e6; // o mundo na frente do Sol
   return max(
     2.0 * exp(-(rasante - 1.0) / uArAltura) * massaDeArDeChapman(rasante / uArAltura, 0.0)
@@ -364,7 +364,7 @@ void main() {
   vec3 opacidade = 1.0 - exp(-coluna);
 
   float rTopo = 1.0 + uArZDoTopo * uArAltura;
-  float tTopo = sqrt(max(rTopo * rTopo - r0 * r0, 0.0));
+  float tTopo = sqrt(max(rTopo * rTopo - r0 * r0, 1.0e-6));
   // o começo da visada: onde já não há o que tapar (0,1 da coluna fina)
   float meia = min(tTopo, sqrt(max(12.25, 2.0 * log(max(10.0 * coluna.b, 1.0)))) * largura);
   float t0 = max(-meia, tCam);
@@ -386,7 +386,7 @@ void main() {
 
   vec3 sombra = fatorDeEclipse(dirM * r0 * uEscalaLocal, uDirSolLocal, 1.0);
   // o difuso sai de onde a visada opaca para (ou do ponto rente, se acima)
-  vec3 nivel = normalize(dirM * r0 - raio * sqrt(max(uArNivel * uArNivel - r0 * r0, 0.0)));
+  vec3 nivel = normalize(dirM * r0 - raio * sqrt(max(uArNivel * uArNivel - r0 * r0, 1.0e-6)));
   float luzDifusa = terminadorSuave(dot(nivel, sol));
   vec3 difusa = luzDoGlobo(vec3(luzDifusa) * uLuzGanho * sombra, lanternaDeLeitura(nivel, -raio, sombra));
   vec3 luz = uArDifusa * difusa * opacidade

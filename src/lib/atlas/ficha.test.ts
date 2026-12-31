@@ -629,6 +629,8 @@ describe('a imagem confessa — quatro linhas com selo e o crédito sem selo (R3
     }
     // o lado escuro clareado na luz assistida é escolha, e a linha o diz
     expect(linhaDe('iapetus', 'brilho')).toMatchObject({ procedencia: 'artistico', valor: expect.stringContaining('2,2×') });
+    // o ar em volta é conta, com parte estimada
+    expect(linhaDe('mars', 'brilho')).toMatchObject({ procedencia: 'derivado', valor: expect.stringContaining('o ar em volta') });
     expect(linhaDe('mimas', 'brilho').procedencia).toBe('medido');
   });
 

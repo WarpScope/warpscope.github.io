@@ -730,6 +730,7 @@ export const PT = {
   'ficha.brilho.estimado': 'albedo p0 = {p0}, estimado a partir das medidas{ressalvas} — {fonte}',
   'ficha.brilho.mediaEstimada': '; a família de regolito chega a ele por uma média estimada',
   'ficha.brilho.gama': '; contraste do mapa ×{gama} para não estourar',
+  'ficha.brilho.ar': '; o ar em volta é calculado com medidas publicadas e uma parte estimada',
   'ficha.brilho.ladoEscuro': '; na luz assistida, o lado escuro aparece até {x}× mais claro, para mostrar as crateras',
   'ficha.brilho.foraDaRegua':
     'sem albedo-alvo: a Terra composta (superfície, nuvens, mar) fica fora da régua que nivela os outros corpos',
