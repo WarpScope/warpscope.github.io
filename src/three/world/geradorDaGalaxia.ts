@@ -231,6 +231,34 @@ export interface GalaxyBuffers {
   brightCount: number;
 }
 
+/**
+ * As partículas como a placa as guarda: 24 bytes cada, não 32. O lugar e o
+ * tamanho (que leva o tipo no milhar) seguem inteiros; a cor e o alfa vão em
+ * meia precisão, a 0,1 % do valor (31/12/2026).
+ */
+export interface ParticulasNaPlaca {
+  lugar: Float32Array; // stride 4: x,y,z,size
+  cor: Uint16Array; // stride 4, meia precisão: r,g,b,alpha
+  brightCount: number;
+}
+
+export function paraAPlaca({ bright, brightCount }: GalaxyBuffers): ParticulasNaPlaca {
+  const lugar = new Float32Array(brightCount * 4);
+  const cor = new Uint16Array(brightCount * 4);
+  const meia = THREE.DataUtils.toHalfFloat;
+  for (let o = 0, d = 0; d < lugar.length; o += 8, d += 4) {
+    lugar[d] = bright[o];
+    lugar[d + 1] = bright[o + 1];
+    lugar[d + 2] = bright[o + 2];
+    lugar[d + 3] = bright[o + 6];
+    cor[d] = meia(bright[o + 3]);
+    cor[d + 1] = meia(bright[o + 4]);
+    cor[d + 2] = meia(bright[o + 5]);
+    cor[d + 3] = meia(bright[o + 7]);
+  }
+  return { lugar, cor, brightCount };
+}
+
 /** Campos CPU iguais aos usados no bake emissivo do disco. */
 export interface StructureField {
   gasResponse: Float32Array;

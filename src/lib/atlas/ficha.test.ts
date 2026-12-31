@@ -16,6 +16,7 @@ import {
   LUAS_DO_SISTEMA,
 } from '../../three/atlasConfig';
 import { PROCEDENCIA } from '../../three/selo';
+import { rotSpeedFromPeriod, SOL_ROT_PERIOD_DAYS } from '../../three/world/stellarBody';
 import { SISTEMAS_PLANETARIOS, comAnfitrias, exoplanetaPorId, sistemaDaEstrela } from '../exoplanetas';
 import { LUGARES_DO_FILME } from '../lugaresDoFilme';
 import type { MetaEfemerides } from './efemerides';
@@ -1103,7 +1104,7 @@ describe('a ficha de ESTRELA — medida e derivada, nunca editorial', () => {
     expect(img.linhas[2]!.valor).toContain('lisa');
     expect(img.linhas[2]!.fonte).toContain('Cantiello');
     const imgProx = prox.secoes.find((x) => x.id === 'imagem')!;
-    expect(imgProx.linhas).toHaveLength(3);
+    expect(imgProx.linhas).toHaveLength(4);
     // na Forja (Betelgeuse: sem dínamo, convecção) a cor é a do filtro colorizado, artística; a quente (Sirius) fica no corpo negro
     const corBet = bet.secoes.find((x) => x.id === 'imagem')!.linhas.find((l) => l.rotulo === 'cor e brilho')!;
     expect(corBet.procedencia).toBe('artistico');
@@ -1394,10 +1395,22 @@ describe('as unidades e os selos que o visitante lê', () => {
 
   it('o Sol é a origem: sem "agora", sem órbita, com físico', () => {
     const ids = ficha('sun')!.secoes.map((s) => s.id);
-    expect(ids).toEqual(['fisico', 'contexto', 'curiosidades']);
-    // e a IMAGEM dele fica de fora de propósito: o Sol não tem textura, tem
-    // a LEI-DA-ESTRELA — uma linha aqui seria a segunda fonte sobre isso.
-    expect(ids).not.toContain('imagem');
+    expect(ids).toEqual(['fisico', 'contexto', 'curiosidades', 'imagem']);
+  });
+
+  it('o Sol e as estrelas com desenho confessam o giro acelerado; o disco liso, que não o mostra, não', () => {
+    // o Sol não tem textura, tem a LEI-DA-ESTRELA: da imagem ele só confessa o giro
+    const sol = ficha('sun')!.secoes.find((s) => s.id === 'imagem')!.linhas;
+    expect(sol.map((l) => [l.rotulo, l.procedencia])).toEqual([['giro na tela', 'artistico']]);
+    // o número do texto é o do motor: dias de verdade por dia de tela
+    const vezes = (rotSpeedFromPeriod(SOL_ROT_PERIOD_DAYS) * SOL_ROT_PERIOD_DAYS * 86400) / (2 * Math.PI);
+    expect(sol[0]!.valor).toContain(`${Math.round(vezes / 1000)} mil vezes`);
+    const daEstrela = (nome: string) =>
+      montarFichaDeEstrela(nome, starsMeta.named.find((s) => s.n === nome))!
+        .secoes.find((s) => s.id === 'imagem')!
+        .linhas.map((l) => l.rotulo);
+    for (const nome of ['Betelgeuse', 'Proxima Centauri']) expect(daEstrela(nome), nome).toContain('giro na tela');
+    expect(daEstrela('Sirius')).not.toContain('giro na tela');
   });
 
   it('Vênus gira ao contrário, e a ficha diz', () => {

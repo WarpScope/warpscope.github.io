@@ -857,6 +857,7 @@ export const EN: Record<keyof typeof PT, string> = {
   'ficha.campo.separacaoMedia': 'mean separation',
   'ficha.campo.corEBrilho': 'color and brightness',
   'ficha.campo.tamanhoNaImagem': 'size',
+  'ficha.campo.giroNaTela': 'on-screen spin',
   'ficha.campo.desenhoDaSuperficie': 'surface pattern',
   'ficha.estrela.raioEmKm': '{rsol} R☉ ≈ {km} km',
   'ficha.estrela.massaEmMsol': '{v} M☉',
@@ -946,6 +947,8 @@ export const EN: Record<keyof typeof PT, string> = {
     'the hottest part of the disk burns out to white, as on a camera sensor — how much is a choice',
   'ficha.estrela.superficieLisa':
     'smooth: too hot for visible granulation — the surface does not boil like the Sun\'s',
+  'ficha.estrela.giroNaTela':
+    'sped up about 15,000 times, and it goes on even with the app\'s clock paused — the speed is a choice',
   'ficha.estrela.desenhoInventado':
     'granules, cells, spots and flares: the cell size follows the law in the data ({lei}), but the exact pattern is invented',
   'ficha.fonte.daEfemeride': 'from the ephemeris',

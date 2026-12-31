@@ -471,6 +471,19 @@ vec4 amostraEquiretangular(sampler2D mapa, vec2 uv) {
 `;
 
 /**
+ * O texel do mapa de normal em direção. O mapa grande sobe só com x e y
+ * (`numeros` em texturas.ts): o canal que a textura não tem se lê 0 —
+ * num mapa de três canais o azul nunca desce de 0,5 —, e z sai dos dois.
+ */
+export const GLSL_NORMAL_LIDA = /* glsl */ `
+vec3 normalLida(vec3 texel) {
+  vec3 m = texel * 2.0 - 1.0;
+  if (texel.b == 0.0) m.z = sqrt(max(1.0 - dot(m.xy, m.xy), 0.0));
+  return m;
+}
+`;
+
+/**
  * A NORMAL DO MAPA, em espaço tangente sobre a esfera equiretangular.
  *
  * MORAVA EM `rochoso.ts` (S2 do item 134) e veio para cá no item 140,
@@ -495,7 +508,7 @@ vec4 amostraEquiretangular(sampler2D mapa, vec2 uv) {
  * polo, e o que ele desloca é a SOMBRA dentro da cratera, não a silhueta
  * (essa vem do vértice). No achatado (b = a) o frame segue exato.
  */
-export const GLSL_NORMAL_DO_MAPA = /* glsl */ `
+export const GLSL_NORMAL_DO_MAPA = /* glsl */ `${GLSL_NORMAL_LIDA}
 uniform sampler2D uMapaNormal;
 uniform float uRelevoNormal;  // 0 desliga; a escala tangencial dele é 1,2
 ${GLSL_QUADRO_TANGENTE}
@@ -505,7 +518,7 @@ vec3 normalDoMapa(vec3 n, vec2 uv) {
   vec3 t;
   vec3 b;
   if (!quadroTangente(n, t, b)) return n;
-  vec3 m = amostraEquiretangular(uMapaNormal, uv).rgb * 2.0 - 1.0;
+  vec3 m = normalLida(amostraEquiretangular(uMapaNormal, uv).rgb);
   return normalize(m.x * uRelevoNormal * t + m.y * uRelevoNormal * b + m.z * n);
 }
 `;

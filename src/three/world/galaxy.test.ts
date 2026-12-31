@@ -7,12 +7,14 @@ import type { CamadaPedida, CamadaWebgpu } from './galaxiaWebgpu/camadaWebgpu';
 async function galaxiaDeTeste(pedirWebgpu?: () => CamadaPedida | null) {
   vi.stubGlobal('window', { location: { search: '' } });
   const { Galaxy } = await import('./galaxy');
+  const { medirCelulas, paraAPlaca } = await import('./geradorDaGalaxia');
   // duas partículas de disco (tipo 0) bastam para haver células
   const bright = new Float32Array(16);
   bright.set([0, 0, 0, 1, 1, 1, 2, 1], 0);
   bright.set([100, 0, 0, 1, 1, 1, 2, 1], 8);
   const mapa = new THREE.DataTexture(new Uint8Array(4), 1, 1);
-  return new Galaxy({ bright, brightCount: 2 }, mapa, mapa, { soParticulas: true, tetoLodMilhoes: 1, pedirWebgpu });
+  const carga = { ...paraAPlaca({ bright, brightCount: 2 }), celulas: medirCelulas(bright, 2) };
+  return new Galaxy(carga, mapa, mapa, { soParticulas: true, tetoLodMilhoes: 1, pedirWebgpu });
 }
 
 describe('Galaxy.dispose (13/11/2026)', () => {

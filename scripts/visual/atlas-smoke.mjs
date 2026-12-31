@@ -617,20 +617,20 @@ async function principal() {
     // o `nobloom` foi posto ali para lhe dar.
     const UA150 = 'pos=0,0,0.00072722&look=0,0,0&nobloom=1&noorbitas=1';
     await sessao.ir(`${UA150}&${PIN}`);
-    const semPorta = await sessao.md5();
+    // DESDE 31/12 o "igual" destas provas e da 9 é o TETO DE RUÍDO (`julgarPar`):
+    // a mesma vista aberta duas vezes já pisca 1 ou 2 px a 1/255 neste PC.
+    const semPorta = await fotoCrua(sessao);
     await sessao.ir(`${UA150}&jd=EPOCA&${PIN}`);
-    const naEpoca = await sessao.md5();
-    conferir(
-      semPorta === naEpoca,
-      '?jd=EPOCA é NEUTRA: a efeméride viva na época reproduz o retrato bit a bit'
-        + ` (${semPorta} vs ${naEpoca})`
-    );
+    const neutra = julgarFotos('?jd=EPOCA é NEUTRA, a efeméride viva na época reproduz o retrato', 'igual',
+      semPorta, await fotoCrua(sessao));
+    conferir(neutra.ok, neutra.texto);
     await sessao.ir(`${UA150}&jd=2465000&${PIN}`);
-    const noutroDia = await sessao.md5();
-    conferir(
-      noutroDia !== semPorta,
-      `e outro instante é OUTRO céu — os corpos andaram (${noutroDia} ≠ ${semPorta})`
-    );
+    const outroCeu = await fotoCrua(sessao);
+    // são dez PONTOS: a conta em pixels é pequena, então o que se cobra é sair do teto
+    const andaram = julgarTetoDoRuido({
+      ...diferencaPorPixel(semPorta.data, outroCeu.data, semPorta.canais), total: semPorta.total,
+    });
+    conferir(!andaram.ok, `e outro instante é OUTRO céu — os corpos andaram (${andaram.texto})`);
     const tempoDoLink = await sessao.js('JSON.stringify(window.__director.tempo)');
     conferir(
       JSON.parse(tempoDoLink).jd === 2465000 && JSON.parse(tempoDoLink).aviso === '',
@@ -677,11 +677,8 @@ async function principal() {
     await sessao.bloquear(['*data/atlas/efemerides*']);
     sessao.limparGritos();
     await sessao.ir(`${UA150}&jd=2465000&${PIN}`);
-    const semRede = await sessao.md5();
-    conferir(
-      semRede === semPorta,
-      `sem efeméride, a camada fica EXATA no retrato (${semRede} vs ${semPorta})`
-    );
+    const semRede = julgarFotos('sem efeméride, a camada fica no retrato', 'igual', semPorta, await fotoCrua(sessao));
+    conferir(semRede.ok, semRede.texto);
     await sessao.ir('atlas=1&jd=2465000&q=cinema&shot=1');
     const badge = await sessao.js(
       "(document.querySelector('.atlas-rodape .relogio-aviso')||{}).textContent||''"
@@ -1131,7 +1128,7 @@ async function principal() {
     // com o HUD na tela (`?shot=1`, nunca `2` — vista sem HUD não prova
     // HUD):
     //   1. o seletor tem QUATRO estados, e os quatro saem da tabela única;
-    //   2. sem `?q=` o boot é CINEMA — nem storage, nem palpite sobre o
+    //   2. sem `?q=` a foto (`?shot=`) nasce em CINEMA — nem storage, nem palpite sobre o
     //      aparelho. O storage é SUJADO de propósito antes do boot com o
     //      campo que decidia o tier até 20/08: se ele voltar a mandar,
     //      esta linha é a que grita;
@@ -1157,7 +1154,8 @@ async function principal() {
     );
     await sessao.js(`window.localStorage.setItem('viagem-prefs',
     JSON.stringify({ v: 1, tierQueRodou: 'performance' }))`);
-    await sessao.ir('atlas=1&ajustes=1&shot=1');
+    // `q=` VAZIO é "sem escolha" para o app, e segura o pino de qualidade do juiz (chrome.mjs)
+    await sessao.ir('atlas=1&ajustes=1&shot=1&q=');
     await abrirDesempenho();
     const semQnaUrl = JSON.parse(await sessao.js(`JSON.stringify({
     url: location.search,
@@ -1166,8 +1164,8 @@ async function principal() {
     escolhido: ${TIER_ACESO} })`));
     conferir(
       semQnaUrl.tier === 'cinema' && semQnaUrl.mundo === 'cinema'
-        && semQnaUrl.escolhido === 'cinema' && !semQnaUrl.url.includes('q='),
-      `sem ?q= o padrão de produto é CINEMA, com o storage mentindo 'performance'`
+        && semQnaUrl.escolhido === 'cinema' && !new URLSearchParams(semQnaUrl.url).get('q'),
+      `sem ?q= a foto nasce em CINEMA, com o storage mentindo 'performance'`
         + ` (instrumento '${semQnaUrl.tier}', mundo '${semQnaUrl.mundo}',`
         + ` seletor '${semQnaUrl.escolhido}')`
     );
@@ -2427,7 +2425,9 @@ async function principal() {
         await dorme(16);
       }
       await mouse('mouseReleased', meio[0] + 15 * 12, 0);
-      await dorme(1500);
+      // o embalo do toque novo (o padrão desde 29/12) leva até ~2 s para acabar
+      await esperarPor(sessao, 'window.__director.atlas.embalandoGiro === false', 6000);
+      await dorme(500);
 
       const { giro, soltouEm } = JSON.parse(await sessao.js(`(() => {
       cancelAnimationFrame(window.__giroRaf);
@@ -2444,7 +2444,7 @@ async function principal() {
         `o arrasto de 180 px girou o Atlas: ${girou.toFixed(3)} rad até soltar`
       );
       conferir(
-        rastro >= 5 && rastro <= 60,
+        rastro >= 5 && rastro <= 180,
         `...e o giro NÃO para seco quando o dedo solta: ${rastro} quadros de rastro`
           + ` (antes do filtro eram 0)`
       );
@@ -2599,6 +2599,7 @@ async function principal() {
           type: 'mouseReleased', x: meioB[0] + passos * 14, y: meioB[1] + passos * 14,
           button: 'left', buttons: 0, clickCount: 1, pointerType: 'mouse',
         });
+        await esperarPor(sessao, 'window.__director.atlas.embalandoGiro === false', 6000);
         await dorme(900);
       };
       await arrastar(26);
@@ -2842,7 +2843,8 @@ async function principal() {
         );
         if (antes) {
           await sessao.clicar(antes.x, antes.y);
-          await dorme(500);
+          // a volta é um VOO (~3 s), não um corte
+          await esperarPor(sessao, `(${TITULO}) === 'Escala real'`, 12000);
           const depois = JSON.parse(await sessao.js(SELO(VOLTA)));
           const tituloDepois = await sessao.js(TITULO);
           conferir(

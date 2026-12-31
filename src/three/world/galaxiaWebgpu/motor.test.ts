@@ -27,22 +27,21 @@ describe('MotorDaGalaxia.criar', () => {
   });
 });
 
-describe('o sorteio principal empacotado no trabalhador (02/12/2026)', () => {
-  it('é byte a byte o que a thread empacotava, com os indivíduos', async () => {
+describe('o sorteio empacotado no trabalhador (02/12/2026)', () => {
+  it('o principal traz os indivíduos e as partículas da placa; o extra, só as populações contínuas', async () => {
     vi.stubGlobal('window', { location: { search: '' } });
     const { assarCarga } = await import('../cadeiaDaCarga');
-    const { empacotarSorteio } = await import('./motor');
-    const carga = await assarCarga(
-      { seed: 42, catalogos: null, populationScale: 0.05, soParticulas: true, paraOMotor: 'principal' },
-      () => {}
-    );
-    const naThread = empacotarSorteio(carga.bright, carga.brightCount, true);
-    expect(naThread.m).toBeLessThanOrEqual(carga.brightCount);
-    expect(carga.pacote!.m).toBe(naThread.m);
-    // Buffer.equals e não toEqual: o toEqual de milhões de bytes custa segundos
-    expect(Buffer.from(carga.pacote!.dados).equals(Buffer.from(naThread.dados))).toBe(true);
-    expect(Buffer.from(carga.pacote!.esp.buffer).equals(Buffer.from(naThread.esp.buffer))).toBe(true);
-    // os indivíduos (esp 0) só vêm no principal
-    expect(empacotarSorteio(carga.bright, carga.brightCount, false).m).toBeLessThan(naThread.m);
+    const assar = (paraOMotor: 'principal' | 'extra') =>
+      assarCarga(
+        { seed: 42, catalogos: null, populationScale: 0.05, soParticulas: true, paraOMotor, soOMotor: paraOMotor === 'extra' },
+        () => {}
+      );
+    const principal = await assar('principal');
+    const extra = await assar('extra');
+    expect(principal.pacote!.m).toBeLessThanOrEqual(principal.brightCount);
+    expect(extra.pacote!.m).toBeLessThan(principal.pacote!.m);
+    expect(principal.lugar.length).toBe(principal.brightCount * 4);
+    expect(principal.cor.length).toBe(principal.brightCount * 4);
+    expect(extra.lugar.length).toBe(0);
   }, 60_000);
 });

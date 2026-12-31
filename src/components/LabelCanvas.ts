@@ -308,6 +308,10 @@ const DA_CASA = {
   contorno: 2,
 } as const;
 
+/** o contorno de quem tem ÓRBITA (31/12): com o fino, a linha do próprio
+ *  Plutão e a de Netuno riscavam o nome dele na abertura do Atlas */
+const CONTORNO_SOBRE_A_ORBITA = 4;
+
 /**
  * OS NÍVEIS TIPOGRÁFICOS DO CÉU (27/12/2026, direção de interface aceita
  * pelo dono; antes, a folha do NASA Eyes: caixa alta espaçada nos planetas
@@ -330,6 +334,7 @@ export const PESOS_DO_ROTULO = {
   /** planeta e o que a casa marca como canal primário */
   primario: {
     ...DA_CASA,
+    contorno: CONTORNO_SOBRE_A_ORBITA,
     familia: SERIFA,
     tamanho: { grande: 20, pequeno: 18 },
     /** de onde o texto começa, à direita da âncora */
@@ -354,6 +359,7 @@ export const PESOS_DO_ROTULO = {
   /** lua, anão, asteroide, cometa, exoplaneta e os lugares da galáxia */
   base: {
     ...DA_CASA,
+    contorno: CONTORNO_SOBRE_A_ORBITA,
     familia: SERIFA,
     tamanho: { grande: 16, pequeno: 16 },
     recuoDoTexto: 14,

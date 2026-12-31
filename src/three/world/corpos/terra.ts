@@ -173,6 +173,7 @@ const PEDIDO_DA_TERRA: readonly CanalPedido[] = CANAIS_DA_TERRA.map((canal) => (
   canal,
   cor: canal === 'map' || canal === 'night' || canal === 'clouds',
   repetirEmU: true,
+  numeros: canal === 'roughness' ? 1 : canal === 'normal' ? 2 : undefined,
 }));
 
 /**

@@ -113,7 +113,7 @@
   overflow-wrap: anywhere;
 }
 .ajustes .ajustes-seg button.on {
-  font-weight: 600;
+  font-weight: 500;
   background: color-mix(in srgb, var(--acento) 10%, transparent);
 }
 @container (max-width: 20rem) {

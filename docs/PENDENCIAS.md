@@ -6,7 +6,7 @@ Número é identidade, não posição: item novo entra no fim da sua seção. **
 
 ## O BASTÃO — a fila e o estado estão no `PLAN.md`
 
-**No ar:** `450bdd3b`, publicado e conferido em 30/12 (PR 19). O estado de cada frente está no `PLAN.md`; publicado é
+**No ar:** PR 21, de 31/12 (antes dele, `3c0677f8`, PR 20). O estado de cada frente está no `PLAN.md`; publicado é
 quando o deploy termina e o site público é conferido. O bastão de antes está em `git show 262b859f:docs/PENDENCIAS.md`.
 
 **Lista enxugada em 31/12, com o "concordo" dele:** saíram os itens já resolvidos e os lembretes que ninguém consulta
@@ -50,9 +50,10 @@ Simplificar o código e os portões de teste "para errarmos menos nas próximas 
 
 **Falta dele, de rodadas anteriores:** ver no iPhone (nunca testado desde 01/12: Safari, a Terra de perto, os filmes).
 
-**Do bastão antigo continuam abertos (texto inteiro em `git show 262b859f:docs/PENDENCIAS.md`, linhas 86–97):** as quatro
-perguntas dele de 02/12 que esperam a palavra dele (anel verde da zona habitável fora de 2.600–7.200 K; rotação das
-estrelas pelo relógio; botão de alta atividade do Sol; nuvem sombreando nuvem); o freio do pouso nos "Aproximar", que
+**Do bastão antigo continuam abertos (texto inteiro em `git show 262b859f:docs/PENDENCIAS.md`, linhas 86–97):** das quatro
+perguntas de 02/12, que ele deixou para o Gemini e o Claude em 31/12, fica para depois a nuvem sombreando nuvem (o anel
+verde fora de 2.600–7.200 K e o botão de alta atividade do Sol: não; a rotação das estrelas pelo relógio: arquivada em 31/12,
+*"a escala estelar ela é muito diferente"*, e a Ficha passou a dizer que o giro é acelerado); o freio do pouso nos "Aproximar", que
 pede o olho dele; e a lista "medido e não consertado" de 02/12 (paradas ao sair do sistema solar, ao abrir a busca, ao
 aproximar do Sol; Peacock sem rótulo no celular em inglês). Decidir com ele: tirar do `AGENTS.md` a armadilha do Chrome.
 
@@ -65,6 +66,8 @@ Ficha). **Falta:** a malha publicada do DAMIT (CC BY, anotada no ASSETS); hoje �
 03/09, ao trazer o relatório de desempenho de outra IA.)
 - O menu de gráficos, a resolução e o Auto já existem. **Falta:** a suavização de bordas só nas fases com linha de órbita (o
   filme não tem); ela custava ~26 ms em 1200×900 Retina no Mac.
+- Neste PC (31/12) as vistas medidas ficam a 60 quadros e o peso é memória: um terço a menos na Terra e na Lua, ramo
+  `peso-e-memoria` (ver `PLAN.md`). A suavização também segura a silhueta dos corpos; não tirar sem foto.
 
 **114. Mais luas e objetos do Sistema Solar.** Palavras dele, 30/08: *"nao quero as naves mas quero todas as luas e
 outros objetos interessantes"*; e 31/08: *"sempre focando em relevância e em objetos que tenhamos assets para utilizar...

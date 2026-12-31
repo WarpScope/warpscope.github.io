@@ -22,7 +22,6 @@ import { GALACTIC_MODEL } from '../cartography/galacticModel';
 import {
   SGR_DWARF_POS,
   tune,
-  medirCelulas,
   LADO_DO_TAU_DAS_NUVENS,
   tauDasNuvensEmMeia,
 } from './geradorDaGalaxia';
@@ -30,7 +29,7 @@ import { porCurva } from '../core/engine';
 import type { CaminhoDaGalaxia } from '../core/engine';
 import { webgpuFalhouNestaPagina } from './galaxiaWebgpu/camadaWebgpu';
 import type { CamadaPedida, CamadaWebgpu } from './galaxiaWebgpu/camadaWebgpu';
-import type { GalaxyBuffers, MedidasDasCelulas } from './geradorDaGalaxia';
+import type { MedidasDasCelulas, ParticulasNaPlaca } from './geradorDaGalaxia';
 import { controleDoLaboratorio, opcoesWebgpu, LABORATORIO_PADRAO } from './laboratorioDaGalaxia';
 import type { Laboratorio } from './laboratorioDaGalaxia';
 import { LIMIAR_SISTEMA_SOLAR_PC } from '../escala';
@@ -319,7 +318,7 @@ export class Galaxy {
 
   constructor(
     /** `nuvens`: o τ⊥ das nuvens que a carga já assou (só-partículas) */
-    buffers: GalaxyBuffers & { nuvens?: Uint16Array | null; celulas?: MedidasDasCelulas | null },
+    buffers: ParticulasNaPlaca & { nuvens?: Uint16Array | null; celulas: MedidasDasCelulas | null },
     dustMap: THREE.Texture,
     structureMap: THREE.Texture,
     /** o desenho que a carga montou (`montarCarga`): só-partículas ou o
@@ -341,21 +340,25 @@ export class Galaxy {
     this.structureMap = structureMap;
     // --- partículas brilhantes (aditivas) ---
     const geo = new THREE.BufferGeometry();
-    const bd = buffers.bright;
-    const brightBuffer = new THREE.InterleavedBuffer(bd, 8);
-    // 122,7 MiB (cinema) ficavam no heap JS DEPOIS do upload, espelhando
+    const lugar = new THREE.InterleavedBuffer(buffers.lugar, 4);
+    const cor = new THREE.InterleavedBuffer(buffers.cor, 4);
+    // é por este nome que o three sobe um Uint16Array como meia precisão
+    Object.assign(cor, { isFloat16BufferAttribute: true });
+    // 92 MiB (cinema) ficavam no heap JS DEPOIS do upload, espelhando
     // a VRAM pelo resto do filme. A geometria é estática (nenhum
     // needsUpdate), a boundingSphere é dada à mão logo abaixo e os pontos
     // não são raycast nem frustum-culled: ninguém volta a ler o array.
     // Preço aceito: uma perda de contexto WebGL não reconstrói a galáxia
     // — e o app já não trata perda de contexto em lugar nenhum.
-    brightBuffer.onUpload(function (this: THREE.InterleavedBuffer) {
-      (this as unknown as { array: Float32Array | null }).array = null;
-    });
-    geo.setAttribute('position', new THREE.InterleavedBufferAttribute(brightBuffer, 3, 0));
-    geo.setAttribute('aColor', new THREE.InterleavedBufferAttribute(brightBuffer, 3, 3));
-    geo.setAttribute('aSize', new THREE.InterleavedBufferAttribute(brightBuffer, 1, 6));
-    geo.setAttribute('aAlpha', new THREE.InterleavedBufferAttribute(brightBuffer, 1, 7));
+    for (const buffer of [lugar, cor]) {
+      buffer.onUpload(function (this: THREE.InterleavedBuffer) {
+        (this as unknown as { array: THREE.TypedArray | null }).array = null;
+      });
+    }
+    geo.setAttribute('position', new THREE.InterleavedBufferAttribute(lugar, 3, 0));
+    geo.setAttribute('aColor', new THREE.InterleavedBufferAttribute(cor, 3, 0));
+    geo.setAttribute('aSize', new THREE.InterleavedBufferAttribute(lugar, 1, 3));
+    geo.setAttribute('aAlpha', new THREE.InterleavedBufferAttribute(cor, 1, 3));
     geo.boundingSphere = new THREE.Sphere(GAL.GC_POS.clone(), 40000);
     this.totalParticulas = buffers.brightCount;
 
@@ -373,7 +376,7 @@ export class Galaxy {
       this.brightMat.defines = { GALAXIA_PARTICULAS: '' };
       this.brightMat.uniforms.uNucleo = { value: 0 };
       this.brightMat.uniforms.uNucleoPc = { value: 0 };
-      this.lod = Galaxy.celulasDoBuffer(buffers.celulas ?? medirCelulas(bd, buffers.brightCount));
+      this.lod = Galaxy.celulasDoBuffer(buffers.celulas!);
       this.dadosDasCelulas();
       this.brightMat.extensions.multiDraw = Galaxy.dbg.get('lodmd') !== '0';
       this.brightMat.uniforms.uCelulas = { value: this.lod.textura };
@@ -769,7 +772,7 @@ export class Galaxy {
 
   /**
    * SOBE O BUFFER DAS PARTÍCULAS JÁ, num alvo de 1×1 fora da tela
-   * (13/11/2026). O `onUpload` dele solta a cópia JS — 122,7 MiB em
+   * (13/11/2026). O `onUpload` dele solta a cópia JS — 92 MiB em
    * cinema —, mas só no primeiro quadro em que o WebGL desenha os pontos; e
    * de FORA do disco quem desenha é a camada WebGPU, então numa vista de
    * fora (`de-cima`) a cópia ficava no heap a visita inteira (medido: heap

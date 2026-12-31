@@ -24,6 +24,7 @@ import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
 import {
   COMETAS,
   LIMIAR_DE_ATIVIDADE,
+  anomaliaDaPosicao,
   brilhoRelativo,
   conjuntoVigente,
   estadoDoCometa,
@@ -155,30 +156,58 @@ const PONTOS_DA_ORBITA = 1024;
 const HIPERBOLE_ATE_UA = 60;
 const ALFA_DA_ORBITA = 0.75;
 
-/** as posições (UA, eclíptica) da linha de um conjunto */
-export function amostrarOrbita(c: ConjuntoOsculante): Float32Array {
-  const fecha = c[2] < 1;
+/** a anomalia da ponta da linha: meia volta, ou onde a hipérbole acaba */
+function limiteDaLinha(c: ConjuntoOsculante): number {
+  return c[2] < 1 ? Math.PI : Math.acosh((HIPERBOLE_ATE_UA / -semieixo(c) + 1) / c[2]);
+}
+
+/** as posições da linha de um conjunto, na cena */
+export function amostrarOrbita(c: ConjuntoOsculante): Float64Array {
   const n = PONTOS_DA_ORBITA;
-  const pts = new Float32Array((n + 1) * 3);
-  let limite = Math.PI;
-  if (!fecha) {
-    const a = -semieixo(c);
-    limite = Math.acosh((HIPERBOLE_ATE_UA / a + 1) / c[2]);
-  }
+  const pts = new Float64Array((n + 1) * 3);
+  const limite = limiteDaLinha(c);
   for (let i = 0; i <= n; i++) {
-    const anomalia = -limite + (2 * limite * i) / n;
-    const p = pontoDaConica(c, anomalia);
-    naCena(p[0], p[1], p[2], _pos);
-    pts[i * 3] = _pos.x;
-    pts[i * 3 + 1] = _pos.y;
-    pts[i * 3 + 2] = _pos.z;
+    const p = pontoDaConica(c, -limite + (2 * limite * i) / n);
+    naCena(p[0], p[1], p[2], _pos).toArray(pts, i * 3);
   }
   return pts;
 }
 
 /**
- * A CAMADA DAS ÓRBITAS DOS COMETAS: a linha do cometa em foco, refeita
- * só quando o conjunto que vale muda (Encke troca a cada 3,3 anos).
+ * OS SEGMENTOS DA LINHA contados do COMETA, que toma o lugar do ponto mais
+ * perto dele. Entre dois pontos fixos o Halley ficava fora da própria linha (a
+ * corda corta a curva); e contado do Sol, um ponto a 35 UA só tem ~300 km de
+ * precisão na placa, mais que o núcleo inteiro. Além da ponta da hipérbole o
+ * cometa não tem ponto, e a linha acaba onde acabava.
+ */
+export function segmentosPeloCometa(
+  c: ConjuntoOsculante,
+  pts: Float64Array,
+  cometaUA: readonly number[],
+  cometa: THREE.Vector3,
+  out: Float32Array
+): Float32Array {
+  const n = PONTOS_DA_ORBITA;
+  const limite = limiteDaLinha(c);
+  const maisPerto = Math.round(((anomaliaDaPosicao(c, cometaUA) + limite) / (2 * limite)) * n);
+  const fecha = c[2] < 1;
+  for (let s = 0; s < n; s++) {
+    for (let ponta = 0; ponta < 2; ponta++) {
+      const i = s + ponta;
+      const eOCometa = i === maisPerto || (fecha && i % n === maisPerto % n);
+      const o = s * 6 + ponta * 3;
+      out[o] = eOCometa ? 0 : pts[i * 3] - cometa.x;
+      out[o + 1] = eOCometa ? 0 : pts[i * 3 + 1] - cometa.y;
+      out[o + 2] = eOCometa ? 0 : pts[i * 3 + 2] - cometa.z;
+    }
+  }
+  return out;
+}
+
+/**
+ * A CAMADA DAS ÓRBITAS DOS COMETAS: a linha do cometa em foco. Os pontos da
+ * cônica só mudam quando o conjunto que vale muda (Encke troca a cada 3,3
+ * anos); os segmentos, quando o relógio anda.
  */
 export class OrbitasDosCometas {
   readonly group = new THREE.Group();
@@ -188,6 +217,8 @@ export class OrbitasDosCometas {
   foco: string | null = null;
   private linha: Line2 | null = null;
   private geo: LineGeometry | null = null;
+  private pontos: Float64Array | null = null;
+  private jdEscrito = NaN;
   private material: LineMaterial | null = null;
   private conjuntoEscrito: ConjuntoOsculante | null = null;
 
@@ -203,9 +234,12 @@ export class OrbitasDosCometas {
     }
     if (c !== this.conjuntoEscrito) {
       this.conjuntoEscrito = c;
+      this.pontos = amostrarOrbita(c);
+      this.jdEscrito = NaN;
       this.geo?.dispose();
       this.geo = new LineGeometry();
-      this.geo.setPositions(amostrarOrbita(c));
+      // os pontos de verdade entram logo abaixo, contados do cometa
+      this.geo.setPositions(new Float32Array((PONTOS_DA_ORBITA + 1) * 3));
       if (!this.material) {
         this.material = new LineMaterial({
           color: new THREE.Color(COR_DA_ORBITA[0], COR_DA_ORBITA[1], COR_DA_ORBITA[2]),
@@ -219,11 +253,21 @@ export class OrbitasDosCometas {
       }
       if (this.linha) this.group.remove(this.linha);
       this.linha = new Line2(this.geo, this.material);
+      // a caixa da geometria anda com o cometa, e a linha é uma só
+      this.linha.frustumCulled = false;
       // logo depois das órbitas (8), com as sondas
       this.linha.renderOrder = 9;
       this.group.add(this.linha);
     }
-    if (this.linha) this.linha.visible = true;
+    if (!this.linha) return;
+    this.linha.visible = true;
+    const cometa = jd === this.jdEscrito ? null : estadoDoCometa(this.foco!, jd);
+    if (!cometa || !this.pontos || !this.geo) return;
+    this.jdEscrito = jd;
+    naCena(cometa[0], cometa[1], cometa[2], this.linha.position);
+    const segmentos = (this.geo.attributes.instanceStart as THREE.InterleavedBufferAttribute).data;
+    segmentosPeloCometa(c, this.pontos, cometa, this.linha.position, segmentos.array as Float32Array);
+    segmentos.needsUpdate = true;
   }
 
   dispose() {

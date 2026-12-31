@@ -60,13 +60,14 @@ onmessage = async (e: MessageEvent<PedidoDaCarga>) => {
     const carga = await assarCarga(entrada, (etapa) =>
       postMessage({ etapa } satisfies AvancoDaCarga)
     );
-    // transferência, não cópia: os 122,7 MiB do cinema e os dois mapas de
+    // transferência, não cópia: os 92 MiB do cinema e os dois mapas de
     // 1 MiB mudam de dono, não de lugar
     postMessage(carga, {
       transfer: [
         carga.poeira.buffer,
         carga.estrutura.buffer,
-        carga.bright.buffer,
+        carga.lugar.buffer,
+        carga.cor.buffer,
         ...(carga.nuvens ? [carga.nuvens.buffer] : []),
         ...(carga.celulas ? Object.values(carga.celulas).map((a: ArrayBufferView) => a.buffer) : []),
         ...(carga.pacote ? [carga.pacote.dados, carga.pacote.esp.buffer] : []),

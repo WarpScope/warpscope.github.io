@@ -68,4 +68,17 @@ describe('medirCelulas (fase7: as células saem do worker)', () => {
     console.info(`[medirCelulas] ${D} células, ${n} partículas comparadas`);
     vi.unstubAllGlobals();
   }, 120_000);
+
+  it('na placa o lugar e o tamanho seguem inteiros e a cor e o alfa ficam a 0,1 % do valor', async () => {
+    vi.stubGlobal('window', { location: { search: '' } });
+    const g = await import('./geradorDaGalaxia');
+    const { DataUtils } = await import('three');
+    const bright = Float32Array.of(0, 0, 0, 1, 1, 1, 4, 1, -8178.25, 20.5, 31000.125, 0.256, 0.994, 1.833, 5004.0625, 23.36);
+    const { lugar, cor } = g.paraAPlaca({ bright, brightCount: 2 });
+    expect([...lugar.subarray(4)]).toEqual([-8178.25, 20.5, 31000.125, 5004.0625]);
+    [0.256, 0.994, 1.833, 23.36].forEach((v, k) =>
+      expect(Math.abs(DataUtils.fromHalfFloat(cor[4 + k]) / v - 1)).toBeLessThan(0.001)
+    );
+    vi.unstubAllGlobals();
+  });
 });

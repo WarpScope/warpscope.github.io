@@ -1001,10 +1001,10 @@ function linhaDoBrilho(id: string, regua: MedidaDoCorpo | undefined): LinhaDaFic
  * creditar, e de onde veio o relevo. Crédito não confessa nada — o selo
  * que ele levava (a `proveniencia` do arquivo) brigava com o da nota.
  *
- * O SOL FICA DE FORA, e é decisão declarada: a imagem dele não é textura
- * nenhuma, é a `LEI-DA-ESTRELA` inteira (forma assada, tinta por cor,
- * granulação). Uma linha aqui seria a segunda fonte de verdade sobre um
- * assunto que tem contrato próprio.
+ * O SOL SÓ CONFESSA O GIRO, e é decisão declarada: a imagem dele não é
+ * textura nenhuma, é a `LEI-DA-ESTRELA` inteira (forma assada, tinta por
+ * cor, granulação). Uma linha sobre isso seria a segunda fonte de verdade
+ * de um assunto que tem contrato próprio; o giro acelerado não está lá.
  */
 function secaoImagem(
   id: string,
@@ -1014,7 +1014,8 @@ function secaoImagem(
   relevoDosLadrilhos = false,
   nuvemFinaDosLadrilhos = false
 ): LinhaDaFicha[] {
-  if (!manifest || id === 'sun') return [];
+  if (id === 'sun') return [linhaDoGiroNaTela()];
+  if (!manifest) return [];
   const mapa = fonteDoCanal(manifest.entradas, id, 'map');
   const altura = fonteDoCanal(manifest.entradas, id, 'height');
   const normal = fonteDoCanal(manifest.entradas, id, 'normal');
@@ -1587,6 +1588,11 @@ function linhasDoEscurecimentoNoDesenho(e: EstrelaVisitavel, x: EscurecimentoMed
   ];
 }
 
+/** O giro que se vê, no Sol e nas estrelas: tempo de tela, não a data (`rotSpeedFromPeriod`, `stellarBody.ts`). */
+function linhaDoGiroNaTela(): LinhaDaFicha {
+  return { rotulo: t('ficha.campo.giroNaTela'), valor: t('ficha.estrela.giroNaTela'), procedencia: 'artistico' };
+}
+
 /** A SEÇÃO DA IMAGEM da estrela do piloto: o que é medida e o que é desenho. */
 function secaoImagemDaEstrela(e: EstrelaVisitavel): SecaoDaFicha {
   const forja = forjaDaFicha(e);
@@ -1610,6 +1616,8 @@ function secaoImagemDaEstrela(e: EstrelaVisitavel): SecaoDaFicha {
             t('ficha.estrela.desenhoInventado', { lei: daForja ? LEI_DA_FORJA : e.superficie.granuloEmRaios.fonte }),
             'artistico'
           ),
+      // no disco liso o giro não se vê: nada a confessar
+      lisa ? null : linhaDoGiroNaTela(),
       // as concessões que a física da estrela liga (nenhuma no Sol, nenhuma
       // por nome): mais radiante que o Sol, véu; granulação abaixo do piso
       // da Forja, extrapolada

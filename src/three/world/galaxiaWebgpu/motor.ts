@@ -296,11 +296,6 @@ export class MotorDaGalaxia {
     });
   }
 
-  /** um sorteio do gerador direto na GPU (empacotado aqui, na thread) */
-  acrescentar(bright: Float32Array, n: number) {
-    this.acrescentarPacote(empacotarSorteio(bright, n, this.sorteios === 0));
-  }
-
   /** um sorteio já empacotado (`empacotarSorteio`, feito no trabalhador) */
   acrescentarPacote(pacote: SorteioEmpacotado) {
     this.fatiasDoPacote(pacote, Infinity).next();

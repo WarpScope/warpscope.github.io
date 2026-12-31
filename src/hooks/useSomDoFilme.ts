@@ -217,6 +217,10 @@ export function useSomDoFilme(directorRef: RefObject<Director | null>, disponive
 
   const abrirMesa = useCallback(() => {
     if (mesa.current) return mesa.current;
+    // o iPhone (Safari 16.4+) cala o Web Audio com a chave de silencioso; um
+    // filme toca mesmo assim, como o vídeo de qualquer página
+    const sessao = (navigator as Navigator & { audioSession?: { type: string } }).audioSession;
+    if (sessao) sessao.type = 'playback';
     const ctx = new AudioContext();
     const semVoz = () => pedir(false, pedido.current.musica);
     const semMusica = () => pedir(pedido.current.voz, false);

@@ -775,6 +775,17 @@ describe('o "Aproximar" de cometas e de lugares do céu (13/11)', () => {
     expect(atlas.alvo.distanceTo(poseDePertoDaEstrelaS('S2', maquinaDoTempo.jdVivo)!.alvo)).toBe(0);
   });
 
+  it('da S2 o Esc sobe ao buraco negro que ela circula, e só dele ao Sistema Solar', () => {
+    const { escada } = bancada();
+    escada.visitarLugar(LUGARES_DA_BUSCA.find((l) => l.id === 's2')!);
+    escada.aproximarDoCorpo();
+    const alvos = [0, 1, 2].map(() => {
+      escada.subirDegrau();
+      return escada.escadaViva.alvo?.id ?? null;
+    });
+    expect(alvos).toEqual(['s2', 'sagittarius-a', null]);
+  });
+
   it('o Esc de perto sobe UM degrau — lugar, galáxia de cima e cometa voltam à própria vista; o buraco do centro, como antes', () => {
     const passo = (ir: (e: InstanceType<typeof Escada>) => void, jd?: number) => {
       const { escada, atlas, maquinaDoTempo } = bancada();
