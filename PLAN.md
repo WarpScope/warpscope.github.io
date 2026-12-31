@@ -1,6 +1,6 @@
 WarpScope — Peso e memória, desde 31/12/2026
 
-## Peso e memória — ramo `peso-e-memoria`, sem publicar (31/12)
+## Peso e memória — publicado em 31/12 (PR 21)
 - **Pedido (31/12):** *"Ok, vamos para a próxima etapa, mas não aceitamos nenhuma regressão visual. Tem que ser um jeito smart de fazer essas otimizações."* E, sobre a régua: *"a gente sempre pode ser diferente se é para melhorar"*. A régua é não ficar pior; comparar pixel serve para achar o que mudou e olhar.
 - **O que a medida disse:** neste PC (RTX 3070, 1708×940 a 1,5) todas as vistas medidas ficam a 60 quadros, com 3,4 a 5,4 ms de placa. O peso é memória, então só ela foi mexida.
 - **Mapas de cor grandes (`b23ef455`, `compactarNaPlaca.ts`):** a placa os compacta em BC7 enquanto sobem; o arquivo baixado é o mesmo. A 45–56 dB do webp. Quem não lê BC7 (iPhone, a maioria dos celulares) segue pelo caminho de antes.
@@ -12,10 +12,10 @@ WarpScope — Peso e memória, desde 31/12/2026
 - **Saiu um teste:** o que travava o desenho da Terra letra por letra. Ele impedia melhorar o código sem proteger a imagem.
 - **Armadilha:** a prévia pelo endereço da rede (`http://192.168…`) não tem WebGPU, porque o navegador só o libera em `https` ou `127.0.0.1`: a galáxia sai pelo caminho reserva, mais granulada. Neste PC, avaliar por `http://127.0.0.1:4281`.
 - **O que sobra e não compensa agora:** bordas suavizadas (165 MiB; tirá-las serrilha a silhueta dos corpos), mapas de horizonte (85; em BC7 perdem demais), Sol de perto (96).
-- **Conferido:** 4.669 testes, tipos, lint, `memoria.mjs` (Cinema), `pacote-smoke`, `voo-smoke` e `filme-smoke`; 11 trocas de corpo no meio da compactação, sem erro da placa e com a memória de volta. O `memoria.mjs` caiu uma vez em duas: +189 MB no 3º ciclo, que sumiram na amostra seguinte (limpeza atrasada, não vazamento). Não rodados: `atlas-smoke` e o de acessibilidade, que esta mudança não toca.
-- **Falta:** a palavra dele para publicar; um celular de verdade. **Passo possível:** ASTC, o formato dos celulares, pela mesma porta; não dá para testar aqui.
+- **Conferido:** 4.669 testes, tipos, lint, `memoria.mjs` (Cinema), `pacote-smoke`, `voo-smoke` e `filme-smoke`; 11 trocas de corpo no meio da compactação, sem erro da placa e com a memória de volta. O `memoria.mjs` caiu uma vez em duas: +189 MB no 3º ciclo, que sumiram na amostra seguinte (limpeza atrasada, não vazamento). O `atlas-smoke` passou inteiro, em partes; as falhas eram dele: comparava por md5 com 1 ou 2 px de tremor desta placa, e não conhecia o embalo do toque novo (até 2 s) nem o voo de volta à escala real (3 s). Não rodado: o de acessibilidade, que esta mudança não toca.
+- **Publicar (31/12):** *"Pode publicar todas as melhorias que a gente fez"*. **Falta:** um celular de verdade. **Passo possível:** ASTC, o formato dos celulares, pela mesma porta; não dá para testar aqui.
 
-## Consertos pequenos — ramo `consertos-pequenos`, sem publicar (31/12)
+## Consertos pequenos — publicado em 31/12 (PR 21)
 - **Pedido (31/12):** *"o que ele recomendar junto com você, eu quero que vocês sigam em frente"* (o Gemini e o Claude); a lista e a ordem são dos dois (`capturas/coordenacao-gemini/06-resposta-e-decisao.md`).
 - **Cometa:** a linha da órbita passa por ele. Os pontos são contados do próprio cometa e o mais perto dele é ele; antes, no Encke de perto, a linha nem aparecia no quadro.
 - **S2:** o Esc sobe ao buraco negro que ela circula; só dali ao Sistema Solar.
@@ -27,7 +27,7 @@ WarpScope — Peso e memória, desde 31/12/2026
 - **Próxima obra, dos dois:** peso e memória (144 e os picos de memória), depois as imagens (230). Perguntas antigas: anel verde fora da faixa, não; rotação das estrelas pelo relógio, arquivada (31/12, palavra dele e do Gemini: a escala de tempo é outra e esconderia os efeitos; o giro acelerado se confessa na Ficha do Sol e das estrelas); botão de alta atividade do Sol, não; nuvem sombreando nuvem, depois.
 - **Ficha do Sol e das estrelas:** a seção "a imagem" diz que o giro na tela é acelerado cerca de 15 mil vezes e não para com o relógio do app. As de disco liso (Sirius) ficam sem a linha: nelas o giro não se vê.
 - **Conferido:** tipos, lint e 4.665 testes; fotos e ferramentas em `capturas/consertos-1231/`.
-- **Falta:** a palavra dele para publicar e um iPhone de verdade.
+- **Falta:** um iPhone de verdade.
 
 ## Ar de Vênus, Marte, Titã e Plutão — no ar desde 31/12 (PR 20, `3c0677f8`), conferido no site
 - **Pedido (30/12, pela coordenação, com o aceite dele):** uma prévia integrada com o ar dos quatro mundos, a revisão do enquadramento do Sol e a avaliação global, SEM publicar, PR ou merge em `main`. O ramo já contém `3528dd4e` (raios e abertura, junção `d42e4e11`).

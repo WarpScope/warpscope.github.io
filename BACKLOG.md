@@ -22,3 +22,4 @@
 - Não refeito na rodada de fotos de 31/12: capa Céu parada ~3 s durante a carga, e o reflexo do Sol no mar em vista rasante estourando em bloco salmão (falta a pose exata).
 - iPhone no silencioso: o filme já pede para tocar (`navigator.audioSession`, 31/12); falta ouvir num aparelho.
 - Jápeto: o quadrado de crateras com borda reta no lado escuro (`capturas/escolhas-1231/japeto-antes-agora-v2.jpg`) é o limite de uma foto da Cassini na imagem de cor, não o relevo; consertar é refazer a imagem (item 230).
+- Raios em cruz das estrelas (`clarao.ts`): as 32 vagas são disputadas pelo céu inteiro, fora da tela inclusive, e as um pouco mais fracas (Três Marias, Bellatrix) viram ponto. O ajuste está pronto e espera o sim ou o não dele: tag `arquivo/wt-brilho`, `capturas/cinema-1812/reescrita/brilho-das-estrelas.md`.
