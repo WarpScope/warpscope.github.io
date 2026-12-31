@@ -3,6 +3,7 @@ import {
   ALTURA_DO_TOPO_DO_AR_KM,
   COMPRIMENTOS_DE_ONDA_UM,
   ESPALHAMENTO_MULTIPLO,
+  GLSL_CHAPMAN,
   RAIO_ANGULAR_DO_SOL_NA_TERRA,
   RAIO_DO_AR_KM,
   tauRayleighAoNivelDoMar,
@@ -87,21 +88,7 @@ const vec3 TAU_AEROSSOL = vec3(0.0); // ar limpo — sem poeira nem fumaça
 const float ALTURA_DE_ESCALA_KM = ${ALTURA_DE_ESCALA_KM.toFixed(1)};
 const float RAIO_DO_AR_KM = ${RAIO_DO_AR_KM.toFixed(4)};
 
-// e^(y²)·erfc(y) para y >= 0, sem exponencial: A&S 7.1.26 até 3, a
-// série assintótica 7.1.23 dali em diante
-float erfcEscalada(float y) {
-  if (y < 3.0) {
-    float t = 1.0 / (1.0 + 0.3275911 * y);
-    return t * (0.254829592 + t * (-0.284496736 + t * (1.421413741 + t * (-1.453152027 + t * 1.061405429))));
-  }
-  float q = 1.0 / (y * y);
-  return 0.5641895835 / y * (1.0 - q * (0.5 - q * (0.75 - q * 1.875)));
-}
-// a massa de ar de Chapman, x = (R + h)/H, mu = cos χ em [0, 1]
-float massaDeArDeChapman(float x, float mu) {
-  return sqrt(1.5707963 * x) * erfcEscalada(sqrt(0.5 * x) * mu);
-}
-vec3 transmitanciaDoSol(float alturaKm, float cosZenite) {
+${GLSL_CHAPMAN}vec3 transmitanciaDoSol(float alturaKm, float cosZenite) {
   float x = (RAIO_DO_AR_KM + alturaKm) / ALTURA_DE_ESCALA_KM;
   float excesso = massaDeArDeChapman(x, clamp(cosZenite, 0.0, 1.0)) - massaDeArDeChapman(x, 1.0);
   return exp(-(TAU_RAYLEIGH + TAU_AEROSSOL) * exp(-alturaKm / ALTURA_DE_ESCALA_KM) * excesso);

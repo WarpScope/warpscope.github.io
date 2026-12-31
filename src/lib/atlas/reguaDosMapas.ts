@@ -77,6 +77,8 @@ export interface MedidaDoCorpo {
   fonteDoMapa: string;
   confianca: string;
   ancora?: SegundaAncora;
+  /** o R de nenhum texel desce abaixo do G (regra 5 de `regua-dos-mapas.mjs`); a suavidade é a largura da transição em ln(R/G) */
+  pisoDoVermelho?: { suavidade: number };
 }
 
 // As três fontes (`fonteDoNivel`, `fonteDaCor`, `fonteDoMapa`) saem na ficha dos dois idiomas: são
@@ -114,6 +116,10 @@ export const REGUA_DOS_MAPAS: Readonly<Record<string, MedidaDoCorpo>> = {
     valor: 0.17, S: 1, fonteDoNivel: 'Mallama+2017 (p V)',
     BG: { BV: 1.36 }, RG: { VRc: 0.82 }, fonteDaCor: 'Mallama+2017',
     matiz: 'foto', fonteDoMapa: 'Solar System Scope 8k (Viking)', confianca: 'alta',
+    // o gelo é branco na foto e ficava turquesa com o R cortado à metade. O gelo que a Phoenix expôs é branco
+    // levemente quente (R/G ≈ 1,2, B/G ≈ 0,8: Blaney+2009, em Khuller+2021, doi:10.5281/zenodo.4653768); da
+    // calota não achamos medida de órbita. A suavidade é escolha nossa: mexer o menos possível no resto do planeta
+    pisoDoVermelho: { suavidade: 0.12 },
   },
   phobos: {
     valor: 0.068, S: 1.28, fonteDoNivel: 'HRSC 538 nm (p); S(H,G)',
@@ -394,6 +400,7 @@ export interface AlvoDoMapa {
   RG: number;
   matiz: Matiz;
   ancora?: SegundaAncora;
+  pisoDoVermelho?: { suavidade: number };
 }
 
 /** O alvo da régua para um corpo: p0 = valor / S e as razões de cor. Corpo fora da tabela: erro. */
@@ -406,5 +413,6 @@ export function alvoDoMapa(id: string): AlvoDoMapa {
     RG: razaoRG(m.RG),
     matiz: m.matiz,
     ...(m.ancora ? { ancora: m.ancora } : {}),
+    ...(m.pisoDoVermelho ? { pisoDoVermelho: m.pisoDoVermelho } : {}),
   };
 }

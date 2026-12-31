@@ -356,7 +356,7 @@
   z-index: var(--camada-dialogo);
   padding: var(--pad-painel);
   font-size: 0.75rem;
-  font-weight: 300;
+  font-weight: 400;
 }
 /* A ENTRADA E A SAÍDA NA MESA — e no telefone, fatia 9 — moraram AQUI,
    em dois `@keyframes`, até o C1 do plano de motion

@@ -309,6 +309,17 @@
   color: var(--texto);
   animation: espera-entra var(--t-entrada) var(--curva) 0.5s backwards;
 }
+/* quanto do chão da primeira cena já chegou: só aparece com o que contar, e só anda quando chega */
+.hud-root[data-fase='journey'] .filme-rodape .filme-espera::after {
+  content: '';
+  display: block;
+  width: 7rem;
+  height: 2px;
+  margin: 0.7em auto 0;
+  border-radius: 1px;
+  opacity: calc(var(--abertura-parte, 0) * 1000);
+  background: linear-gradient(to right, var(--texto-2) calc(var(--abertura-parte, 0) * 100%), rgba(255, 255, 255, 0.16) 0);
+}
 @keyframes espera-entra {
   from { opacity: 0; }
 }
@@ -354,7 +365,7 @@
 .caption-sub {
   color: var(--texto-2);
   font-size: 1rem;
-  font-weight: 300;
+  font-weight: 400;
   letter-spacing: 0.04em;
   line-height: 1.45;
   margin-top: 0.4rem;

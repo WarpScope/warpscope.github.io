@@ -519,7 +519,7 @@ describe('o passo do palco publica o chão do anel como `<id>-anel`', () => {
       friaNoGate: false,
       aCaminho: false,
       subindo: false,
-      passos: 0,
+      passos: 0, faltam: 0,
     };
     passoDoPalco([posto], quadroDoPalcoVazio(), {
       palco,
@@ -648,7 +648,7 @@ describe('o passo do palco separa o corpo A CAMINHO do frio no gate', () => {
       friaNoGate: false,
       aCaminho: false,
       subindo: false,
-      passos: 0,
+      passos: 0, faltam: 0,
     };
     passoDoPalco([posto], quadro, {
       palco,

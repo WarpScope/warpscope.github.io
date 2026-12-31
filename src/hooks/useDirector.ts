@@ -10,7 +10,7 @@ import type { EstadoDaBussola } from '../three/cinematic/atlasRig';
 import { Director } from '../three/director';
 import type { EstadoDaEscada, EstadoDaQualidade, LoadStage, Phase } from '../three/director';
 import type { NamedStar } from '../three/config';
-import { lerPortaRotulos3d, lerPortaToque } from '../lib/beta';
+import { lerPortaGrao, lerPortaRotulos3d, lerPortaToque } from '../lib/beta';
 import {
   FORCA_DA_LENTE,
   lerPortaDaBarra,
@@ -379,6 +379,7 @@ export function useDirector(fios: FiosDoDirector) {
       onOrientacao: orientacao,
       onLuzDoRoteiro: setLuzDoRoteiro,
       onAberturaPorVir: setAberturaPorVir,
+      onParteDaAbertura: (parte) => rootRef.current?.style.setProperty('--abertura-parte', `${parte}`),
       onFecharGavetas: fecharGavetas,
       // a falha DEPOIS do boot (contexto perdido, exceção em quadro) cai
       // no MESMO véu das três falhas de carga — o App decide a copy pela
@@ -433,7 +434,11 @@ export function useDirector(fios: FiosDoDirector) {
         // escolha ao Director. Para um tier explícito a chamada é a
         // reconciliação de sempre — o engine já o aplicou, e o
         // `setQuality` reconhece o no-op.
-        const escolha = lerPortaQualidade(query.get('q'));
+        // SEM `?q=` VALE O AUTO (31/12/2026, escolha dele: até aqui quem chegava
+        // ficava preso em Cinema): começa no máximo e só desce onde o aparelho
+        // não aguenta. A foto (`?shot=`) não: a mesma URL dá sempre a mesma tela.
+        const escolha =
+          lerPortaQualidade(query.get('q')) ?? (query.has('shot') ? null : 'auto');
         if (escolha) d.setQuality(escolha);
         // a pose da entrada pela proporção da tela e pelo nível já resolvido
         // (fatia 4) — antes da lente, logo abaixo, que é a primeira a lê-la
@@ -461,6 +466,7 @@ export function useDirector(fios: FiosDoDirector) {
         // lib/beta.ts, fora do selo por doutrina dele)
         if (lerPortaRotulos3d(query)) d.setRotulos3d(true);
         d.setToqueNovo(lerPortaToque(query));
+        d.definirGrao(lerPortaGrao(query));
 
         // o lugar vem do endereço COMO CHEGOU: o do recomeço já saiu da
         // barra na primeira linha deste efeito (`chegadaDaVisita`)

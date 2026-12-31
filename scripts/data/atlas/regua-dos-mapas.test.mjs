@@ -135,4 +135,30 @@ describe('a régua dos mapas', () => {
     perto(r.razaoDaAncora, 9.5, 0.02);
     perto(r.medias[1], 0.21, 0.01);
   });
+
+  it('o piso do vermelho: o gelo branco da foto vermelha sai branco e não turquesa, a média de R segue a medida, G e B não mudam', () => {
+    const sorteio = lcg(23);
+    const pixels = new Uint8Array(3 * W * H);
+    const gelo = (k) => k < 8 * W; // a calota: as 8 linhas do topo
+    for (let k = 0; k < W * H; k += 1) {
+      const tom = 0.7 + 0.3 * sorteio();
+      pixels.set((gelo(k) ? [235, 235, 235] : [205 * tom, 105 * tom, 60 * tom]).map(Math.round), 3 * k);
+    }
+    const alvo = { p0: 0.17, BG: 0.52, RG: 1.54, matiz: 'foto' };
+    const nivela = (mais) => nivelaMapa({ pixels, largura: W, altura: H, canais: 3, alvo: { ...alvo, ...mais } });
+    const antes = nivela({});
+    const depois = nivela({ pisoDoVermelho: { suavidade: 0.12 } });
+    const RGdoGelo = (r) => LINEAR_DO_BYTE[r.pixels[0]] / LINEAR_DO_BYTE[r.pixels[1]];
+    expect(RGdoGelo(antes)).toBeLessThan(0.7);
+    perto(RGdoGelo(depois), 1, 0.03);
+    perto(depois.medias[0], 0.17 * 1.54, 0.01);
+    let piorDoChao = 0;
+    let mudouGouB = 0;
+    for (let k = 0; k < W * H; k += 1) {
+      if (depois.pixels[3 * k + 1] !== antes.pixels[3 * k + 1] || depois.pixels[3 * k + 2] !== antes.pixels[3 * k + 2]) mudouGouB += 1;
+      if (!gelo(k)) piorDoChao = Math.max(piorDoChao, Math.abs(depois.pixels[3 * k] - antes.pixels[3 * k]));
+    }
+    expect(mudouGouB).toBe(0);
+    expect(piorDoChao).toBeLessThanOrEqual(6);
+  });
 });

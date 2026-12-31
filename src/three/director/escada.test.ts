@@ -246,6 +246,21 @@ const TERRA = paraPc(posicaoDaTerraUA(EPOCA_JD_TDB, null));
 const RAIO_JUPITER = raiosDoGigantePc('jupiter').a;
 
 describe('o degrau `corpo` de um corpo que não é a Terra', () => {
+  it('o Sol fica a prumo no próprio polo, e o tique do relógio não o tomba', () => {
+    const { escada, camera, aplicar } = bancada();
+    // o polo, o olhar e o alto da câmera num plano só: 0° de tombo
+    const tombo = () => {
+      const olhar = camera.position.clone().normalize();
+      const noPlano = (v: THREE.Vector3) => v.clone().projectOnPlane(olhar);
+      return (noPlano(camera.up).angleTo(noPlano(poloDe('sun'))) * 180) / Math.PI;
+    };
+    escada.focarNoCorpo('sun', 'corpo');
+    expect(tombo()).toBeLessThan(0.01);
+    escada.recomporAlvo();
+    aplicar();
+    expect(tombo()).toBeLessThan(0.01);
+  });
+
   it('`?foco=jupiter&ver=corpo` enquadra Júpiter — e o tique do relógio o mantém', () => {
     const { escada, atlas, camera, aplicar } = bancada();
 

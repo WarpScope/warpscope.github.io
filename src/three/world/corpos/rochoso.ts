@@ -56,10 +56,21 @@ import { BODY_AXES, IAU_ORIENTATIONS } from '../../../lib/atlas/iauOrientation';
 import type { PoliticaDeLuz } from '../../../lib/atlas/luz';
 import {
   GLSL_LUZ_DA_VISITA,
+  clareadoDoLadoEscuro,
   escreverLuzDaVisita,
   ganhoDoGlobo,
   uniformsDaLuzDaVisita,
 } from '../../../lib/atlas/luzDaVisita';
+import {
+  AR_DOS_MUNDOS,
+  CASCA_DO_AR_FRAG,
+  CASCA_DO_AR_VERT,
+  GLSL_AR_DOS_MUNDOS,
+  bordaDoAr,
+  filtrarPeloAr,
+  uniformsDoAr,
+  zDoTopo,
+} from '../../../lib/atlas/arDosMundos';
 import {
   GLSL_SOMBRA_ECLIPSE,
   PARES_DE_ECLIPSE,
@@ -538,6 +549,7 @@ uniform sampler2D uMapaDia;
 uniform vec3 uDirSolLocal;  // corpo→Sol, frame LOCAL (unitário)
 uniform vec3 uCamLocal;     // câmera no frame local, em raios de a
 uniform float uLuzGanho;    // ganhoDoGlobo(dUA da CADEIA) — o escalar único
+uniform float uClareado;    // clareadoDoLadoEscuro (só Jápeto, só na assistida)
 uniform vec3 uNormalEsc;    // (1, a/c, a/b): gradiente do elipsoide em p
 uniform vec3 uEscalaLocal;  // (1, c/a, b/a): ponto real do elipsoide
 varying vec3 vLocal;
@@ -553,6 +565,19 @@ ${GLSL_NORMAL_DO_MAPA}
 ${GLSL_SOMBRA_DO_HORIZONTE}
 ${GLSL_RUIDO_DE_VALOR}
 ${GLSL_GRAO_DO_CLOSE}
+// O chão escuro clareado: o fator sai do brilho da REGIÃO (o nível de ~3° do
+// mapa), não do pixel, e por isso o contraste e a cor de cada cratera ficam os
+// do mapa. A curva é monótona: o escuro nunca passa o claro.
+float fatorDoClareado() {
+  if (uClareado <= 0.0) return 1.0;
+  float nivel = log2(float(textureSize(uMapaDia, 0).x) / 128.0);
+  float y = dot(textureLod(uMapaDia, vUv, nivel).rgb, vec3(0.2126, 0.7152, 0.0722)) / 0.09;
+  return 1.0 + uClareado / (1.0 + y * y * y);
+}
+// Vênus, Marte, Titã e Plutão (arDosMundos.ts); nos outros o bloco não existe
+#ifdef COM_AR
+${GLSL_AR_DOS_MUNDOS}
+#endif
 void main() {
   vec3 n = normalDoCorpo(vLocal, uNormalEsc);
   vec3 nGeo = n;
@@ -567,6 +592,7 @@ void main() {
     : normalComBumpDoAlbedo(n, pElip, alturaDoAlbedo(albedo));
   // E: o grão do close, DEPOIS da normal — o ruído não é relevo
   albedo *= graoDoClose(vUv, vLocal);
+  albedo *= fatorDoClareado();
   // o horizonte assado: o relevo tapa SÓ a direta; o céu visível SÓ a
   // lanterna (1 exato sem o portão)
   float sombraRelevo = sombraDoHorizonte(nGeo, vUv, uDirSolLocal);
@@ -580,6 +606,9 @@ void main() {
   vec3 fill = lanternaDeLeitura(n, normSeguro(uCamLocal - pElip), sombras);
   fill *= visibilidadeDoCeu(vUv);
   gl_FragColor = vec4(albedo * luzDoGlobo(luzSol, fill), 1.0);
+#ifdef COM_AR
+  gl_FragColor.rgb = arSobreODisco(gl_FragColor.rgb, nGeo, normSeguro(uCamLocal - pElip), pElip);
+#endif
 }
 `;
 
@@ -1026,6 +1055,9 @@ export interface OpcoesDoRochoso extends OpcoesDeTextura {
   config: ConfigDoRochoso;
 }
 
+/** Quanto a malha de 128 gomos fica por dentro da esfera (a flecha da corda). */
+const FLECHA_DA_ESFERA = Math.cos(Math.PI / 128);
+
 export class RochosoResolvido {
   readonly group = new THREE.Group();
 
@@ -1067,6 +1099,10 @@ export class RochosoResolvido {
   private geoAnel: THREE.RingGeometry | null = null;
   private anel: THREE.Mesh | null = null;
   private matAnel: THREE.ShaderMaterial | null = null;
+  /** a casca do ar — só os mundos com ficha em `AR_DOS_MUNDOS` */
+  private ar: THREE.Mesh | null = null;
+  private matAr: THREE.ShaderMaterial | null = null;
+  private readonly bordaDoAr = { altura: 0, zNaBeira: 0, forca: 1, raioDoTopo: 1 };
   /** S4 (item 134): só Encélado tem jatos — ver `plumas.ts`. */
   private plumas: PlumasDeEncelado | null = null;
   /** o quadro das plumas, REUSADO (zero alocação por tick, M4 da casa) */
@@ -1091,6 +1127,14 @@ export class RochosoResolvido {
   /** o estado do último tick — somente leitura; o centro é VIVO. */
   get estadoVivo(): Readonly<EstadoDoRochoso> {
     return this.estado;
+  }
+
+  /** a luz de uma fonte distante através do ar deste mundo (`filtrarPeloAr`),
+   *  multiplicada em `luz`; `direcao` é a unitária câmera → fonte, na cena */
+  filtrarPeloAr(direcao: THREE.Vector3, raioAngular: number, luz: [number, number, number]) {
+    if (!this.ar || !this.matAr || !this.group.visible) return;
+    const d = this.vTmp.set(direcao.dot(this.vX), direcao.dot(this.vY), direcao.dot(this.vZ));
+    filtrarPeloAr(this.config.id, this.matAr.uniforms.uCamLocal.value as THREE.Vector3, d, raioAngular, luz);
   }
 
   /** o id da casa ('mercury'…'deimos') — o Director registra por ele. */
@@ -1325,8 +1369,19 @@ export class RochosoResolvido {
     // os MESMOS dois uniformes; quem decide o que fazer com eles é o
     // fragmento (a LS ignora o `s`).
     escreverLuzDaVisita(u, q.politica, 0, q.luzDoRoteiro, ganho);
+    u.uClareado.value = clareadoDoLadoEscuro(this.config.id, q.politica, q.luzDoRoteiro);
     // a sombra do eclipse — o mesmo fio das irmãs (sem deriva: casca única)
     escreverSombraDeEclipse(u, this.sombra, this.vX, this.vY, this.vZ, 0);
+
+    // O AR: a pose e a luz são as do globo (os mesmos uniforms); por quadro
+    // só muda a largura da borda, que nunca cai abaixo de um pixel.
+    if (this.ar && this.matAr) {
+      this.ar.matrix.copy(sup.matrix);
+      const b = bordaDoAr(this.config.id, this.estado.diametroPx / 2, this.bordaDoAr);
+      const uAr = this.matAr.uniforms;
+      (uAr.uArBorda.value as THREE.Vector3).set(b.altura, b.zNaBeira, b.forca);
+      uAr.uArRaioDoTopo.value = b.raioDoTopo / FLECHA_DA_ESFERA;
+    }
 
     // S4 — OS JATOS. Mesma matriz da casca (mesmo frame IAU, mesma
     // escala do elipsoide: as fissuras ficam grudadas nas listras) e os
@@ -1422,6 +1477,7 @@ export class RochosoResolvido {
     // `uAlbedoBase` nunca é lido por um fragmento vivo — o cinza neutro é
     // só o padrão do uniform.
     const albedo: readonly [number, number, number] = [0.5, 0.5, 0.5];
+    const comAr = this.config.id in AR_DOS_MUNDOS;
     this.matSuperficie = new THREE.ShaderMaterial({
       vertexShader: esculpido
         ? ESCULPIDO_VERT
@@ -1467,6 +1523,7 @@ export class RochosoResolvido {
         uDirSolLocal: { value: new THREE.Vector3(1, 0, 0) },
         uCamLocal: { value: new THREE.Vector3(0, 0, 4) },
         uLuzGanho: { value: 1 },
+        uClareado: { value: 0 },
         // o gradiente EXATO do elipsoide no ponto da esfera unitária (o
         // cabeçalho diz a conta)
         uNormalEsc: {
@@ -1475,7 +1532,9 @@ export class RochosoResolvido {
         uEscalaLocal: { value: new THREE.Vector3(1, this.razaoC, this.razaoB) },
         ...uniformsDaLuzDaVisita(),
         ...uniformsDeEclipseNeutros(),
+        ...(comAr ? uniformsDoAr(this.config.id) : {}),
       },
+      ...(comAr ? { defines: { COM_AR: '' } } : {}),
       // corpo resolvido OPACO: escreve e testa o depth do palco (F0)
       depthWrite: true,
       depthTest: true,
@@ -1490,6 +1549,33 @@ export class RochosoResolvido {
     if (relevo) relevoNoFantasma(this.superficie, this.matSuperficie);
     this.superficie.matrixAutoUpdate = false;
     this.group.add(this.superficie);
+
+    if (comAr) {
+      this.matAr = new THREE.ShaderMaterial({
+        vertexShader: CASCA_DO_AR_VERT,
+        fragmentShader: CASCA_DO_AR_FRAG,
+        uniforms: {
+          ...this.matSuperficie.uniforms,
+          uArBorda: { value: new THREE.Vector3(1, 0, 1) },
+          uArRaioDoTopo: { value: 1 },
+          uArZDoTopo: { value: zDoTopo(this.config.id) },
+        },
+        // como o limbo da Terra: luz + (1 − alfa) × o fundo, só o anel
+        blending: THREE.CustomBlending,
+        blendSrc: THREE.OneFactor,
+        blendDst: THREE.OneMinusSrcAlphaFactor,
+        blendEquation: THREE.AddEquation,
+        transparent: true,
+        depthWrite: false,
+        depthTest: true,
+        side: THREE.BackSide,
+      });
+      this.ar = new THREE.Mesh(this.geometria, this.matAr);
+      this.ar.matrixAutoUpdate = false;
+      this.ar.frustumCulled = false; // a casca passa da esfera que o corte mede
+      this.ar.renderOrder = 7.5; // o da Terra: depois das estrelas que a névoa tapa
+      this.group.add(this.ar);
+    }
 
     // S4 — os jatos nascem com a casca e morrem com ela; o gate deles é
     // o da malha densa (48 px, `posicionar`).
@@ -1590,6 +1676,7 @@ export class RochosoResolvido {
     this.matSuperficie?.dispose();
     this.geoAnel?.dispose();
     this.matAnel?.dispose();
+    this.matAr?.dispose();
     this.plumas?.dispose();
     this.texturas.dispose();
   }

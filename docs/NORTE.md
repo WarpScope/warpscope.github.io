@@ -124,17 +124,18 @@ com cara própria, e os anéis vistos de dentro.
   fronteira é preço declarado, não bug.
 ## Filme
 - Tese: *o universo não mudou; nós mudamos de lugar.* O filme galáctico
-  (193 s, 25 planos) vem primeiro; um segundo filme solar de 4 min
-  (Terra/Lua, Júpiter/Io, Saturno/luas, afastamento) está na fila — item
-  210 do PENDENCIAS.
+  (193 s, 25 planos) veio primeiro; o que abre pelo botão desde 29/12 é o
+  `luz`, com voz e música.
 - A abertura (parede de fogo + hélice exponencial) só muda com nova
   comparação visual e aval do dono — composição já aprovada. Filmes são
   roteiro (JSON) lido por um motor declarativo único, nunca reescrita do
   núcleo do app (`src/three/cinematic/`).
 ## UI e URL
 - Nada no painel recarrega a página; **detecção nunca decide, medição
-  sugere, o visitante escolhe**. Sem `?q=` o tier é constante (cinema); a
-  URL espelha a ESCOLHA, nunca o tier vivo do Auto.
+  sugere, o visitante escolhe**. Sem `?q=` vale o Auto (escolha dele,
+  31/12/2026): todos começam em cinema, e a medição só desce onde o aparelho
+  não aguenta, sem subir de volta sozinha. A URL espelha a ESCOLHA, nunca o
+  tier vivo do Auto.
 - Camadas moram na GAVETA, e só nela — não duplicar em Ajustes. Decisão
   do dono, 22/08: *"vários elementos que hj estão em ajustes na verdade
   deveriam ser camadas?"*

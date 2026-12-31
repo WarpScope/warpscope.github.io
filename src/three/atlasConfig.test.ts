@@ -207,15 +207,15 @@ describe('os quatro estados do seletor (Ajustes D)', () => {
       });
     // manual, medida boa: nada a sugerir — o painel não inventa alarme
     expect(
-      estado({ escolha: 'cinema', tier: 'cinema', medicao: { fps: 59.6, sugestao: 'cinema' } })
+      estado({ escolha: 'cinema', tier: 'cinema', medicao: { fps: 59.6, sugestao: 'cinema', semFolego: 0 } })
     ).toBe('Qualidade Cinema, e o quadro anda a 60 quadros/s.');
     // manual, medida ruim: SUGERE e nada mais — o tier não se mexeu
     expect(
-      estado({ escolha: 'cinema', tier: 'cinema', medicao: { fps: 28.2, sugestao: 'alta' } })
+      estado({ escolha: 'cinema', tier: 'cinema', medicao: { fps: 28.2, sugestao: 'alta', semFolego: 0 } })
     ).toBe('Qualidade Cinema, a 28 quadros/s — Alta deve andar melhor.');
     // auto: diz onde a medição pousou, que é a pergunta que sobra
     expect(
-      estado({ escolha: 'auto', tier: 'alta', medicao: { fps: 51, sugestao: 'alta' } })
+      estado({ escolha: 'auto', tier: 'alta', medicao: { fps: 51, sugestao: 'alta', semFolego: 0 } })
     ).toBe('Auto: a medição pôs a qualidade em Alta, a 51 quadros/s.');
     // sem medida ainda: diz "medindo" em vez de fingir um número
     expect(estado({ escolha: 'auto', tier: 'cinema', medicao: null })).toContain('medindo');
@@ -228,7 +228,7 @@ describe('os quatro estados do seletor (Ajustes D)', () => {
       estado({
         escolha: 'cinema',
         tier: 'cinema',
-        medicao: { fps: 59.6, sugestao: 'cinema' },
+        medicao: { fps: 59.6, sugestao: 'cinema', semFolego: 0 },
         amostras: 0,
       })
     ).toBe('Qualidade Cinema (Personalizado), e o quadro anda a 60 quadros/s.');

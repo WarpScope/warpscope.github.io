@@ -122,7 +122,7 @@ describe('os lugares do céu', () => {
       expect(naBusca.d, naBusca.id).toBe(daFicha);
     }
     const d = (id: string) => LUGARES_DA_BUSCA.find((l) => l.id === id)!.d;
-    expect(d('pleiades')).toBe(136.2);
+    expect(d('pleiades')).toBe(134.84);
     expect(d('nosso-lugar')).toBeUndefined();
   });
 

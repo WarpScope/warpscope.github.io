@@ -1642,14 +1642,13 @@ export class Escada {
    * 4,00 milhões de km), que é a prova medida de que a composição
    * aguenta esta distância.
    *
-   * A DIREÇÃO é a MESMA da abertura (`casaViva`), e é decisão: descer
-   * de casa ao Sol vira um DOLLY PURO — a rampa entre degraus só mexe
-   * na distância, e o visitante não é girado enquanto atravessa quatro
-   * ordens de grandeza.
+   * O EIXO é o MESMO da abertura (`casaViva`), e é decisão: descer de
+   * casa ao Sol atravessa quatro ordens de grandeza quase sem girar o
+   * visitante.
    *
-   * SEM `polo:`: o alto da tela fica o da eclíptica. Os outros corpos
-   * passam o seu, e desde 30/12 a malha do Sol também gira pelo dela
-   * (7,25° ao lado); usá-lo aqui ainda não foi experimentado.
+   * O ALTO DA TELA é o polo do Sol, a lei dos outros corpos. Era o da
+   * eclíptica enquanto a malha não girava pelo polo IAU; desde 30/12
+   * ela gira, e o Sol ficava 5,4° torto. É só isso que a descida vira.
    */
   private aproximarDoSol() {
     if (this.phase !== 'atlas') return;
@@ -1657,7 +1656,12 @@ export class Escada {
       ORIGEM,
       this.solRaioPc,
       this.casaViva()?.eixo ?? orbitaMaisExterna().posicao,
-      { rampa: this.rampaDaEscada(), pouso: this.solRaioPc, luneta: true }
+      {
+        rampa: this.rampaDaEscada(),
+        pouso: this.solRaioPc,
+        luneta: true,
+        polo: this.poloDoCorpo('sun'),
+      }
     );
     this.enquadrarAgora();
     this.focoCorpoId = 'sun';
@@ -1848,7 +1852,7 @@ export class Escada {
           raio: this.solRaioPc,
           eixoDe: this.casaViva()?.eixo ?? orbitaMaisExterna().posicao,
           pai: null,
-          polo: null,
+          polo: this.poloDoCorpo('sun')?.clone() ?? null,
         };
       }
       // O CORPO É O QUE ESTÁ EM FOCO, e não a Terra: esta linha nasceu na

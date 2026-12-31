@@ -624,9 +624,13 @@ describe('a imagem confessa — quatro linhas com selo e o crédito sem selo (R3
   });
 
   it('brilho: o nível que repousa numa suposição ou numa média (nivelDerivado) é derivado; o medido segue medido', () => {
-    for (const id of ['iapetus', 'miranda', 'io', 'europa', 'ganymede', 'callisto']) {
+    for (const id of ['miranda', 'io', 'europa', 'ganymede', 'callisto']) {
       expect(linhaDe(id, 'brilho').procedencia, id).toBe('derivado');
     }
+    // o lado escuro clareado na luz assistida é escolha, e a linha o diz
+    expect(linhaDe('iapetus', 'brilho')).toMatchObject({ procedencia: 'artistico', valor: expect.stringContaining('2,2×') });
+    // o ar em volta é conta, com parte estimada
+    expect(linhaDe('mars', 'brilho')).toMatchObject({ procedencia: 'derivado', valor: expect.stringContaining('o ar em volta') });
     expect(linhaDe('mimas', 'brilho').procedencia).toBe('medido');
   });
 

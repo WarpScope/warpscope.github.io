@@ -22,6 +22,8 @@ import {
   MedidorDeQuadros,
   TONE_MAPPINGS,
   TravaDoVaivem,
+  autoAplica,
+  janelasSemFolego,
   farPlanePc,
   escreverPortaDaBarra,
   exposicaoNoRenderer,
@@ -597,159 +599,70 @@ describe('?poeira= — herdado do objeto não é apelido (item 5, revisão indep
 });
 
 // ============================================================
-// A TRAVA DE VAI-E-VOLTA DO AUTO (21/08). A espera (`upgradeCooldown`)
-// segura só a SUBIDA, e por isso nunca bastou: um aparelho parado na
-// fronteira dos 42 fps caía para alta, cumpria os 15 s, subia de volta
-// para cinema no teto do monitor e caía outra vez na PRIMEIRA janela de
-// medida — 17,5 s por volta, para sempre, com um mundo inteiro assado a
-// cada volta (`aoMedirOQuadro` → `setQuality('auto')` → `reassarMundo`).
-//
-// Aqui a SEQUÊNCIA de medidas é simulada, que é a única forma de julgar
-// uma máquina de estados sem GPU. As duas peças que decidem são as do
-// app (`tierMedido` e `TravaDoVaivem`); o simulador só repõe a cola —
-// o teto observado, a espera e quem aplica — nas janelas de 2,5 s.
+// O AUTO SÓ DESCE, E SÓ SEM FÔLEGO (31/12/2026, quando virou o de quem chega).
+// A SEQUÊNCIA de medidas é simulada, que é a única forma de julgar uma máquina
+// de estados sem GPU. As peças que decidem são as do app (`tierMedido`,
+// `janelasSemFolego`, `autoAplica` e `TravaDoVaivem`); o simulador só repõe a
+// cola — o teto observado, a espera e quem aplica — nas janelas de 2,5 s.
 // ============================================================
-describe('o Auto não balança para sempre (trava de vai-e-volta)', () => {
+describe('o Auto desce onde o aparelho não aguenta, e não balança', () => {
   const JANELA = 2.5;
-  const ORDEM: QualityLevel[] = ['performance', 'alta', 'cinema'];
 
-  function simular(
-    fps: Record<QualityLevel, number>,
-    segundos: number,
-    comTrava = true
-  ) {
+  /** `fps` por tier, ou por tier e instante */
+  function simular(fps: (tier: QualityLevel, t: number) => number, segundos = 600) {
     let tier: QualityLevel = 'cinema';
     let peakAvg = 0;
     let espera = 0;
+    let semFolego = 0;
     const trava = new TravaDoVaivem();
-    const trocas: { t: number; de: QualityLevel; para: QualityLevel }[] = [];
-    // por CONTAGEM de janelas, não somando 2,5 num acumulador: o passo é
-    // exato em binário, o acumulador de 240 somas não é
+    const trocas: { t: number; para: QualityLevel }[] = [];
     for (let n = 1; n * JANELA <= segundos; n++) {
       const t = n * JANELA;
-      const avg = fps[tier];
+      const avg = fps(tier, t);
       peakAvg = Math.max(peakAvg, avg);
       espera = Math.max(0, espera - JANELA);
-      const noTeto =
-        peakAvg > 20
-        && avg > peakAvg * 0.94
-        && espera <= 0
-        && !(comTrava && trava.travada);
+      const noTeto = peakAvg > 20 && avg > peakAvg * 0.94 && espera <= 0 && !trava.travada;
       const sugestao = tierMedido(tier, avg, noTeto);
-      if (sugestao === tier) continue;
-      // no simulador toda troca vem da medição — é o que ele simula
-      trava.anotar(tier, sugestao, t, true);
-      espera = ORDEM.indexOf(sugestao) < ORDEM.indexOf(tier) ? 15 : 10;
-      trocas.push({ t, de: tier, para: sugestao });
+      semFolego = janelasSemFolego(semFolego, avg);
+      if (!autoAplica(tier, { fps: avg, sugestao, semFolego })) continue;
+      trava.anotar(tier, sugestao, true);
+      espera = 15;
+      semFolego = 0;
+      trocas.push({ t, para: sugestao });
       tier = sugestao;
     }
-    return { tier, trocas, travada: trava.travada };
+    return trocas;
   }
 
-  /** o aparelho do defeito: cinema não fecha os 42, alta corre no teto */
-  const NA_FRONTEIRA: Record<QualityLevel, number> = {
-    cinema: 41,
-    alta: 60,
-    performance: 60,
-  };
-
-  it('sem a trava, dez minutos balançam sem parar — uma volta a cada 17,5 s', () => {
-    const { trocas } = simular(NA_FRONTEIRA, 600, false);
-    expect(trocas.length).toBeGreaterThan(60);
-    // ainda balançando no fim dos dez minutos: não é transitório
-    expect(trocas[trocas.length - 1].t).toBeGreaterThan(590);
-    const subidas = trocas.filter((x) => x.para === 'cinema');
-    const intervalos = subidas.slice(1).map((x, i) => x.t - subidas[i].t);
-    expect([...new Set(intervalos)]).toEqual([17.5]);
+  it('o aparelho que segura 30 quadros fica em cinema, mesmo no modo de economia', () => {
+    expect(simular(() => 30)).toEqual([]);
+    expect(simular(() => 60)).toEqual([]);
   });
 
-  it('com a trava, a volta se fecha UMA vez e a escada desarma', () => {
-    const { tier, trocas, travada } = simular(NA_FRONTEIRA, 600);
-    // cai (2,5 s) → sobe quando a espera vence (17,5 s) → cai de novo na
-    // janela seguinte (20 s), e aí a trava arma: nunca mais.
-    expect(trocas).toEqual([
-      { t: 2.5, de: 'cinema', para: 'alta' },
-      { t: 17.5, de: 'alta', para: 'cinema' },
-      { t: 20, de: 'cinema', para: 'alta' },
+  it('o fraco desce depois de 10 s, uma vez por degrau, e não volta', () => {
+    expect(simular((tier) => (tier === 'performance' ? 60 : 20))).toEqual([
+      { t: 10, para: 'alta' },
+      { t: 20, para: 'performance' },
     ]);
-    expect(travada).toBe(true);
-    expect(tier).toBe('alta');
+    expect(simular((tier) => (tier === 'cinema' ? 20 : 60))).toEqual([{ t: 10, para: 'alta' }]);
   });
 
-  it('o aparelho que SEGURA o tier não arma nada — nem troca', () => {
-    const { tier, trocas, travada } = simular(
-      { cinema: 60, alta: 60, performance: 60 },
-      600
-    );
-    expect(trocas).toEqual([]);
-    expect(travada).toBe(false);
-    expect(tier).toBe('cinema');
+  it('o engasgo de quem ainda está carregando não baixa nada', () => {
+    expect(simular((_, t) => (t <= 7.5 ? 8 : 60))).toEqual([]);
   });
 
-  it('o aparelho FRACO desce os dois degraus, tenta voltar uma vez, e para', () => {
-    const { tier, trocas, travada } = simular(
-      { cinema: 20, alta: 20, performance: 55 },
-      600
-    );
-    expect(trocas.map((x) => x.para)).toEqual([
-      'alta',
-      'performance',
-      'alta',
-      'performance',
-    ]);
-    expect(travada).toBe(true);
-    expect(tier).toBe('performance');
+  it('descer na mão não arma a trava, e subir a desarma', () => {
+    const t = new TravaDoVaivem();
+    t.anotar('cinema', 'performance', false);
+    expect(t.travada).toBe(false);
+    t.anotar('cinema', 'alta', true);
+    expect(t.travada).toBe(true);
+    t.anotar('alta', 'cinema', false);
+    expect(t.travada).toBe(false);
   });
+});
 
-  describe('a regra da trava, peça a peça', () => {
-    it('subir e cair de volta DENTRO da janela arma', () => {
-      const t = new TravaDoVaivem();
-      t.anotar('cinema', 'alta', 10, true);
-      expect(t.travada).toBe(false);
-      t.anotar('alta', 'cinema', 25, true);
-      t.anotar('cinema', 'alta', 27.5, true);
-      expect(t.travada).toBe(true);
-    });
-
-    it('...e FORA dela não arma: engasgo que passou não é fronteira', () => {
-      const t = new TravaDoVaivem();
-      t.anotar('alta', 'cinema', 25, true);
-      t.anotar('cinema', 'alta', 45.1, true);
-      expect(t.travada).toBe(false);
-    });
-
-    it('duas quedas seguidas, sem subida entre elas, não armam', () => {
-      const t = new TravaDoVaivem();
-      t.anotar('cinema', 'alta', 5, true);
-      t.anotar('alta', 'performance', 10, true);
-      expect(t.travada).toBe(false);
-    });
-
-    it('a queda que NÃO veio da medição não arma — mexer no painel não é engasgo', () => {
-      const t = new TravaDoVaivem();
-      t.anotar('alta', 'cinema', 25, false);
-      t.anotar('cinema', 'performance', 27.5, false);
-      expect(t.travada).toBe(false);
-    });
-
-    it('subir REARMA — com a trava armada, subida só pode vir do visitante', () => {
-      const t = new TravaDoVaivem();
-      t.anotar('alta', 'cinema', 25, true);
-      t.anotar('cinema', 'alta', 27.5, true);
-      expect(t.travada).toBe(true);
-      t.anotar('alta', 'cinema', 300, false);
-      expect(t.travada).toBe(false);
-    });
-
-    it('troca para o MESMO tier é não-evento', () => {
-      const t = new TravaDoVaivem();
-      t.anotar('alta', 'cinema', 25, true);
-      t.anotar('cinema', 'cinema', 26, true);
-      t.anotar('cinema', 'alta', 27, true);
-      expect(t.travada).toBe(true);
-    });
-  });
-
+describe('o medidor de quadros', () => {
   // ============================================================
   // O CHÃO DE 20 q/s (item 68, medido em 22/08). A janela somava o `dt`
   // do tick, que vem grampeado em 0,05 s para a animação não saltar um

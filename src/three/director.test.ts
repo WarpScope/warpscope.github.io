@@ -1133,12 +1133,17 @@ describe('a capa segura a abertura do filme (19/12): as duas ordens dão no mesm
     const b = {
       engine: { renderer: { domElement: { style: estilo } } },
       aberturaDoFilme: null as { quietos: number; passos: number; paradaMs: number } | null,
+      faltavamNaAbertura: 0,
+      partes: [] as number[],
       esperas: [] as boolean[],
-      events: { onAberturaPorVir: (espera: boolean) => { b.esperas.push(espera); } },
+      events: {
+        onAberturaPorVir: (espera: boolean) => { b.esperas.push(espera); },
+        onParteDaAbertura: (parte: number) => { b.partes.push(parte); },
+      },
       aberturaCoberta: false,
       sun: { assentado: true },
       quadroDoPalco: { screenHPx: 1080 },
-      noPalco: [] as { friaNoGate: boolean; aCaminho: boolean; subindo: boolean; passos: number }[],
+      noPalco: [] as { friaNoGate: boolean; aCaminho: boolean; subindo: boolean; passos: number; faltam: number }[],
       journeyT: 0,
       saltoDeCamera: false,
       rig: { duration: 84, reset() {} },
@@ -1214,11 +1219,23 @@ describe('a capa segura a abertura do filme (19/12): as duas ordens dão no mesm
     expect(b.estilo).toEqual({ transition: '', opacity: '' });
   });
 
+  it('a espera mostra a parte do chão que já chegou, e só anda quando chega', () => {
+    const b = bancada();
+    b.partir();
+    const lua = { friaNoGate: false, aCaminho: false, subindo: true, passos: 0, faltam: 0 };
+    b.noPalco.push(lua);
+    for (const faltam of [0, 80, 80, 60, 20]) {
+      lua.faltam = faltam;
+      b.avaliar(0.05);
+    }
+    expect(b.partes).toEqual([0, 0, 0, 0.25, 0.75]);
+  });
+
   it('a capa que sai antes da cena não abre o filme (29/12): passa à cortina própria, que diz que espera, até a cena chegar', () => {
     const b = bancada();
     b.cobrirAbertura(true);
     b.partir();
-    const terra = { friaNoGate: false, aCaminho: true, subindo: false, passos: 1 };
+    const terra = { friaNoGate: false, aCaminho: true, subindo: false, passos: 1, faltam: 0 };
     b.noPalco.push(terra);
     b.avaliar(0.05);
     b.cobrirAbertura(false);
@@ -1268,8 +1285,8 @@ describe('a capa segura a abertura do filme (19/12): as duas ordens dão no mesm
     for (let i = 0; i < 2 * QUADROS_QUIETOS_DA_ABERTURA; i++) b.avaliar(0.05, false);
     expect(b.pronta).toBe(false);
     expect(b.aberturaDoFilme).not.toBeNull();
-    const lua = { friaNoGate: false, aCaminho: false, subindo: true, passos: 7 };
-    const foraDaTela = { friaNoGate: false, aCaminho: false, subindo: false, passos: 0 };
+    const lua = { friaNoGate: false, aCaminho: false, subindo: true, passos: 7, faltam: 0 };
+    const foraDaTela = { friaNoGate: false, aCaminho: false, subindo: false, passos: 0, faltam: 0 };
     b.noPalco.push(lua, foraDaTela);
     b.avaliar(0.05);
     foraDaTela.passos++;

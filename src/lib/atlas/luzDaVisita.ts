@@ -496,6 +496,20 @@ export function exposicaoDoQuadro(rampa: number, politica: PoliticaDeLuz, roteir
   return rampa * 2 ** (k >= 1 ? PASSOS_DA_EXPOSICAO_REAL : PASSOS_DA_EXPOSICAO_REAL * k);
 }
 
+/**
+ * O LADO ESCURO CLAREADO, só na `assistida` (31/12/2026, escolha dele): quanto
+ * SOMAR ao ganho do chão mais escuro do corpo (1,2 = até 2,2×). Só Jápeto: o
+ * hemisfério dianteiro é carvão, o mapa o guarda em ~0,015 de albedo (o medido
+ * é 0,04) e as crateras dele sumiam na tela. A 2,2× ele chega a 0,034 — ainda
+ * abaixo do medido, e dez vezes mais escuro que o lado claro, que não muda.
+ */
+export const CLAREADO_DO_LADO_ESCURO: Readonly<Record<string, number>> = { iapetus: 1.2 };
+
+/** o clareado que a política liga: zero na luz real, em linha reta na travessia do roteiro */
+export function clareadoDoLadoEscuro(id: string, politica: PoliticaDeLuz, roteiro = 0): number {
+  return (CLAREADO_DO_LADO_ESCURO[id] ?? 0) * (1 - kDaLuz(politica, roteiro));
+}
+
 /** O molde estrutural de um `uniforms` de `THREE.ShaderMaterial` — sem
  *  importar three: esta pasta é lib pura, e o eclipse já fez assim. */
 type Uniformes = Record<string, { value: unknown }>;

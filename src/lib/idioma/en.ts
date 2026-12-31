@@ -214,9 +214,13 @@ export const EN: Record<keyof typeof PT, string> = {
   'ajustes.lente.hollywood': 'Hollywood',
   'ajustes.forcaDaLente': 'Lens strength',
   'ajustes.sujeiraDaLente': 'Lens dirt',
+  'ajustes.grao': 'Film grain',
+  'ajustes.graoNota': 'A very fine grain over the image, like movie film. Off, the image is smooth.',
+  'ajustes.grao.ligado': 'On',
+  'ajustes.grao.desligado': 'Off',
   'ajustes.qualidade': 'Quality',
   'ajustes.qualidadeNota':
-    'Switches live, with no reload. The heavy part — the galaxy population and the Sun — is rebuilt in the background and swapped in at once; until then the scene stays as it is. Auto lets the measurement choose — and nobody chooses for you without that click.',
+    'Switches live, with no reload. The heavy part — the galaxy population and the Sun — is rebuilt in the background and swapped in at once; until then the scene stays as it is. Auto is on from the start: it begins at the top and only goes down if the device cannot keep up. Any other choice fixes the quality.',
   'ajustes.avancado': 'Advanced',
   // SHORT LABEL (polish 09/06): the row is now a single line with a
   // fixed control column — "Edge smoothing" didn't fit beside the "?".
@@ -682,6 +686,8 @@ export const EN: Record<keyof typeof PT, string> = {
   'ficha.brilho.estimado': 'albedo p0 = {p0}, estimated from the measurements{ressalvas} — {fonte}',
   'ficha.brilho.mediaEstimada': '; the regolith family reaches it through an estimated mean',
   'ficha.brilho.gama': '; map contrast ×{gama} so it does not blow out',
+  'ficha.brilho.ar': '; the air around it is computed from published measurements, with one part estimated',
+  'ficha.brilho.ladoEscuro': '; in assisted light the dark side is shown up to {x}× brighter, so its craters can be seen',
   'ficha.brilho.foraDaRegua':
     'no target albedo: the composite Earth (surface, clouds, sea) stays outside the ruler that levels the other bodies',
   'ficha.campo.designacao': 'designation',

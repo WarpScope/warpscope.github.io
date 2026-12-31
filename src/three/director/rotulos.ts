@@ -46,6 +46,7 @@ import { t } from '../../lib/idioma';
 import { notaDeDistancia } from '../../lib/unidades';
 import type { CameraDaFicha } from '../../lib/atlas/ficha';
 import { cenaPcParaHeliocentricaEclipticaUA } from '../../lib/atlas/frameGalactico';
+import { raioDaBordaVisivel } from '../../lib/atlas/arDosMundos';
 import { UA_POR_PC } from '../world/planetas/planetas';
 import { foraDoAlcance } from '../core/profundidade';
 import type { Planetas } from '../world/planetas/planetas';
@@ -455,8 +456,9 @@ export class Rotulos {
    */
   private montarOclusores(
     planetas: Planetas | null,
-    estrelas?: readonly OclusorDeRotulo[],
-    jdDosCometas = Number.NaN
+    estrelas: readonly OclusorDeRotulo[] | undefined,
+    jdDosCometas: number,
+    camPos: THREE.Vector3
   ) {
     // a entrada zero é o Sol, e ela não se remonta
     this.oclusoresDeRotulo.length = 1;
@@ -481,11 +483,11 @@ export class Rotulos {
       }
       // ...e OS ANÕES E ASTEROIDES (27/12/2026), no centro onde o palco os
       // desenha: "Zosma" e "Denebola" eram escritas sobre o globo de Ceres
-      this.somarOclusores(HELIO_SEM_PONTO, this.helioPosParaRotulo);
+      this.somarOclusores(HELIO_SEM_PONTO, this.helioPosParaRotulo, camPos);
     }
     if (!planetas) return;
-    this.somarOclusores(CORPOS_DO_SISTEMA, planetas.posicoes);
-    this.somarOclusores(LUAS_DO_SISTEMA, this.luaPosParaRotulo);
+    this.somarOclusores(CORPOS_DO_SISTEMA, planetas.posicoes, camPos);
+    this.somarOclusores(LUAS_DO_SISTEMA, this.luaPosParaRotulo, camPos);
   }
 
   /** o disco sob o ponto, entre os corpos DESTE quadro — ver `discoNoPonto` (`labels.ts`) */
@@ -495,7 +497,8 @@ export class Rotulos {
 
   private somarOclusores(
     corpos: readonly { id: string; chave: string }[],
-    posicoes: Float32Array
+    posicoes: Float32Array,
+    camPos: THREE.Vector3
   ) {
     for (let i = 0; i < corpos.length && (i + 1) * 3 <= posicoes.length; i++) {
       if (corpos[i].id === 'sun') continue; // já é a entrada zero
@@ -510,7 +513,12 @@ export class Rotulos {
       o.x = x;
       o.y = y;
       o.z = z;
-      o.raio = raio;
+      // o disco que se vê vai até a borda opaca do ar (265 km em Titã): pelo
+      // chão, o nome da estrela atrás da névoa saía escrito sobre ela. Com a
+      // câmera dentro da névoa o disco para nela, senão deixaria de tapar.
+      const visivel = raio * raioDaBordaVisivel(corpos[i].id);
+      const ate = 0.999 * Math.hypot(x - camPos.x, y - camPos.y, z - camPos.z);
+      o.raio = Math.max(raio, Math.min(visivel, ate));
       o.chave = corpos[i].chave;
       this.oclusoresDeRotulo.push(o);
     }
@@ -1096,7 +1104,8 @@ export class Rotulos {
     this.montarOclusores(
       planetas,
       quadro.oclusoresDeEstrelas,
-      fase === 'atlas' ? (quadro.jd ?? Number.NaN) : Number.NaN
+      fase === 'atlas' ? (quadro.jd ?? Number.NaN) : Number.NaN,
+      cam.position
     );
     discosNaTela(cam, this.oclusoresDeRotulo, this.discos);
     // A ISENÇÃO DO ALVO SEGUIDO (item 125, F4 · O11): o corpo em foco não

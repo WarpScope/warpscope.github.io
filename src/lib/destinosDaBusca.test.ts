@@ -101,8 +101,12 @@ describe('destinosDaBusca', () => {
   it('o cartão leva aonde a prévia dele foi tirada: o corpo à distância dela, Sgr A✱ ao buraco de perto', () => {
     // a mesma tabela de `scripts/visual/previas-de-destino.mjs` (`d`, `ver`)
     expect(sistema.map((d) => d.raios)).toEqual([4, 4, 4, 7, 0, 5, undefined, undefined]);
-    expect(galaxia.filter((d) => d.raios !== undefined).map((d) => [d.id, d.raios])).toEqual([['sagittarius-a', 0]]);
-    expect(estrelas.every((d) => d.raios === undefined)).toBe(true);
+    expect(galaxia.filter((d) => d.raios !== undefined).map((d) => [d.id, d.raios])).toEqual([
+      ['pleiades', 0],
+      ['sagittarius-a', 0],
+    ]);
+    // as estrelas já perto; TRAPPIST-1 e S2 no quadro do sistema e no da órbita
+    expect(estrelas.map((d) => d.raios)).toEqual([0, 0, 0, undefined, undefined]);
   });
 
   it('o destino digitado chega aonde o cartão dele chega: a chegada é do destino, não do caminho', () => {

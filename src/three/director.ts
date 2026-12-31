@@ -11,6 +11,7 @@ import {
   GRAMPO_DO_PASSO_S,
   NEBULOSA_POR_NIVEL,
   fatorDoRelevo,
+  autoAplica,
   lerPortaExposicao,
   lerPortaGas,
   lerPortaNebulosa,
@@ -39,7 +40,6 @@ import type {
   EscolhaDeQualidade,
   EstadoDaQualidade,
   GasVolumetrico,
-  MedicaoDoQuadro,
   ModoDaLente,
   NivelDaNebulosa,
   CaminhoDaGalaxia,
@@ -324,6 +324,8 @@ interface DirectorEvents {
   onCaptionOpacity: (opacidade: number, subidaPx: number) => void;
   /** a cortina própria do filme está baixada: a primeira cena ainda chega, e o HUD diz */
   onAberturaPorVir: (espera: boolean) => void;
+  /** quanto do chão da primeira cena já chegou (0 a 1), enquanto ela é esperada */
+  onParteDaAbertura: (parte: number) => void;
   onProgress: (k: number) => void;
   onLabels: (labels: StarLabel[]) => void;
   onWarp: (k: number) => void;
@@ -1465,6 +1467,7 @@ export class Director {
    *  `null` = a do tier (`preset.lente`), no mesmo contrato de `gasForcado`.
    *  Vale fora do filme; no filme manda a da cena (`aplicarLente`) */
   private lenteForcada: ModoDaLente | null = null;
+  private graoLigado = true;
   /** ?fps=1 (E2, PLAN.md): quadros/s e os custos de `window.__poeira` na
    *  tela — `null` = porta desligada, `contadorDeFps.ts` nunca criado */
   private contadorFps: { atualizar: (agora: number) => void; descartar: () => void } | null =
@@ -1683,6 +1686,7 @@ export class Director {
     planetas: () => this.planetas,
     stars: () => this.stars,
     terra: () => this.terra?.corpo.estadoVivo ?? null,
+    rochosos: () => this.rochosos,
     jdTdb: () => this.maquinaDoTempo.jdVivo,
     escondido: (flag) => this.hide.has(flag),
     janelaDoQuadro: lerPortaSolQuadro(this.debug.get('solquadro')),
@@ -1885,7 +1889,7 @@ export class Director {
       // a sua.
       this.aplicarPoeira();
       // o preset de grão era config morta — nunca chegava ao shader
-      this.post.setGrain(this.engine.preset.grain);
+      this.aplicarGrao();
       // as amostras do alvo do composer (item 120, F1): o MSAA é do tier
       this.post.aplicarAmostras(quality);
       this.blackHole?.setQuality(quality);
@@ -1907,7 +1911,7 @@ export class Director {
     // é esta linha que faz o Auto trocar o MUNDO (a alocação inteira,
     // pela via viva da letra C) em vez de só o instrumento, que era todo
     // o alcance do auto-quality que morreu no engine.
-    this.engine.onMedicao((m) => this.aoMedirOQuadro(m));
+    this.engine.onMedicao(() => this.aoMedirOQuadro());
     // o Engine já aplicou a qualidade no próprio construtor, antes destes
     // ouvintes existirem — o estado inicial precisa ser semeado à mão.
     // A ESCALA faltava desta lista: em performance inicial o raymarch
@@ -1923,7 +1927,7 @@ export class Director {
     // aqui (nasce mais abaixo, no `stage('galaxy')`) — quem a veste com
     // a fração certa é `vestirGalaxia`, no parto dela.
     this.aplicarParticulas();
-    this.post.setGrain(this.engine.preset.grain);
+    this.aplicarGrao();
     this.post.aplicarAmostras(this.engine.quality);
     // e o React TAMBÉM é ouvinte tardio: sem esta semente o painel de
     // Ajustes nasceria mostrando o que ele chutou no `useState` em vez do
@@ -2572,7 +2576,6 @@ export class Director {
     this.stars = new StarField(starArrays, {
       expoM0: CALIBRACAO_DA_CASA.expoM0,
       sigmaPx: CALIBRACAO_DA_CASA.sigmaPx,
-      tau: 0.045,
     });
     // ...e a LUT da faixa deixa de emitir de novo a luz que este campo
     // acabou de desenhar. A curva é MEDIDA nestes mesmos arrays, então
@@ -3136,6 +3139,8 @@ export class Director {
    * quanto ele não muda.
    */
   private aberturaDoFilme: { quietos: number; passos: number; paradaMs: number } | null = null;
+  /** o máximo de ladrilhos que faltaram nesta abertura: o total de que `onParteDaAbertura` é parte */
+  private faltavamNaAbertura = 0;
 
   /**
    * O SOM DO FILME, para a abertura (29/12): com a rede cheia do terreno a tela
@@ -3188,6 +3193,7 @@ export class Director {
   /** sem `fade` a tela volta como era antes da cortina, no mesmo instante */
   private subirCortina(fade: boolean) {
     this.aberturaDoFilme = null;
+    this.faltavamNaAbertura = 0;
     const estilo = this.engine.renderer.domElement.style;
     estilo.transition = fade ? 'opacity 400ms ease-out' : '';
     estilo.opacity = fade ? '1' : '';
@@ -3215,6 +3221,9 @@ export class Director {
     if (!abertura) return;
     const porVir = this.noPalco.filter((p) => p.friaNoGate || p.aCaminho || p.subindo);
     const som = this.playbackRate === 1 ? this.somDaAbertura?.(this.currentTime) : undefined;
+    const faltam = porVir.reduce((soma, p) => soma + p.faltam, 0);
+    this.faltavamNaAbertura = Math.max(this.faltavamNaAbertura, faltam);
+    this.events.onParteDaAbertura(this.faltavamNaAbertura > 0 ? 1 - faltam / this.faltavamNaAbertura : 0);
     // só conta o que chega para o que se espera: o resto do som e os corpos fora
     // da tela descem por muito tempo, e segurariam a saída de quem falhou
     const passos = porVir.reduce((soma, p) => soma + p.passos, som?.porVir ? som.passos : 0);
@@ -4228,18 +4237,19 @@ export class Director {
    * nenhum quadro preto, nenhum "carregando".
    *
    * `auto` NÃO É TIER: é a política de aceitar a sugestão da medição.
-   * Escolhê-lo aplica a sugestão que já houver (e se não houver
-   * nenhuma, espera a próxima janela de medida) — pela MESMA via viva
-   * de qualquer outra troca. Um tier explícito devolve a política ao
+   * Escolhê-lo aplica a sugestão que já houver, pela mesma regra de quem
+   * já está nele (`autoAplica`; sem nada a aplicar, espera a próxima
+   * janela de medida) — pela MESMA via viva de qualquer outra troca. Um tier explícito devolve a política ao
    * manual: escolher Cinema é dizer *cinema*, não *cinema por ora*.
    */
   setQuality(escolha: EscolhaDeQualidade) {
-    const q = this.troca.escolher(escolha, this.engine.medicao?.sugestao);
+    const m = this.engine.medicao;
+    const q = this.troca.escolher(escolha, m && autoAplica(this.engine.quality, m) ? m.sugestao : undefined);
     if (q !== undefined && q !== this.engine.quality) {
       // (o `setSteps` que havia aqui saiu no item 145: `applyQuality`
       // dispara o `onQuality` acima, que já aplica a nebulosa inteira —
       // era a mesma escrita duas vezes, e agora seria a metade dela)
-      this.engine.applyQuality(q);
+      this.engine.applyQuality(q, escolha === 'auto');
       this.perturbar();
       void this.reassarMundo(q);
     } else this.publicarQualidade();
@@ -4250,14 +4260,12 @@ export class Director {
    * painel e para aí, que é a fronteira política da letra D: nada muda
    * de tier sem o visitante ter escolhido Auto. Em Auto ela vira troca,
    * e pela mesma porta de sempre, ou seja, com o mundo assado por trás
-   * e sem véu.
+   * e sem véu — só num momento calmo, para não trocar a imagem no meio de
+   * um gesto ou de um voo; a medida que segue ruim avisa de novo.
    */
-  private aoMedirOQuadro(m: MedicaoDoQuadro) {
-    if (this.troca.auto && m.sugestao !== this.engine.quality) {
-      this.setQuality('auto');
-      return;
-    }
-    this.publicarQualidade();
+  private aoMedirOQuadro() {
+    if (this.troca.auto && this.momentoCalmo()) this.setQuality('auto');
+    else this.publicarQualidade();
   }
 
   /** o estado inteiro da qualidade, para o HUD desenhar sem adivinhar */
@@ -4357,6 +4365,18 @@ export class Director {
     const modo = lenteEfetiva(this.phase, cena?.lenteDeCinema, this.lenteForcada ?? this.engine.preset.lente);
     if (modo !== this.post.lente) this.post.definirLente(modo);
     this.post.definirFantasmasDaLente(cena?.fantasmasDaLente ?? 1);
+  }
+
+  /** o granulado de filme (Ajustes · Granulado), ligado e desligado ao vivo */
+  definirGrao(ligado: boolean) {
+    this.graoLigado = ligado;
+    this.aplicarGrao();
+  }
+
+  /** a força é a do tier; desligado fica o pontilhado de meio nível de cor, que
+   *  o olho não vê e que impede faixas no céu escuro */
+  private aplicarGrao() {
+    this.post.setGrain(this.graoLigado ? this.engine.preset.grain : 1 / 255);
   }
 
   /** a força da lente de cinema (Ajustes · Lente), em %: mora no passe, daqui só sai o pedido */
@@ -4830,7 +4850,7 @@ export class Director {
       publicar: () => this.publicarQualidade(),
       reverter: (anterior, escolha) => {
         if (anterior !== this.engine.quality) {
-          this.engine.applyQuality(anterior);
+          this.engine.applyQuality(anterior, false);
           this.events.onReverterQualidade(escolha);
         } else this.publicarQualidade();
       },
@@ -6130,7 +6150,7 @@ export class Director {
       this.politicaDeLuz,
       this.luzDoRoteiro,
       this.visibilidadeDoSol,
-      fonte ? fonte.tinta : this.solNoQuadro.transmitanciaDoSolVisto,
+      fonte ? fonte.tinta : this.solNoQuadro.luzDoClarao,
       fonte
     );
     // o clarão de superfície que a fonte está dando agora acende os raios dele
@@ -6138,8 +6158,7 @@ export class Director {
     this.post.definirClaraoNaLente(
       this.posDoClarao,
       corpoDaFonte.claraoNaLente(cam, this.posDoClarao) * this.visibilidadeDoSol,
-      corpoDaFonte.luzDoClarao,
-      this.debug.get('raios') === '1'
+      corpoDaFonte.luzDoClarao
     );
     // o clarão lê a MESMA amplitude que o passe acabou de receber (a lei
     // dele, `amplitudeDaLente`, × a força), 0 com a lente desligada

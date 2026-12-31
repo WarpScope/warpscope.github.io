@@ -214,9 +214,13 @@ export const PT = {
   'ajustes.lente.hollywood': 'Hollywood',
   'ajustes.forcaDaLente': 'Força da lente',
   'ajustes.sujeiraDaLente': 'Sujeira da lente',
+  'ajustes.grao': 'Granulado',
+  'ajustes.graoNota': 'Um granulado bem fino sobre a imagem, como em filme de cinema. Desligado, a imagem fica lisa.',
+  'ajustes.grao.ligado': 'Ligado',
+  'ajustes.grao.desligado': 'Desligado',
   'ajustes.qualidade': 'Qualidade',
   'ajustes.qualidadeNota':
-    'Troca ao vivo, sem recarregar. A parte pesada — a população da galáxia e o Sol — é refeita em segundo plano e entra de uma vez; até lá a cena continua como está. O auto deixa a medição escolher — e ninguém escolhe por você sem esse clique.',
+    'Troca ao vivo, sem recarregar. A parte pesada — a população da galáxia e o Sol — é refeita em segundo plano e entra de uma vez; até lá a cena continua como está. O Auto já vem ligado: começa no máximo e só baixa se o aparelho não aguentar. Qualquer outra escolha fixa a qualidade.',
   'ajustes.avancado': 'Avançado',
   // ROTULO CURTO (polimento 06/09): a linha virou coluna única de
   // 13.5rem para o controle, e "Suavização de bordas" não cabia ao
@@ -726,6 +730,8 @@ export const PT = {
   'ficha.brilho.estimado': 'albedo p0 = {p0}, estimado a partir das medidas{ressalvas} — {fonte}',
   'ficha.brilho.mediaEstimada': '; a família de regolito chega a ele por uma média estimada',
   'ficha.brilho.gama': '; contraste do mapa ×{gama} para não estourar',
+  'ficha.brilho.ar': '; o ar em volta é calculado com medidas publicadas e uma parte estimada',
+  'ficha.brilho.ladoEscuro': '; na luz assistida, o lado escuro aparece até {x}× mais claro, para mostrar as crateras',
   'ficha.brilho.foraDaRegua':
     'sem albedo-alvo: a Terra composta (superfície, nuvens, mar) fica fora da régua que nivela os outros corpos',
   'ficha.campo.designacao': 'designação',

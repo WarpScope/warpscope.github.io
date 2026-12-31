@@ -1155,6 +1155,7 @@ function linhaDoRelatorio(alvo, r) {
     g: r.g.map((v) => casas(v, 4)),
     medias: r.medias.map((v) => casas(v, 4)),
     ...(r.razaoDaAncora !== undefined ? { razaoDaAncora: casas(r.razaoDaAncora, 3), razaoMedida: casas(alvo.ancora.razao, 3) } : {}),
+    ...(r.deslocamentoDoPiso !== undefined ? { pisoDoVermelho: { ...alvo.pisoDoVermelho, deslocamento: casas(r.deslocamentoDoPiso, 4) } } : {}),
   };
 }
 
@@ -1193,6 +1194,7 @@ async function gravaMapaNaRegua(cru, destino, fonte) {
       `γ ${linha.gama} (antes do teto ${linha.gamaAntesDoTeto}), g ${linha.g.join('/')}, ` +
       `área comprimida ${(100 * r.fracaoComprimida).toFixed(2)} %, acima de 1 ${(100 * r.fracaoNoTeto).toFixed(3)} %` +
       (linha.razaoDaAncora !== undefined ? `; âncora ${linha.razaoDaAncora} (medida ${linha.razaoMedida})` : '') +
+      (linha.pisoDoVermelho ? `; piso do vermelho, deslocamento ${linha.pisoDoVermelho.deslocamento}` : '') +
       `; médias R/G/B ${linha.medias.join('/')}.`
   );
   await sharp(Buffer.from(r.pixels.buffer, r.pixels.byteOffset, r.pixels.length), {
@@ -1416,20 +1418,15 @@ async function inventaCorDoMapa({ origem, rotulo, corpo, corInventada, cru, cor,
  * chave das escolhas (`chave`, `sul:1,borrado:1`) — o RGB da função, não o
  * do jpg decodificado, que o codificador muda (o mozjpeg mexe ±1 DN até
  * fora do alvo). A decisão é a do portão do relevo (`decideGravacao`), com
- * a mensagem trazida ao map.jpg. Pura: `{ grava, mensagem, sha256 }`.
+ * a mensagem do map.jpg. Pura: `{ grava, mensagem, sha256 }`.
  * `campo` é o da entrada que guarda os aprovados (`corEuropa` em Europa).
  */
 export function portaoDaCor({ rotulo, chave, rgb, aprovados, campo = 'corInventada' }) {
   const sha256 = createHash('sha256').update(rgb).digest('hex');
-  const { grava, mensagem } = decideGravacao({ nome: rotulo, chave, sha256, aprovados });
-  return {
-    grava,
-    sha256,
-    mensagem: mensagem
-      .replace('o normal.png', 'o map.jpg')
-      .replace('vazioInventado.sha256Aprovado', `${campo}.sha256Aprovado`)
-      .replace('o relevo mudou', 'a cor mudou'),
-  };
+  const decisao = decideGravacao({
+    nome: rotulo, chave, sha256, aprovados, arquivo: 'map.jpg', campo, mudou: 'a cor mudou',
+  });
+  return { ...decisao, sha256 };
 }
 
 /**

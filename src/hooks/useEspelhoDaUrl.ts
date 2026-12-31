@@ -1,4 +1,4 @@
-import { lerPortaRotulos3d, lerPortaToque } from '../lib/beta';
+import { lerPortaGrao, lerPortaRotulos3d, lerPortaToque } from '../lib/beta';
 // ============================================================
 // A URL COMO ESPELHO — o estado de gosto que nasce dela e os sete
 // escritores que a mantêm fiel (a decisão do dono: a URL espelha, não
@@ -138,6 +138,12 @@ export function useEspelhoDaUrl(dep: {
     setToqueNovo(ligado);
     directorRef.current?.setToqueNovo(ligado);
     window.history.replaceState(null, '', comParam('toque', ligado ? null : 'anterior'));
+  };
+  const [grao, setGrao] = useState(() => lerPortaGrao(new URLSearchParams(window.location.search)));
+  const trocarGrao = (ligado: boolean) => {
+    setGrao(ligado);
+    directorRef.current?.definirGrao(ligado);
+    window.history.replaceState(null, '', comParam('grao', ligado ? null : '0'));
   };
 
   const [tom, setTom] = useState<ToneMapMode>(
@@ -968,6 +974,8 @@ export function useEspelhoDaUrl(dep: {
     trocarRotulos3d,
     toqueNovo,
     trocarToqueNovo,
+    grao,
+    trocarGrao,
     alternarCamada,
     espelharFilme,
   };

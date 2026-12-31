@@ -29,6 +29,7 @@ import {
   type LuzDaLenteNoQuadro,
 } from '../world/clarao';
 import type { AnelComPerfil } from '../world/corpos/gigante';
+import type { RochosoResolvido } from '../world/corpos/rochoso';
 import type { StellarBody } from '../world/stellarBody';
 import type { Planetas } from '../world/planetas/planetas';
 import { IDS_DOS_PONTOS } from '../world/planetas/fotometria';
@@ -84,6 +85,10 @@ export class SolNoQuadro {
    * clarão — a luz do bloom sai delas. (1, 1, 1) EXATO longe da Terra.
    */
   readonly transmitanciaDoSolVisto: [number, number, number] = [1, 1, 1];
+  /** o mesmo, mais o ar de Vênus, Marte, Titã e Plutão: a luz do clarão e da
+   *  lente. Disco e ponto não levam estes: a casca de ar desenha por cima. */
+  readonly luzDoClarao: [number, number, number] = [1, 1, 1];
+  private readonly vFonte = new THREE.Vector3();
   private readonly vKm: [number, number, number] = [0, 0, 0];
   private readonly sSol: [number, number, number] = [0, 0, 0];
   /** a mesma lei para os outros pontos da camada (`Planetas.escreverArDaTerra`) */
@@ -100,6 +105,8 @@ export class SolNoQuadro {
     stars: () => StarField | undefined;
     /** o estado vivo da Terra (centro e raio equatorial em pc), ou null */
     terra: () => Readonly<{ centroPc: THREE.Vector3; raioPc: number }> | null;
+    /** os rochosos do palco: os que têm ar filtram o clarão e a lente */
+    rochosos: () => readonly { corpo: Pick<RochosoResolvido, 'filtrarPeloAr'> }[];
     /** o instante do quadro — o polo da Terra sai dele */
     jdTdb: () => number;
     /** `?nosun`/`?noclarao`/`?noplan` — os toggles de debug do director */
@@ -199,6 +206,8 @@ export class SolNoQuadro {
     sun.group.visible = !this.fios.escondido('nosun') && this.solArmado;
     this.medirOArDaTerra(q.camPos, q.dHome);
     sun.escreverTransmitancia(this.transmitanciaDoSolVisto);
+    for (let i = 0; i < 3; i++) this.luzDoClarao[i] = this.transmitanciaDoSolVisto[i];
+    this.filtrarPelosMundos(q.camPos, ORIGEM, this.fios.solRaioPc / q.dHome, this.luzDoClarao);
     // ── A REPARTIÇÃO DA LEI (M1 da LEI-DA-ESTRELA) ─────────────────────
     // UMA função pura decide, por quadro, como o Sol é desenhado — no
     // lugar das quatro rampas de antes (`cessaoAlvo` sobre disco/halo,
@@ -280,7 +289,8 @@ export class SolNoQuadro {
         expoM0: stars?.expoM0 ?? EXPO_M0,
         sigmaPx: stars?.sigmaPx ?? SIGMA_PX,
         pr: q.prAtual,
-        transmitanciaDoSol: this.transmitanciaDoSolVisto,
+        transmitanciaDoSol: this.luzDoClarao,
+        filtrarPelosMundos: (fonte, luz) => this.filtrarPelosMundos(q.camPos, fonte, 0, luz),
         visitadas: this.fios.visitadas(),
         lente: this.fios.lente(),
         aneis,
@@ -327,6 +337,17 @@ export class SolNoQuadro {
     t[0] = novo[0];
     t[1] = novo[1];
     t[2] = novo[2];
+  }
+
+  /** o ar dos outros mundos entre a câmera e uma fonte além deles */
+  private filtrarPelosMundos(
+    camPos: THREE.Vector3,
+    fonte: THREE.Vector3,
+    raioAngular: number,
+    luz: [number, number, number]
+  ) {
+    const dir = this.vFonte.copy(fonte).sub(camPos).normalize();
+    for (const m of this.fios.rochosos()) m.corpo.filtrarPeloAr(dir, raioAngular, luz);
   }
 
   private poloDaTerra() {

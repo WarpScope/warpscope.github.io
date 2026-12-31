@@ -40,6 +40,23 @@ export function massaDeArDeChapman(x: number, mu: number): number {
   return Math.sqrt(1.5707963 * x) * erfcEscalada(Math.sqrt(0.5 * x) * mu);
 }
 
+/** As duas funções acima no shader — o ar da Terra e o dos outros mundos usam estas. */
+export const GLSL_CHAPMAN = /* glsl */ `// e^(y²)·erfc(y) para y >= 0, sem exponencial: A&S 7.1.26 até 3, a
+// série assintótica 7.1.23 dali em diante
+float erfcEscalada(float y) {
+  if (y < 3.0) {
+    float t = 1.0 / (1.0 + 0.3275911 * y);
+    return t * (0.254829592 + t * (-0.284496736 + t * (1.421413741 + t * (-1.453152027 + t * 1.061405429))));
+  }
+  float q = 1.0 / (y * y);
+  return 0.5641895835 / y * (1.0 - q * (0.5 - q * (0.75 - q * 1.875)));
+}
+// a massa de ar de Chapman, x = (R + h)/H, mu = cos χ em [0, 1]
+float massaDeArDeChapman(float x, float mu) {
+  return sqrt(1.5707963 * x) * erfcEscalada(sqrt(0.5 * x) * mu);
+}
+`;
+
 const TAU = COMPRIMENTOS_DE_ONDA_UM.map(tauRayleighAoNivelDoMar);
 
 /**

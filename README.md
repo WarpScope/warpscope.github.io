@@ -146,7 +146,7 @@ de entrada só.
 | `&shot=1` | foto: zera transições CSS |
 | `&shot=2` | idem, **sem HUD** — gate visual |
 | `&play=1` | começa o filme |
-| `&q=cinema` | qualidade (`cinema`, `alta`, `performance`; `auto` deixa a medição escolher) |
+| `&q=cinema` | qualidade (`cinema`, `alta`, `performance`; sem nada, ou com `auto`, começa em `cinema` e só desce se o aparelho não aguentar) |
 | `?pos=x,y,z` `?look=x,y,z` `?fov=` | põe a câmera onde se manda — a régua das capturas; `?fov=` (15–140) só vale junto de `?pos=`, e `?pos=` tem precedência sobre todo o resto |
 | `?d=8` | distância ao alvo em RAIOS dele (pina o enquadramento; ausente = a conta de sempre, bit a bit) |
 | `?cart=off` `?cart=obs` | cartografia: `off` nem baixa os ~6 MB, `obs` usa só a observada (padrão: mistura) |

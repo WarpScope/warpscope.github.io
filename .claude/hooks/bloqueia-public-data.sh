@@ -40,6 +40,8 @@ DESTRUTIVOS = {"rm", "rmdir", "unlink", "shred", "truncate", "tee", "touch", "mk
 # mv e rsync também se a ORIGEM toca (mover para fora = apagar)
 COPIAM = {"cp", "rsync", "ditto"}
 MOVEM = {"mv", "rename"}
+# o que vem antes do comando sem mudar o que ele faz (`then rm …`, `do mv …`)
+PALAVRAS_DO_SHELL = {"if", "then", "else", "elif", "do", "while", "until", "!", "{", "("}
 # scripts que regeneram a pasta (todos os `npm run data:*`, menos o verify)
 REGENERA_NPM = re.compile(r"\bdata:(?!verify\b)[\w:-]+")
 REGENERA_NODE = re.compile(r"scripts/data/(?!verify-assets)\S+\.(m?js)\b")
@@ -162,6 +164,8 @@ def julgar_bash(comando):
     cwd = ""
     for seg in segmentos(comando):
         tokens = tokens_de(seg)
+        while tokens and tokens[0] in PALAVRAS_DO_SHELL:
+            tokens = tokens[1:]
         if not tokens:
             continue
         m = REDIRECAO.search(seg)

@@ -120,6 +120,8 @@ import {
   perieliosEmVolta,
   periodoEmDias,
 } from '../cometas';
+import { AR_DOS_MUNDOS } from './arDosMundos';
+import { CLAREADO_DO_LADO_ESCURO } from './luzDaVisita';
 import { REGUA_DOS_MAPAS, alvoDoMapa, type Matiz, type MedidaDoCorpo } from './reguaDosMapas';
 import RELATORIO_DA_REGUA from './reguaDosMapas.relatorio.json';
 import type {
@@ -962,6 +964,12 @@ function linhaDoBrilho(id: string, regua: MedidaDoCorpo | undefined): LinhaDaFic
   if (gama !== undefined && gama < 1) {
     ressalvas += t('ficha.brilho.gama', { gama: comCasas(gama, 2) });
   }
+  // o clareado do lado escuro é escolha, não medida: rebaixa o selo da linha
+  const clareado = CLAREADO_DO_LADO_ESCURO[id];
+  if (clareado !== undefined) ressalvas += t('ficha.brilho.ladoEscuro', { x: comCasas(1 + clareado, 1) });
+  // o ar em volta do disco sai de conta nossa (arDosMundos.ts), com parte estimada
+  const comAr = id in AR_DOS_MUNDOS;
+  if (comAr) ressalvas += t('ficha.brilho.ar');
   const frase = t(chave, {
     p0: decimalDoIdioma(alvoDoMapa(id).p0.toPrecision(2)),
     ressalvas,
@@ -970,7 +978,7 @@ function linhaDoBrilho(id: string, regua: MedidaDoCorpo | undefined): LinhaDaFic
   return linha(
     rotulo,
     frase,
-    picoPorModelo || esculpida || regua.nivelDerivado ? 'derivado' : 'medido'
+    clareado !== undefined ? 'artistico' : comAr || picoPorModelo || esculpida || regua.nivelDerivado ? 'derivado' : 'medido'
   );
 }
 

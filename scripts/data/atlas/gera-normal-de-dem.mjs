@@ -1975,26 +1975,30 @@ async function garantirTabela(dir, { arquivo, url, sha256: pinado }) {
  * O PORTÃO DO RELEVO INVENTADO: o normal.png só é gravado se o sha256 do RGB
  * DECODIFICADO (`sha256`) for o aprovado (`aprovados` =
  * `vazioInventado.sha256Aprovado`) para a chave das escolhas do JSON do corpo
- * (`chave`, de `chaveDasEscolhas`). Pura: `{ grava, mensagem }`.
+ * (`chave`, de `chaveDasEscolhas`). Pura: `{ grava, mensagem }`. O portão da
+ * cor (`portaoDaCor`) é o mesmo, com o `arquivo`, o `campo` e o `mudou` dele.
  */
-export function decideGravacao({ nome, chave, sha256: obtido, aprovados = {} }) {
+export function decideGravacao({
+  nome, chave, sha256: obtido, aprovados = {},
+  arquivo = 'normal.png', campo = 'vazioInventado', mudou = 'o relevo mudou',
+}) {
   const aprovado = aprovados[chave];
   if (aprovado === obtido) {
-    return { grava: true, mensagem: `${nome}: RGB aprovado para "${chave}" (sha256 ${obtido}) — gravo o normal.png.` };
+    return { grava: true, mensagem: `${nome}: RGB aprovado para "${chave}" (sha256 ${obtido}) — gravo o ${arquivo}.` };
   }
   if (aprovado === undefined) {
     return {
       grava: false,
       mensagem:
-        `${nome}: RGB ainda não aprovado para "${chave}" (sha256 ${obtido}) — o normal.png NÃO foi gravado. ` +
-        `Com o sim do dono, este hash entra em vazioInventado.sha256Aprovado["${chave}"].`,
+        `${nome}: RGB ainda não aprovado para "${chave}" (sha256 ${obtido}) — o ${arquivo} NÃO foi gravado. ` +
+        `Com o sim do dono, este hash entra em ${campo}.sha256Aprovado["${chave}"].`,
     };
   }
   return {
     grava: false,
     mensagem:
       `${nome}: o RGB (sha256 ${obtido}) não é o aprovado para "${chave}" (${aprovado}) — ` +
-      'o normal.png NÃO foi gravado: o relevo mudou desde a aprovação.',
+      `o ${arquivo} NÃO foi gravado: ${mudou} desde a aprovação.`,
   };
 }
 

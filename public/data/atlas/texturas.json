@@ -8253,8 +8253,8 @@
       "arquivo": "textures/atlas/mars/map_1024.jpg",
       "larguraPx": 1024,
       "alturaPx": 512,
-      "bytes": 115702,
-      "sha256": "87e0c2be656659f1b4c3767ebe1fb7f6560265b62700569e3ed46bfc162cc13e",
+      "bytes": 109222,
+      "sha256": "d6934da78455c98249c6208699fe6259d4cbf270f3db9a26a1205b5e0969f573",
       "origem": {
         "fonte": {
           "pt": "Solar System Scope — 8k_mars",
@@ -8270,7 +8270,16 @@
           "en": "Textures: Solar System Scope (solarsystemscope.com/textures), CC BY 4.0."
         }
       },
-      "proveniencia": "derivado"
+      "proveniencia": "derivado",
+      "nota": {
+        "pt": "foto da Viking com a cor média do planeta medida; no gelo e nas manchas mais neutras (2,4 % da área) o vermelho foi reposto por uma conta do app, para o gelo sair branco como na foto; o tom exato do gelo não foi medido",
+        "en": "Viking photo with the planet's measured mean color; on the ice and the most neutral patches (2.4 % of the area) the red was restored by a calculation in the app, so the ice comes out white as in the photo; the exact tone of the ice has not been measured"
+      },
+      "seloDaNota": "derivado",
+      "partes": {
+        "medido": 97.6,
+        "derivado": 2.4
+      }
     },
     {
       "corpo": "mars",
@@ -8278,8 +8287,8 @@
       "arquivo": "textures/atlas/mars/map_1024.webp",
       "larguraPx": 1024,
       "alturaPx": 512,
-      "bytes": 63260,
-      "sha256": "cbd76d260c8be9c6c946bc88529bc0421a845d2c2a32567cbd068158effc3384",
+      "bytes": 60734,
+      "sha256": "943b8b62a8ff552a6a5d07e0e4048c1ae4506a8688a0a2ecf42c6d62d3ebbd2d",
       "origem": {
         "fonte": {
           "pt": "Solar System Scope — 8k_mars",
@@ -8295,7 +8304,16 @@
           "en": "Textures: Solar System Scope (solarsystemscope.com/textures), CC BY 4.0."
         }
       },
-      "proveniencia": "derivado"
+      "proveniencia": "derivado",
+      "nota": {
+        "pt": "foto da Viking com a cor média do planeta medida; no gelo e nas manchas mais neutras (2,4 % da área) o vermelho foi reposto por uma conta do app, para o gelo sair branco como na foto; o tom exato do gelo não foi medido",
+        "en": "Viking photo with the planet's measured mean color; on the ice and the most neutral patches (2.4 % of the area) the red was restored by a calculation in the app, so the ice comes out white as in the photo; the exact tone of the ice has not been measured"
+      },
+      "seloDaNota": "derivado",
+      "partes": {
+        "medido": 97.6,
+        "derivado": 2.4
+      }
     },
     {
       "corpo": "mars",
@@ -8303,8 +8321,8 @@
       "arquivo": "textures/atlas/mars/map_2048.jpg",
       "larguraPx": 2048,
       "alturaPx": 1024,
-      "bytes": 411913,
-      "sha256": "e4f9b94bd2cd873d0b6bde8b8622c0504da513b13c84111a2f9df45361cfff0a",
+      "bytes": 392761,
+      "sha256": "b2dc1a252b02831ceded1b13594ad9d397c008a460a1a55847a83df3f030ef7c",
       "origem": {
         "fonte": {
           "pt": "Solar System Scope — 8k_mars",
@@ -8320,7 +8338,16 @@
           "en": "Textures: Solar System Scope (solarsystemscope.com/textures), CC BY 4.0."
         }
       },
-      "proveniencia": "derivado"
+      "proveniencia": "derivado",
+      "nota": {
+        "pt": "foto da Viking com a cor média do planeta medida; no gelo e nas manchas mais neutras (2,4 % da área) o vermelho foi reposto por uma conta do app, para o gelo sair branco como na foto; o tom exato do gelo não foi medido",
+        "en": "Viking photo with the planet's measured mean color; on the ice and the most neutral patches (2.4 % of the area) the red was restored by a calculation in the app, so the ice comes out white as in the photo; the exact tone of the ice has not been measured"
+      },
+      "seloDaNota": "derivado",
+      "partes": {
+        "medido": 97.6,
+        "derivado": 2.4
+      }
     },
     {
       "corpo": "mars",
@@ -8328,8 +8355,8 @@
       "arquivo": "textures/atlas/mars/map_2048.webp",
       "larguraPx": 2048,
       "alturaPx": 1024,
-      "bytes": 217874,
-      "sha256": "7ac9d86f0355a176d2fa320f7e5655b9e0dc873bc45a44040ecfddde0f45b79a",
+      "bytes": 211526,
+      "sha256": "85b5619a4c092a19347f2f47c11da78823c980b2f4f6240cd8f6c2c54f0b6dc9",
       "origem": {
         "fonte": {
           "pt": "Solar System Scope — 8k_mars",
@@ -8345,7 +8372,16 @@
           "en": "Textures: Solar System Scope (solarsystemscope.com/textures), CC BY 4.0."
         }
       },
-      "proveniencia": "derivado"
+      "proveniencia": "derivado",
+      "nota": {
+        "pt": "foto da Viking com a cor média do planeta medida; no gelo e nas manchas mais neutras (2,4 % da área) o vermelho foi reposto por uma conta do app, para o gelo sair branco como na foto; o tom exato do gelo não foi medido",
+        "en": "Viking photo with the planet's measured mean color; on the ice and the most neutral patches (2.4 % of the area) the red was restored by a calculation in the app, so the ice comes out white as in the photo; the exact tone of the ice has not been measured"
+      },
+      "seloDaNota": "derivado",
+      "partes": {
+        "medido": 97.6,
+        "derivado": 2.4
+      }
     },
     {
       "corpo": "mars",
@@ -8353,8 +8389,8 @@
       "arquivo": "textures/atlas/mars/map_4096.jpg",
       "larguraPx": 4096,
       "alturaPx": 2048,
-      "bytes": 1430755,
-      "sha256": "4351ee0db250b776cce02d12f5ffe1b4d088007ac5f4adfb46beb9f1ca0e0e18",
+      "bytes": 1373707,
+      "sha256": "054065f7d411e5bc0a155965913c83d21415107921440c613816bc8aa465c273",
       "origem": {
         "fonte": {
           "pt": "Solar System Scope — 8k_mars",
@@ -8370,7 +8406,16 @@
           "en": "Textures: Solar System Scope (solarsystemscope.com/textures), CC BY 4.0."
         }
       },
-      "proveniencia": "derivado"
+      "proveniencia": "derivado",
+      "nota": {
+        "pt": "foto da Viking com a cor média do planeta medida; no gelo e nas manchas mais neutras (2,4 % da área) o vermelho foi reposto por uma conta do app, para o gelo sair branco como na foto; o tom exato do gelo não foi medido",
+        "en": "Viking photo with the planet's measured mean color; on the ice and the most neutral patches (2.4 % of the area) the red was restored by a calculation in the app, so the ice comes out white as in the photo; the exact tone of the ice has not been measured"
+      },
+      "seloDaNota": "derivado",
+      "partes": {
+        "medido": 97.6,
+        "derivado": 2.4
+      }
     },
     {
       "corpo": "mars",
@@ -8378,8 +8423,8 @@
       "arquivo": "textures/atlas/mars/map_4096.webp",
       "larguraPx": 4096,
       "alturaPx": 2048,
-      "bytes": 783942,
-      "sha256": "efad22937903694a24000d17ca614818670a2ee69265b3790c2aecfaf99541de",
+      "bytes": 767678,
+      "sha256": "f88439d507a0fdea600a1afab7641a26cc97ab19a1f791fa6309b05a5cd8fd57",
       "origem": {
         "fonte": {
           "pt": "Solar System Scope — 8k_mars",
@@ -8395,7 +8440,16 @@
           "en": "Textures: Solar System Scope (solarsystemscope.com/textures), CC BY 4.0."
         }
       },
-      "proveniencia": "derivado"
+      "proveniencia": "derivado",
+      "nota": {
+        "pt": "foto da Viking com a cor média do planeta medida; no gelo e nas manchas mais neutras (2,4 % da área) o vermelho foi reposto por uma conta do app, para o gelo sair branco como na foto; o tom exato do gelo não foi medido",
+        "en": "Viking photo with the planet's measured mean color; on the ice and the most neutral patches (2.4 % of the area) the red was restored by a calculation in the app, so the ice comes out white as in the photo; the exact tone of the ice has not been measured"
+      },
+      "seloDaNota": "derivado",
+      "partes": {
+        "medido": 97.6,
+        "derivado": 2.4
+      }
     },
     {
       "corpo": "mars",
@@ -8403,8 +8457,8 @@
       "arquivo": "textures/atlas/mars/map.jpg",
       "larguraPx": 8192,
       "alturaPx": 4096,
-      "bytes": 7427919,
-      "sha256": "3e4afe5ee4ee11a7648e9c7309231bf76e308e14393f132de3340be978e9f38f",
+      "bytes": 7261694,
+      "sha256": "a36f528413c0fd1caa5b68eec7116a61536c4b859e48e1ac7847fcc1316f714a",
       "origem": {
         "fonte": {
           "pt": "Solar System Scope — 8k_mars",
@@ -8420,7 +8474,16 @@
           "en": "Textures: Solar System Scope (solarsystemscope.com/textures), CC BY 4.0."
         }
       },
-      "proveniencia": "medido"
+      "proveniencia": "medido",
+      "nota": {
+        "pt": "foto da Viking com a cor média do planeta medida; no gelo e nas manchas mais neutras (2,4 % da área) o vermelho foi reposto por uma conta do app, para o gelo sair branco como na foto; o tom exato do gelo não foi medido",
+        "en": "Viking photo with the planet's measured mean color; on the ice and the most neutral patches (2.4 % of the area) the red was restored by a calculation in the app, so the ice comes out white as in the photo; the exact tone of the ice has not been measured"
+      },
+      "seloDaNota": "derivado",
+      "partes": {
+        "medido": 97.6,
+        "derivado": 2.4
+      }
     },
     {
       "corpo": "mars",
@@ -8428,8 +8491,8 @@
       "arquivo": "textures/atlas/mars/map.webp",
       "larguraPx": 8192,
       "alturaPx": 4096,
-      "bytes": 3639726,
-      "sha256": "d1740d5e97574720f3f77b8ad9a2cd07b2bf0fa2a2bac5f58a1d34b70f0bc044",
+      "bytes": 3604002,
+      "sha256": "1db4e47d1b894f03a821847f3485b6cf580e1fdac5752b143125ccfcbf70751c",
       "origem": {
         "fonte": {
           "pt": "Solar System Scope — 8k_mars",
@@ -8445,7 +8508,16 @@
           "en": "Textures: Solar System Scope (solarsystemscope.com/textures), CC BY 4.0."
         }
       },
-      "proveniencia": "derivado"
+      "proveniencia": "derivado",
+      "nota": {
+        "pt": "foto da Viking com a cor média do planeta medida; no gelo e nas manchas mais neutras (2,4 % da área) o vermelho foi reposto por uma conta do app, para o gelo sair branco como na foto; o tom exato do gelo não foi medido",
+        "en": "Viking photo with the planet's measured mean color; on the ice and the most neutral patches (2.4 % of the area) the red was restored by a calculation in the app, so the ice comes out white as in the photo; the exact tone of the ice has not been measured"
+      },
+      "seloDaNota": "derivado",
+      "partes": {
+        "medido": 97.6,
+        "derivado": 2.4
+      }
     },
     {
       "corpo": "mars",

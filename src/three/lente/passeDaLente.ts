@@ -81,6 +81,17 @@ export function lenteComOSolDeRaio(raio: number): number {
   return 1 - suave(Math.log2(a / 2), Math.log2(b / 2), Math.log2(raio));
 }
 
+/** O que o dono recusou (28/12, nas palavras dele em 30/12): os raios "num ponto muito claro do sol
+ *  quando muito próximo". Na foto que ele viu o disco tinha 0,64 da altura da tela; a faixa em que
+ *  somem, entre 1/3 e 1/2, é escolha nossa. Só o Sol: nas outras estrelas ele não recusou nada. */
+export const SOL_SEM_RAIOS: readonly [number, number] = [1 / 3, 1 / 2];
+
+/** Quanto dos raios de um clarão do SOL fica com o disco dele deste raio (frações da altura da tela). */
+export function raiosComOSolDeRaio(raio: number): number {
+  const [a, b] = SOL_SEM_RAIOS;
+  return 1 - suave(a / 2, b / 2, raio);
+}
+
 /**
  * O FATOR DE CADA RECEITA: o look development somou o reflexo DEPOIS do
  * ACES (Narkowicz) em modo tela sobre a foto do app; aqui ele entra no HDR
@@ -497,11 +508,8 @@ const VERTICE_TELA = /* glsl */ `
 /**
  * OS RAIOS DE UM CLARÃO DE SUPERFÍCIE: seis braços finos (a íris de seis
  * lâminas da Hollywood), com o vermelho mais longo que o azul, e um miolo
- * macio, no lugar do clarão, enquanto dura o flash. Seguem `DISCO_ASSUNTO`
- * como o resto da lente: de longe acendem, com a estrela grande no quadro
- * não — o dono recusou a exceção de perto (28/12); a lente das estrelas
- * distantes fica como sempre foi. `?raios=1`, que os força de perto, é só
- * de teste.
+ * macio, no lugar do clarão, enquanto dura o flash. Acendem em toda estrela e
+ * distância, menos com o Sol enorme na tela (`raiosComOSolDeRaio`).
  */
 const FRAGMENTO_CLARAO = /* glsl */ `
   precision highp float;
@@ -826,6 +834,7 @@ export class PasseDaLente extends Pass {
   /** a fonte deste quadro: o Sol (origem, raio do Sol) ou a visitada */
   private readonly posDaFonte = new THREE.Vector3();
   private raioDaFonte = RAIO_DO_SOL_NA_CENA;
+  private fonteEhOSol = true;
   private largura = 1;
   private altura = 1;
 
@@ -1055,6 +1064,7 @@ export class PasseDaLente extends Pass {
     transmitancia: readonly [number, number, number],
     fonte: FonteDoReflexo | null = null
   ) {
+    this.fonteEhOSol = fonte === null;
     if (fonte) {
       this.posDaFonte.copy(fonte.pos);
       this.raioDaFonte = fonte.raioPc;
@@ -1071,10 +1081,9 @@ export class PasseDaLente extends Pass {
     this.enabled = this.amplitude > 0;
   }
 
-  /** O clarão de superfície da fonte neste quadro (depois de `atualizar`): o lugar na cena, a força (0 = nenhum)
-   *  e se os raios são forçados com a estrela como assunto do quadro (`?raios=1`, só de teste). */
-  definirClarao(pos: THREE.Vector3, forca: number, luz: THREE.Vector4, sempre: boolean) {
-    const f = this.modo === 'nenhuma' ? 0 : sempre ? forca : forca * this.lenteComAFonteDaqui();
+  /** O clarão de superfície da fonte neste quadro (depois de `atualizar`): o lugar na cena e a força (0 = nenhum). */
+  definirClarao(pos: THREE.Vector3, forca: number, luz: THREE.Vector4) {
+    const f = this.modo === 'nenhuma' ? 0 : this.fonteEhOSol ? forca * raiosComOSolDeRaio(this.raioDoSolNaTela()) : forca;
     this.forcaDoClarao = f > 0.004 ? f : 0;
     if (this.forcaDoClarao === 0) return;
     this.posDoClarao.copy(pos);
@@ -1082,11 +1091,11 @@ export class PasseDaLente extends Pass {
     this.enabled = true;
   }
 
-  private lenteComAFonteDaqui(): number {
+  private raioDoSolNaTela(): number {
     const cam = this.camera;
-    if (!(cam instanceof THREE.PerspectiveCamera)) return 0;
+    if (!(cam instanceof THREE.PerspectiveCamera)) return Infinity;
     const alfa = Math.asin(Math.min(0.999, this.raioDaFonte / cam.position.distanceTo(this.posDaFonte)));
-    return lenteComOSolDeRaio(Math.tan(alfa) / (2 * Math.tan(THREE.MathUtils.degToRad(cam.getEffectiveFOV()) / 2)));
+    return Math.tan(alfa) / (2 * Math.tan(THREE.MathUtils.degToRad(cam.getEffectiveFOV()) / 2));
   }
 
   private desenharClarao(renderer: THREE.WebGLRenderer, alvo: THREE.WebGLRenderTarget) {

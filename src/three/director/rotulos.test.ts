@@ -568,7 +568,11 @@ describe('a rampa dos nomes: 250 ms para entrar, 750 ms para sair', () => {
 // ============================================================
 describe('os oclusores de rótulo são os corpos do quadro (item 115)', () => {
   /** o Atlas com a Terra na origem e uma estrela alinhada atrás dela */
-  function noAtlasComGlobo(raioDaTerra: number | null, raioDeCeres: number | null = null) {
+  function noAtlasComGlobo(
+    raioDaTerra: number | null,
+    raioDeCeres: number | null = null,
+    lua?: { id: string; raio: number }
+  ) {
     const rotulos = new Rotulos({
       onLabels: () => {},
       onDest: () => {},
@@ -576,10 +580,12 @@ describe('os oclusores de rótulo são os corpos do quadro (item 115)', () => {
       onLente: () => {},
       onCamera: () => {},
       beatDaViagem: () => ({}) as JourneyMeta,
-      raioFisicoDe: (id) => (id === 'earth' ? raioDaTerra : id === 'ceres' ? raioDeCeres : null),
+      raioFisicoDe: (id) =>
+        id === lua?.id ? lua.raio : id === 'earth' ? raioDaTerra : id === 'ceres' ? raioDeCeres : null,
     });
     // o anão é escrito pelo palco, no centro onde o globo dele é desenhado
     if (raioDeCeres !== null) rotulos.escreverPosicaoDeLua('ceres', new THREE.Vector3(0, 0, 0));
+    if (lua) rotulos.escreverPosicaoDeLua(lua.id, new THREE.Vector3(0, 0, 0));
     const cam = new THREE.PerspectiveCamera(58, 1.6, 0.001, 1000);
     cam.position.set(0, 0, 5);
     cam.lookAt(0, 0, 0);
@@ -607,6 +613,12 @@ describe('os oclusores de rótulo são os corpos do quadro (item 115)', () => {
     const chaves = noAtlasComGlobo(null, 0.3);
     expect(chaves).not.toContain('Atrás');
     expect(chaves).toContain('AoLado');
+  });
+
+  it('a névoa opaca de Titã esconde a estrela que passa por cima do chão dela', () => {
+    // 'AoLado' passa a 1,41 do centro: fora do chão (1,35), dentro da névoa (1,49)
+    expect(noAtlasComGlobo(null, null, { id: 'rhea', raio: 1.35 })).toContain('AoLado');
+    expect(noAtlasComGlobo(null, null, { id: 'titan', raio: 1.35 })).not.toContain('AoLado');
   });
 
   it('sem raio (nenhum globo) as duas estrelas nascem — é o estado de antes', () => {

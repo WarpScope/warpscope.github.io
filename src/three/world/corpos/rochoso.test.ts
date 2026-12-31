@@ -265,9 +265,9 @@ describe('3. a figura — BODY_AXES e o gradiente EXATO do elipsoide', () => {
 // 4. A classe, com carga INJETADA (nenhum fetch de verdade)
 // ------------------------------------------------------------
 
-const flush = async () => {
-  for (let i = 0; i < 8; i++) await Promise.resolve();
-};
+// uma volta inteira do laço de eventos: esvazia TODAS as promessas da carga
+// injetada, sem contar quantos `await` o carregador faz
+const flush = () => new Promise<void>((pronto) => setTimeout(pronto, 0));
 
 function rochosoDeTeste(
   id: string,

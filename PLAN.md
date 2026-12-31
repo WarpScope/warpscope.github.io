@@ -1,15 +1,52 @@
-WarpScope — Cinco consertos da terceira auditoria, desde 30/12/2026
+WarpScope — Ar dos mundos, Sol a prumo e abertura numa prévia só, desde 30/12/2026
 
-## Cinco consertos da terceira auditoria — PR 19, publicação autorizada por ele em 30/12
-- **Pedido (30/12):** "Conserto link, eixo do Sol, falha, chegada e ícone; o ar nos mundos fica depois". O ar de Titã, Vênus, Marte e Plutão fica para outra rodada.
+## Ar de Vênus, Marte, Titã e Plutão — ramo `atmosferas-atlas`, sem publicar (31/12)
+- **Pedido (30/12, pela coordenação, com o aceite dele):** uma prévia integrada com o ar dos quatro mundos, a revisão do enquadramento do Sol e a avaliação global, SEM publicar, PR ou merge em `main`. O ramo já contém `3528dd4e` (raios e abertura, junção `d42e4e11`).
+- **O que faltava:** os quatro tinham a borda seca em toda posição do Sol, e contra o Sol Titã, Vênus e Plutão viravam um disco preto.
+- **O ar (`ce7ef4e8`, `src/lib/atlas/arDosMundos.ts`):** uma ficha por mundo e uma conta só, com as fontes e o que é lido ou estimado escritos no cabeçalho. Quem não tem ficha não muda. Sai pela luz comum da visita, então vale no Atlas, no voo e nos filmes, assistida ou real.
+- **Limites confessados:** Plutão fica a ±50 % da tabela de Cheng 2017; Vênus a ~20 % da curva de brilho medida. Não entram a camada solta de Titã a ~500 km nem as ~20 camadas finas de Plutão. Com o Sol quase exatamente atrás (179,5°) Titã e Plutão fecham o anel; Marte não acende. Em luz real Plutão contra o Sol fica quase preto.
+- **Atrás da névoa (`37be6038`):** o disco visível de Titã passa 265 km do chão. O clarão do Sol, a lente e os nomes das estrelas agora medem por ele; antes o Sol brilhava na frente da névoa.
+- **Sol a prumo (`4c9d14c7`):** a visita ao Sol usa o polo dele, como os outros corpos (era exceção só porque a malha girava noutro eixo, o que o PR 19 corrigiu). Inclinação na tela de −5,4° para 0°. Os links antigos abrem no mesmo lugar, virados esses graus; nenhum filme mudou de câmera.
+- **Custo (cena, neste PC):** até +10 % do desenho da cena (Titã rente, 2,04 → 2,24 ms; telefone emulado 1,80 → 1,98 ms). Em celular de verdade não foi medido.
+- **Conferido:** testes completos, tipos, lint e `pacote-smoke` com os dados da Terra e da Lua. Terra, Saturno, Júpiter, a órbita de Marte e a abertura saem iguais ao PR 19 (diferença máxima 1 em 255); a Lua, idêntica. Provas e ferramentas em `capturas/atmosferas-atlas-1230/` (`depois-v5/par.jpg`, `depois-v5/limites.jpg`, `rente-v3.jpg`, `g-voo-par.jpg`, `sol-par.jpg`, `filme-par-*.jpg`).
+- **Gelo de Marte (31/12, com o "sim" dele ao ensaio B):** a calota saía turquesa porque a correção de cor corta o vermelho do planeta à metade; a regra 5 da régua dos mapas (`pisoDoVermelho`, só Marte) não deixa o vermelho descer do verde. Calota norte R/G 1,00 e B/G 0,93; média do planeta igual à medida; fora do gelo a diferença mediana é ΔE 1,1. O tom exato do gelo não foi medido (não achamos medida de órbita), e a Ficha diz isso. Para regerar: a foto de antes da régua é `git show 7a1deaf9^:public/textures/atlas/mars/map.jpg`, como doador do `--offline`. Fotos: `capturas/calota-marte-1231/MARTE-ANTES-DEPOIS.jpg`.
+- **A prévia:** `npm run build` e `node capturas/filme-com-som-1228/ferramentas/previa.mjs 4281 <dist> <IP desta rede>`.
+- **Falta:** ele ver, a palavra dele para publicar e um celular de verdade.
+
+## Pendências avaliadas e enxugadas — ramo `atmosferas-atlas`, sem publicar (31/12)
+- **Pedido (31/12):** "concordo com suas recomendaçoes da avaliacao." A avaliação, item por item, está em `capturas/pendencias-1231/AVALIACAO.md` na raiz.
+- **Coordenação:** o plano semanal do Codex acabou; por alguns dias coordena o Gemini, no app Antigravity. Quem vai até lá é o Claude; texto longo vai em `capturas/coordenacao-gemini/`.
+- **Consertos simples feitos:** cinco cartões da busca, peso da letra Inter, dois testes que caíam sem defeito, mensagem do portão da cor, trava dos dados depois de `then`/`do`, distância das Plêiades (134,84 pc, a das estrelas) e a extinção do campo de estrelas com um valor só.
+- **Listas:** `BACKLOG.md` e `docs/PENDENCIAS.md` ficam só com o que está aberto.
+- **Os 22 que só se resolviam no app:** fotografados em 31/12, na prévia; fotos, roteiros e folhas em `capturas/conferencia-pendencias-1231/`, veredito no fim da `AVALIACAO.md`. O que é defeito de verdade foi para o `BACKLOG.md`, sem conserto nesta rodada.
+- **As sete escolhas (31/12):** "1B, 2B, 3B, 4B, 5B, 6B, 7B. O resto fica como está." Fotos em `capturas/escolhas-1231/`.
+  - Feitas: a Busca chega no degrau do botão "Aproximar" (quem clica no céu segue com o botão), as Plêiades de perto, cinco capas novas, o lado escuro de Jápeto até 2,2× na luz assistida, o interruptor do granulado (`?grao=0`) e o Auto para quem chega sem `?q=` (só desce, abaixo de 28 quadros/s por 10 s, num momento calmo).
+  - Desfeita por ele: o relevo de Tritão, *"Pode deixar tritão então como está"* (31/12). A página trazia um número errado (~40 % medido; são ~13 %, Schenk 2021) e não dizia que ele já recusara o mesmo ensaio em 04/10 (`git show ca71be40:PLAN-TRITAO.md`). Não voltar a propor sem medida nova.
+  - Ficam como estão, sem voltar à lista: luas de Urano, Hipérion, Sagittarius A✱, lente no Sol de longe, Próxima b e os botões do filme sobre o Sol.
+- **Pedido dele (31/12):** nada de "remendando em cima de remenda": antes de mexer num item da lista, procurar o que o app já faz e o que já foi decidido sobre ele.
+- **O Gemini procurou regressões (31/12), e cada achado foi conferido no código** (`capturas/coordenacao-gemini/04-resposta-do-gemini.md`):
+  - Consertados: o selo acusava "porta não declarada" com o granulado desligado; clicar em Auto no painel ou escolher a Alta na mão furava a regra de só descer sem fôlego; quatro raízes do ar ganharam o piso do Direct3D 11; a Ficha confessa o ar calculado; as estrelas não repetem mais na tabela dos cartões a regra da Busca.
+  - Não procede: a troca do Auto no meio do filme. Com um aparelho lento fingido, o pior quadro foi 69 ms, a memória não passou do pico de antes e a fluidez foi de 17 para 35 quadros/s (`capturas/escolhas-1231/filme-auto-semfoto.mjs`).
+  - Fica assim: o duplo clique nas Plêiades chega perto, como o cartão, porque os lugares usam uma tabela só; numa estrela ele segue parando longe, com o botão "Aproximar".
+- **Publicação (31/12):** à pergunta "Quer que eu publique a prévia atual no site do WarpScope?" ele respondeu *"Pede ajuda do Gemini Neon, o que ele recomendar junto com você, eu quero que vocês sigam em frente."* O Gemini recomendou publicar com o juiz de acessibilidade verde, e ele passou inteiro (`capturas/publicacao-1231/a11y.txt`). Pedido e resposta: `capturas/coordenacao-gemini/05-*` e `06-*`.
+- **Falta:** um telefone de verdade.
+
+## Cinco consertos da terceira auditoria — no ar desde 30/12 (PR 19, `450bdd3b`), conferido no site
+- **Pedido (30/12):** "Conserto link, eixo do Sol, falha, chegada e ícone; o ar nos mundos fica depois".
 - **Língua do link (`ad632a6c`):** `/sobre/pt.html` abre em português mesmo para quem já escolheu inglês.
 - **Ícone e buscadores (`9fcca928`):** ícone novo (arte nossa, gosto dele), `robots.txt`, `sitemap.xml`, endereço oficial e as duas línguas da apresentação ligadas.
 - **Link da chegada (`6f91c516`):** copiado durante a chegada pela Terra, reabre sem linhas de órbita nem nomes, como estava na tela.
 - **Falha num painel (`7a0cf570`, `Protecao.tsx`):** só o painel some, e volta ao ser reaberto; se cair a tela inteira, aparece um aviso com "Tentar novamente". Vale para erro ao desenhar um painel; erro dentro da cena 3D não passa por aqui.
 - **Eixo do Sol (`35fde411`):** polo norte da IAU no lugar da inclinação solta. As manchas ficam em faixas deitadas e mudam de lugar em tudo que mostra o Sol. No filme `luz`, `solMancha` e `solLimbo` foram miradas de novo; as outras tomadas, o `solar` e o `galactico` não mudaram de câmera.
 - **Laços do Sol se julgam com o filme TOCANDO:** eles nascem com o tempo de tela. No filme corrido já estão na borda quando ela chega; quem pula direto para lá (`t=57`) vê ~1,5 s só o filamento escuro, e os laços completos entre 3 e 7 s.
-- **Aberto:** no Atlas a visita ao Sol segue com o polo da eclíptica no alto, e não o dele (`aproximarDoSol`).
 - **Conferido:** 4.656 testes, tipos e lint; pacote montado com os dados da Terra e da Lua aprovado no `pacote-smoke` (sem eles, 404 dos índices é esperado). Provas em `capturas/consertos-auditoria-1230/` (`sol-hoje-e-novo-v2.jpg`, `prancha-falha.jpg`, `prancha-chegada.jpg`). Falta aparelho de verdade.
+
+## Raios das estrelas e espera da abertura — dentro de `atmosferas-atlas`, sem publicar (31/12)
+- **Pedido dele (30/12):** "pode fazer, e me traz as imagens de antes e depois".
+- **Raios:** somem só no Sol muito grande na tela (entre 1/3 e 1/2 da altura, faixa escolhida por nós; na foto que ele recusou eram 0,64). Nas outras estrelas e distâncias aparecem.
+- **Abertura:** o aviso da voz conta os seus 6 s só depois que a imagem abre, e uma linha mostra quanto do chão da Lua já chegou.
+- **Conferido:** `npm run done` e fotos sobre `450bdd3b`, em `capturas/raios-e-abertura-1230/saida/base-450bdd3b/` (as quatro `PRANCHA-*`; a 4 vale a `-v2`). As de `saida/antigas-base-1220e460/` são da base velha.
+- **Falta:** ele ver as imagens, a palavra dele para publicar, e um celular de verdade.
 
 ## Controles e toque novo — publicado em 30/12 (PR 18, `1220e460`)
 - **Conferido no ar em 30/12.** Falta ele sentir num telefone de verdade.
@@ -129,7 +166,7 @@ WarpScope — Cinco consertos da terceira auditoria, desde 30/12/2026
 
 ### Etapa 4, anãs vermelhas e o clarão na lente (`d0aa6869`, `2507eddc`)
 - **`claraoDaEstrela(teffK, nivel)`** dá ritmo, força e brancura do clarão a cada estrela; no Sol devolve exatamente 1, 1, 0. Fontes: Namekata 2017 (arXiv 1710.11325) e Kowalski 2014 (1411.3723); TRAPPIST-1 mostra clarões mais frios (2210.11103), e isso não entrou.
-- **Seis raios na lente:** só durante o flash, no lugar do clarão, na força que o visitante escolheu; com a lente desligada, nada. Seguem a regra do dono de 13/10 e somem com a lente quando a estrela é o assunto (`DISCO_ASSUNTO`, `59a743c6`). **Decidido pelo Felipe em 28/12:** a recusa é só dos raios do clarão sobre o Sol de perto; a lente das estrelas distantes, e do Sol distante, fica como sempre foi. O código já fazia isso; só a anotação mudou. `?raios=1`, que os força de perto, é só de teste.
+- **Seis raios na lente:** só durante o flash, no lugar do clarão, na força que o visitante escolheu; com a lente desligada, nada. **Nas palavras do Felipe (30/12):** o que ele recusou foram os raios "num ponto muito claro do sol quando muito próximo", e só isso. Por isso somem só no Sol, com o disco entre 1/3 e 1/2 da altura da tela (`SOL_SEM_RAIOS`; na foto recusada ele tinha 0,64). A regra larga de antes (toda estrela, a partir de 1/12) foi escolha nossa, anotada como se fosse dele. A lente normal não mudou.
 
 ### Validação no app normal (28/12)
 - **Com e sem lente, relógio normal e a 11,6 dias por segundo, no Sol e em Proxima:** `r7/grade-sol.mp4` (o estado final), `r3/grade-proxima.mp4`. É da lente só a estrela de seis pontas do flash; arcos, fitas, corda e casca são iguais nos dois lados. O relógio acelerado muda manchas e regiões, não o ritmo do evento.

@@ -84,6 +84,8 @@ export interface EstadoNoPalco {
   chaoPorVir?: boolean;
   /** conta que muda a cada pedaço que chega do que falta para mostrar o corpo (a cortina de abertura a vigia) */
   passos?: number;
+  /** quantos ladrilhos da vista ainda não chegaram */
+  faltam?: number;
   raioPc: number;
   centroPc: THREE.Vector3;
   cede?: number;
@@ -143,8 +145,9 @@ export interface PostoNoPalco<T extends AtorDoPalco = AtorDoPalco> {
    * também (`SUBINDO_ACIMA_DE_PX`)
    */
   subindo: boolean;
-  /** `EstadoNoPalco.passos` deste quadro */
+  /** `EstadoNoPalco.passos` e `faltam` deste quadro */
   passos: number;
+  faltam: number;
 }
 
 /**
@@ -307,6 +310,7 @@ export function passoDoPalco(
       (e.diametroPx ?? 0) > SUBINDO_ACIMA_DE_PX &&
       noConeDaTela(e.raioPc, e.centroPc, quadro);
     posto.passos = e.passos ?? 0;
+    posto.faltam = e.faltam ?? 0;
 
     // corpo entrando/saindo do quadro, textura que acabou de chegar e a
     // RAMPA da cessão andando são mudança de imagem: a contagem de

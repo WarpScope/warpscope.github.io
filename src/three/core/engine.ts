@@ -572,7 +572,9 @@ export const PRESETS: Record<QualityLevel, QualityPreset> = {
  * storage: um `alta` medido ontem sobrepunha o clique em Cinema de
  * hoje. Nenhum deles sobrevive à letra D — o que o aparelho aguenta
  * deixou de ser palpite de boot e virou MEDIÇÃO viva, que SUGERE (o
- * painel diz) e só APLICA quando o visitante escolheu Auto.
+ * painel diz) e só APLICA no Auto. Desde 31/12/2026 o Auto é o de quem
+ * chega sem `?q=` (escolha dele): o mundo nasce aqui, em cinema, e só desce
+ * onde o aparelho não aguenta (`autoAplica`).
  */
 export const TIER_DE_PRODUTO: QualityLevel = 'cinema';
 
@@ -709,66 +711,44 @@ const ESPERA_APOS_QUEDA_S = 15;
 const ESPERA_APOS_SUBIDA_S = 10;
 
 /**
- * A JANELA DO VAI-E-VOLTA: subir para um tier e cair dele dentro dela é
- * o aparelho na FRONTEIRA do limiar, não um engasgo que passou. O
- * vai-e-volta medido fecha em 2,5 s — uma janela de medida depois de a
- * espera de subida vencer —, então 20 s são oito janelas de margem, e
- * ainda ficam longe de uma cena que o próprio visitante tornou pesada.
+ * QUANDO O AUTO DESCE SOZINHO (31/12/2026, ele passou o Auto a ser o de quem
+ * chega sem escolher): só onde o aparelho não aguenta — abaixo de 28 quadros/s
+ * por quatro janelas seguidas (10 s). Os 42 e 34 de `QUEDA` seguem sendo a
+ * SUGESTÃO do painel. 28 e não 30: o modo de economia do iPhone e do Chrome
+ * prende o quadro em 30, e baixar a qualidade não o solta. As quatro janelas
+ * deixam passar o engasgo de quem ainda está carregando.
  */
-const JANELA_DO_VAIVEM_S = 20;
+const NAO_AGUENTA_ABAIXO_DE = 28;
+const JANELAS_PARA_DESCER = 4;
+
+/** quantas janelas seguidas o aparelho não aguentou, contando esta */
+export function janelasSemFolego(antes: number, quadrosPorSegundo: number): number {
+  return quadrosPorSegundo < NAO_AGUENTA_ABAIXO_DE ? antes + 1 : 0;
+}
+
+/** o Auto aplica a sugestão desta medida? Subir, sempre; descer, só sem fôlego */
+export function autoAplica(atual: QualityLevel, m: MedicaoDoQuadro): boolean {
+  if (m.sugestao === atual) return false;
+  const sobe = ORDEM_DOS_TIERS.indexOf(m.sugestao) > ORDEM_DOS_TIERS.indexOf(atual);
+  return sobe || m.semFolego >= JANELAS_PARA_DESCER;
+}
 
 /**
- * A TRAVA DE VAI-E-VOLTA — pura, para ser julgada sem GPU.
- *
- * O QUE ELA FECHA: o `upgradeCooldown` segura só a SUBIDA. Um aparelho
- * parado na fronteira dos 42 fps caía para alta, esperava os 15 s,
- * subia para cinema no teto do monitor e caía de novo na PRIMEIRA
- * janela de medida: 17,5 s por volta, para sempre, assando um mundo
- * inteiro a cada volta. Fazer a QUEDA esperar também não resolve — só
- * alonga o ciclo (30 s em vez de 17,5). O que o mata é parar de PROPOR
- * a subida.
- *
- * A REGRA: subiu para X e a MEDIÇÃO derrubou de X dentro da janela → a
- * escada desarma, e a medição não pede mais subida nenhuma. Rearma
- * quando alguém sobe de tier — e isso é dedução, não confiança: com a
- * trava armada a medição nunca propõe subida (`tierMedido` sem
- * `noTetoDoMonitor` devolve o tier de agora ou o de baixo), então
- * subida que chegue aqui só pode ter vindo do VISITANTE.
- *
- * A queda só conta se veio da MEDIÇÃO, e por isso o quarto argumento:
- * quem desce dois degraus na mão em poucos segundos (medido no
- * navegador: alta → cinema → performance) não está numa fronteira, está
- * experimentando o painel — e armava a trava sem ter engasgado.
+ * A TRAVA DE VAI-E-VOLTA — pura, para ser julgada sem GPU. Uma queda pedida
+ * pela MEDIÇÃO arma a trava, e com ela armada a medição não pede mais subida:
+ * o visitante vê no máximo uma descida por degrau, nunca a imagem indo e
+ * vindo. Quem a desarma é uma subida, que com a trava armada só pode ter
+ * vindo do VISITANTE. Descer na mão não arma: é quem experimenta o painel.
  */
 export class TravaDoVaivem {
-  private subiuPara: QualityLevel | null = null;
-  private quandoSubiu = 0;
   /** com a trava armada a medição não pede mais subida */
   travada = false;
 
-  /** anota uma troca JÁ decidida; `agora` em segundos de sessão */
-  anotar(
-    de: QualityLevel,
-    para: QualityLevel,
-    agora: number,
-    daMedicao: boolean
-  ) {
+  /** anota uma troca JÁ decidida */
+  anotar(de: QualityLevel, para: QualityLevel, daMedicao: boolean) {
     const passo = ORDEM_DOS_TIERS.indexOf(para) - ORDEM_DOS_TIERS.indexOf(de);
-    if (passo === 0) return;
-    if (passo > 0) {
-      this.travada = false;
-      this.subiuPara = para;
-      this.quandoSubiu = agora;
-      return;
-    }
-    if (
-      daMedicao
-      && this.subiuPara === de
-      && agora - this.quandoSubiu <= JANELA_DO_VAIVEM_S
-    ) {
-      this.travada = true;
-    }
-    this.subiuPara = null;
+    if (passo > 0) this.travada = false;
+    else if (passo < 0 && daMedicao) this.travada = true;
   }
 }
 
@@ -778,6 +758,8 @@ export interface MedicaoDoQuadro {
   fps: number;
   /** o tier que ESTA medida indica — igual ao vivo quer dizer "nada a sugerir" */
   sugestao: QualityLevel;
+  /** janelas seguidas em que o aparelho não aguentou (`janelasSemFolego`) */
+  semFolego: number;
 }
 
 /**
@@ -1021,6 +1003,7 @@ export class Engine {
    *  "avg > 72" nunca acontece; os limiares de subida são relativos */
   private peakAvg = 0;
   private upgradeCooldown = 0;
+  private semFolego = 0;
   /** a trava anti-vai-e-volta do Auto (ver `TravaDoVaivem`) */
   private travaDoVaivem = new TravaDoVaivem();
   /** a media query armada no DPR vivo — trocar de monitor a dispara */
@@ -1082,7 +1065,7 @@ export class Engine {
     const escolha = lerPortaQualidade(
       new URLSearchParams(window.location.search).get('q')
     );
-    this.applyQuality(escolha && escolha !== 'auto' ? escolha : TIER_DE_PRODUTO);
+    this.applyQuality(escolha && escolha !== 'auto' ? escolha : TIER_DE_PRODUTO, false);
     this.resize();
     window.addEventListener('resize', this.resize);
     canvas.addEventListener('webglcontextlost', this.aoPerderContexto);
@@ -1196,21 +1179,19 @@ export class Engine {
    * E A TROCA É ANOTADA na `TravaDoVaivem`, que é o que impede o Auto de
    * balançar para sempre num aparelho parado na fronteira do limiar. A
    * espera sozinha nunca conseguiu: ela segura a subida e a queda vem na
-   * janela seguinte.
+   * janela seguinte. Quem PEDIU a troca (`daMedicao`) é o Director que diz: o
+   * engine adivinhava pela sugestão, e a Alta escolhida na mão, com Alta também
+   * sugerida, passava por queda da medição e prendia o Auto embaixo.
    */
-  applyQuality(q: QualityLevel) {
+  applyQuality(q: QualityLevel, daMedicao: boolean) {
     const antes = this.quality;
-    // quem PEDIU esta troca: a medição só age pela sugestão que acabou
-    // de publicar, e é a última coisa que ainda dá para saber daqui —
-    // o engine mede e não conhece o painel
-    const daMedicao = q === this.medicaoAtual?.sugestao;
     this.quality = q;
-    this.travaDoVaivem.anotar(antes, q, this.timer.getElapsed(), daMedicao);
+    this.travaDoVaivem.anotar(antes, q, daMedicao);
     this.upgradeCooldown = ORDEM_DOS_TIERS.indexOf(q) < ORDEM_DOS_TIERS.indexOf(antes)
       ? ESPERA_APOS_QUEDA_S
       : ESPERA_APOS_SUBIDA_S;
     this.medicaoAtual = null;
-    this.medidor.zerar();
+    this.recomecarMedida();
     this.aplicarNitidez();
     this.qualityFns.forEach((fn) => fn(q));
   }
@@ -1319,6 +1300,7 @@ export class Engine {
   /** a medida do Auto recomeça do zero (o laço que andou sem desenhar, `Director.suspenderDesenho`) */
   recomecarMedida() {
     this.medidor.zerar();
+    this.semFolego = 0;
   }
 
   start() {
@@ -1354,7 +1336,8 @@ export class Engine {
           && !this.travaDoVaivem.travada;
         const sugestao = tierMedido(this.quality, avg, noTeto);
         const antes = this.medicaoAtual;
-        this.medicaoAtual = { fps: avg, sugestao };
+        this.semFolego = janelasSemFolego(this.semFolego, avg);
+        this.medicaoAtual = { fps: avg, sugestao, semFolego: this.semFolego };
         // AVISA QUANDO A SUGESTÃO MUDA (inclusive a primeira, que sai do
         // "medindo") OU QUANDO O NÚMERO ANDOU DE VERDADE. O critério do
         // número entrou no item 145: o mostrador virou a RÉGUA da gaveta
@@ -1366,8 +1349,9 @@ export class Engine {
         // freio: o número balança sozinho de janela a janela, e um
         // evento a cada 2,5 s para dizer o mesmo é re-render do HUD à
         // toa. 5% é maior que esse balanço (a 60 quadros/s presos no
-        // vsync a variação medida fica abaixo de 1%).
-        if (!antes || sugestao !== antes.sugestao || Math.abs(avg - antes.fps) > antes.fps * 0.05) {
+        // vsync a variação medida fica abaixo de 1%). Sem fôlego, avisa a
+        // cada janela: o Auto conta as seguidas e espera um momento calmo.
+        if (!antes || this.semFolego > 0 || sugestao !== antes.sugestao || Math.abs(avg - antes.fps) > antes.fps * 0.05) {
           this.medicaoFns.forEach((fn) => fn(this.medicaoAtual!));
         }
       }
