@@ -11,7 +11,7 @@ quando o deploy termina e o site público é conferido. O bastão de antes está
 
 **Lista enxugada em 31/12, com o "concordo" dele:** saíram os itens já resolvidos e os lembretes que ninguém consulta
 (12, 13, 24, 25, 38, 45, 116, 118, 132, 151, 210, 218, 219 e 221); o texto antigo está em `git show dde9e342:docs/PENDENCIAS.md`.
-No mesmo dia, conferindo com o Gemini, saíram o relevo repetido de Tritão, o 19 (foi para o 230), o 226 (Hipérion fica como
+No mesmo dia, conferindo com o Gemini, saíram o relevo de Tritão (148, *"Pode deixar tritão então como está"*), o 19 (foi para o 230), o 226 (Hipérion fica como
 está) e a ideia de narração e som (já no ar): `git show a39a0651:docs/PENDENCIAS.md`.
 
 **Dito por ele ao Codex em 17–18/12:** "Não tenho nenhum apego aos filmes atuais". "um filme que fosse quase um resumo
@@ -61,12 +61,6 @@ aproximar do Sol; Peacock sem rótulo no celular em inglês). Decidir com ele: t
 **150. Hígia sem a forma irregular medida.** O gráfico que servia de textura já saiu (hoje é uma ilustração, confessada na
 Ficha). **Falta:** a malha publicada do DAMIT (CC BY, anotada no ASSETS); hoje é uma esfera do raio médio.
 
-**148. Relevo em Tritão.** (Palavras dele, 03/09: *"eu quero"*; 31/12: *"5B"*, dar relevo com as alturas medidas.)
-- **Aberto, esperando a palavra dele:** a página das escolhas dizia ~40 % medido, e o certo é ~13 % do globo. O mesmo
-  ensaio já foi feito em 04/10 (`git show ca71be40:PLAN-TRITAO.md`): a face fotografada melhorou, a borrada piorou, e
-  ele disse *"acho q tritao esta bom hj, vamos tomar cuidado para nao piorar"*. A regra dele de 03/09 era *"se tiver
-  mapa de alturas aplicamos o relevo assim, senao deixamos sem o relevo"*. Recomendação: deixar como está.
-
 **144. "O app está um pouco pesado nessa máquina."** (Palavras dele,
 03/09, ao trazer o relatório de desempenho de outra IA.)
 - O menu de gráficos, a resolução e o Auto já existem. **Falta:** a suavização de bordas só nas fases com linha de órbita (o
@@ -82,7 +76,7 @@ Palavras dele, 05/10: *"vamos incluir todos, ainda vamos melhorar esse
 asset, se houver mais algum asset que precise ser melhorado também vamos
 colocar isso no pipeline"*; em 06/10: *"Priorizar Europa e Jápeto"*.
 - **Aberto, na fila:** Urano, Netuno, Vênus e Titã (o mosaico da Cassini tem emendas, então a imagem é pequena). Vênus e Titã
-  ganharam o ar em volta em 31/12; a imagem deles é a mesma. As luas de Urano ficam como estão (31/12); Tritão é o item 148.
+  ganharam o ar em volta em 31/12; a imagem deles é a mesma. As luas de Urano e o relevo de Tritão ficam como estão (31/12).
 
 ## MÉDIA — afeta o produto, não salta aos olhos
 
