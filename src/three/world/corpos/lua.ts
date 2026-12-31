@@ -650,7 +650,8 @@ export class LuaResolvida {
     e.chaoPorVir = emQuadro && grande && temTerreno && !(this.emLadrilhos && this.ladrilhos?.assentados);
     // à espera do terreno só ele conta: o teto do globo, que desce enquanto o índice
     // não responde, não prende a cortina; no lugar do terreno que falhou, conta
-    e.faltam = e.chaoPorVir ? (this.ladrilhos?.faltam ?? 0) : 0;
+    // conta mesmo fora do quadro: com a tela apagada ele desce antes do globo
+    e.faltam = this.emLadrilhos ? (this.ladrilhos?.faltam ?? 0) : 0;
     e.passos = (e.chaoPorVir ? 0 : this.texturas.passos) + (this.ladrilhos?.passos ?? 0);
     return e;
   }

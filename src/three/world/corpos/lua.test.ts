@@ -1117,15 +1117,21 @@ describe('8. o terreno medido, em qualquer fase do app', () => {
       const b = bancada('ha', terreno);
       b.pendurar();
       b.lua.sobCortina = sobCortina;
+      let faltavam = 0;
       const correr = async (de: number, ate: number) => {
         const extra = { pedidoDoRoteiro: true, meioConeDaTelaRad: 0.2 };
         let e = await b.tick(de, 1.5, extra);
-        for (let t = de + 0.05; t < ate; t += 0.05) e = await b.tick(t, 1.5, extra);
+        for (let t = de + 0.05; t < ate; t += 0.05) {
+          e = await b.tick(t, 1.5, extra);
+          if (!e.emQuadro) faltavam = Math.max(faltavam, e.faltam ?? 0);
+        }
         return e;
       };
       const e = await correr(0, 4);
       const abre = sobCortina && terreno;
       expect([e.emQuadro, e.carregando, e.chaoPorVir]).toEqual([abre, !abre, false]);
+      // o progresso da espera conta desde já, com a Lua ainda fora do quadro
+      if (abre) expect([faltavam > 0, e.faltam]).toEqual([true, 0]);
       b.lua.sobCortina = false;
       // a rede para: nem as raízes nem o anel chegam
       b.parar();
