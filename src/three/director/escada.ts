@@ -2012,7 +2012,8 @@ export class Escada {
 
   /**
    * A SUBIDA da escada (D7): Esc e o botão "sistema". Esc sobe UM
-   * degrau — lua → corpo do pai → órbita → sistema; estrela → sistema.
+   * degrau — lua → corpo do pai → órbita → sistema; estrela → sistema (a S2,
+   * antes, ao buraco negro que ela circula).
    * Devolve se algum degrau foi subido (o App decide se a tecla foi
    * consumida). A interação com diálogos está no App: diálogo aberto
    * come o Esc PRIMEIRO (o `dialogFocus` o trata com preventDefault no
@@ -2091,6 +2092,11 @@ export class Escada {
       // do buraco, a barra volta ao nome do lugar
       this.emitirEscada();
       this.teletransportou();
+      return true;
+    }
+    // da S2, sobe para o buraco negro que ela circula
+    if (degrau === 'estrela' && this.lugarFocado?.estrelaDePerto) {
+      this.visitarLugar(LUGARES_DA_BUSCA.find((l) => l.id === 'sagittarius-a')!);
       return true;
     }
     // da cabeça de um cometa, sobe para a vista da órbita dele
