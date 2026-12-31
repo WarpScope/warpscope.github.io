@@ -48,6 +48,7 @@ import {
   espessuraDoVeu,
   exposicaoDoQuadro,
   ganhoDoGlobo,
+  clareadoDoLadoEscuro,
   kDaLuz,
   lanternaDaVisita,
   passosDoAlvo,
@@ -1681,6 +1682,12 @@ describe('11. a travessia do roteiro (F2b) — da `assistida` à `real` sem degr
     expect(kDaLuz('assistida', 1.7)).toBe(1);
     expect(kDaLuz('assistida', -0.2)).toBe(0);
     expect(kDaLuz('assistida', Number.NaN)).toBe(0);
+  });
+
+  it('o lado escuro de Jápeto só clareia na luz assistida, e só nele', () => {
+    expect(clareadoDoLadoEscuro('iapetus', 'assistida')).toBe(1.2);
+    expect(clareadoDoLadoEscuro('iapetus', 'real')).toBe(0);
+    expect(clareadoDoLadoEscuro('europa', 'assistida')).toBe(0);
   });
 
   it('k = 0 é a `assistida` BIT A BIT — os mesmos números e os mesmos uniformes', () => {

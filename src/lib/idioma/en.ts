@@ -682,6 +682,7 @@ export const EN: Record<keyof typeof PT, string> = {
   'ficha.brilho.estimado': 'albedo p0 = {p0}, estimated from the measurements{ressalvas} — {fonte}',
   'ficha.brilho.mediaEstimada': '; the regolith family reaches it through an estimated mean',
   'ficha.brilho.gama': '; map contrast ×{gama} so it does not blow out',
+  'ficha.brilho.ladoEscuro': '; in assisted light the dark side is shown up to {x}× brighter, so its craters can be seen',
   'ficha.brilho.foraDaRegua':
     'no target albedo: the composite Earth (surface, clouds, sea) stays outside the ruler that levels the other bodies',
   'ficha.campo.designacao': 'designation',

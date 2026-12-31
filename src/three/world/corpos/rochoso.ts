@@ -56,6 +56,7 @@ import { BODY_AXES, IAU_ORIENTATIONS } from '../../../lib/atlas/iauOrientation';
 import type { PoliticaDeLuz } from '../../../lib/atlas/luz';
 import {
   GLSL_LUZ_DA_VISITA,
+  clareadoDoLadoEscuro,
   escreverLuzDaVisita,
   ganhoDoGlobo,
   uniformsDaLuzDaVisita,
@@ -548,6 +549,7 @@ uniform sampler2D uMapaDia;
 uniform vec3 uDirSolLocal;  // corpo→Sol, frame LOCAL (unitário)
 uniform vec3 uCamLocal;     // câmera no frame local, em raios de a
 uniform float uLuzGanho;    // ganhoDoGlobo(dUA da CADEIA) — o escalar único
+uniform float uClareado;    // clareadoDoLadoEscuro (só Jápeto, só na assistida)
 uniform vec3 uNormalEsc;    // (1, a/c, a/b): gradiente do elipsoide em p
 uniform vec3 uEscalaLocal;  // (1, c/a, b/a): ponto real do elipsoide
 varying vec3 vLocal;
@@ -563,6 +565,15 @@ ${GLSL_NORMAL_DO_MAPA}
 ${GLSL_SOMBRA_DO_HORIZONTE}
 ${GLSL_RUIDO_DE_VALOR}
 ${GLSL_GRAO_DO_CLOSE}
+// O chão escuro clareado: o fator sai do brilho da REGIÃO (o nível de ~3° do
+// mapa), não do pixel, e por isso o contraste e a cor de cada cratera ficam os
+// do mapa. A curva é monótona: o escuro nunca passa o claro.
+float fatorDoClareado() {
+  if (uClareado <= 0.0) return 1.0;
+  float nivel = log2(float(textureSize(uMapaDia, 0).x) / 128.0);
+  float y = dot(textureLod(uMapaDia, vUv, nivel).rgb, vec3(0.2126, 0.7152, 0.0722)) / 0.09;
+  return 1.0 + uClareado / (1.0 + y * y * y);
+}
 // Vênus, Marte, Titã e Plutão (arDosMundos.ts); nos outros o bloco não existe
 #ifdef COM_AR
 ${GLSL_AR_DOS_MUNDOS}
@@ -581,6 +592,7 @@ void main() {
     : normalComBumpDoAlbedo(n, pElip, alturaDoAlbedo(albedo));
   // E: o grão do close, DEPOIS da normal — o ruído não é relevo
   albedo *= graoDoClose(vUv, vLocal);
+  albedo *= fatorDoClareado();
   // o horizonte assado: o relevo tapa SÓ a direta; o céu visível SÓ a
   // lanterna (1 exato sem o portão)
   float sombraRelevo = sombraDoHorizonte(nGeo, vUv, uDirSolLocal);
@@ -1357,6 +1369,7 @@ export class RochosoResolvido {
     // os MESMOS dois uniformes; quem decide o que fazer com eles é o
     // fragmento (a LS ignora o `s`).
     escreverLuzDaVisita(u, q.politica, 0, q.luzDoRoteiro, ganho);
+    u.uClareado.value = clareadoDoLadoEscuro(this.config.id, q.politica, q.luzDoRoteiro);
     // a sombra do eclipse — o mesmo fio das irmãs (sem deriva: casca única)
     escreverSombraDeEclipse(u, this.sombra, this.vX, this.vY, this.vZ, 0);
 
@@ -1510,6 +1523,7 @@ export class RochosoResolvido {
         uDirSolLocal: { value: new THREE.Vector3(1, 0, 0) },
         uCamLocal: { value: new THREE.Vector3(0, 0, 4) },
         uLuzGanho: { value: 1 },
+        uClareado: { value: 0 },
         // o gradiente EXATO do elipsoide no ponto da esfera unitária (o
         // cabeçalho diz a conta)
         uNormalEsc: {

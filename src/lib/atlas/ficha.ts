@@ -120,6 +120,7 @@ import {
   perieliosEmVolta,
   periodoEmDias,
 } from '../cometas';
+import { CLAREADO_DO_LADO_ESCURO } from './luzDaVisita';
 import { REGUA_DOS_MAPAS, alvoDoMapa, type Matiz, type MedidaDoCorpo } from './reguaDosMapas';
 import RELATORIO_DA_REGUA from './reguaDosMapas.relatorio.json';
 import type {
@@ -962,6 +963,9 @@ function linhaDoBrilho(id: string, regua: MedidaDoCorpo | undefined): LinhaDaFic
   if (gama !== undefined && gama < 1) {
     ressalvas += t('ficha.brilho.gama', { gama: comCasas(gama, 2) });
   }
+  // o clareado do lado escuro é escolha, não medida: rebaixa o selo da linha
+  const clareado = CLAREADO_DO_LADO_ESCURO[id];
+  if (clareado !== undefined) ressalvas += t('ficha.brilho.ladoEscuro', { x: comCasas(1 + clareado, 1) });
   const frase = t(chave, {
     p0: decimalDoIdioma(alvoDoMapa(id).p0.toPrecision(2)),
     ressalvas,
@@ -970,7 +974,7 @@ function linhaDoBrilho(id: string, regua: MedidaDoCorpo | undefined): LinhaDaFic
   return linha(
     rotulo,
     frase,
-    picoPorModelo || esculpida || regua.nivelDerivado ? 'derivado' : 'medido'
+    clareado !== undefined ? 'artistico' : picoPorModelo || esculpida || regua.nivelDerivado ? 'derivado' : 'medido'
   );
 }
 
