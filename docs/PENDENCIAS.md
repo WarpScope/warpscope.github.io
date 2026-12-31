@@ -61,20 +61,10 @@ aproximar do Sol; Peacock sem rótulo no celular em inglês). Decidir com ele: t
 - **Aberto:** a forma irregular do DAMIT (CC BY, já anotada no ASSETS)
   segue pendente, com o pipeline de malha.
 
-**148. As luas de Urano e Tritão com o hemisfério nunca visto
-reconstruído** (decisão dele, 03/09: *"eu quero"*; *"não quero montagem,
-use a que gerei"*; *"faça o uso do computador e acesse meu ChatGPT"*).
-- **Aberto:** espera a palavra dele sobre o visual dos mapas gerados por IA.
-
-**147. "Precisamos revisar as luas de Urano... algo estranho está
-acontecendo."** (Palavras dele, 03/09.)
-- **Aberto:** espera a palavra dele. As luas saem cinzas e lisas no lado
-  nunca fotografado; se quiser relevo/crateras inventadas ali (o que o
-  SpaceEngine faz), é obra nova e decisão dele.
-
-**145. Controles para sentir custo e qualidade ao vivo.** Palavras dele, 03/09: *"Porque não deixamos isso como um
-toggle então... se a pessoa quiser ela desliga isso"*. Antisserrilhado, escala, partículas e galáxia já têm controle.
-**Falta, e é decisão dele:** controle do grão, e o modo automático já valer na primeira visita.
+**148. Relevo em Tritão.** (Palavras dele, 03/09: *"eu quero"*; 31/12: *"5B"*, dar relevo com as alturas medidas.)
+- **Aberto, esperando a palavra dele:** a página das escolhas dizia ~40 % medido, e o certo é ~13 % do globo. O mesmo
+  ensaio já foi feito em 04/10 (`git show ca71be40:PLAN-TRITAO.md`): a face fotografada melhorou, a borrada piorou, e
+  ele disse *"acho q tritao esta bom hj, vamos tomar cuidado para nao piorar"*. Recomendação: deixar como está.
 
 **144. "O app está um pouco pesado nessa máquina."** (Palavras dele,
 03/09, ao trazer o relatório de desempenho de outra IA.)

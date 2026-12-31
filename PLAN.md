@@ -19,7 +19,12 @@ WarpScope — Ar dos mundos, Sol a prumo e abertura numa prévia só, desde 30/1
 - **Consertos simples feitos:** cinco cartões da busca, peso da letra Inter, dois testes que caíam sem defeito, mensagem do portão da cor, trava dos dados depois de `then`/`do`, distância das Plêiades (134,84 pc, a das estrelas) e a extinção do campo de estrelas com um valor só.
 - **Listas:** `BACKLOG.md` e `docs/PENDENCIAS.md` ficam só com o que está aberto.
 - **Os 22 que só se resolviam no app:** fotografados em 31/12, na prévia; fotos, roteiros e folhas em `capturas/conferencia-pendencias-1231/`, veredito no fim da `AVALIACAO.md`. O que é defeito de verdade foi para o `BACKLOG.md`, sem conserto nesta rodada.
-- **Falta:** ele responder às sete escolhas de gosto (`decisoes-de-gosto.html`, na mesma pasta), a opinião do Gemini e a palavra dele para publicar.
+- **As sete escolhas (31/12):** "1B, 2B, 3B, 4B, 5B, 6B, 7B. O resto fica como está." Fotos em `capturas/escolhas-1231/`.
+  - Feitas: a Busca chega no degrau do botão "Aproximar" (quem clica no céu segue com o botão), as Plêiades de perto, cinco capas novas, o lado escuro de Jápeto até 2,2× na luz assistida, o interruptor do granulado (`?grao=0`) e o Auto para quem chega sem `?q=` (só desce, abaixo de 28 quadros/s por 10 s, num momento calmo).
+  - Não feita: o relevo de Tritão. A página trazia um número errado (~40 % medido; são ~13 %) e não dizia que ele já recusara o mesmo ensaio em 04/10. Ver o item 148 de `docs/PENDENCIAS.md`.
+  - Ficam como estão, sem voltar à lista: luas de Urano, Hipérion, Sagittarius A✱, lente no Sol de longe, Próxima b e os botões do filme sobre o Sol.
+- **Pedido dele (31/12):** nada de "remendando em cima de remenda": antes de mexer num item da lista, procurar o que o app já faz e o que já foi decidido sobre ele.
+- **Falta:** a palavra dele sobre Tritão e para publicar.
 
 ## Cinco consertos da terceira auditoria — no ar desde 30/12 (PR 19, `450bdd3b`), conferido no site
 - **Pedido (30/12):** "Conserto link, eixo do Sol, falha, chegada e ícone; o ar nos mundos fica depois".
