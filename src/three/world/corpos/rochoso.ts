@@ -61,6 +61,15 @@ import {
   uniformsDaLuzDaVisita,
 } from '../../../lib/atlas/luzDaVisita';
 import {
+  AR_DOS_MUNDOS,
+  CASCA_DO_AR_FRAG,
+  CASCA_DO_AR_VERT,
+  GLSL_AR_DOS_MUNDOS,
+  bordaDoAr,
+  uniformsDoAr,
+  zDoTopo,
+} from '../../../lib/atlas/arDosMundos';
+import {
   GLSL_SOMBRA_ECLIPSE,
   PARES_DE_ECLIPSE,
   criaSombraNaCena,
@@ -553,6 +562,10 @@ ${GLSL_NORMAL_DO_MAPA}
 ${GLSL_SOMBRA_DO_HORIZONTE}
 ${GLSL_RUIDO_DE_VALOR}
 ${GLSL_GRAO_DO_CLOSE}
+// Vênus, Marte, Titã e Plutão (arDosMundos.ts); nos outros o bloco não existe
+#ifdef COM_AR
+${GLSL_AR_DOS_MUNDOS}
+#endif
 void main() {
   vec3 n = normalDoCorpo(vLocal, uNormalEsc);
   vec3 nGeo = n;
@@ -580,6 +593,9 @@ void main() {
   vec3 fill = lanternaDeLeitura(n, normSeguro(uCamLocal - pElip), sombras);
   fill *= visibilidadeDoCeu(vUv);
   gl_FragColor = vec4(albedo * luzDoGlobo(luzSol, fill), 1.0);
+#ifdef COM_AR
+  gl_FragColor.rgb = arSobreODisco(gl_FragColor.rgb, nGeo, normSeguro(uCamLocal - pElip), pElip);
+#endif
 }
 `;
 
@@ -1026,6 +1042,9 @@ export interface OpcoesDoRochoso extends OpcoesDeTextura {
   config: ConfigDoRochoso;
 }
 
+/** Quanto a malha de 128 gomos fica por dentro da esfera (a flecha da corda). */
+const FLECHA_DA_ESFERA = Math.cos(Math.PI / 128);
+
 export class RochosoResolvido {
   readonly group = new THREE.Group();
 
@@ -1067,6 +1086,10 @@ export class RochosoResolvido {
   private geoAnel: THREE.RingGeometry | null = null;
   private anel: THREE.Mesh | null = null;
   private matAnel: THREE.ShaderMaterial | null = null;
+  /** a casca do ar — só os mundos com ficha em `AR_DOS_MUNDOS` */
+  private ar: THREE.Mesh | null = null;
+  private matAr: THREE.ShaderMaterial | null = null;
+  private readonly bordaDoAr = { altura: 0, zNaBeira: 0, forca: 1, raioDoTopo: 1 };
   /** S4 (item 134): só Encélado tem jatos — ver `plumas.ts`. */
   private plumas: PlumasDeEncelado | null = null;
   /** o quadro das plumas, REUSADO (zero alocação por tick, M4 da casa) */
@@ -1328,6 +1351,16 @@ export class RochosoResolvido {
     // a sombra do eclipse — o mesmo fio das irmãs (sem deriva: casca única)
     escreverSombraDeEclipse(u, this.sombra, this.vX, this.vY, this.vZ, 0);
 
+    // O AR: a pose e a luz são as do globo (os mesmos uniforms); por quadro
+    // só muda a largura da borda, que nunca cai abaixo de um pixel.
+    if (this.ar && this.matAr) {
+      this.ar.matrix.copy(sup.matrix);
+      const b = bordaDoAr(this.config.id, this.estado.diametroPx / 2, this.bordaDoAr);
+      const uAr = this.matAr.uniforms;
+      (uAr.uArBorda.value as THREE.Vector3).set(b.altura, b.zNaBeira, b.forca);
+      uAr.uArRaioDoTopo.value = b.raioDoTopo / FLECHA_DA_ESFERA;
+    }
+
     // S4 — OS JATOS. Mesma matriz da casca (mesmo frame IAU, mesma
     // escala do elipsoide: as fissuras ficam grudadas nas listras) e os
     // MESMOS dois vetores locais do globo; a pluma segue a exposição da
@@ -1422,6 +1455,7 @@ export class RochosoResolvido {
     // `uAlbedoBase` nunca é lido por um fragmento vivo — o cinza neutro é
     // só o padrão do uniform.
     const albedo: readonly [number, number, number] = [0.5, 0.5, 0.5];
+    const comAr = this.config.id in AR_DOS_MUNDOS;
     this.matSuperficie = new THREE.ShaderMaterial({
       vertexShader: esculpido
         ? ESCULPIDO_VERT
@@ -1475,7 +1509,9 @@ export class RochosoResolvido {
         uEscalaLocal: { value: new THREE.Vector3(1, this.razaoC, this.razaoB) },
         ...uniformsDaLuzDaVisita(),
         ...uniformsDeEclipseNeutros(),
+        ...(comAr ? uniformsDoAr(this.config.id) : {}),
       },
+      ...(comAr ? { defines: { COM_AR: '' } } : {}),
       // corpo resolvido OPACO: escreve e testa o depth do palco (F0)
       depthWrite: true,
       depthTest: true,
@@ -1490,6 +1526,33 @@ export class RochosoResolvido {
     if (relevo) relevoNoFantasma(this.superficie, this.matSuperficie);
     this.superficie.matrixAutoUpdate = false;
     this.group.add(this.superficie);
+
+    if (comAr) {
+      this.matAr = new THREE.ShaderMaterial({
+        vertexShader: CASCA_DO_AR_VERT,
+        fragmentShader: CASCA_DO_AR_FRAG,
+        uniforms: {
+          ...this.matSuperficie.uniforms,
+          uArBorda: { value: new THREE.Vector3(1, 0, 1) },
+          uArRaioDoTopo: { value: 1 },
+          uArZDoTopo: { value: zDoTopo(this.config.id) },
+        },
+        // como o limbo da Terra: luz + (1 − alfa) × o fundo, só o anel
+        blending: THREE.CustomBlending,
+        blendSrc: THREE.OneFactor,
+        blendDst: THREE.OneMinusSrcAlphaFactor,
+        blendEquation: THREE.AddEquation,
+        transparent: true,
+        depthWrite: false,
+        depthTest: true,
+        side: THREE.BackSide,
+      });
+      this.ar = new THREE.Mesh(this.geometria, this.matAr);
+      this.ar.matrixAutoUpdate = false;
+      this.ar.frustumCulled = false; // a casca passa da esfera que o corte mede
+      this.ar.renderOrder = 7.5; // o da Terra: depois das estrelas que a névoa tapa
+      this.group.add(this.ar);
+    }
 
     // S4 — os jatos nascem com a casca e morrem com ela; o gate deles é
     // o da malha densa (48 px, `posicionar`).
@@ -1590,6 +1653,7 @@ export class RochosoResolvido {
     this.matSuperficie?.dispose();
     this.geoAnel?.dispose();
     this.matAnel?.dispose();
+    this.matAr?.dispose();
     this.plumas?.dispose();
     this.texturas.dispose();
   }
