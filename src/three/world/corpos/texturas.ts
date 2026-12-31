@@ -46,6 +46,7 @@
 // ============================================================
 import * as THREE from 'three';
 import type { QualityLevel } from '../../core/engine';
+import { CompactacaoNaPlaca, daParaCompactar } from './compactarNaPlaca';
 import type { PedidoDeDecodificacao, RespostaDaDecodificacao } from './decodificadorEmWorker';
 
 /**
@@ -641,6 +642,14 @@ export interface CanalPedido {
    * mudá-lo e a próxima carga obedece; ausente = apoio.
    */
   assunto?: boolean;
+  /**
+   * Quantos números por texel o shader lê de um mapa de DADO: só eles
+   * ocupam a placa, com os mesmos valores. 1 = a rugosidade (R8); 2 = a
+   * normal (RG8), que tira o z do x e do y (`GLSL_NORMAL_LIDA`) — só no
+   * mapa grande: num corpo pequeno e escarpado (Hipérion) a média dos
+   * níveis distantes perderia meio grau, para poupar 10 MiB.
+   */
+  numeros?: 1 | 2;
 }
 
 /** O canal comum: superfície equiretangular em cor. */
@@ -653,7 +662,7 @@ export const CANAL_MAP: CanalPedido = { canal: 'map', cor: true, repetirEmU: tru
  * linear. Equiretangulares como as irmãs, então repetem em U.
  */
 export const CANAL_ALTURA: CanalPedido = { canal: 'height', cor: false, repetirEmU: true };
-export const CANAL_NORMAL: CanalPedido = { canal: 'normal', cor: false, repetirEmU: true };
+export const CANAL_NORMAL: CanalPedido = { canal: 'normal', cor: false, repetirEmU: true, numeros: 2 };
 
 /**
  * OS DOIS CANAIS DO HORIZONTE (PLAN-HIPERION, contrato do mapa de
@@ -1054,10 +1063,12 @@ export class VezDaImagem {
   private readonly esperando: EsperaDaVez[] = [];
   /** a textura de quem está com a vez, esperando o quadro para subir */
   private aSubir: THREE.Texture | null = null;
-  private subiu: (() => void) | null = null;
+  private subiu: ((naPlaca: THREE.Texture) => void) | null = null;
   private caiu: ((erro: unknown) => void) | null = null;
   /** a subida em faixas de `aSubir`: o que já foi, e o que o three chamaria no fim */
   private emFaixas: { linha: number; portador: THREE.Texture; aoSubir: THREE.Texture['onUpdate'] } | null = null;
+  /** a de `aSubir` quando ela é um mapa de cor e a placa lê BC7 (`compactarNaPlaca.ts`) */
+  private compactacao: CompactacaoNaPlaca | null = null;
 
   /** há quem suba? Lido no início de cada lote. */
   get ligada(): boolean {
@@ -1134,14 +1145,18 @@ export class VezDaImagem {
    * que ela subiu. Cancelada antes, a textura sai do lugar NA HORA — quem
    * a descarta em seguida não pode deixá-la para o `initTexture` recriar
    * na placa a partir de um bitmap fechado.
+   *
+   * Devolve a textura que ficou na placa: a própria, ou a compactada que
+   * tomou o lugar dela.
    */
-  subir(tex: THREE.Texture, sinal?: AbortSignal): Promise<void> {
+  subir(tex: THREE.Texture, sinal?: AbortSignal): Promise<THREE.Texture> {
     if (sinal?.aborted) return Promise.reject(new Error('carga cancelada'));
     return new Promise((resolver, rejeitar) => {
       const desistir = () => {
         if (this.aSubir === tex) {
           this.aSubir = null;
           this.emFaixas = null;
+          this.largarACompactacao();
           this.subiu = null;
           this.caiu = null;
         }
@@ -1149,9 +1164,9 @@ export class VezDaImagem {
       };
       sinal?.addEventListener('abort', desistir, { once: true });
       this.aSubir = tex;
-      this.subiu = () => {
+      this.subiu = (naPlaca) => {
         sinal?.removeEventListener('abort', desistir);
-        resolver();
+        resolver(naPlaca);
       };
       this.caiu = (erro) => {
         sinal?.removeEventListener('abort', desistir);
@@ -1184,12 +1199,25 @@ export class VezDaImagem {
       falha = { erro };
     }
     if (!acabou) return;
+    let naPlaca = tex;
+    if (this.compactacao) {
+      if (falha) this.compactacao.destino.dispose();
+      else naPlaca = this.compactacao.destino;
+      this.compactacao.soltar();
+      this.compactacao = null;
+    }
     this.aSubir = null;
     this.emFaixas = null;
     this.subiu = null;
     this.caiu = null;
     if (falha) caiu?.(falha.erro);
-    else subiu?.();
+    else subiu?.(naPlaca);
+  }
+
+  private largarACompactacao(): void {
+    this.compactacao?.destino.dispose();
+    this.compactacao?.soltar();
+    this.compactacao = null;
   }
 
   /**
@@ -1202,6 +1230,18 @@ export class VezDaImagem {
     const img = tex.image as { width: number; height: number } | null;
     const copiar = quemSobe.copyTextureToTexture;
     const cabe = !img || !(img.width * img.height > TEXELS_POR_QUADRO);
+    if (!cabe && !this.emFaixas && (this.compactacao || daParaCompactar(quemSobe, tex))) {
+      this.compactacao ??= new CompactacaoNaPlaca(
+        quemSobe as THREE.WebGLRenderer,
+        tex,
+        TEXELS_POR_QUADRO / img!.width,
+        (malha) => aquecerProgramas(quemSobe, malha)
+      );
+      if (!this.compactacao.passo(semFaixas)) return false;
+      // a original nunca foi à placa: o `onUpdate` dela fecha o bitmap
+      tex.onUpdate?.(tex);
+      return true;
+    }
     if (cabe || !copiar || (semFaixas && !this.emFaixas)) {
       quemSobe.initTexture(tex);
       return true;
@@ -1334,6 +1374,7 @@ export async function carregarCanaisDoCorpo(
           throw new Error(`${corpo} sem variante para '${pedido.canal}' ≤ ${alvo}px`);
         }
         const tex = await carregar(`${base}${variante.arquivo}`, sinal, undefined, aVez);
+        let naPlaca = tex;
         try {
           if (aVez) await aVez();
           // CONFIGURAR ANTES DE SUBIR: o espaço de cor e o wrap entram no
@@ -1347,15 +1388,19 @@ export async function carregarCanaisDoCorpo(
           const img = tex.image as { width?: number; height?: number } | null | undefined;
           tex.userData.largura = img?.width ?? 0;
           tex.userData.altura = img?.height ?? 0;
-          if (umaPorVez) await umaPorVez.subir(tex, sinal);
+          if (pedido.numeros === 1) tex.format = THREE.RedFormat;
+          else if (pedido.numeros === 2 && tex.userData.largura * tex.userData.altura > TEXELS_POR_QUADRO) {
+            tex.format = THREE.RGFormat;
+          }
+          if (umaPorVez) naPlaca = await umaPorVez.subir(tex, sinal);
         } catch (erro) {
           // a textura já existe e o canal cai: ninguém mais a vê (o lote só
           // descarta o que chegou inteiro), então o descarte é daqui
           descartarTextura(tex);
           throw erro;
         }
-        const adotada = !cancelado() && !sinal?.aborted && aoPousar?.(pedido.canal, tex) === true;
-        return { canal: pedido.canal, tex, adotada };
+        const adotada = !cancelado() && !sinal?.aborted && aoPousar?.(pedido.canal, naPlaca) === true;
+        return { canal: pedido.canal, tex: naPlaca, adotada };
       } finally {
         if (segura) umaPorVez!.liberar();
       }

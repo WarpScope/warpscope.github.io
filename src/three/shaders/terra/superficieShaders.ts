@@ -1,6 +1,7 @@
 import { GLSL_SOMBRA_ECLIPSE } from '../../../lib/atlas/eclipse';
 import { GLSL_LUZ_DA_VISITA } from '../../../lib/atlas/luzDaVisita';
 import {
+  GLSL_NORMAL_LIDA,
   GLSL_QUADRO_TANGENTE,
   GLSL_SOMBRA_DO_HORIZONTE,
   GLSL_SOMBRA_PARCIAL_DO_RELEVO,
@@ -58,6 +59,7 @@ varying vec2 vUv;
 ${GLSL_GUARDAS}
 ${GLSL_SOMBRA_ECLIPSE}
 ${GLSL_LUZ_DA_VISITA}
+${GLSL_NORMAL_LIDA}
 `;
 
 const SUPERFICIE_ATE_O_ESPECULAR = /* glsl */ `void main() {
@@ -72,7 +74,7 @@ const SUPERFICIE_ATE_O_ESPECULAR = /* glsl */ `void main() {
   if (lLeste > 1.0e-4) {
     leste /= lLeste;
     vec3 norte = cross(n, leste);
-    vec3 tn = texture2D(uMapaNormal, vUv).xyz * 2.0 - 1.0;
+    vec3 tn = normalLida(texture2D(uMapaNormal, vUv).rgb);
     nRelevo = normSeguro(leste * tn.x + norte * tn.y + n * tn.z);
 #ifdef REALCE_DO_RELEVO
     // o relevo realçado (item 232, declarado): alturas ×k → inclinação

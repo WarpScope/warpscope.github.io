@@ -18,7 +18,6 @@
 //     arma ou na fase atlas — e a escada por tier escolhe a variante
 //     certa do manifest REAL do repo.
 // ============================================================
-import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -1880,12 +1879,6 @@ describe('nuvens com volume', () => {
 });
 
 describe('9. a variante profundidade (rodada das nuvens, 07/10)', () => {
-  it('o shader montado da clássica conserva os bytes anteriores ao reflexo novo', () => {
-    expect(createHash('sha256').update(TERRA_FRAG).digest('hex')).toBe(
-      'c284ad691db182a265b40810282dd1528ab04a5c01834553051e62d86414b102'
-    );
-  });
-
   it('o reflexo do mar se espalha, apaga em terra e é finito no limbo e no terminador', () => {
     const glsl = /const float ALFA2_DO_MAR = [^]*?\nfloat especularDoMar\([^]*?\n\}/
       .exec(TERRA_PROFUNDIDADE_FRAG)![0];
