@@ -42,7 +42,7 @@ describe('o endereço do recomeço leva o lugar (M11)', () => {
   const corpo = ESPELHO.slice(
     inicio,
     ESPELHO.indexOf('\n  };', ESPELHO.indexOf('  const urlDoRecomeco = () => {')) + 5
-  ).replace('(url: URL, d: Director)', '(url, d)');
+  ).replace(/\(url: URL, d: Director\)(: URL \| null)?/g, '(url, d)');
   const monta = new Function(
     'urlComMomento',
     'directorRef',
@@ -52,7 +52,8 @@ describe('o endereço do recomeço leva o lugar (M11)', () => {
     'enderecoDaEntrada',
     'ENTRADA_NA_TERRA',
     'window',
-    corpo + ' return { urlDoRecomeco, urlDoLugar };'
+    'escondidas',
+    corpo + ' return { urlDoRecomeco, urlDoLugar, urlParaCopiar };'
   );
   const camera = {
     position: { x: 1.5, y: 2.25, z: -3, clone: () => ({}) },
@@ -184,6 +185,23 @@ describe('o endereço do recomeço leva o lugar (M11)', () => {
     const noutra = lugarDe('atlas', { ...relogioDoAtlas(2465000), ...daTerra }, true);
     expect(entradaPedida(`?${noutra}`)).toBe(null);
     expect(noutra.get('jd')).toBe('2465000');
+  });
+
+  // 30/12: o link copiado na chegada reabria com as linhas das órbitas e os nomes
+  it('o link copiado na chegada leva a porta da entrada; com uma camada religada, o lugar explícito', () => {
+    const copiar = (escondidas: string[]) => {
+      const directorRef = {
+        current: diretor({ ...relogioDoAtlas(ENTRADA_NA_TERRA.jd), verDaEscada: 'corpo', camDoLink: null, distanciaEmRaios: 1.3, lenteDaEntradaEmUso: 'redonda' }),
+      };
+      const momento = urlComMomento(naTerra, directorRef, 'atlas', null, null, null, 'galactico', true, null);
+      const portas = monta(momento, directorRef, 'atlas', null, true, enderecoDaEntrada, ENTRADA_NA_TERRA, naTerra, new Set(escondidas));
+      return (portas.urlParaCopiar as () => URL)().searchParams;
+    };
+    const limpo = copiar([...ENTRADA_NA_TERRA.camadasQuietas]);
+    expect(entradaPedida(`?${limpo}`)).toBe('terra');
+    expect(limpo.get('d')).toBe('1.3');
+    expect(limpo.has('lente')).toBe(false);
+    expect(entradaPedida(`?${copiar(['nocometas', 'nonomes'])}`)).toBe(null);
   });
 });
 

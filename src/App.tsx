@@ -1072,7 +1072,7 @@ export default function App() {
     exposicao,
     escondidas,
     escalaUi,
-    urlComMomento,
+    urlParaCopiar,
     urlDoLugar,
     urlDoRecomeco,
     changeQuality,
@@ -1862,7 +1862,7 @@ export default function App() {
         onRotulos3d={trocarRotulos3d}
         toqueNovo={toqueNovo}
         onToqueNovo={trocarToqueNovo}
-        urlParaCopiar={() => urlComMomento().toString()}
+        urlParaCopiar={() => urlParaCopiar().toString()}
         onReverConvite={
           hud.dicaDeVoo || phase === 'atlas'
             ? () => {
