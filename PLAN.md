@@ -1,5 +1,15 @@
 WarpScope — Cinco consertos da terceira auditoria, desde 30/12/2026
 
+## Cinco consertos da terceira auditoria — no ramo `consertos-auditoria`, NÃO publicado
+- **Pedido (30/12):** "Conserto link, eixo do Sol, falha, chegada e ícone; o ar nos mundos fica depois". O ar de Titã, Vênus, Marte e Plutão fica para outra rodada.
+- **Língua do link (`ad632a6c`):** `/sobre/pt.html` abre em português mesmo para quem já escolheu inglês.
+- **Ícone e buscadores (`9fcca928`):** ícone novo (arte nossa, gosto dele), `robots.txt`, `sitemap.xml`, endereço oficial e as duas línguas da apresentação ligadas.
+- **Link da chegada (`6f91c516`):** copiado durante a chegada pela Terra, reabre sem linhas de órbita nem nomes, como estava na tela.
+- **Falha num painel (`7a0cf570`, `Protecao.tsx`):** só o painel some, e volta ao ser reaberto; se cair a tela inteira, aparece um aviso com "Tentar novamente". Vale para erro ao desenhar um painel; erro dentro da cena 3D não passa por aqui.
+- **Eixo do Sol (`35fde411`):** polo norte da IAU no lugar da inclinação solta. As manchas ficam em faixas deitadas e mudam de lugar em tudo que mostra o Sol. No filme `luz`, `solMancha` e `solLimbo` foram miradas de novo; as outras tomadas, o `solar` e o `galactico` não mudaram de câmera.
+- **Laços do Sol só se julgam com o filme TOCANDO:** eles nascem com o tempo de tela; no quadro parado a borda mostra só o filamento escuro.
+- **Conferido:** 4.656 testes, tipos e lint; pacote montado com os dados da Terra e da Lua aprovado no `pacote-smoke` (sem eles, 404 dos índices é esperado). Provas em `capturas/consertos-auditoria-1230/` (`sol-hoje-e-novo-v2.jpg`, `prancha-falha.jpg`, `prancha-chegada.jpg`). Falta aparelho de verdade.
+
 ## Controles e toque novo — publicado em 30/12 (PR 18, `1220e460`)
 - **Conferido no ar em 30/12.** Falta ele sentir num telefone de verdade.
 - **Pedido (29/12):** "Conserto os defeitos e preparo o toque novo para você experimentar, sem publicar" (itens 1 e 2 do parecer sobre os controles; medidas em `capturas/parecer-gemini-1229/controles/`).
