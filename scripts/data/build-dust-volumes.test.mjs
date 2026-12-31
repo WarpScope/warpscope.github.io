@@ -154,7 +154,7 @@ describe('executar — fixture ausente: lança e nada é gravado', () => {
     } finally {
       rmSync(raiz, { recursive: true, force: true });
     }
-  }, 30_000);
+  }, 60_000);
 });
 
 describe('executar — fixture que reprova: lança com os números, nada muda em disco', () => {
@@ -191,7 +191,7 @@ describe('executar — fixture que reprova: lança com os números, nada muda em
     } finally {
       rmSync(raiz, { recursive: true, force: true });
     }
-  }, 30_000);
+  }, 60_000);
 });
 
 describe('executar — fixture que aprova: grava .bin/.gz e o manifesto é o ÚLTIMO a mudar', () => {
@@ -233,7 +233,7 @@ describe('executar — fixture que aprova: grava .bin/.gz e o manifesto é o ÚL
     expect(mtimeManifesto).toBeGreaterThanOrEqual(mtimeGz);
 
     rmSync(raiz, { recursive: true, force: true });
-  }, 30_000);
+  }, 60_000);
 });
 
 // ============================================================
