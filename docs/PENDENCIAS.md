@@ -51,8 +51,9 @@ Simplificar o código e os portões de teste "para errarmos menos nas próximas 
 **Falta dele, de rodadas anteriores:** ver no iPhone (nunca testado desde 01/12: Safari, a Terra de perto, os filmes).
 
 **Do bastão antigo continuam abertos (texto inteiro em `git show 262b859f:docs/PENDENCIAS.md`, linhas 86–97):** das quatro
-perguntas de 02/12, que ele deixou para o Gemini e o Claude em 31/12, ficam para depois a rotação das estrelas pelo relógio
-e a nuvem sombreando nuvem (o anel verde fora de 2.600–7.200 K e o botão de alta atividade do Sol: não); o freio do pouso nos "Aproximar", que
+perguntas de 02/12, que ele deixou para o Gemini e o Claude em 31/12, fica para depois a nuvem sombreando nuvem (o anel
+verde fora de 2.600–7.200 K e o botão de alta atividade do Sol: não; a rotação das estrelas pelo relógio: arquivada em 31/12,
+*"a escala estelar ela é muito diferente"*, e a Ficha passou a dizer que o giro é acelerado); o freio do pouso nos "Aproximar", que
 pede o olho dele; e a lista "medido e não consertado" de 02/12 (paradas ao sair do sistema solar, ao abrir a busca, ao
 aproximar do Sol; Peacock sem rótulo no celular em inglês). Decidir com ele: tirar do `AGENTS.md` a armadilha do Chrome.
 

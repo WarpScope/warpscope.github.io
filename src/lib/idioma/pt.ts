@@ -901,6 +901,7 @@ export const PT = {
   'ficha.campo.separacaoMedia': 'separação média',
   'ficha.campo.corEBrilho': 'cor e brilho',
   'ficha.campo.tamanhoNaImagem': 'tamanho',
+  'ficha.campo.giroNaTela': 'giro na tela',
   'ficha.campo.desenhoDaSuperficie': 'desenho da superfície',
   'ficha.estrela.raioEmKm': '{rsol} R☉ ≈ {km} km',
   'ficha.estrela.massaEmMsol': '{v} M☉',
@@ -990,6 +991,8 @@ export const PT = {
     'a parte mais quente do disco estoura para o branco, como num sensor de câmera — o quanto é escolha',
   'ficha.estrela.superficieLisa':
     'lisa: quente demais para ter granulação visível — a superfície não ferve como a do Sol',
+  'ficha.estrela.giroNaTela':
+    'acelerado cerca de 15 mil vezes, e continua mesmo com o relógio do app parado — a velocidade é escolha',
   'ficha.estrela.desenhoInventado':
     'grânulos, células, manchas e erupções: o tamanho da célula segue a lei dos dados ({lei}), mas o desenho exato é inventado',
   'ficha.fonte.daEfemeride': 'da efeméride',

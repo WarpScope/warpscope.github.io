@@ -9,8 +9,9 @@ WarpScope — Consertos pequenos depois do PR 20, desde 31/12/2026
 - **iPhone no silencioso:** o filme pede para tocar mesmo assim (`navigator.audioSession`). **Não testado em aparelho.**
 - **Tirados da lista por não procederem:** as laterais do celular deitado (a página não usa `viewport-fit=cover`, o Safari já recua) e o `dispose` do portador em `texturas.ts` (essa textura nunca vai à placa). Tritão lavando na luz assistida é a claridade medida dele (albedo 0,72); mudar pediria exposição por corpo, que o NORTE proíbe, e ele disse para deixar como está.
 - **Jápeto:** a borda reta não é relevo: é o limite de uma foto da Cassini dentro da imagem de cor. Vai com o item 230.
-- **Próxima obra, dos dois:** peso e memória (144 e os picos de memória), depois as imagens (230). Perguntas antigas: anel verde fora da faixa, não; rotação das estrelas pelo relógio, depois; botão de alta atividade do Sol, não; nuvem sombreando nuvem, depois.
-- **Conferido:** tipos, lint e 4.664 testes; fotos e ferramentas em `capturas/consertos-1231/`.
+- **Próxima obra, dos dois:** peso e memória (144 e os picos de memória), depois as imagens (230). Perguntas antigas: anel verde fora da faixa, não; rotação das estrelas pelo relógio, arquivada (31/12, palavra dele e do Gemini: a escala de tempo é outra e esconderia os efeitos; o giro acelerado se confessa na Ficha do Sol e das estrelas); botão de alta atividade do Sol, não; nuvem sombreando nuvem, depois.
+- **Ficha do Sol e das estrelas:** a seção "a imagem" diz que o giro na tela é acelerado cerca de 15 mil vezes e não para com o relógio do app. As de disco liso (Sirius) ficam sem a linha: nelas o giro não se vê.
+- **Conferido:** tipos, lint e 4.665 testes; fotos e ferramentas em `capturas/consertos-1231/`.
 - **Falta:** a palavra dele para publicar e um iPhone de verdade.
 
 ## Ar de Vênus, Marte, Titã e Plutão — no ar desde 31/12 (PR 20, `3c0677f8`), conferido no site
