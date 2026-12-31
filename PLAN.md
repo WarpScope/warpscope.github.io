@@ -1,17 +1,28 @@
-WarpScope — Cinco consertos da terceira auditoria, desde 30/12/2026
+WarpScope — Ar dos mundos, Sol a prumo e abertura numa prévia só, desde 30/12/2026
 
-## Cinco consertos da terceira auditoria — PR 19, publicação autorizada por ele em 30/12
-- **Pedido (30/12):** "Conserto link, eixo do Sol, falha, chegada e ícone; o ar nos mundos fica depois". O ar de Titã, Vênus, Marte e Plutão fica para outra rodada.
+## Ar de Vênus, Marte, Titã e Plutão — ramo `atmosferas-atlas`, sem publicar (31/12)
+- **Pedido (30/12, pela coordenação, com o aceite dele):** uma prévia integrada com o ar dos quatro mundos, a revisão do enquadramento do Sol e a avaliação global, SEM publicar, PR ou merge em `main`. O ramo já contém `3528dd4e` (raios e abertura, junção `d42e4e11`).
+- **O que faltava:** os quatro tinham a borda seca em toda posição do Sol, e contra o Sol Titã, Vênus e Plutão viravam um disco preto.
+- **O ar (`ce7ef4e8`, `src/lib/atlas/arDosMundos.ts`):** uma ficha por mundo e uma conta só, com as fontes e o que é lido ou estimado escritos no cabeçalho. Quem não tem ficha não muda. Sai pela luz comum da visita, então vale no Atlas, no voo e nos filmes, assistida ou real.
+- **Limites confessados:** Plutão fica a ±50 % da tabela de Cheng 2017; Vênus a ~20 % da curva de brilho medida. Não entram a camada solta de Titã a ~500 km nem as ~20 camadas finas de Plutão. Com o Sol quase exatamente atrás (179,5°) Titã e Plutão fecham o anel; Marte não acende. Em luz real Plutão contra o Sol fica quase preto.
+- **Atrás da névoa (`37be6038`):** o disco visível de Titã passa 265 km do chão. O clarão do Sol, a lente e os nomes das estrelas agora medem por ele; antes o Sol brilhava na frente da névoa.
+- **Sol a prumo (`4c9d14c7`):** a visita ao Sol usa o polo dele, como os outros corpos (era exceção só porque a malha girava noutro eixo, o que o PR 19 corrigiu). Inclinação na tela de −5,4° para 0°. Os links antigos abrem no mesmo lugar, virados esses graus; nenhum filme mudou de câmera.
+- **Custo (cena, neste PC):** até +10 % do desenho da cena (Titã rente, 2,04 → 2,24 ms; telefone emulado 1,80 → 1,98 ms). Em celular de verdade não foi medido.
+- **Conferido:** testes completos, tipos, lint e `pacote-smoke` com os dados da Terra e da Lua. Terra, Saturno, Júpiter, a órbita de Marte e a abertura saem iguais ao PR 19 (diferença máxima 1 em 255); a Lua, idêntica. Provas e ferramentas em `capturas/atmosferas-atlas-1230/` (`depois-v5/par.jpg`, `depois-v5/limites.jpg`, `rente-v3.jpg`, `g-voo-par.jpg`, `sol-par.jpg`, `filme-par-*.jpg`).
+- **A prévia:** `npm run build` e `node capturas/filme-com-som-1228/ferramentas/previa.mjs 4281 <dist> <IP desta rede>`.
+- **Falta:** ele ver, a palavra dele para publicar e um celular de verdade.
+
+## Cinco consertos da terceira auditoria — no ar desde 30/12 (PR 19, `450bdd3b`), conferido no site
+- **Pedido (30/12):** "Conserto link, eixo do Sol, falha, chegada e ícone; o ar nos mundos fica depois".
 - **Língua do link (`ad632a6c`):** `/sobre/pt.html` abre em português mesmo para quem já escolheu inglês.
 - **Ícone e buscadores (`9fcca928`):** ícone novo (arte nossa, gosto dele), `robots.txt`, `sitemap.xml`, endereço oficial e as duas línguas da apresentação ligadas.
 - **Link da chegada (`6f91c516`):** copiado durante a chegada pela Terra, reabre sem linhas de órbita nem nomes, como estava na tela.
 - **Falha num painel (`7a0cf570`, `Protecao.tsx`):** só o painel some, e volta ao ser reaberto; se cair a tela inteira, aparece um aviso com "Tentar novamente". Vale para erro ao desenhar um painel; erro dentro da cena 3D não passa por aqui.
 - **Eixo do Sol (`35fde411`):** polo norte da IAU no lugar da inclinação solta. As manchas ficam em faixas deitadas e mudam de lugar em tudo que mostra o Sol. No filme `luz`, `solMancha` e `solLimbo` foram miradas de novo; as outras tomadas, o `solar` e o `galactico` não mudaram de câmera.
 - **Laços do Sol se julgam com o filme TOCANDO:** eles nascem com o tempo de tela. No filme corrido já estão na borda quando ela chega; quem pula direto para lá (`t=57`) vê ~1,5 s só o filamento escuro, e os laços completos entre 3 e 7 s.
-- **Aberto:** no Atlas a visita ao Sol segue com o polo da eclíptica no alto, e não o dele (`aproximarDoSol`).
 - **Conferido:** 4.656 testes, tipos e lint; pacote montado com os dados da Terra e da Lua aprovado no `pacote-smoke` (sem eles, 404 dos índices é esperado). Provas em `capturas/consertos-auditoria-1230/` (`sol-hoje-e-novo-v2.jpg`, `prancha-falha.jpg`, `prancha-chegada.jpg`). Falta aparelho de verdade.
 
-## Raios das estrelas e espera da abertura — no ramo `raios-e-abertura`, sem publicar (31/12)
+## Raios das estrelas e espera da abertura — dentro de `atmosferas-atlas`, sem publicar (31/12)
 - **Pedido dele (30/12):** "pode fazer, e me traz as imagens de antes e depois".
 - **Raios:** somem só no Sol muito grande na tela (entre 1/3 e 1/2 da altura, faixa escolhida por nós; na foto que ele recusou eram 0,64). Nas outras estrelas e distâncias aparecem.
 - **Abertura:** o aviso da voz conta os seus 6 s só depois que a imagem abre, e uma linha mostra quanto do chão da Lua já chegou.
