@@ -13,6 +13,12 @@ WarpScope — Ar dos mundos, Sol a prumo e abertura numa prévia só, desde 30/1
 - **A prévia:** `npm run build` e `node capturas/filme-com-som-1228/ferramentas/previa.mjs 4281 <dist> <IP desta rede>`.
 - **Falta:** ele ver, a palavra dele para publicar e um celular de verdade.
 
+## Pendências avaliadas e enxugadas — ramo `atmosferas-atlas`, sem publicar (31/12)
+- **Pedido (31/12):** "concordo com suas recomendaçoes da avaliacao." A avaliação, item por item, está em `capturas/pendencias-1231/AVALIACAO.md` na raiz.
+- **Coordenação:** o plano semanal do Codex acabou; por alguns dias coordena o Gemini, no app Antigravity. Quem vai até lá é o Claude; texto longo vai em `capturas/coordenacao-gemini/`.
+- **Consertos simples feitos:** cinco cartões da busca, peso da letra Inter, dois testes que caíam sem defeito, mensagem do portão da cor, trava dos dados depois de `then`/`do`, distância das Plêiades (134,84 pc, a das estrelas) e a extinção do campo de estrelas com um valor só.
+- **Listas:** `BACKLOG.md` e `docs/PENDENCIAS.md` ficam só com o que está aberto.
+
 ## Cinco consertos da terceira auditoria — no ar desde 30/12 (PR 19, `450bdd3b`), conferido no site
 - **Pedido (30/12):** "Conserto link, eixo do Sol, falha, chegada e ícone; o ar nos mundos fica depois".
 - **Língua do link (`ad632a6c`):** `/sobre/pt.html` abre em português mesmo para quem já escolheu inglês.
