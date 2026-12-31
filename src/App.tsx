@@ -1452,7 +1452,7 @@ export default function App() {
       {(hud.legenda || hud.dicaDeVoo) && (
         <div className="filme-rodape">
           {inJourney && seloNosControles && (
-            <AvisoDoSom voz={som.voz} musica={som.musica} parado={paused} acelerado={rate !== 1} />
+            <AvisoDoSom voz={som.voz} musica={som.musica} parado={paused} acelerado={rate !== 1} espera={aberturaPorVir || porPartir} />
           )}
           {inJourney && (
             <div role="status">
