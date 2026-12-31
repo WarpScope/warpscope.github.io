@@ -1,6 +1,19 @@
-WarpScope — Ar dos mundos, Sol a prumo e abertura numa prévia só, desde 30/12/2026
+WarpScope — Consertos pequenos depois do PR 20, desde 31/12/2026
 
-## Ar de Vênus, Marte, Titã e Plutão — ramo `atmosferas-atlas`, sem publicar (31/12)
+## Consertos pequenos — ramo `consertos-pequenos`, sem publicar (31/12)
+- **Pedido (31/12):** *"o que ele recomendar junto com você, eu quero que vocês sigam em frente"* (o Gemini e o Claude); a lista e a ordem são dos dois (`capturas/coordenacao-gemini/06-resposta-e-decisao.md`).
+- **Cometa:** a linha da órbita passa por ele. Os pontos são contados do próprio cometa e o mais perto dele é ele; antes, no Encke de perto, a linha nem aparecia no quadro.
+- **S2:** o Esc sobe ao buraco negro que ela circula; só dali ao Sistema Solar.
+- **Nomes:** quem tem órbita ganha contorno de 4 px (era 2), e a linha não risca mais Plutão e Netuno. O Sol e as estrelas ficam com o fino: com o grosso viravam um borrão escuro.
+- **Letra:** 500 onde se pedia 600 e 650, pesos que não existem aqui; a imagem não muda.
+- **iPhone no silencioso:** o filme pede para tocar mesmo assim (`navigator.audioSession`). **Não testado em aparelho.**
+- **Tirados da lista por não procederem:** as laterais do celular deitado (a página não usa `viewport-fit=cover`, o Safari já recua) e o `dispose` do portador em `texturas.ts` (essa textura nunca vai à placa). Tritão lavando na luz assistida é a claridade medida dele (albedo 0,72); mudar pediria exposição por corpo, que o NORTE proíbe, e ele disse para deixar como está.
+- **Jápeto:** a borda reta não é relevo: é o limite de uma foto da Cassini dentro da imagem de cor. Vai com o item 230.
+- **Próxima obra, dos dois:** peso e memória (144 e os picos de memória), depois as imagens (230). Perguntas antigas: anel verde fora da faixa, não; rotação das estrelas pelo relógio, depois; botão de alta atividade do Sol, não; nuvem sombreando nuvem, depois.
+- **Conferido:** tipos, lint e 4.664 testes; fotos e ferramentas em `capturas/consertos-1231/`.
+- **Falta:** a palavra dele para publicar e um iPhone de verdade.
+
+## Ar de Vênus, Marte, Titã e Plutão — no ar desde 31/12 (PR 20, `3c0677f8`), conferido no site
 - **Pedido (30/12, pela coordenação, com o aceite dele):** uma prévia integrada com o ar dos quatro mundos, a revisão do enquadramento do Sol e a avaliação global, SEM publicar, PR ou merge em `main`. O ramo já contém `3528dd4e` (raios e abertura, junção `d42e4e11`).
 - **O que faltava:** os quatro tinham a borda seca em toda posição do Sol, e contra o Sol Titã, Vênus e Plutão viravam um disco preto.
 - **O ar (`ce7ef4e8`, `src/lib/atlas/arDosMundos.ts`):** uma ficha por mundo e uma conta só, com as fontes e o que é lido ou estimado escritos no cabeçalho. Quem não tem ficha não muda. Sai pela luz comum da visita, então vale no Atlas, no voo e nos filmes, assistida ou real.
@@ -11,9 +24,9 @@ WarpScope — Ar dos mundos, Sol a prumo e abertura numa prévia só, desde 30/1
 - **Conferido:** testes completos, tipos, lint e `pacote-smoke` com os dados da Terra e da Lua. Terra, Saturno, Júpiter, a órbita de Marte e a abertura saem iguais ao PR 19 (diferença máxima 1 em 255); a Lua, idêntica. Provas e ferramentas em `capturas/atmosferas-atlas-1230/` (`depois-v5/par.jpg`, `depois-v5/limites.jpg`, `rente-v3.jpg`, `g-voo-par.jpg`, `sol-par.jpg`, `filme-par-*.jpg`).
 - **Gelo de Marte (31/12, com o "sim" dele ao ensaio B):** a calota saía turquesa porque a correção de cor corta o vermelho do planeta à metade; a regra 5 da régua dos mapas (`pisoDoVermelho`, só Marte) não deixa o vermelho descer do verde. Calota norte R/G 1,00 e B/G 0,93; média do planeta igual à medida; fora do gelo a diferença mediana é ΔE 1,1. O tom exato do gelo não foi medido (não achamos medida de órbita), e a Ficha diz isso. Para regerar: a foto de antes da régua é `git show 7a1deaf9^:public/textures/atlas/mars/map.jpg`, como doador do `--offline`. Fotos: `capturas/calota-marte-1231/MARTE-ANTES-DEPOIS.jpg`.
 - **A prévia:** `npm run build` e `node capturas/filme-com-som-1228/ferramentas/previa.mjs 4281 <dist> <IP desta rede>`.
-- **Falta:** ele ver, a palavra dele para publicar e um celular de verdade.
+- **No ar:** fotos do site em `capturas/publicacao-1231/no-ar/`. **Falta** um celular de verdade.
 
-## Pendências avaliadas e enxugadas — ramo `atmosferas-atlas`, sem publicar (31/12)
+## Pendências avaliadas e enxugadas — no ar desde 31/12 (PR 20)
 - **Pedido (31/12):** "concordo com suas recomendaçoes da avaliacao." A avaliação, item por item, está em `capturas/pendencias-1231/AVALIACAO.md` na raiz.
 - **Coordenação:** o plano semanal do Codex acabou; por alguns dias coordena o Gemini, no app Antigravity. Quem vai até lá é o Claude; texto longo vai em `capturas/coordenacao-gemini/`.
 - **Consertos simples feitos:** cinco cartões da busca, peso da letra Inter, dois testes que caíam sem defeito, mensagem do portão da cor, trava dos dados depois de `then`/`do`, distância das Plêiades (134,84 pc, a das estrelas) e a extinção do campo de estrelas com um valor só.
@@ -41,12 +54,12 @@ WarpScope — Ar dos mundos, Sol a prumo e abertura numa prévia só, desde 30/1
 - **Laços do Sol se julgam com o filme TOCANDO:** eles nascem com o tempo de tela. No filme corrido já estão na borda quando ela chega; quem pula direto para lá (`t=57`) vê ~1,5 s só o filamento escuro, e os laços completos entre 3 e 7 s.
 - **Conferido:** 4.656 testes, tipos e lint; pacote montado com os dados da Terra e da Lua aprovado no `pacote-smoke` (sem eles, 404 dos índices é esperado). Provas em `capturas/consertos-auditoria-1230/` (`sol-hoje-e-novo-v2.jpg`, `prancha-falha.jpg`, `prancha-chegada.jpg`). Falta aparelho de verdade.
 
-## Raios das estrelas e espera da abertura — dentro de `atmosferas-atlas`, sem publicar (31/12)
+## Raios das estrelas e espera da abertura — no ar desde 31/12 (PR 20)
 - **Pedido dele (30/12):** "pode fazer, e me traz as imagens de antes e depois".
 - **Raios:** somem só no Sol muito grande na tela (entre 1/3 e 1/2 da altura, faixa escolhida por nós; na foto que ele recusou eram 0,64). Nas outras estrelas e distâncias aparecem.
 - **Abertura:** o aviso da voz conta os seus 6 s só depois que a imagem abre, e uma linha mostra quanto do chão da Lua já chegou.
 - **Conferido:** `npm run done` e fotos sobre `450bdd3b`, em `capturas/raios-e-abertura-1230/saida/base-450bdd3b/` (as quatro `PRANCHA-*`; a 4 vale a `-v2`). As de `saida/antigas-base-1220e460/` são da base velha.
-- **Falta:** ele ver as imagens, a palavra dele para publicar, e um celular de verdade.
+- **Falta:** um celular de verdade.
 
 ## Controles e toque novo — publicado em 30/12 (PR 18, `1220e460`)
 - **Conferido no ar em 30/12.** Falta ele sentir num telefone de verdade.
@@ -626,7 +639,7 @@ WarpScope — Marco de qualidade: o filme em linha lenta, as legendas, o Atlas e
 - Sem os ladrilhos (pasta ausente, rede caída) fica o globo de antes.
 
 ## Limites
-- **Os ladrilhos não estão no git.** O pacote é `capturas/lua-universal/publicacao-v1/lua-lola-lroc-n0-3.tar` (sha256 no `deploy.yml` e ao lado dele); sem ele em `data/lua/ladrilhos` a Lua é a da G sem o recorte da abertura.
+- **Os ladrilhos não estão no git.** O site os lê de `/terreno/lua/v2` (`deploy.yml`); o pacote local, `capturas/lua-universal/publicacao-v1/`, ficou na máquina antiga. Para o `pacote-smoke` aqui, montar com `VITE_TERRENO_DA_LUA=https://warpscope.github.io/terreno/lua/v2`; sem ele em `data/lua/ladrilhos` a Lua é a da G sem o recorte da abertura.
 - O gerador do repositório ainda não foi rodado dali: a trava de dados barra as conversas. O pacote sem perda saiu da cópia de ensaio, igual a ele a menos dos `export` e do caminho da régua; o publicado é esse mesmo pacote com a altura passada pela regra do gerador, ladrilho a ladrilho, e a cor copiada byte a byte.
 - Uma montanha não projeta sombra sobre outra (também não projetava na G). Aparelho de verdade: não testado.
 - Quatro telas de carga (`telaDeCarga/cenas`) ganharam uma anotação de tipo, sem efeito no app: a Lua importa o terreno da Terra mais cedo, e nessa ordem o verificador de tipos deixa de reconhecer o contexto WebGL2 delas.
