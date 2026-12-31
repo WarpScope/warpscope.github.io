@@ -220,7 +220,7 @@ export const PT = {
   'ajustes.grao.desligado': 'Desligado',
   'ajustes.qualidade': 'Qualidade',
   'ajustes.qualidadeNota':
-    'Troca ao vivo, sem recarregar. A parte pesada — a população da galáxia e o Sol — é refeita em segundo plano e entra de uma vez; até lá a cena continua como está. O auto deixa a medição escolher — e ninguém escolhe por você sem esse clique.',
+    'Troca ao vivo, sem recarregar. A parte pesada — a população da galáxia e o Sol — é refeita em segundo plano e entra de uma vez; até lá a cena continua como está. O Auto já vem ligado: começa no máximo e só baixa se o aparelho não aguentar. Qualquer outra escolha fixa a qualidade.',
   'ajustes.avancado': 'Avançado',
   // ROTULO CURTO (polimento 06/09): a linha virou coluna única de
   // 13.5rem para o controle, e "Suavização de bordas" não cabia ao

@@ -435,13 +435,17 @@ export function passosDoConvite(nome) {
  * ela baixa ladrilhos da NASA pela rede — juiz e filme não podem depender
  * dela, e nenhuma referência pinada os tem. Mesmo pino: `ladrilhos=0` quando
  * a vista não pede; quem quer julgá-los escreve `ladrilhos=1`.
+ *
+ * A QUALIDADE DO JUIZ (31/12). Sem `?q=` o app está no Auto, que desce de nível
+ * num quadro lento — e quadro lento é o normal de quem fotografa. `q=cinema`.
  */
 export const LINGUA_DO_JUIZ = 'pt-BR';
 export const LENTE_DO_JUIZ = 'nenhuma';
 export const LADRILHOS_DO_JUIZ = '0';
+export const QUALIDADE_DO_JUIZ = 'cinema';
 export function comLinguaDoJuizNaUrl(url) {
   let pinada = url;
-  for (const [chave, valor] of [['lang', LINGUA_DO_JUIZ], ['lente', LENTE_DO_JUIZ], ['ladrilhos', LADRILHOS_DO_JUIZ]]) {
+  for (const [chave, valor] of [['lang', LINGUA_DO_JUIZ], ['lente', LENTE_DO_JUIZ], ['ladrilhos', LADRILHOS_DO_JUIZ], ['q', QUALIDADE_DO_JUIZ]]) {
     if (!new RegExp(`[?&]${chave}=`).test(pinada)) {
       pinada = `${pinada}${pinada.includes('?') ? '&' : '?'}${chave}=${valor}`;
     }

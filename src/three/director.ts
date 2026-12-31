@@ -11,6 +11,7 @@ import {
   GRAMPO_DO_PASSO_S,
   NEBULOSA_POR_NIVEL,
   fatorDoRelevo,
+  autoAplica,
   lerPortaExposicao,
   lerPortaGas,
   lerPortaNebulosa,
@@ -4259,10 +4260,11 @@ export class Director {
    * painel e para aí, que é a fronteira política da letra D: nada muda
    * de tier sem o visitante ter escolhido Auto. Em Auto ela vira troca,
    * e pela mesma porta de sempre, ou seja, com o mundo assado por trás
-   * e sem véu.
+   * e sem véu — só num momento calmo, para não trocar a imagem no meio de
+   * um gesto ou de um voo; a medida que segue ruim avisa de novo.
    */
   private aoMedirOQuadro(m: MedicaoDoQuadro) {
-    if (this.troca.auto && m.sugestao !== this.engine.quality) {
+    if (this.troca.auto && autoAplica(this.engine.quality, m) && this.momentoCalmo()) {
       this.setQuality('auto');
       return;
     }

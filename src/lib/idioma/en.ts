@@ -220,7 +220,7 @@ export const EN: Record<keyof typeof PT, string> = {
   'ajustes.grao.desligado': 'Off',
   'ajustes.qualidade': 'Quality',
   'ajustes.qualidadeNota':
-    'Switches live, with no reload. The heavy part — the galaxy population and the Sun — is rebuilt in the background and swapped in at once; until then the scene stays as it is. Auto lets the measurement choose — and nobody chooses for you without that click.',
+    'Switches live, with no reload. The heavy part — the galaxy population and the Sun — is rebuilt in the background and swapped in at once; until then the scene stays as it is. Auto is on from the start: it begins at the top and only goes down if the device cannot keep up. Any other choice fixes the quality.',
   'ajustes.avancado': 'Advanced',
   // SHORT LABEL (polish 09/06): the row is now a single line with a
   // fixed control column — "Edge smoothing" didn't fit beside the "?".

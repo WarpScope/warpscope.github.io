@@ -133,8 +133,10 @@ com cara própria, e os anéis vistos de dentro.
   núcleo do app (`src/three/cinematic/`).
 ## UI e URL
 - Nada no painel recarrega a página; **detecção nunca decide, medição
-  sugere, o visitante escolhe**. Sem `?q=` o tier é constante (cinema); a
-  URL espelha a ESCOLHA, nunca o tier vivo do Auto.
+  sugere, o visitante escolhe**. Sem `?q=` vale o Auto (escolha dele,
+  31/12/2026): todos começam em cinema, e a medição só desce onde o aparelho
+  não aguenta, sem subir de volta sozinha. A URL espelha a ESCOLHA, nunca o
+  tier vivo do Auto.
 - Camadas moram na GAVETA, e só nela — não duplicar em Ajustes. Decisão
   do dono, 22/08: *"vários elementos que hj estão em ajustes na verdade
   deveriam ser camadas?"*

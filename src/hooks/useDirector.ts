@@ -434,7 +434,11 @@ export function useDirector(fios: FiosDoDirector) {
         // escolha ao Director. Para um tier explícito a chamada é a
         // reconciliação de sempre — o engine já o aplicou, e o
         // `setQuality` reconhece o no-op.
-        const escolha = lerPortaQualidade(query.get('q'));
+        // SEM `?q=` VALE O AUTO (31/12/2026, escolha dele: até aqui quem chegava
+        // ficava preso em Cinema): começa no máximo e só desce onde o aparelho
+        // não aguenta. A foto (`?shot=`) não: a mesma URL dá sempre a mesma tela.
+        const escolha =
+          lerPortaQualidade(query.get('q')) ?? (query.has('shot') ? null : 'auto');
         if (escolha) d.setQuality(escolha);
         // a pose da entrada pela proporção da tela e pelo nível já resolvido
         // (fatia 4) — antes da lente, logo abaixo, que é a primeira a lê-la
