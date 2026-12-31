@@ -66,6 +66,8 @@ Ficha). **Falta:** a malha publicada do DAMIT (CC BY, anotada no ASSETS); hoje �
 03/09, ao trazer o relatório de desempenho de outra IA.)
 - O menu de gráficos, a resolução e o Auto já existem. **Falta:** a suavização de bordas só nas fases com linha de órbita (o
   filme não tem); ela custava ~26 ms em 1200×900 Retina no Mac.
+- Neste PC (31/12) as vistas medidas ficam a 60 quadros e o peso é memória: um terço a menos na Terra e na Lua, ramo
+  `peso-e-memoria` (ver `PLAN.md`). A suavização também segura a silhueta dos corpos; não tirar sem foto.
 
 **114. Mais luas e objetos do Sistema Solar.** Palavras dele, 30/08: *"nao quero as naves mas quero todas as luas e
 outros objetos interessantes"*; e 31/08: *"sempre focando em relevância e em objetos que tenhamos assets para utilizar...
