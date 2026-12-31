@@ -322,7 +322,8 @@ export const LUGARES_DO_FILME: ReadonlyArray<LugarDoCeu> = [
     // se conhece do céu
     raioPc: 7,
     vista: 'doSol',
-    distanciaPc: { valor: 136.2, fonte: 'Melis et al. 2014 (VLBI)' },
+    // a mesma das estrelas dela no catálogo (`scripts/data/aglomerados.json`)
+    distanciaPc: { valor: 134.84, fonte: 'Hunt & Reffert 2023 (Gaia DR3)' },
     oQueE: {
       pt: 'Um aglomerado aberto jovem em Touro: mais de mil estrelas nascidas da mesma nuvem, que ainda viajam juntas. As mais brilhantes são estrelas azuis e quentes do tipo B.',
       en: 'A young open cluster in Taurus: more than a thousand stars born from the same cloud, still travelling together. The brightest are hot blue B-type stars.',
