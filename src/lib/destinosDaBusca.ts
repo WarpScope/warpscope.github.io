@@ -57,11 +57,11 @@ const LISTA: readonly {
   // O PRIMEIRO COMETA (pilar 4, 12/11/2026): Halley, no quadro de chegada
   // dele — o Sol de um lado, o núcleo do outro (sem `raios`)
   { id: 'halley', categoria: 'sistema', consulta: 'halley' },
-  // AS ESTRELAS EM `raios: 0` (31/12/2026, escolha dele): o cartão chega já
-  // perto, com a estrela enchendo o quadro — antes parava num ponto de luz
-  { id: 'sirius', categoria: 'estrelas', consulta: 'Sirius', raios: 0 },
-  { id: 'betelgeuse', categoria: 'estrelas', consulta: 'Betelgeuse', raios: 0 },
-  { id: 'rigil-kentaurus', categoria: 'estrelas', consulta: 'Rigil Kentaurus', raios: 0 },
+  // as três chegam já perto, enchendo o quadro: regra de toda estrela na
+  // busca (`chegadaDaEntrada`), não da tabela
+  { id: 'sirius', categoria: 'estrelas', consulta: 'Sirius' },
+  { id: 'betelgeuse', categoria: 'estrelas', consulta: 'Betelgeuse' },
+  { id: 'rigil-kentaurus', categoria: 'estrelas', consulta: 'Rigil Kentaurus' },
   // O PRIMEIRO SISTEMA PLANETÁRIO (12/11/2026): os sete de TRAPPIST-1,
   // no quadro de chegada do sistema — a anfitriã que o catálogo não
   // nomeia entra na lista pela `comAnfitrias`, como no app
@@ -94,7 +94,7 @@ const LISTA: readonly {
 ];
 
 /**
- * A CHEGADA DE UM DESTINO (14/11/2026), pelo id do corpo ou do lugar: a
+ * A CHEGADA DE UM CORPO OU LUGAR (14/11/2026), pelo id: a
  * distância em raios da tabela acima (`0` = o degrau do corpo, sem pino),
  * ou `undefined` para quem chega no enquadramento de sempre. É a ÚNICA
  * fonte de "aonde este destino chega": o cartão, a busca digitada e o
@@ -138,7 +138,7 @@ export function destinosDaBusca(
     if (linha.categoria !== categoria) continue;
     const achado = resolverFoco(linha.consulta, indice);
     if (!achado) continue;
-    destinos.push({ id: linha.id, categoria, entrada: achado.entrada, raios: linha.raios });
+    destinos.push({ id: linha.id, categoria, entrada: achado.entrada, raios: chegadaDaEntrada(achado.entrada) });
   }
   return destinos;
 }
