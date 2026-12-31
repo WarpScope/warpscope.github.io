@@ -616,6 +616,7 @@ export const ARQUIVOS_GOVERNADOS = [
   'three/world/laboratorioDaGalaxia.ts',
   'components/Ajustes.tsx',
   'components/HudDoAtlas.tsx',
+  'lib/beta.ts',
 ] as const;
 
 const nomeDaCamada = (flag: string) =>
@@ -1289,6 +1290,11 @@ export const REGISTRO: readonly CaminhoDoSelo[] = [
   // língua sem tocar no storage do perfil.
   neutra('lang', 'língua da captura (instrumento, não ajuste de imagem)'),
   neutra('ajustes', 'abrir o painel de ajustes'),
+  // as três de `lib/beta.ts`, que saem no link pelo interruptor de Ajustes:
+  // sem entrada, desligar o granulado virava acusação no selo (31/12/2026)
+  neutra('grao', 'granulado de filme desligado (um enfeite a menos)'),
+  neutra('r3d', 'rótulos em 3D (os nomes, não a imagem)'),
+  neutra('toque', 'o toque de antes (o gesto, não a imagem)'),
   // `?profundidade=comum` (PLAN-PROFUNDIDADE.md, `core/profundidade.ts`):
   // volta do padrão (a profundidade invertida, desde 21/11/2026) ao buffer
   // de sempre. Muda QUEM TAPA QUEM perto de uma superfície, nunca a luz de
