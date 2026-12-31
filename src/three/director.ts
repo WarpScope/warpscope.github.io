@@ -2575,7 +2575,6 @@ export class Director {
     this.stars = new StarField(starArrays, {
       expoM0: CALIBRACAO_DA_CASA.expoM0,
       sigmaPx: CALIBRACAO_DA_CASA.sigmaPx,
-      tau: 0.045,
     });
     // ...e a LUT da faixa deixa de emitir de novo a luz que este campo
     // acabou de desenhar. A curva é MEDIDA nestes mesmos arrays, então

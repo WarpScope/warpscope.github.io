@@ -30,7 +30,6 @@ interface StarFieldOptions {
   expoM0?: number;
   /** largura da PSF em px a 1080p — o "instrumento" */
   sigmaPx?: number;
-  tau?: number; // coeficiente de extinção
 }
 
 /**
@@ -124,7 +123,7 @@ export class StarField {
         uBeta: { value: BETA_DA_EMISSAO },
         uArteDaCruz: { value: 1 },
         uPr2: { value: 1 },
-        uTau: { value: opts.tau ?? 0.9 },
+        uTau: { value: 0.045 }, // coeficiente de extinção
         uFade: { value: 1 },
         uCavityPos: { value: new THREE.Vector3() },
         uCavityGate: { value: 0 },
