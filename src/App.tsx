@@ -55,6 +55,7 @@ import {
 } from './components/passosDoConvite';
 import { Ajustes } from './components/Ajustes';
 import { Creditos } from './components/Creditos';
+import { Protecao } from './components/Protecao';
 import { gravarPreferencia, lerPreferencias } from './lib/preferencias';
 import { LUGARES_DO_FILME } from './lib/lugaresDoFilme';
 import { sondaPorId } from './lib/sondas';
@@ -1072,7 +1073,7 @@ export default function App() {
     exposicao,
     escondidas,
     escalaUi,
-    urlComMomento,
+    urlParaCopiar,
     urlDoLugar,
     urlDoRecomeco,
     changeQuality,
@@ -1200,6 +1201,8 @@ export default function App() {
    * já aberta por `?foco=`.
    */
   const fichaAberta = gaveta === 'ficha' && hud.ficha;
+  // o que os painéis mostram: a `Protecao` de um que falhou tenta de novo quando isto muda
+  const mostrando = `${montada}|${escada.alvo ? chaveDoAlvo(escada.alvo) : ''}`;
   useEffect(() => {
     directorRef.current?.lerCamera(fichaAberta);
   }, [fichaAberta]);
@@ -1734,74 +1737,80 @@ export default function App() {
           painel de Ajustes e o véu: é assim que o ?shot=2 a esconde
           junto com o resto do HUD (a regra do .bare-mode só alcança
           filhos diretos). */}
-      <GavetaDeCamadas
-        aberta={montada === 'camadas' && hud.gaveta}
-        ativa={gaveta === 'camadas' && hud.gaveta}
-        onFechar={() => fecharGaveta('camadas')}
-        escondidas={escondidas}
-        onCamada={alternarCamada}
-        galaxiaViva={quality.galaxiaViva}
-        celular={celular}
-      />
+      <Protecao mostrando={mostrando}>
+        <GavetaDeCamadas
+          aberta={montada === 'camadas' && hud.gaveta}
+          ativa={gaveta === 'camadas' && hud.gaveta}
+          onFechar={() => fecharGaveta('camadas')}
+          escondidas={escondidas}
+          onCamada={alternarCamada}
+          galaxiaViva={quality.galaxiaViva}
+          celular={celular}
+        />
+      </Protecao>
 
       {/* A MÁQUINA DO TEMPO ATRÁS DA ALÇA (item 62) — o MESMO
           `Relogio` do rodapé, só que numa gaveta, e só no telefone.
           Filha DIRETA de .hud-root como as outras. */}
-      {alcas && hud.tempo && tempo && (
-        <GavetaDoTempo
-          aberta={montada === 'tempo'}
-          ativa={gaveta === 'tempo'}
-          onFechar={() => fecharGaveta('tempo')}
-          tempo={tempo}
-          acoes={acoesDoRelogio}
-          celular={celular}
-          instanteDaFoto={instanteDaFoto}
-        />
-      )}
+      <Protecao mostrando={mostrando}>
+        {alcas && hud.tempo && tempo && (
+          <GavetaDoTempo
+            aberta={montada === 'tempo'}
+            ativa={gaveta === 'tempo'}
+            onFechar={() => fecharGaveta('tempo')}
+            tempo={tempo}
+            acoes={acoesDoRelogio}
+            celular={celular}
+            instanteDaFoto={instanteDaFoto}
+          />
+        )}
+      </Protecao>
 
       {/* A FICHA DO OBJETO (item 74) — a quarta gaveta, e a herdeira da
           antiga linha "em quadro". Filha DIRETA de .hud-root como as
           outras: é a regra do `.bare-mode` (`> *:not(.scene-canvas)`) que a
           apaga no `?shot=2`, e ela só alcança filhos diretos. */}
-      <FichaDoObjeto
-        aberta={montada === 'ficha' && hud.ficha}
-        ativa={gaveta === 'ficha' && hud.ficha}
-        onFechar={() => fecharGaveta('ficha')}
-        alvo={escada.alvo}
-        estrelaEmFoco={escada.degrau === 'estrela' ? escada.nome : null}
-        estrela={estrelaEmFoco}
-        lugar={lugarEmFoco}
-        sonda={sondaEmFoco}
-        cometa={cometaEmFoco}
-        exoplaneta={exoplanetaEmFoco}
-        jd={tempo?.jd ?? null}
-        camara={camera}
-        fonte={directorRef.current?.efemerideViva ?? null}
-        podeAproximar={escada.podeAproximar}
-        noSistema={escada.degrau === 'sistema'}
-        onAproximar={() => directorRef.current?.aproximarDoCorpo()}
-        onSistema={() => directorRef.current?.focarNoSistema()}
-        // a vista dos anéis, pelo MESMO caminho do `?ver=aneis`
-        onAneis={vistaDosAneis ? () => directorRef.current?.focarNoCorpo(vistaDosAneis, 'aneis') : null}
-        relevoDaCor={directorRef.current?.relevoDaCor(corpoEmFoco) ?? null}
-        // o fator do relevo QUE A TELA DESENHA neste corpo (item 232): a
-        // ficha confessa o realçado; relido a cada troca de qualidade
-        realceDoRelevo={directorRef.current?.realceDoRelevo(corpoEmFoco) ?? 1}
-        // os ladrilhos que a tela usa na Terra: a ficha dela credita as fontes
-        ladrilhosEmUso={corpoEmFoco === 'earth' && (directorRef.current?.ladrilhosDaTerra.emUso ?? false)}
-        relevoDosLadrilhos={corpoEmFoco === 'earth' && (directorRef.current?.ladrilhosDaTerra.alturas ?? false)}
-        nuvemFinaDosLadrilhos={corpoEmFoco === 'earth' && (directorRef.current?.ladrilhosDaTerra.nuvemFina ?? false)}
-        onRelevoDaCor={(ligado) => {
-          if (!corpoEmFoco) return;
-          directorRef.current?.definirRelevoDaCor(corpoEmFoco, ligado);
-          // o valor mora no corpo; o estado só força a ficha a reler
-          setRelevoDaCor(ligado);
-        }}
-        celular={celular}
-        fichaExpandida={fichaExpandida}
-        onAlternarFichaExpandida={alternarFichaExpandida}
-        textoGrande={textoGrande}
-      />
+      <Protecao mostrando={mostrando}>
+        <FichaDoObjeto
+          aberta={montada === 'ficha' && hud.ficha}
+          ativa={gaveta === 'ficha' && hud.ficha}
+          onFechar={() => fecharGaveta('ficha')}
+          alvo={escada.alvo}
+          estrelaEmFoco={escada.degrau === 'estrela' ? escada.nome : null}
+          estrela={estrelaEmFoco}
+          lugar={lugarEmFoco}
+          sonda={sondaEmFoco}
+          cometa={cometaEmFoco}
+          exoplaneta={exoplanetaEmFoco}
+          jd={tempo?.jd ?? null}
+          camara={camera}
+          fonte={directorRef.current?.efemerideViva ?? null}
+          podeAproximar={escada.podeAproximar}
+          noSistema={escada.degrau === 'sistema'}
+          onAproximar={() => directorRef.current?.aproximarDoCorpo()}
+          onSistema={() => directorRef.current?.focarNoSistema()}
+          // a vista dos anéis, pelo MESMO caminho do `?ver=aneis`
+          onAneis={vistaDosAneis ? () => directorRef.current?.focarNoCorpo(vistaDosAneis, 'aneis') : null}
+          relevoDaCor={directorRef.current?.relevoDaCor(corpoEmFoco) ?? null}
+          // o fator do relevo QUE A TELA DESENHA neste corpo (item 232): a
+          // ficha confessa o realçado; relido a cada troca de qualidade
+          realceDoRelevo={directorRef.current?.realceDoRelevo(corpoEmFoco) ?? 1}
+          // os ladrilhos que a tela usa na Terra: a ficha dela credita as fontes
+          ladrilhosEmUso={corpoEmFoco === 'earth' && (directorRef.current?.ladrilhosDaTerra.emUso ?? false)}
+          relevoDosLadrilhos={corpoEmFoco === 'earth' && (directorRef.current?.ladrilhosDaTerra.alturas ?? false)}
+          nuvemFinaDosLadrilhos={corpoEmFoco === 'earth' && (directorRef.current?.ladrilhosDaTerra.nuvemFina ?? false)}
+          onRelevoDaCor={(ligado) => {
+            if (!corpoEmFoco) return;
+            directorRef.current?.definirRelevoDaCor(corpoEmFoco, ligado);
+            // o valor mora no corpo; o estado só força a ficha a reler
+            setRelevoDaCor(ligado);
+          }}
+          celular={celular}
+          fichaExpandida={fichaExpandida}
+          onAlternarFichaExpandida={alternarFichaExpandida}
+          textoGrande={textoGrande}
+        />
+      </Protecao>
 
       {/* A PALETA DE BUSCA (F3) — filha DIRETA de .hud-root, como todo
           overlay da casa. Fechar DESMONTA (precedente do Convite): é o
@@ -1809,88 +1818,94 @@ export default function App() {
           O verbo vem da fase para as ESTRELAS: no Atlas a escolha
           enquadra, no voo livre ela voa. Um corpo do sistema sempre
           enquadra — de fora do Atlas, entrando nele (item 129). */}
-      {montada === 'busca' && hud.busca && indice && (
-        <PaletaDeBusca
-          aberta={gaveta === 'busca'}
-          onFechar={() => fecharGaveta('busca')}
-          indice={indice}
-          verbo={phase === 'atlas' ? 'enquadrar' : 'visitar'}
-          onEscolher={(entrada) => {
-            // a chegada é do DESTINO, não do caminho: cartão e linha digitada
-            // leem a mesma tabela (`chegadaDaEntrada`); `0` é o degrau do
-            // corpo SEM pino
-            const raios = chegadaDaEntrada(entrada);
-            escolherAlvo(entrada, directorRef.current, raios !== undefined ? 'corpo' : 'orbita', raios);
+      <Protecao mostrando={mostrando}>
+        {montada === 'busca' && hud.busca && indice && (
+          <PaletaDeBusca
+            aberta={gaveta === 'busca'}
+            onFechar={() => fecharGaveta('busca')}
+            indice={indice}
+            verbo={phase === 'atlas' ? 'enquadrar' : 'visitar'}
+            onEscolher={(entrada) => {
+              // a chegada é do DESTINO, não do caminho: cartão e linha digitada
+              // leem a mesma tabela (`chegadaDaEntrada`); `0` é o degrau do
+              // corpo SEM pino
+              const raios = chegadaDaEntrada(entrada);
+              escolherAlvo(entrada, directorRef.current, raios !== undefined ? 'corpo' : 'orbita', raios);
+            }}
+            celular={celular}
+          />
+        )}
+      </Protecao>
+
+      <Protecao mostrando={mostrando}>
+        <Ajustes
+          aberto={montada === 'ajustes'}
+          ativo={gaveta === 'ajustes'}
+          onFechar={() => fecharGaveta('ajustes')}
+          qualidade={quality}
+          onQualidade={changeQuality}
+          onAmostras={trocarAmostras}
+          onNebulosa={trocarNebulosa}
+          onEscala={trocarEscala}
+          onGas={trocarGas}
+          onTerra={trocarTerra}
+          onRelevo={trocarRelevo}
+          onLadrilhos={trocarLadrilhos}
+          onNuvensComVolume={trocarNuvensComVolume}
+          onArTabelado={trocarArTabelado}
+          onParticulas={trocarParticulas}
+          onGalaxia={trocarGalaxia}
+          onLaboratorio={trocarLaboratorio}
+          onZerarLaboratorio={zerarLaboratorio}
+          onPoeira={trocarPoeira}
+          tom={tom}
+          onTom={trocarTom}
+          lente={modoDaLente}
+          onLente={trocarLente}
+          forcaDaLente={forcaDaLente}
+          onForcaDaLente={trocarForcaDaLente}
+          sujeiraDaLente={sujeiraDaLente}
+          onSujeiraDaLente={trocarSujeiraDaLente}
+          exposicao={exposicao}
+          onExposicao={trocarExposicao}
+          escalaUi={escalaUi}
+          onEscalaUi={trocarEscalaUi}
+          rotulos3d={rotulos3d}
+          onRotulos3d={trocarRotulos3d}
+          toqueNovo={toqueNovo}
+          onToqueNovo={trocarToqueNovo}
+          urlParaCopiar={() => urlParaCopiar().toString()}
+          onReverConvite={
+            hud.dicaDeVoo || phase === 'atlas'
+              ? () => {
+                  // SEM A SAÍDA DESENHADA (reaudito C3d): o tour aparece na
+                  // hora, e esperar o painel recuar debaixo da régua o
+                  // deixaria visível por baixo do tour (`fecharGavetaImovel`,
+                  // `useGavetas.ts`).
+                  fecharGavetaImovel('ajustes');
+                  setConvite({ onde: phase === 'atlas' ? 'atlas' : 'voo', passo: 0 });
+                }
+              : undefined
+          }
+          onCreditos={(apoio) => {
+            setCreditosNoApoio(apoio);
+            alternarGaveta('creditos');
           }}
           celular={celular}
         />
-      )}
-
-      <Ajustes
-        aberto={montada === 'ajustes'}
-        ativo={gaveta === 'ajustes'}
-        onFechar={() => fecharGaveta('ajustes')}
-        qualidade={quality}
-        onQualidade={changeQuality}
-        onAmostras={trocarAmostras}
-        onNebulosa={trocarNebulosa}
-        onEscala={trocarEscala}
-        onGas={trocarGas}
-        onTerra={trocarTerra}
-        onRelevo={trocarRelevo}
-        onLadrilhos={trocarLadrilhos}
-        onNuvensComVolume={trocarNuvensComVolume}
-        onArTabelado={trocarArTabelado}
-        onParticulas={trocarParticulas}
-        onGalaxia={trocarGalaxia}
-        onLaboratorio={trocarLaboratorio}
-        onZerarLaboratorio={zerarLaboratorio}
-        onPoeira={trocarPoeira}
-        tom={tom}
-        onTom={trocarTom}
-        lente={modoDaLente}
-        onLente={trocarLente}
-        forcaDaLente={forcaDaLente}
-        onForcaDaLente={trocarForcaDaLente}
-        sujeiraDaLente={sujeiraDaLente}
-        onSujeiraDaLente={trocarSujeiraDaLente}
-        exposicao={exposicao}
-        onExposicao={trocarExposicao}
-        escalaUi={escalaUi}
-        onEscalaUi={trocarEscalaUi}
-        rotulos3d={rotulos3d}
-        onRotulos3d={trocarRotulos3d}
-        toqueNovo={toqueNovo}
-        onToqueNovo={trocarToqueNovo}
-        urlParaCopiar={() => urlComMomento().toString()}
-        onReverConvite={
-          hud.dicaDeVoo || phase === 'atlas'
-            ? () => {
-                // SEM A SAÍDA DESENHADA (reaudito C3d): o tour aparece na
-                // hora, e esperar o painel recuar debaixo da régua o
-                // deixaria visível por baixo do tour (`fecharGavetaImovel`,
-                // `useGavetas.ts`).
-                fecharGavetaImovel('ajustes');
-                setConvite({ onde: phase === 'atlas' ? 'atlas' : 'voo', passo: 0 });
-              }
-            : undefined
-        }
-        onCreditos={(apoio) => {
-          setCreditosNoApoio(apoio);
-          alternarGaveta('creditos');
-        }}
-        celular={celular}
-      />
+      </Protecao>
 
       {/* OS CRÉDITOS — a sexta gaveta, aberta de Ajustes › Sessão (troca o
           painel pela folha deles, no mesmo lugar). */}
-      <Creditos
-        aberto={montada === 'creditos'}
-        ativo={gaveta === 'creditos'}
-        onFechar={() => fecharGaveta('creditos')}
-        apoio={creditosNoApoio}
-        celular={celular}
-      />
+      <Protecao mostrando={mostrando}>
+        <Creditos
+          aberto={montada === 'creditos'}
+          ativo={gaveta === 'creditos'}
+          onFechar={() => fecharGaveta('creditos')}
+          apoio={creditosNoApoio}
+          celular={celular}
+        />
+      </Protecao>
 
       {/* O CONVITE — filho DIRETO de .hud-root como todo overlay da casa
           (a regra do .bare-mode só alcança filhos diretos). Cada fase

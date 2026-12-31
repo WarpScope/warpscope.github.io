@@ -206,9 +206,7 @@ async function main() {
       if (!conferir(ms !== null, `o endereço puro desviou para ${RAIZ}sobre/${ms === null ? ` — ficou em ${await s.js('location.href')}` : ` (${ms} ms)`}`)) return;
       conferir(await s.js('document.documentElement.lang') === 'en', `a apresentação abre em inglês (lang=${await s.js('document.documentElement.lang')})`);
       await foto('1-endereco-puro-en');
-      // a visita acima guardou "en", e a escolha guardada vence o arquivo (escada do <head>):
-      // o link pt.html se prova como o recebe quem nunca veio
-      await s.js("localStorage.removeItem('mde-landing-lingua')");
+      // a visita acima guardou "en"; o link pt.html diz a língua e vence a guardada
       await navegar(`${BASE}sobre/pt.html`);
       const pt = await s.js('[location.pathname, document.documentElement.lang]');
       conferir(pt[0] === `${RAIZ}sobre/pt.html` && pt[1].startsWith('pt'), `sobre/pt.html abre em português (${pt.join(', ')})`);

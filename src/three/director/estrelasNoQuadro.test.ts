@@ -40,7 +40,7 @@ describe('toda estrela visitável vira parâmetros do MESMO motor, sem nome', ()
     }
   });
   it('o Sol sai da mesma lei, sobre o registro dele: os números do motor de antes', () => {
-    expect(SOL_PARAMS).toMatchObject({ nome: 'sol', radiusPc: RAIO_DO_SOL_NA_CENA, rotPeriodDays: 25.38, tiltRad: 0.1265 });
+    expect(SOL_PARAMS).toMatchObject({ nome: 'sol', radiusPc: RAIO_DO_SOL_NA_CENA, rotPeriodDays: 25.38 });
     expect(SOL_PARAMS).toMatchObject({ activityLevel: 1, teffK: 5772, dinamo: true, seed: 20260803, knobPrefix: 'sol' });
     expect(SOL_PARAMS).toMatchObject({ granuloRelativoAoSol: 1, contrasteRelativoAoSol: 1, bordaU: 0.3 });
     expect(SOL_PARAMS.foraDaOrigem).toBeUndefined();

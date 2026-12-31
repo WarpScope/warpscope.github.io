@@ -4,8 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <script>
-  // A escada da língua da página: `?lang=`, a escolha guardada, a língua deste arquivo. O padrão é
-  // inglês em qualquer navegador, como no app (ordem do dono); a língua do navegador não entra.
+  // A escada da língua da página: `?lang=`, o endereço que diz a língua (`pt.html`, `en.html`), a
+  // escolha guardada, inglês. O padrão é inglês em qualquer navegador, como no app (ordem do dono);
+  // a língua do navegador não entra. O endereço vence a guardada porque toda visita guarda a sua:
+  // quem passou um dia pela página em inglês abria em inglês qualquer link do português.
   // O build desenha a página em dois arquivos, este em inglês e `pt.html` em português; quem pede
   // a outra língua troca de arquivo antes de qualquer pintura. No dev só fica `data-lingua`.
   (function () {
@@ -20,7 +22,7 @@
     var doArquivo = raiz.lang.indexOf('pt') === 0 ? 'pt' : 'en';
     var lingua = pedida
       ? (pedida.indexOf('pt') === 0 ? 'pt' : 'en')
-      : salva === 'pt' || salva === 'en'
+      : (salva === 'pt' || salva === 'en') && doArquivo === 'en' && !/\/en(\.html)?$/.test(location.pathname)
         ? salva
         : doArquivo;
     raiz.dataset.lingua = lingua;
@@ -38,7 +40,13 @@
 <meta property="og:url" content="https://warpscope.github.io/sobre/">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#04060a">
-<link rel="icon" href="data:,">
+<link rel="canonical" href="https://warpscope.github.io/sobre/">
+<link rel="alternate" hreflang="en" href="https://warpscope.github.io/sobre/">
+<link rel="alternate" hreflang="pt-BR" href="https://warpscope.github.io/sobre/pt.html">
+<link rel="alternate" hreflang="x-default" href="https://warpscope.github.io/sobre/">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-96.png" sizes="96x96" type="image/png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="preload" href="/src/assets/fonts/fraunces-300.woff2" as="font" type="font/woff2" crossorigin>
 </head>
 <body>

@@ -55,9 +55,9 @@ export function createCoronaRays(ctx){
     uTime: { value: 0 },
     uRight: { value: new THREE.Vector3(1,0,0) },
     uUp: { value: new THREE.Vector3(0,1,0) },
-    // PR9 (achado 10): inversa da rotação mundial COMPLETA do Sol (tilt 7,25°
-    // + spin), compartilhada por frame via ctx.sunInvRot. Substitui o antigo
-    // uRotY, que só desfazia o spin e ignorava o tilt fixo.
+    // PR9 (achado 10): inversa da rotação mundial COMPLETA do Sol (eixo
+    // + giro), compartilhada por frame via ctx.sunInvRot. Substitui o antigo
+    // uRotY, que só desfazia o giro e ignorava o eixo.
     uSunInvRot: { value: ctx.sunInvRot },
     uCharges: { value: charges },
     uActivity: { value: 0.5 },
@@ -115,7 +115,7 @@ export function createCoronaRays(ctx){
       // papel de parede da tela
       '  vec3 dirW = normalize(uRight*cos(ang) + uUp*sin(ang));',
       // PR9 (achado 10): mundo -> objeto pela inversa COMPLETA da rotação do
-      // Sol (inclui o tilt de 7,25° antes ignorado), não só o spin -uRotY.
+      // Sol (inclui o eixo, antes ignorado), não só o giro -uRotY.
       // uSunInvRot é ortonormal, mas mantemos o normalize por segurança.
       '  vec3 dirO = normalize(uSunInvRot * dirW);',
       // coroa VIVA (backlog M2 nº4): os raios evoluíam a uTime*0.006 —

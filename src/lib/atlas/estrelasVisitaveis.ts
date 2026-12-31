@@ -133,8 +133,6 @@ export interface EstrelaVisitavel {
   readonly vSenIKms?: Numero;
   /** idade, em bilhões de anos — só onde há medida (asterossismologia) */
   readonly idadeGa?: Numero;
-  /** a inclinação do eixo sobre o +Y do motor, rad — só onde medida (o Sol, sobre a eclíptica); sem ela, 0 */
-  readonly inclinacaoDoEixoRad?: Numero;
   /** a semente do desenho quando a superfície já foi aprovada por foto (o Sol: 0, a da casa); sem ela, o HIP ou o id */
   readonly semente?: number;
   readonly achatamento?: Achatamento;
@@ -1323,8 +1321,6 @@ export const SOL: EstrelaVisitavel = {
   massaMsol: { v: 1, p: 'medido', fonte: IAU_2015_B3 },
   luminosidadeLsol: { v: 1, p: 'medido', fonte: IAU_2015_B3 },
   rotacaoDias: { v: ROTACAO_SOL_DIAS, p: 'medido', fonte: 'Carrington 1863 (período sideral)' },
-  // 7,25° sobre a eclíptica, como no motor de origem (0,1265 rad)
-  inclinacaoDoEixoRad: { v: 0.1265, p: 'medido', fonte: 'Carrington 1863' },
   semente: 0,
   superficie: {
     granuloEmRaios: { v: GRANULO_SOL_EM_RAIOS, p: 'derivado', fonte: 'Tremblay et al. 2013, A&A 557, A7' },

@@ -16,7 +16,7 @@ export function createSpicules(ctx){
   // mu na borda interna da casca (onde o disco a oculta):
   var SPICULE_MU0 = Math.sqrt(1.0 - (SUN_RADIUS*SUN_RADIUS)/(SPICULE_R*SPICULE_R));
   // PR9 (achado 10): uSunInvRot é a inversa da rotação mundial COMPLETA do Sol
-  // (tilt 7,25° + spin), compartilhada por frame via ctx.sunInvRot. Traz o
+  // (eixo + giro), compartilhada por frame via ctx.sunInvRot. Traz o
   // viewDir (mundo) ao espaço do objeto antes da projeção contra vPosObj.
   var spiculeUniforms = { uTime: { value: 0 }, uMu0: { value: SPICULE_MU0 },
                           uSimTex: { value: simRTs[0].texture },
@@ -60,7 +60,7 @@ export function createSpicules(ctx){
       // gira com o Sol): posição projetada perpendicular à direção de visão.
       // PR9 (achado 10): viewDir é MUNDO e vPosObj é OBJETO — antes o dot/
       // subtração misturava espaços. Trazemos viewDir ao espaço do objeto
-      // (inversa completa da rotação do Sol: tilt+spin) para a franja ficar
+      // (inversa completa da rotação do Sol: eixo + giro) para a franja ficar
       // ancorada ao Sol, não à câmera.
       '  vec3 viewDirO = normalize(uSunInvRot * viewDir);',
       '  vec3 silV = vPosObj - viewDirO*dot(vPosObj, viewDirO);',

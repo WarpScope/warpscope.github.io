@@ -1,6 +1,7 @@
 import { createRoot } from 'react-dom/client'
 import './index.css'
 import App from './App.tsx'
+import { PlacaDeFalha, Protecao } from './components/Protecao'
 import { assinarIdioma, idiomaAtual, iniciarIdioma, t } from './lib/idioma'
 
 // COLETOR DE ERROS PARA O JUIZ (revisão independente v2, 27/09): 'error'
@@ -53,4 +54,17 @@ assinarIdioma(titular)
 // cobre esse flanco é o Fast Refresh do dia a dia (que cai na mesma
 // janela init×dispose, e é por isso que o `init` checa `disposed`
 // depois de cada estágio) e os quatro juízes de navegador.
-createRoot(document.getElementById('root')!).render(<App />)
+//
+// O erro que a `Protecao` segura não chega ao 'error' da janela: ele entra
+// aqui no coletor e no console, para uma placa ou um painel que sumiu nunca
+// passar em silêncio.
+createRoot(document.getElementById('root')!, {
+  onCaughtError: (erro, { componentStack }) => {
+    registrarErroNaoTratado(String(erro), 'interface')
+    console.error(erro, componentStack)
+  },
+}).render(
+  <Protecao placa={(erro) => <PlacaDeFalha erro={erro} />}>
+    <App />
+  </Protecao>,
+)

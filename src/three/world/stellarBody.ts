@@ -361,8 +361,6 @@ export interface StellarParams {
   readonly radiusPc: number;
   /** Período de rotação em dias → `rotSpeedFromPeriod`. */
   readonly rotPeriodDays: number;
-  /** Inclinação do eixo, em rad. */
-  readonly tiltRad: number;
   /**
    * Escala global de atividade magnética: multiplica os knobs `spots` e
    * `cycle` do doador ANTES do override de URL (a URL segue sendo a
@@ -464,9 +462,9 @@ export interface StellarParams {
    */
   readonly achatamento?: Achatamento;
   /**
-   * O EIXO DE ROTAÇÃO na base da cena (unitário). Omitido: o +Y do motor
-   * inclinado por `tiltRad` (o Sol). Entra POR MALHA (quaternion), nunca no
-   * `group` — as coroas são billboards no referencial do group.
+   * O EIXO DE ROTAÇÃO na base da cena (unitário): o polo norte da estrela.
+   * Omitido: o +Y do motor. Entra POR MALHA (quaternion), nunca no `group`
+   * — as coroas são billboards no referencial do group.
    */
   readonly eixoNaCena?: readonly [number, number, number];
   /**
@@ -2937,7 +2935,6 @@ export class StellarBody {
   private readonly qRegiaoB = new THREE.Quaternion();
   private readonly qRegiaoGiro = new THREE.Quaternion();
   private readonly qRegiaoGiroTmp = new THREE.Quaternion();
-  private readonly eRegiao = new THREE.Euler();
   private readonly vRegiao = new THREE.Vector3();
   /** o piso do instrumento em unidades do gás (`PISO_DO_INSTRUMENTO` × o pico do vento + o do disco pela fase) */
   private readonly pisoDoGas = { value: 0 };
@@ -3012,7 +3009,7 @@ export class StellarBody {
   /** a cor da luz branca do clarão (luminância 1) e o peso dela (0 no Sol) */
   readonly luzDoClarao = new THREE.Vector4(1, 1, 1, 0);
   /** o eixo na base da cena (`eixoNaCena`) e o giro em torno dele */
-  private readonly qEixo: THREE.Quaternion | null = null;
+  private readonly qEixo = new THREE.Quaternion();
   private readonly qGiro = new THREE.Quaternion();
   private giro = 0;
   /**
@@ -3064,10 +3061,7 @@ export class StellarBody {
     this.luzDoClarao.set(...corpoNegroUnitario(TEFF_DO_CLARAO_K), this.clarao.peso);
     if (params.eixoNaCena) {
       const [ex, ey, ez] = params.eixoNaCena;
-      this.qEixo = new THREE.Quaternion().setFromUnitVectors(
-        new THREE.Vector3(0, 1, 0),
-        new THREE.Vector3(ex, ey, ez).normalize()
-      );
+      this.qEixo.setFromUnitVectors(EIXO_Y, new THREE.Vector3(ex, ey, ez).normalize());
     }
     this.scale = params.radiusPc / DONOR_RADIUS;
     this.group.scale.setScalar(this.scale);
@@ -3338,12 +3332,11 @@ export class StellarBody {
     // (`granulation.js`): sem elas, um ralo no lugar
     else ctx.spiculeUniforms = { uSimTex: { value: null } };
     if (pele) cirurgiaDaCoroaNaSilhueta(ctx.coronaRays.material as THREE.ShaderMaterial, params.radiusPc);
-    ctx.sunMesh.rotation.z = params.tiltRad;
 
     const concluir = () => {
       if (!this.semDinamo) this.criarAsProeminencias(ctx);
       if (params.foraDaOrigem || this.outraCor) this.operarAsCamadas(ctx);
-      if (this.qEixo) this.girarPeloEixo(ctx);
+      this.girarPeloEixo(ctx);
       this.operarOPesoDasCamadas(ctx);
       // a atmosfera estendida: só quem a tem (o Sol nem a constrói). Depois
       // das cirurgias das camadas — ela não usa mundo nem cor embutida
@@ -3473,12 +3466,6 @@ export class StellarBody {
     createCordas(ctx);
     // a primeira erupção também na frequência da estrela (no Sol, pulado)
     if (this.taxaDeErupcoes !== 1) ctx.surfFlareCooldown /= Math.max(this.taxaDeErupcoes, 1e-3);
-
-    // inclinação do eixo (Sol: ~7,25°, como no original; a fotosfera a
-    // recebe no construtor, porque sem dínamo esta função nem roda)
-    ctx.prominenceGroup.rotation.z = params.tiltRad;
-    ctx.spiculeMesh.rotation.z = params.tiltRad;
-    ctx.loopGroup.rotation.z = params.tiltRad;
 
     // AS CAMADAS PRESAS À SUPERFÍCIE SEGUEM A FORMA ACHATADA (`achatamento`):
     // espículas, proeminências (com os filamentos) e laços nasceram numa
@@ -3894,7 +3881,7 @@ ${glslDoGas(gas, rGas, kAch, true)}
    */
   private girarPeloEixo(ctx: any) {
     this.qGiro.setFromAxisAngle(EIXO_Y, this.giro);
-    const q = ctx.sunMesh.quaternion.copy(this.qEixo!).multiply(this.qGiro);
+    const q = ctx.sunMesh.quaternion.copy(this.qEixo).multiply(this.qGiro);
     for (const m of [ctx.prominenceGroup, ctx.spiculeMesh, ctx.loopGroup]) {
       if (m) m.quaternion.copy(q);
     }
@@ -4229,17 +4216,10 @@ ${glslDoGas(gas, rGas, kAch, true)}
 
   /**
    * A ORIENTAÇÃO LOCAL da fotosfera num ângulo de giro: a mesma composição
-   * de `update` (o eixo × o giro, ou o giro sobre a inclinação).
+   * de `update` (o eixo × o giro).
    */
   private orientacaoNoGiro(angulo: number, out: THREE.Quaternion): THREE.Quaternion {
-    if (this.qEixo) return out.copy(this.qEixo).multiply(this.qRegiaoGiro.setFromAxisAngle(EIXO_Y, angulo));
-    // a mesma da malha (`rotation.z = tiltRad`, x = 0, a ordem padrão), sem precisar dela
-    return out.setFromEuler(this.eRegiao.set(0, angulo, this.params.tiltRad, 'XYZ'));
-  }
-
-  /** o giro em que a malha está agora (o de `update`) */
-  private giroDaMalha(): number {
-    return this.qEixo ? this.giro : (this.ctx.sunMesh as THREE.Mesh).rotation.y;
+    return out.copy(this.qEixo).multiply(this.qRegiaoGiro.setFromAxisAngle(EIXO_Y, angulo));
   }
 
   /**
@@ -4248,7 +4228,7 @@ ${glslDoGas(gas, rGas, kAch, true)}
    * estrela estava. Sem período, o giro de agora.
    */
   private giroNaData(jd: number): number {
-    return anguloDoGiro(this.giroDaMalha(), 0, 0, jd, this.params.rotPeriodDays);
+    return anguloDoGiro(this.giro, 0, 0, jd, this.params.rotPeriodDays);
   }
 
   /**
@@ -4329,7 +4309,7 @@ ${glslDoGas(gas, rGas, kAch, true)}
       u.uRegiaoRazao.value.set(1, 1, 1);
     } else {
       const { r, jd } = pedida;
-      const q = this.orientacaoNoGiro(this.giroDaMalha(), this.qRegiaoA)
+      const q = this.orientacaoNoGiro(this.giro, this.qRegiaoA)
         .invert()
         .multiply(this.orientacaoNoGiro(this.giroNaData(jd), this.qRegiaoB));
       const c = this.vRegiao.set(r.centro[0], r.centro[1], r.centro[2]).applyQuaternion(q);
@@ -4431,7 +4411,7 @@ ${glslDoGas(gas, rGas, kAch, true)}
       fase: this.faseDoCicloViva.fase01,
       rotacao: {
         periodo: p.rotPeriodDays * 86400,
-        eixo: [Math.sin(p.tiltRad), Math.cos(p.tiltRad), 0],
+        eixo: p.eixoNaCena ?? [0, 1, 0],
       },
       atividade: { nivel: p.activityLevel },
     };
@@ -4582,25 +4562,9 @@ ${glslDoGas(gas, rGas, kAch, true)}
     }
     ctx.sunUniforms.uBakeMix.value = Math.min(1, (ctx.elapsed - ctx.bakeSwapT) / ctx.bakeCycleDt);
 
-    // --- rotação + inversa compartilhada (tilt+spin) ---
-    if (this.qEixo) {
-      // eixo na base da cena (`eixoNaCena`): o mesmo giro, por quaternion
-      this.giro = anguloDoGiro(this.giro, this.rotSpeed, delta, this.jdDaCena, this.params.rotPeriodDays);
-      this.girarPeloEixo(ctx);
-    } else {
-      ctx.sunMesh.rotation.y = anguloDoGiro(
-        ctx.sunMesh.rotation.y,
-        this.rotSpeed,
-        delta,
-        this.jdDaCena,
-        this.params.rotPeriodDays
-      );
-      if (!this.semDinamo) {
-        ctx.prominenceGroup.rotation.y = ctx.sunMesh.rotation.y;
-        ctx.spiculeMesh.rotation.y = ctx.sunMesh.rotation.y;
-        ctx.loopGroup.rotation.y = ctx.sunMesh.rotation.y;
-      }
-    }
+    // --- rotação + inversa compartilhada (eixo + giro) ---
+    this.giro = anguloDoGiro(this.giro, this.rotSpeed, delta, this.jdDaCena, this.params.rotPeriodDays);
+    this.girarPeloEixo(ctx);
     this.sunRotM4.makeRotationFromQuaternion(ctx.sunMesh.quaternion);
     ctx.sunInvRot.setFromMatrix4(this.sunRotM4).transpose();
     // a região na superfície com o giro DESTE quadro (`aplicarRegiao`)

@@ -78,6 +78,7 @@ function montar(molde: string, lingua: Lingua, t: Textos, corpo: string): string
     html = trocar(html, /<html lang="[^"]*">/, '<html lang="pt-BR">');
     const endereco = /<meta property="og:url" content="([^"]*)">/.exec(html)?.[1] ?? '';
     html = trocar(html, /<meta property="og:url" content="[^"]*">/, `<meta property="og:url" content="${endereco}pt.html">`);
+    html = trocar(html, /<link rel="canonical" href="[^"]*">/, `<link rel="canonical" href="${endereco}pt.html">`);
   }
   html = trocar(html, /<meta property="og:title" content="[^"]*">/, `<meta property="og:title" content="${escapar(t['doc.titulo'])}">`);
   html = trocar(html, /<title>[^<]*<\/title>/, `<title>${escapar(t['doc.titulo'])}</title>`);

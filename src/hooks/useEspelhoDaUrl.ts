@@ -840,10 +840,25 @@ export function useEspelhoDaUrl(dep: {
   };
 
   /**
+   * A CHEGADA AINDA NA DATA DA FOTO reabre pela porta da entrada com a
+   * câmera do visitante (`d`/`cam`), quieta e de céu limpo como estava;
+   * `null` fora dela.
+   */
+  const pelaPortaDaEntrada = (url: URL, d: Director): URL | null => {
+    const { jd, aoVivo, sentido } = d.tempo;
+    const naFoto = !aoVivo && sentido === 0 && Math.abs(jd - ENTRADA_NA_TERRA.jd) < 1e-5;
+    if (!naChegada || !naFoto || d.verDaEscada !== ENTRADA_NA_TERRA.portas.ver) return null;
+    const daEntrada = enderecoDaEntrada(url);
+    for (const porta of ['d', 'cam']) {
+      const valor = url.searchParams.get(porta);
+      if (valor !== null) daEntrada.searchParams.set(porta, valor);
+    }
+    return daEntrada;
+  };
+
+  /**
    * O ENDEREÇO DO F5 E DO VOLTAR (`useHistorico`): o lugar exato onde o
-   * visitante está, para reabrir igual. O "copiar link" segue com
-   * `urlComMomento`. Na chegada ainda na data da foto é a porta da entrada
-   * com a câmera dele (`d`/`cam`), e a chegada reabre quieta como estava.
+   * visitante está, para reabrir igual. O "copiar link" é `urlParaCopiar`.
    */
   const urlDoLugar = () => {
     const url = urlComMomento();
@@ -861,21 +876,29 @@ export function useEspelhoDaUrl(dep: {
       }
       return url;
     }
-    const { jd, aoVivo, sentido } = d.tempo;
-    const naFoto = !aoVivo && sentido === 0 && Math.abs(jd - ENTRADA_NA_TERRA.jd) < 1e-5;
-    if (naChegada && naFoto && d.verDaEscada === ENTRADA_NA_TERRA.portas.ver) {
-      const daEntrada = enderecoDaEntrada(url);
-      for (const porta of ['d', 'cam']) {
-        const valor = url.searchParams.get(porta);
-        if (valor !== null) daEntrada.searchParams.set(porta, valor);
-      }
-      return daEntrada;
-    }
+    const daEntrada = pelaPortaDaEntrada(url, d);
+    if (daEntrada) return daEntrada;
+    const { jd, aoVivo } = d.tempo;
     // AO VIVO não é uma data: sem `jd` o Atlas reabre ao vivo. Com um filme
     // guardado (`t`) ele reabriria na época, então ali a data fica
     if (!aoVivo) url.searchParams.set('jd', String(jd));
     else if (!url.searchParams.has('t')) url.searchParams.delete('jd');
     return url;
+  };
+
+  /**
+   * O LINK COPIADO: `urlComMomento`, e na chegada a porta da entrada, que é
+   * a única que reabre sem linhas nem nomes. Quem ligou uma dessas camadas
+   * leva o lugar explícito: a porta a esconderia de novo. A lente da entrada
+   * não vai junto (a pose do nível de quem abre diz a dela).
+   */
+  const urlParaCopiar = () => {
+    const url = urlComMomento();
+    const d = directorRef.current;
+    if (!d || !ENTRADA_NA_TERRA.camadasQuietas.every((f) => escondidas.has(f))) return url;
+    const daEntrada = pelaPortaDaEntrada(url, d);
+    if (daEntrada && d.lenteDaEntradaEmUso) daEntrada.searchParams.delete('lente');
+    return daEntrada ?? url;
   };
 
   /**
@@ -915,7 +938,7 @@ export function useEspelhoDaUrl(dep: {
     escondidas,
     escalaUi,
     setEscondidas,
-    urlComMomento,
+    urlParaCopiar,
     urlDoLugar,
     urlDoRecomeco,
     changeQuality,

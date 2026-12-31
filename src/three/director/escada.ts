@@ -1647,14 +1647,9 @@ export class Escada {
    * na distância, e o visitante não é girado enquanto atravessa quatro
    * ordens de grandeza.
    *
-   * SEM `polo:`, e isto é honestidade e não esquecimento: a lei da
-   * Onda 7 é "polo do CORPO nos degraus corpo e lua" PORQUE ali o polo
-   * da câmera é o mesmo do modelo IAU que orienta a MALHA. A malha do
-   * Sol é a do corpo procedural transplantado — gira no Y da cena com
-   * a inclinação de 7,25° em Z (`stellarBody.ts`), não pelo
-   * `IAU_ORIENTATIONS.sun` —, então pedir o polo IAU aqui alinharia a
-   * câmera a um eixo que o Sol desenhado não tem. Fica a eclíptica, que
-   * é o alto de tela do degrau de onde se veio.
+   * SEM `polo:`: o alto da tela fica o da eclíptica. Os outros corpos
+   * passam o seu, e desde 30/12 a malha do Sol também gira pelo dela
+   * (7,25° ao lado); usá-lo aqui ainda não foi experimentado.
    */
   private aproximarDoSol() {
     if (this.phase !== 'atlas') return;

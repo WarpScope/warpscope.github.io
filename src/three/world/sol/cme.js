@@ -286,7 +286,7 @@ export function createCME(ctx){
     var thom = 1.0 - muC*muC;
     ctx.lastCmeHDR = g.env * ctx.cmeAmp * (0.25 + 0.75*thom) * Math.min(1.5, ctx.CME_K);
     // transplante: matrixWorld herdaria a ESCALA do group receptor;
-    // a inversa tem de ser rotação pura (tilt+spin) — da quaternion
+    // a inversa tem de ser rotação pura (eixo + giro) — da quaternion
     cmeInvRot.setFromMatrix4(cmeRotM4.makeRotationFromQuaternion(sunMesh.quaternion)).transpose();
     var capa = capaDaCasca(g.front);
     cmeUniforms.uCmeKin.value.set(g.front/(1 + capa), 0.036, 0,
