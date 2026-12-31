@@ -40,7 +40,6 @@ import type {
   EscolhaDeQualidade,
   EstadoDaQualidade,
   GasVolumetrico,
-  MedicaoDoQuadro,
   ModoDaLente,
   NivelDaNebulosa,
   CaminhoDaGalaxia,
@@ -1912,7 +1911,7 @@ export class Director {
     // é esta linha que faz o Auto trocar o MUNDO (a alocação inteira,
     // pela via viva da letra C) em vez de só o instrumento, que era todo
     // o alcance do auto-quality que morreu no engine.
-    this.engine.onMedicao((m) => this.aoMedirOQuadro(m));
+    this.engine.onMedicao(() => this.aoMedirOQuadro());
     // o Engine já aplicou a qualidade no próprio construtor, antes destes
     // ouvintes existirem — o estado inicial precisa ser semeado à mão.
     // A ESCALA faltava desta lista: em performance inicial o raymarch
@@ -4238,18 +4237,19 @@ export class Director {
    * nenhum quadro preto, nenhum "carregando".
    *
    * `auto` NÃO É TIER: é a política de aceitar a sugestão da medição.
-   * Escolhê-lo aplica a sugestão que já houver (e se não houver
-   * nenhuma, espera a próxima janela de medida) — pela MESMA via viva
-   * de qualquer outra troca. Um tier explícito devolve a política ao
+   * Escolhê-lo aplica a sugestão que já houver, pela mesma regra de quem
+   * já está nele (`autoAplica`; sem nada a aplicar, espera a próxima
+   * janela de medida) — pela MESMA via viva de qualquer outra troca. Um tier explícito devolve a política ao
    * manual: escolher Cinema é dizer *cinema*, não *cinema por ora*.
    */
   setQuality(escolha: EscolhaDeQualidade) {
-    const q = this.troca.escolher(escolha, this.engine.medicao?.sugestao);
+    const m = this.engine.medicao;
+    const q = this.troca.escolher(escolha, m && autoAplica(this.engine.quality, m) ? m.sugestao : undefined);
     if (q !== undefined && q !== this.engine.quality) {
       // (o `setSteps` que havia aqui saiu no item 145: `applyQuality`
       // dispara o `onQuality` acima, que já aplica a nebulosa inteira —
       // era a mesma escrita duas vezes, e agora seria a metade dela)
-      this.engine.applyQuality(q);
+      this.engine.applyQuality(q, escolha === 'auto');
       this.perturbar();
       void this.reassarMundo(q);
     } else this.publicarQualidade();
@@ -4263,12 +4263,9 @@ export class Director {
    * e sem véu — só num momento calmo, para não trocar a imagem no meio de
    * um gesto ou de um voo; a medida que segue ruim avisa de novo.
    */
-  private aoMedirOQuadro(m: MedicaoDoQuadro) {
-    if (this.troca.auto && autoAplica(this.engine.quality, m) && this.momentoCalmo()) {
-      this.setQuality('auto');
-      return;
-    }
-    this.publicarQualidade();
+  private aoMedirOQuadro() {
+    if (this.troca.auto && this.momentoCalmo()) this.setQuality('auto');
+    else this.publicarQualidade();
   }
 
   /** o estado inteiro da qualidade, para o HUD desenhar sem adivinhar */
@@ -4853,7 +4850,7 @@ export class Director {
       publicar: () => this.publicarQualidade(),
       reverter: (anterior, escolha) => {
         if (anterior !== this.engine.quality) {
-          this.engine.applyQuality(anterior);
+          this.engine.applyQuality(anterior, false);
           this.events.onReverterQualidade(escolha);
         } else this.publicarQualidade();
       },

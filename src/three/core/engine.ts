@@ -1065,7 +1065,7 @@ export class Engine {
     const escolha = lerPortaQualidade(
       new URLSearchParams(window.location.search).get('q')
     );
-    this.applyQuality(escolha && escolha !== 'auto' ? escolha : TIER_DE_PRODUTO);
+    this.applyQuality(escolha && escolha !== 'auto' ? escolha : TIER_DE_PRODUTO, false);
     this.resize();
     window.addEventListener('resize', this.resize);
     canvas.addEventListener('webglcontextlost', this.aoPerderContexto);
@@ -1179,14 +1179,12 @@ export class Engine {
    * E A TROCA É ANOTADA na `TravaDoVaivem`, que é o que impede o Auto de
    * balançar para sempre num aparelho parado na fronteira do limiar. A
    * espera sozinha nunca conseguiu: ela segura a subida e a queda vem na
-   * janela seguinte.
+   * janela seguinte. Quem PEDIU a troca (`daMedicao`) é o Director que diz: o
+   * engine adivinhava pela sugestão, e a Alta escolhida na mão, com Alta também
+   * sugerida, passava por queda da medição e prendia o Auto embaixo.
    */
-  applyQuality(q: QualityLevel) {
+  applyQuality(q: QualityLevel, daMedicao: boolean) {
     const antes = this.quality;
-    // quem PEDIU esta troca: a medição só age pela sugestão que acabou
-    // de publicar, e é a última coisa que ainda dá para saber daqui —
-    // o engine mede e não conhece o painel
-    const daMedicao = q === this.medicaoAtual?.sugestao;
     this.quality = q;
     this.travaDoVaivem.anotar(antes, q, daMedicao);
     this.upgradeCooldown = ORDEM_DOS_TIERS.indexOf(q) < ORDEM_DOS_TIERS.indexOf(antes)
