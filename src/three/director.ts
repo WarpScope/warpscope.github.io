@@ -6138,8 +6138,7 @@ export class Director {
     this.post.definirClaraoNaLente(
       this.posDoClarao,
       corpoDaFonte.claraoNaLente(cam, this.posDoClarao) * this.visibilidadeDoSol,
-      corpoDaFonte.luzDoClarao,
-      this.debug.get('raios') === '1'
+      corpoDaFonte.luzDoClarao
     );
     // o clarão lê a MESMA amplitude que o passe acabou de receber (a lei
     // dele, `amplitudeDaLente`, × a força), 0 com a lente desligada

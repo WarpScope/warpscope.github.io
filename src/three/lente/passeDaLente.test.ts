@@ -9,8 +9,11 @@ import {
   amplitudeDaLente,
   fracaoDaSujeira,
   lenteComOSolDeRaio,
+  raiosComOSolDeRaio,
+  SOL_SEM_RAIOS,
   multiplicadorDaForca,
 } from './passeDaLente';
+import { RAIO_DO_SOL_NA_CENA } from '../escala';
 
 describe('o passe da lente', () => {
   it('a amplitude: assistida constante até 50 UA e (50/d)² além; real = E(d); visibilidade zero apaga', () => {
@@ -92,6 +95,29 @@ describe('o passe da lente', () => {
       expect(antes - v).toBeLessThan(0.1);
       antes = v;
     }
+  });
+
+  it('os raios do clarão: no Sol somem com ele enorme na tela, sem degrau; em outra estrela, nunca', () => {
+    const [a, b] = SOL_SEM_RAIOS;
+    let antes = 1;
+    for (let k = 0; k <= 40; k++) {
+      const v = raiosComOSolDeRaio((a + ((b - a) * k) / 40) / 2);
+      expect(antes - v).toBeLessThan(0.1);
+      antes = v;
+    }
+    const cam = new THREE.PerspectiveCamera(58, 16 / 9);
+    const passe = new PasseDaLente(cam);
+    passe.definirLente('hollywood');
+    const forca = (raios: number, fonte: { pos: THREE.Vector3; raioPc: number } | null) => {
+      cam.position.set(0, 0, raios * RAIO_DO_SOL_NA_CENA);
+      passe.atualizar(1, 'assistida', 0, 1, [1, 1, 1], fonte);
+      passe.definirClarao(new THREE.Vector3(), 0.5, new THREE.Vector4());
+      return (passe as unknown as { forcaDoClarao: number }).forcaDoClarao;
+    };
+    expect(forca(3, null)).toBe(0); // a foto que o dono recusou
+    expect(forca(6, null)).toBe(0.5);
+    expect(forca(3, { pos: new THREE.Vector3(), raioPc: RAIO_DO_SOL_NA_CENA })).toBe(0.5);
+    passe.dispose();
   });
 
   it('com "nenhuma" o passe fica desligado, com a luz cheia', () => {

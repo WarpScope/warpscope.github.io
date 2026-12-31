@@ -1406,8 +1406,8 @@ export class Post {
   }
 
   /** O clarão de superfície que acende os raios da lente (o Director, logo depois de `atualizarLente`). */
-  definirClaraoNaLente(pos: THREE.Vector3, forca: number, luz: THREE.Vector4, sempre: boolean) {
-    this.passeDaLente.definirClarao(pos, forca, luz, sempre);
+  definirClaraoNaLente(pos: THREE.Vector3, forca: number, luz: THREE.Vector4) {
+    this.passeDaLente.definirClarao(pos, forca, luz);
   }
 
   private galaxyMode = 0;
