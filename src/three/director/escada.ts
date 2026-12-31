@@ -1647,9 +1647,9 @@ export class Escada {
    * na distância, e o visitante não é girado enquanto atravessa quatro
    * ordens de grandeza.
    *
-   * SEM `polo:`, e é decisão: o alto da tela fica o da eclíptica, o do
-   * degrau de onde se veio. O polo do Sol está a 7,25° dele, e pedi-lo
-   * aqui viraria a câmera durante a descida.
+   * SEM `polo:`: o alto da tela fica o da eclíptica. Os outros corpos
+   * passam o seu, e desde 30/12 a malha do Sol também gira pelo dela
+   * (7,25° ao lado); usá-lo aqui ainda não foi experimentado.
    */
   private aproximarDoSol() {
     if (this.phase !== 'atlas') return;

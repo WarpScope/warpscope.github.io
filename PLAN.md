@@ -7,7 +7,8 @@ WarpScope — Cinco consertos da terceira auditoria, desde 30/12/2026
 - **Link da chegada (`6f91c516`):** copiado durante a chegada pela Terra, reabre sem linhas de órbita nem nomes, como estava na tela.
 - **Falha num painel (`7a0cf570`, `Protecao.tsx`):** só o painel some, e volta ao ser reaberto; se cair a tela inteira, aparece um aviso com "Tentar novamente". Vale para erro ao desenhar um painel; erro dentro da cena 3D não passa por aqui.
 - **Eixo do Sol (`35fde411`):** polo norte da IAU no lugar da inclinação solta. As manchas ficam em faixas deitadas e mudam de lugar em tudo que mostra o Sol. No filme `luz`, `solMancha` e `solLimbo` foram miradas de novo; as outras tomadas, o `solar` e o `galactico` não mudaram de câmera.
-- **Laços do Sol só se julgam com o filme TOCANDO:** eles nascem com o tempo de tela; no quadro parado a borda mostra só o filamento escuro.
+- **Laços do Sol se julgam com o filme TOCANDO:** eles nascem com o tempo de tela. No filme corrido já estão na borda quando ela chega; quem pula direto para lá (`t=57`) vê ~1,5 s só o filamento escuro, e os laços completos entre 3 e 7 s.
+- **Aberto:** no Atlas a visita ao Sol segue com o polo da eclíptica no alto, e não o dele (`aproximarDoSol`).
 - **Conferido:** 4.656 testes, tipos e lint; pacote montado com os dados da Terra e da Lua aprovado no `pacote-smoke` (sem eles, 404 dos índices é esperado). Provas em `capturas/consertos-auditoria-1230/` (`sol-hoje-e-novo-v2.jpg`, `prancha-falha.jpg`, `prancha-chegada.jpg`). Falta aparelho de verdade.
 
 ## Controles e toque novo — publicado em 30/12 (PR 18, `1220e460`)
