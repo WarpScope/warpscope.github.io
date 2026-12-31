@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <radialGradient id="luz" cx="39" cy="28" r="30" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ffc46b" stop-opacity=".95"/>
+      <stop offset=".45" stop-color="#e2933f" stop-opacity=".35"/>
+      <stop offset="1" stop-color="#e2933f" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="borda" x1="2" y1="0" x2="62" y2="0" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#2f6db8"/>
+      <stop offset=".62" stop-color="#d7ecff"/>
+      <stop offset="1" stop-color="#4f93e0"/>
+    </linearGradient>
+    <clipPath id="quadro"><rect width="64" height="64" rx="14"/></clipPath>
+  </defs>
+  <g clip-path="url(#quadro)">
+    <rect width="64" height="64" fill="#04060a"/>
+    <rect width="64" height="64" fill="url(#luz)"/>
+    <circle cx="39" cy="28" r="10.5" fill="#fff1d0"/>
+    <circle cx="28" cy="82" r="50" fill="#071426" stroke="url(#borda)" stroke-width="4"/>
+  </g>
+</svg>

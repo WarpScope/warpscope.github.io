@@ -40,6 +40,9 @@ export default function Pagina({ linguaInicial }: { linguaInicial: Lingua }) {
     guardarLingua(lingua);
     document.documentElement.lang = lingua === 'en' ? 'en' : 'pt-BR';
     document.title = textosDe(lingua)['doc.titulo'];
+    // o canônico é o endereço que o Chrome do Android manda ao compartilhar: segue a língua
+    const daLingua = document.querySelector<HTMLLinkElement>(`link[hreflang="${lingua === 'en' ? 'en' : 'pt-BR'}"]`);
+    if (daLingua) document.querySelector('link[rel="canonical"]')?.setAttribute('href', daLingua.href);
     // No site montado cada língua tem o seu arquivo: a barra de endereço acompanha a escolha, para
     // quem copia o link levar a língua aberta (no dev só existe `index.html`).
     if (import.meta.env.PROD) {
