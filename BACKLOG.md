@@ -22,3 +22,4 @@
 - Não refeito na rodada de fotos de 31/12: capa Céu parada ~3 s durante a carga, e o reflexo do Sol no mar em vista rasante estourando em bloco salmão (falta a pose exata).
 - Letra Inter: só existem os pesos 400 e 500, mas cinco lugares pedem 600 ou 650 (`03-controles.css:306`, `04-atlas.css:378,488,1300`, `08-ajustes.css:116`) e saem no 500, porque `index.css` proíbe o navegador de engrossar (`font-synthesis: none`); pedir 500 de uma vez ou trazer o arquivo do 600.
 - Celular, achado do Gemini conferido no código (31/12), falta aparelho: as laterais do HUD não respeitam o recorte da câmera com o telefone deitado (alto e pé já respeitam; esquerda e direita só na carga), e o som do filme não declara `navigator.audioSession` para o iPhone.
+- Jápeto: o relevo com crateras acaba numa borda reta do lado escuro (perto do limbo direito em `capturas/escolhas-1231/japeto-antes-agora-v2.jpg`); já era assim, e o clareado de 31/12 a deixa um pouco mais visível.
