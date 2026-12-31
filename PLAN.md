@@ -11,6 +11,13 @@ WarpScope — Cinco consertos da terceira auditoria, desde 30/12/2026
 - **Aberto:** no Atlas a visita ao Sol segue com o polo da eclíptica no alto, e não o dele (`aproximarDoSol`).
 - **Conferido:** 4.656 testes, tipos e lint; pacote montado com os dados da Terra e da Lua aprovado no `pacote-smoke` (sem eles, 404 dos índices é esperado). Provas em `capturas/consertos-auditoria-1230/` (`sol-hoje-e-novo-v2.jpg`, `prancha-falha.jpg`, `prancha-chegada.jpg`). Falta aparelho de verdade.
 
+## Raios das estrelas e espera da abertura — no ramo `raios-e-abertura`, sem publicar (31/12)
+- **Pedido dele (30/12):** "pode fazer, e me traz as imagens de antes e depois".
+- **Raios:** somem só no Sol muito grande na tela (entre 1/3 e 1/2 da altura, faixa escolhida por nós; na foto que ele recusou eram 0,64). Nas outras estrelas e distâncias aparecem.
+- **Abertura:** o aviso da voz conta os seus 6 s só depois que a imagem abre, e uma linha mostra quanto do chão da Lua já chegou.
+- **Conferido:** `npm run done` e fotos sobre `450bdd3b`, em `capturas/raios-e-abertura-1230/saida/base-450bdd3b/` (as quatro `PRANCHA-*`; a 4 vale a `-v2`). As de `saida/antigas-base-1220e460/` são da base velha.
+- **Falta:** ele ver as imagens, a palavra dele para publicar, e um celular de verdade.
+
 ## Controles e toque novo — publicado em 30/12 (PR 18, `1220e460`)
 - **Conferido no ar em 30/12.** Falta ele sentir num telefone de verdade.
 - **Pedido (29/12):** "Conserto os defeitos e preparo o toque novo para você experimentar, sem publicar" (itens 1 e 2 do parecer sobre os controles; medidas em `capturas/parecer-gemini-1229/controles/`).

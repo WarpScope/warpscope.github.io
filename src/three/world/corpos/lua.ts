@@ -289,6 +289,8 @@ export interface EstadoDaLua {
   carregando: boolean;
   /** o que já chegou dele (`EstadoNoPalco.passos`) */
   passos?: number;
+  /** os ladrilhos da vista que ainda não chegaram (`EstadoNoPalco.faltam`) */
+  faltam?: number;
   /** o gate está ARMADO — armado sem `emQuadro` e sem `carregando` é o
    *  fallback frio que o `captura` do Director segura (contrato de
    *  `EstadoDaTerra.gateArmado`, palavra por palavra). */
@@ -648,6 +650,8 @@ export class LuaResolvida {
     e.chaoPorVir = emQuadro && grande && temTerreno && !(this.emLadrilhos && this.ladrilhos?.assentados);
     // à espera do terreno só ele conta: o teto do globo, que desce enquanto o índice
     // não responde, não prende a cortina; no lugar do terreno que falhou, conta
+    // conta mesmo fora do quadro: com a tela apagada ele desce antes do globo
+    e.faltam = this.emLadrilhos ? (this.ladrilhos?.faltam ?? 0) : 0;
     e.passos = (e.chaoPorVir ? 0 : this.texturas.passos) + (this.ladrilhos?.passos ?? 0);
     return e;
   }

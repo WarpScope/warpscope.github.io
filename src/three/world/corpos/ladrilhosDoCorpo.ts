@@ -309,6 +309,9 @@ export class LadrilhosDoCorpo {
   /** muda a cada pedaço que chega da rede ou sobe à placa (`EstadoNoPalco.passos`) */
   passos = 0;
 
+  /** quantos ladrilhos a última vista ainda quer e não tem na placa */
+  faltam = 0;
+
   /** a rede ainda entrega: o último pedaço chegou há menos de `LEVA_PARADA_MS` (o primeiro pedido vale como um) */
   get chegando(): boolean {
     return this.agora() - this.andouEm < LEVA_PARADA_MS;
@@ -539,6 +542,7 @@ export class LadrilhosDoCorpo {
     let bytesDoAnelPronto = 0;
     for (const [chave, { canal }] of anel) if (this.orcamento.usar(chave, quadro - 1)) bytesDoAnelPronto += this.custoDoCanal(canal);
     const desejados = desejosDe(ativas, true);
+    this.faltam = desejados.size;
     const residentes = new Map<string, Desejo>();
     if (perfil.raizesResidentes && ativas.length > 0) {
       for (const { canal } of canais) {
