@@ -4,12 +4,11 @@ import * as THREE from 'three';
 import { CIMA_DA_ECLIPTICA, EQUINOCIO, R_SOL, girar } from './geometria';
 
 // ================= PRÓLOGO — O FOGO =================
-// O Sol é a origem. O Sol desenhado gira no Y da cena (`stellarBody.ts`,
-// não pelo polo IAU), então as faixas de manchas ficam perto do plano
-// y = 0; o +X da cena (o equinócio) está nesse plano E no da eclíptica.
-// O voo sobe o meridiano da eclíptica que passa pelo +X, para o norte —
-// o cima do filme —, e por isso o horizonte entra NIVELADO no alto do
-// quadro sem rolar a câmera. A régua das fotos de 05/10 (`sol-de-perto`):
+// O Sol é a origem e gira pelo polo IAU (`SOL_PARAMS`), a 7° do polo da
+// eclíptica: as manchas ficam em duas faixas deitadas no quadro, uma de cada
+// lado do equador. O voo sobe o meridiano da eclíptica que passa pelo +X
+// (o equinócio), para o norte — o cima do filme —, e por isso o horizonte
+// entra NIVELADO no alto do quadro sem rolar a câmera. A régua das fotos de 05/10 (`sol-de-perto`):
 // a 2 raios com lente de 58° a rede fica nítida; com 25°, 2 raios é o
 // limite; abaixo de 1,5 raio vira borrão — o voo não desce de 2 raios.
 /** a direção no meridiano do voo, `graus` ao norte da eclíptica */
@@ -21,7 +20,7 @@ const VOO_DO_SOL = { de: -46, para: -10, raioDe: 2.6 * R_SOL, raioPara: 2.12 * R
  *  fica no alto do quadro com a franja vermelha e a coroa */
 const MIRA_DO_VOO_DO_SOL = { de: -39.5, para: 20.6 };
 const FIM_DO_VOO_DO_SOL = noMeridiano(VOO_DO_SOL.para).multiplyScalar(VOO_DO_SOL.raioPara);
-/** o recuo pousa aqui: o disco inteiro, visto do equador do Sol desenhado,
+/** o recuo pousa aqui: o disco inteiro, visto de perto do equador dele,
  *  a 5 raios (com a lente de 50°, o disco toma ~46% da altura do quadro e
  *  as manchas ainda se leem) */
 const DISCO_DO_SOL = noMeridiano(0).multiplyScalar(5 * R_SOL);

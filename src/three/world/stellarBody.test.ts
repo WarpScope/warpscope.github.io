@@ -128,8 +128,15 @@ describe('SOL_PARAMS — a instância 1 reproduz os literais de antes', () => {
     expect(rotSpeedFromPeriod(Infinity)).toBe(0);
   });
 
-  it('inclinação, semente e prefixo dos knobs batem os literais antigos', () => {
-    expect(SOL_PARAMS.tiltRad).toBe(0.1265); // ~7,25°
+  it('o Sol gira em torno do polo norte medido: a 7,25° do polo da eclíptica, com o nodo de Carrington', () => {
+    // Carrington: i = 7,25°, Ω = 75,76° (J2000) — outra fonte que não o RA/Dec da IAU que o motor lê
+    const [i, no, eps] = [7.25, 75.76, 23.4392911].map((g) => (g * Math.PI) / 180);
+    const polo = new THREE.Vector3(Math.sin(i) * Math.sin(no), -Math.sin(i) * Math.cos(no), Math.cos(i))
+      .applyAxisAngle(new THREE.Vector3(1, 0, 0), eps);
+    expect(polo.angleTo(new THREE.Vector3(...SOL_PARAMS.eixoNaCena!))).toBeLessThan((0.05 * Math.PI) / 180);
+  });
+
+  it('semente e prefixo dos knobs batem os literais antigos', () => {
     expect(SOL_PARAMS.seed).toBe(20260803);
     expect(SOL_PARAMS.knobPrefix).toBe('sol');
   });
@@ -929,16 +936,18 @@ describe('os eixos das células quentes em volta da linha de visada', () => {
 
 describe('a região pela data: o céu de uma época vira lugar na estrela, e nada não finito chega ao shader', () => {
   const P = 100;
+  const eixo = new THREE.Vector3(0.3, 0.9, -0.2).normalize(); // inclinado, como o do Sol
   const fingir = (comEscurecimento = true) => {
     const corpo = Object.create(StellarBody.prototype) as Record<string, unknown>;
     const mesh = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.ShaderMaterial());
-    mesh.rotation.z = 0.3; // a inclinação, como a do Sol
     Object.assign(corpo, {
-      params: { rotPeriodDays: P, tiltRad: 0.3, ...(comEscurecimento ? { escurecimento: { epocas: [] } } : {}) },
+      params: { rotPeriodDays: P, ...(comEscurecimento ? { escurecimento: { epocas: [] } } : {}) },
       forja: {},
       regiaoPedida: null,
       ctx: { sunMesh: mesh },
-      qEixo: null,
+      qEixo: new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), eixo),
+      qGiro: new THREE.Quaternion(),
+      giro: 0,
       regiao: {
         uRegiao: { value: new THREE.Vector4(0, 0, 0, 1e-3) },
         uRegiaoBorda: { value: new THREE.Vector3(0, 1, 1) },
@@ -947,17 +956,19 @@ describe('a região pela data: o céu de uma época vira lugar na estrela, e nad
       qRegiaoA: new THREE.Quaternion(),
       qRegiaoB: new THREE.Quaternion(),
       qRegiaoGiro: new THREE.Quaternion(),
-      eRegiao: new THREE.Euler(),
       vRegiao: new THREE.Vector3(),
     });
     const fingido = corpo as unknown as Pick<StellarBody, 'naEstrela'> & {
       aplicarRegiao(): void;
+      girarPeloEixo(ctx: unknown): void;
+      giro: number;
       ctx: { sunMesh: THREE.Mesh };
       regiao: { uRegiao: { value: THREE.Vector4 }; uRegiaoBorda: { value: THREE.Vector3 }; uRegiaoRazao: { value: THREE.Vector3 } };
     };
     // o director escreve, o quadro aplica (`update` → `aplicarRegiao`)
     const escrever = (r: RegiaoNaSuperficie | null, jd: number) => {
       StellarBody.prototype.escreverRegiao.call(fingido as unknown as StellarBody, r, jd);
+      fingido.girarPeloEixo(fingido.ctx);
       fingido.aplicarRegiao();
     };
     return Object.assign(fingido, { escreverRegiao: escrever });
@@ -982,7 +993,7 @@ describe('a região pela data: o céu de uma época vira lugar na estrela, e nad
   it('na data da época, a região cai no lugar medido do céu, gire a malha como girar pelo tempo de tela', () => {
     for (const giroDaTela of [0, 1.1, -2.7]) {
       const s = fingir();
-      s.ctx.sunMesh.rotation.y = giroDaTela;
+      s.giro = giroDaTela;
       s.escreverRegiao(regiao(s.naEstrela([ceu.x, ceu.y, ceu.z], jd0)), jd0);
       expect(noCeu(s).distanceTo(ceu)).toBeLessThan(1e-9);
       expect(s.regiao.uRegiao.value.w).toBe(0.8);
@@ -996,8 +1007,7 @@ describe('a região pela data: o céu de uma época vira lugar na estrela, e nad
     const c = s.naEstrela([ceu.x, ceu.y, ceu.z], jd0);
     s.escreverRegiao(regiao(c), jd0 + P / 4);
     s.ctx.sunMesh.updateMatrixWorld(true);
-    // a malha gira em y DEPOIS da inclinação (Euler XYZ: o giro é em torno do +y da cena)
-    const esperado = ceu.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI / 2);
+    const esperado = ceu.clone().applyAxisAngle(eixo, Math.PI / 2);
     expect(noCeu(s).distanceTo(esperado)).toBeLessThan(1e-9);
   });
 
@@ -1069,7 +1079,7 @@ describe('o assentado do Sol não pisca com o bake de 8 Hz ciclando', () => {
       ctx, group: new THREE.Group(), scale: 1, params: { rotPeriodDays: SOL_ROT_PERIOD_DAYS },
       lastTime: -1, simAccum: 0, chromoAccum: 0, camRel: new THREE.Vector3(), camDirN: new THREE.Vector3(),
       sunRotM4: new THREE.Matrix4(), semDinamo: true, outraCor: false, pesoDaLei: 1, pesoDasCamadas: u(1),
-      qEixo: null, rotSpeed: 0, giro: 0, jdDaCena: null, reassar: null, cicloAssado: 0, retratoPublicado: false,
+      qEixo: new THREE.Quaternion(), qGiro: new THREE.Quaternion(), rotSpeed: 0, giro: 0, jdDaCena: null, reassar: null, cicloAssado: 0, retratoPublicado: false,
     });
     const camera = new THREE.PerspectiveCamera(42);
     camera.position.set(0, 0, 50);

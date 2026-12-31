@@ -51,6 +51,8 @@ import { BV_MEDIDO, SOL_BV, VAGAS_DE_VISITADAS, type CandidataVisitada } from '.
 import { cessaoDoSol } from './solNoQuadro';
 import type { PoliticaDeLuz } from '../../lib/atlas/luz';
 import { estrelaComCorpo } from '../../lib/atlas/estrelaDoCatalogo';
+import { IAU_ORIENTATIONS } from '../../lib/atlas/iauOrientation';
+import { baseCorpoEquatorial } from '../../lib/atlas/orientacao';
 import {
   CONTRASTE_REAL_DO_SOL,
   ESTRELAS_VISITAVEIS,
@@ -258,7 +260,6 @@ export function parametrosDoMotor(e: EstrelaVisitavel, eixo?: THREE.Vector3, pos
     // o EQUATORIAL (`raioDaEstrelaPc`): o mesmo do piso da câmera
     radiusPc: raioDaEstrelaPc(e),
     rotPeriodDays: rotacaoDe(e).v,
-    tiltRad: e.inclinacaoDoEixoRad?.v ?? 0,
     activityLevel: atividadeDe(e).nivel,
     teffK: e.teffK.v,
     dinamo: temDinamoSolar(e),
@@ -315,8 +316,13 @@ export function lugarNoCeu(
 /**
  * O SOL pela MESMA lei de toda estrela, sobre o registro dele (`SOL`): o
  * motor não tem mais um ramo de parâmetros só do Sol. Na origem da cena.
+ * O eixo é o polo norte medido (IAU), a 7,25° do polo da eclíptica: as
+ * manchas andam em faixas paralelas ao equador dele, como nas fotos.
  */
-export const SOL_PARAMS: StellarParams = parametrosDoMotor(SOL);
+export const SOL_PARAMS: StellarParams = {
+  ...parametrosDoMotor(SOL),
+  eixoNaCena: baseCorpoEquatorial(IAU_ORIENTATIONS.sun, 2451545).polo,
+};
 
 /**
  * as épocas do escurecimento da ficha em números de desenho: o ano pela data
@@ -381,7 +387,6 @@ export function parametrosDaCompanheira(e: EstrelaVisitavel): StellarParams | nu
     nome,
     radiusPc: c.raioRsol.v * RAIO_SOL_PC,
     rotPeriodDays: SOL_PARAMS.rotPeriodDays,
-    tiltRad: 0,
     activityLevel: 0,
     teffK: c.teffK.v,
     dinamo: false,
