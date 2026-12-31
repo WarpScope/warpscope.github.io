@@ -28,7 +28,8 @@ WarpScope — Ar dos mundos, Sol a prumo e abertura numa prévia só, desde 30/1
   - Consertados: o selo acusava "porta não declarada" com o granulado desligado; clicar em Auto no painel ou escolher a Alta na mão furava a regra de só descer sem fôlego; quatro raízes do ar ganharam o piso do Direct3D 11; a Ficha confessa o ar calculado; as estrelas não repetem mais na tabela dos cartões a regra da Busca.
   - Não procede: a troca do Auto no meio do filme. Com um aparelho lento fingido, o pior quadro foi 69 ms, a memória não passou do pico de antes e a fluidez foi de 17 para 35 quadros/s (`capturas/escolhas-1231/filme-auto-semfoto.mjs`).
   - Fica assim: o duplo clique nas Plêiades chega perto, como o cartão, porque os lugares usam uma tabela só; numa estrela ele segue parando longe, com o botão "Aproximar".
-- **Falta:** a palavra dele para publicar; antes disso, o juiz de acessibilidade. Nada foi visto num telefone de verdade.
+- **Publicação (31/12):** à pergunta "Quer que eu publique a prévia atual no site do WarpScope?" ele respondeu *"Pede ajuda do Gemini Neon, o que ele recomendar junto com você, eu quero que vocês sigam em frente."* O Gemini recomendou publicar com o juiz de acessibilidade verde, e ele passou inteiro (`capturas/publicacao-1231/a11y.txt`). Pedido e resposta: `capturas/coordenacao-gemini/05-*` e `06-*`.
+- **Falta:** um telefone de verdade.
 
 ## Cinco consertos da terceira auditoria — no ar desde 30/12 (PR 19, `450bdd3b`), conferido no site
 - **Pedido (30/12):** "Conserto link, eixo do Sol, falha, chegada e ícone; o ar nos mundos fica depois".
