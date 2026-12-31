@@ -1,7 +1,7 @@
-WarpScope — Controles do Atlas e do voo livre: defeitos e toque novo, desde 29/12/2026
+WarpScope — Cinco consertos da terceira auditoria, desde 30/12/2026
 
-## Controles e toque novo — leia isto primeiro; abaixo vem o que já está publicado
-- **Onde:** ramo `controles-toque`, a partir da `main` `c46f4e9e`. NÃO publicar sem a palavra do dono.
+## Controles e toque novo — publicado em 30/12 (PR 18, `1220e460`)
+- **Conferido no ar em 30/12.** Falta ele sentir num telefone de verdade.
 - **Pedido (29/12):** "Conserto os defeitos e preparo o toque novo para você experimentar, sem publicar" (itens 1 e 2 do parecer sobre os controles; medidas em `capturas/parecer-gemini-1229/controles/`).
 - **Fora desta rodada:** a rodada curta do primeiro relatório e a câmera pelo teclado.
 
@@ -19,12 +19,12 @@ WarpScope — Controles do Atlas e do voo livre: defeitos e toque novo, desde 29
 - **Embalo ao soltar:** a velocidade dos últimos ~40 ms segue e cai a um terço em 0,35 s, até meia volta. Dedo parado há mais de 80 ms antes de soltar não embala. Encostar de novo o para, e esse toque não escolhe nada; bússola, alvo novo e troca de modo também o encerram. Sem embalo com movimento reduzido.
 - **Pinça e roda pela altura (`zoomNaAltura`):** abrir os dedos ao dobro leva à metade da ALTURA (da distância, onde não há chão), direto; a roda muda um quarto da altura por estalo e guarda o embalo. A pinça do trackpad entra pela mesma conta. No piso de um alvo com luneta o resto vai para a lente.
 
-### 3. Navegação do Atlas (30/12, pedida pela coordenação com o aceite do dono; não publicado)
+### 3. Navegação do Atlas (30/12, pedida pela coordenação com o aceite do dono)
 - **O disco vale o nome (`discoNoPonto`, `Escolha.alvoNoPonto`):** clicar ou tocar num astro que se vê (3 px de raio ou mais, 16 px de folga em volta) faz o mesmo que o nome dele, com ou sem nome na tela. Texto de nome e marca da lua ganham do disco; com dois discos no ponto vale o da frente. O astro em foco que já enche o quadro não é alvo. Só no Atlas.
 - **O gesto para a viagem (`AtlasRig.assumirAViagem`):** arrastar, inclinar ou pinçar além da folga do clique para a câmera onde está; o destino continua escolhido e só a mira termina de virar para ele. O toque que treme não para. A pinça do trackpad para no toque novo; no anterior ela é a roda. A roda não para: segue acertando a distância da chegada, porque o embalo dela pode ser de antes.
 - **Provas:** `capturas/estrelas-e-navegacao-1230/` (pranchas 1 e 2-v2, ferramentas em `ferramentas/`). Nas fotos, Io está AO LADO de Júpiter; o caso de um disco sobre o outro é só do teste automático (`escolha.test.ts`), e a pinça do trackpad também. Falta o aparelho de verdade.
 
-### 4. Voo livre no celular (30/12, pedido pela coordenação com o aceite do dono; não publicado)
+### 4. Voo livre no celular (30/12, pedido pela coordenação com o aceite do dono)
 - **Antes:** com os dedos só dava para olhar e tocar num nome; nada fazia a câmera andar, e o céu corria ao contrário do dedo.
 - **Os gestos (`FreeRoam`, só com toque; mouse e teclado não mudam):** um dedo olha, e o céu acompanha o dedo; dois dedos são uma alavanca: abrir avança, fechar recua, quanto maior o gesto mais rápido (`empuxoDosDedos`: folga de 16 px, 5 vezes a velocidade do lugar em 100 px, no máximo 30), e os dois juntos para o lado olham sem parar de voar. Soltar um dedo para (freio de 0,1 s). Nunca desce abaixo de 3 km do chão. Passar da folga com dois dedos assume uma visita em curso.
 - **Nada fica preso:** toque cancelado, janela sem foco, aba escondida, aparelho girado e saída do modo largam os dedos. A mudança só de altura (a barra do navegador) não larga.
@@ -33,14 +33,14 @@ WarpScope — Controles do Atlas e do voo livre: defeitos e toque novo, desde 29
 - **Provas (celular simulado):** `capturas/acabamento-1230/` (prancha 1, `provas/`, `ferramentas/voo.mjs`).
 - **Limites:** nenhum aparelho de verdade viu isto; no filme pausado o olhar com o dedo continua no sentido antigo; perto de um planeta a câmera do voo livre não o acompanha na órbita (Saturno anda ~20 km/s), como já era.
 
-### 5. A câmera com o relógio acelerado (30/12, pedido pela coordenação com o aceite do dono; não publicado)
+### 5. A câmera com o relógio acelerado (30/12, pedido pela coordenação com o aceite do dono)
 - **A data já era a mesma:** lida da matriz com que a malha foi desenhada, a posição do astro e o alvo da câmera batem com a efeméride na data do quadro (erro de até 2 mm), em todas as taxas e ao acelerar, pausar, retomar e inverter. O astro fica no mesmo pixel e à mesma distância em todos os quadros. Medido em Io e Fobos (até 10⁶), Terra (10⁷), Lua, Júpiter, Saturno, Mercúrio, Caronte e Mimas, com até 25 milhões de km andados num quadro. Nada mudou nisso.
 - **O defeito que havia:** trocar de destino no meio de uma viagem com o relógio correndo entregava a câmera inteira ao destino abandonado, e o mundo ao lado dela saltava. Saindo de Io a 10⁵ vezes: de 6 para 31 raios num quadro, e 900 px na tela; a 10⁴, 231 px por quadro.
 - **A causa e o conserto (`Escada.anotarAPartida`, `AtlasRig.lerPartida`):** no meio do caminho a câmera é levada em parte por cada um dos dois mundos. A viagem nova agora sai com essa mesma divisão (`deixados`, com peso), em vez de escolher um. Depois: 6,88 para 6,94 raios, no mesmo ponto da tela, como com o relógio parado. Na troca mais tarde, já entre os dois (T 0,2): antes 268, 294, 323 raios; depois 193, 194, 199. Um corte seco no meio da viagem devolve a câmera inteira ao alvo novo. Com o relógio parado, e na viagem que ninguém corta, a conta é a de antes.
 - **Escolha que fica:** a câmera gira com a órbita para manter o lado iluminado à vista. A troca de lado das luas está na seção 6.
 - **Provas:** `capturas/acabamento-1230/provas/relogio-*.txt` (`ferramentas/relogio.mjs`). As de "antes" da viagem inteira e da troca tardia têm uma leitura velha do desenho (malha fora do quadro): valem a data do alvo e as distâncias, não o erro do desenho.
 
-### 6. Os dois movimentos bruscos do Atlas (30/12, pedido pela coordenação; não publicado)
+### 6. Os dois movimentos bruscos do Atlas (30/12, pedido pela coordenação)
 - **A viagem tomada pelo dedo (`AtlasRig.levarATomada`):** a câmera andava em parte com o mundo de onde saiu, e o gesto a entregava inteira ao destino num quadro. Agora essa parte se desfaz enquanto a mira vira para o destino (0,5 a 2,2 s), com o destino escolhido e o giro do dedo por inteiro desde o primeiro quadro. Saindo de Io a 10⁵: antes 9,0 para 39,0 raios num quadro; depois 8,3, 10,2, 11,4 (noutra corrida, 5,9, 6,6, 9,7): o passo no quadro do gesto caiu de 30 para 2 a 3 raios, contra 0,7 a 1 antes dele. Com o relógio parado a conta é a de antes.
 - **O que fica:** terminada a troca, a câmera é do destino, e o mundo deixado se afasta na velocidade real entre os dois. O dedo gira em volta do destino, então, perto do mundo de onde se saiu, ele desliza depressa na tela (uns 230 px no primeiro quadro), igual com o relógio parado. Escolher outro mundo com um clique, sem viajar, ainda entrega a câmera de uma vez.
 
@@ -58,7 +58,7 @@ WarpScope — Controles do Atlas e do voo livre: defeitos e toque novo, desde 29
 - **Horizonte a 1,12 raio com a Ficha:** 3,0° e 9,0° (olhar mais baixo) antes; 0,6° e 0,4° agora.
 - **Fora dos planetas (app, 29/12):** Betelgeuse, Órion, o Sol e o sistema inteiro. 120 px longe giram 44°, a pinça ao dobro divide a distância por 2,00, a roda vai do piso ao teto, e no piso da estrela a pinça passa à lente e volta.
 - **Nunca medido por nós:** trackpad de verdade e a roda no Firefox.
-- **A Nebulosa de Órion em volta toda (29/12, não publicado):** as faixas retas de lado e os "raios" que se viam de frente eram o mesmo defeito, a camada brilhante esticada na vertical sobre as cristas; agora ela tem a espessura medida (~0,1 pc) e acaba ali. A nuvem escura deixou de ser um bloco: segue a densidade medida em volta da crista (Stutz & Gould 2016), e por trás o brilho vaza avermelhado dos dois lados dela. O clarão das estrelas fortes atrás da nuvem é apagado por ela. Bem no meio da crista, por trás, é escuro: é física. A Baía Escura ganhou caminho em três dimensões: era um recorte só no plano do céu, e de lado virava um tijolo. Custo na placa igual (de frente 4,2 ms no ar, 4,3 agora; por trás 2,9 nos dois). A foto da página de apresentação e o cartão da Busca foram refeitos. Fotos em `capturas/parecer-gemini-1229/orion/`.
+- **A Nebulosa de Órion em volta toda (29/12):** as faixas retas de lado e os "raios" que se viam de frente eram o mesmo defeito, a camada brilhante esticada na vertical sobre as cristas; agora ela tem a espessura medida (~0,1 pc) e acaba ali. A nuvem escura deixou de ser um bloco: segue a densidade medida em volta da crista (Stutz & Gould 2016), e por trás o brilho vaza avermelhado dos dois lados dela. O clarão das estrelas fortes atrás da nuvem é apagado por ela. Bem no meio da crista, por trás, é escuro: é física. A Baía Escura ganhou caminho em três dimensões: era um recorte só no plano do céu, e de lado virava um tijolo. Custo na placa igual (de frente 4,2 ms no ar, 4,3 agora; por trás 2,9 nos dois). A foto da página de apresentação e o cartão da Busca foram refeitos. Fotos em `capturas/parecer-gemini-1229/orion/`.
 
 ## Som sem gagueira — publicado em 29/12 (PR 17, `c46f4e9e`)
 - **Onde:** ramo `som-sem-gagueira`, a partir da `main` `46e6982d`. O Codex coordena o merge.
