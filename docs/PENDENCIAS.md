@@ -11,6 +11,8 @@ quando o deploy termina e o site público é conferido. O bastão de antes está
 
 **Lista enxugada em 31/12, com o "concordo" dele:** saíram os itens já resolvidos e os lembretes que ninguém consulta
 (12, 13, 24, 25, 38, 45, 116, 118, 132, 151, 210, 218, 219 e 221); o texto antigo está em `git show dde9e342:docs/PENDENCIAS.md`.
+No mesmo dia, conferindo com o Gemini, saíram o relevo repetido de Tritão, o 19 (foi para o 230), o 226 (Hipérion fica como
+está) e a ideia de narração e som (já no ar): `git show a39a0651:docs/PENDENCIAS.md`.
 
 **Dito por ele ao Codex em 17–18/12:** "Não tenho nenhum apego aos filmes atuais". "um filme que fosse quase um resumo
 de um documentário do Carl Sagan". "a gente pode ter quantos filmes a gente quiser… Mas você decide. Eu quero que você
@@ -56,21 +58,19 @@ aproximar do Sol; Peacock sem rótulo no celular em inglês). Decidir com ele: t
 
 ## ALTA — o dono vê e incomoda
 
-**150. Hígia entra na esfera com um GRÁFICO como textura** (censo de
-03/09).
-- **Aberto:** a forma irregular do DAMIT (CC BY, já anotada no ASSETS)
-  segue pendente, com o pipeline de malha.
+**150. Hígia sem a forma irregular medida.** O gráfico que servia de textura já saiu (hoje é uma ilustração, confessada na
+Ficha). **Falta:** a malha publicada do DAMIT (CC BY, anotada no ASSETS); hoje é uma esfera do raio médio.
 
 **148. Relevo em Tritão.** (Palavras dele, 03/09: *"eu quero"*; 31/12: *"5B"*, dar relevo com as alturas medidas.)
 - **Aberto, esperando a palavra dele:** a página das escolhas dizia ~40 % medido, e o certo é ~13 % do globo. O mesmo
   ensaio já foi feito em 04/10 (`git show ca71be40:PLAN-TRITAO.md`): a face fotografada melhorou, a borrada piorou, e
-  ele disse *"acho q tritao esta bom hj, vamos tomar cuidado para nao piorar"*. Recomendação: deixar como está.
+  ele disse *"acho q tritao esta bom hj, vamos tomar cuidado para nao piorar"*. A regra dele de 03/09 era *"se tiver
+  mapa de alturas aplicamos o relevo assim, senao deixamos sem o relevo"*. Recomendação: deixar como está.
 
 **144. "O app está um pouco pesado nessa máquina."** (Palavras dele,
 03/09, ao trazer o relatório de desempenho de outra IA.)
-- **Aberto, esperando a palavra dele:** (2) MSAA só nas fases com linha de
-  órbita (o filme não tem); (4) o orçamento de pixels e o menu de gráficos.
-  O MSAA da própria cena ainda custa ~26 ms em 1200×900 Retina.
+- O menu de gráficos, a resolução e o Auto já existem. **Falta:** a suavização de bordas só nas fases com linha de órbita (o
+  filme não tem); ela custava ~26 ms em 1200×900 Retina no Mac.
 
 **114. Mais luas e objetos do Sistema Solar.** Palavras dele, 30/08: *"nao quero as naves mas quero todas as luas e
 outros objetos interessantes"*; e 31/08: *"sempre focando em relevância e em objetos que tenhamos assets para utilizar...
@@ -81,21 +81,13 @@ escolher os próximos por esse critério; o mapa técnico está em `scratchpad/e
 Palavras dele, 05/10: *"vamos incluir todos, ainda vamos melhorar esse
 asset, se houver mais algum asset que precise ser melhorado também vamos
 colocar isso no pipeline"*; em 06/10: *"Priorizar Europa e Jápeto"*.
-- **Aberto, na fila:** Urano, Netuno, Ariel, Titã, Vênus e Tritão (próximo
-  corpo; ele disse *"Sim, na fila"* a *"Você poderia avaliar se Tritão está
-  no padrão bom mesmo?"*; ramo `tritao`, ele decide pela prancha).
+- **Aberto, na fila:** Urano, Netuno, Vênus e Titã (o mosaico da Cassini tem emendas, então a imagem é pequena). Vênus e Titã
+  ganharam o ar em volta em 31/12; a imagem deles é a mesma. As luas de Urano ficam como estão (31/12); Tritão é o item 148.
 
 ## MÉDIA — afeta o produto, não salta aos olhos
 
 **142. Imagem em ladrilhos nos outros corpos.** Palavras dele, 03/09: *"estou preocupado com a questão do manejo de
 memória e essas texturas muito grandes"*; *"deixa o 142 na fila depois do 130."* Terra e Lua já têm. **Falta:** os outros.
-
-**144. Relevo de Tritão.** Palavras dele, 03/09: *"se tiver mapa de alturas aplicamos o relevo assim, senao deixamos sem
-o relevo."* Feito nos demais: o relevo inventado pela cor já vem desligado, e Fobos e Deimos usam a forma medida. **Falta,
-e é decisão dele:** Tritão só tem alturas medidas em ~40 % do globo; meio globo com relevo ou nenhum.
-
-**19. Titã continua com imagem fraca**, com emendas no mosaico da Cassini. Europa e Ceres já foram tratados, e a Ficha diz
-a origem de cada imagem (`docs/reference/ASSETS.md`).
 
 **36. (MEDIDO em 17/08 — o censo completo mora no commit da data.)
 SEIS leis de poeira convivem, não quatro.** Às quatro contadas (a
@@ -125,16 +117,8 @@ requisições). Se falhar, a linha cai para Renasce.
 recorte da identidade no `sc1` (hoje só as 1.726 nomeadas; as 328k
 esperam) — decisão do dono pendente; libera o dado, não a busca.
 
-**214. Distância da chegada pelo tamanho na tela.** O piso já respeita o raio da estrela; o quadro da chegada ainda
-depende só da distância ao Sol (`director/escada.ts`).
-
-**226. Hipérion com a forma medida e os poços da pintura: as melhorias que
-faltam, sem perder desempenho.** Palavras dele, 22/09: *"ficou muito bom, não
-achou?"* e *"ok então, mas guarde essas melhorias no pipeline (quero fazê-las
-sem perder performance)"*.
-- **Aberto — dele:** (a) interruptor dos poços (segundo jogo de mapas, ~5 MB);
-  (b) grão mais forte só para o Hipérion se de muito perto a pintura incomodar;
-  (c) quanto a encosta clareia (0,35) e se as outras "flores" de raios saem.
+**214. Distância da chegada pelo tamanho na tela.** Pela Busca, mundos e estrelas já chegam no degrau do corpo (31/12). **Falta:**
+o voo a uma estrela clicada no céu, que ainda usa só a distância ao Sol (`director/escada.ts`); de lá o botão "Aproximar" leva ao corpo.
 
 **227. Todas as estrelas com a tecnologia do Sol.** Palavras dele, 23/09: *"transformar a mesma tecnologia do Sol para
 gerar todos os tipos de estrela possíveis"*. As estrelas com nome já ganham corpo. **Falta:** as ~328 mil sem nome, que
@@ -176,8 +160,8 @@ verificação: o `referencias-corpos/LEIA-ME.md` foi limpo em 12/08, dois
 dias antes de o item nascer; hoje cita 8 e as 8 existem.)* Trabalho de
 bancada com o olho dele, não conserto; conversa com o 23.
 
-**23.** A granulação do Sol não é física (45 Mm contra 1 Mm reais) e muda
-55% conforme a placa de vídeo.
+**23.** O grão do Sol aparece maior que o real por escolha declarada (`docs/LEI-DA-ESTRELA.md`, §10). A diferença de 55% entre
+placas de vídeo foi medida em agosto, antes da superfície nova (28/12): medir de novo antes de mexer.
 
 **90. Upscaling espacial como feature experimental (beta).** (Decisão do
 dono em 24/08, em resposta ao levantamento de desempenho. **Fila futura,
@@ -244,5 +228,3 @@ contar, o item entra aqui, com as palavras dele.
 
 Primeira entrega, 2026-08-16: a sequência do afastamento com 10 fotos —
 virou o **item 44**. A caixa segue aberta para o resto da lista.
-
-2026-12-09, ideia para versões futuras (não para a página de apresentação): *"a gente pode, para próximas versões, a gente até criar narração, som, para aumentar a dramaticidade desses vídeos"* — narração e som nos filmes.

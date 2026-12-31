@@ -24,7 +24,11 @@ WarpScope — Ar dos mundos, Sol a prumo e abertura numa prévia só, desde 30/1
   - Não feita: o relevo de Tritão. A página trazia um número errado (~40 % medido; são ~13 %) e não dizia que ele já recusara o mesmo ensaio em 04/10. Ver o item 148 de `docs/PENDENCIAS.md`.
   - Ficam como estão, sem voltar à lista: luas de Urano, Hipérion, Sagittarius A✱, lente no Sol de longe, Próxima b e os botões do filme sobre o Sol.
 - **Pedido dele (31/12):** nada de "remendando em cima de remenda": antes de mexer num item da lista, procurar o que o app já faz e o que já foi decidido sobre ele.
-- **Falta:** a palavra dele sobre Tritão e para publicar.
+- **O Gemini procurou regressões (31/12), e cada achado foi conferido no código** (`capturas/coordenacao-gemini/04-resposta-do-gemini.md`):
+  - Consertados: o selo acusava "porta não declarada" com o granulado desligado; clicar em Auto no painel ou escolher a Alta na mão furava a regra de só descer sem fôlego; quatro raízes do ar ganharam o piso do Direct3D 11; a Ficha confessa o ar calculado; as estrelas não repetem mais na tabela dos cartões a regra da Busca.
+  - Não procede: a troca do Auto no meio do filme. Com um aparelho lento fingido, o pior quadro foi 69 ms, a memória não passou do pico de antes e a fluidez foi de 17 para 35 quadros/s (`capturas/escolhas-1231/filme-auto-semfoto.mjs`).
+  - Fica assim: o duplo clique nas Plêiades chega perto, como o cartão, porque os lugares usam uma tabela só; numa estrela ele segue parando longe, com o botão "Aproximar".
+- **Falta:** a palavra dele sobre Tritão e para publicar; um telefone de verdade.
 
 ## Cinco consertos da terceira auditoria — no ar desde 30/12 (PR 19, `450bdd3b`), conferido no site
 - **Pedido (30/12):** "Conserto link, eixo do Sol, falha, chegada e ícone; o ar nos mundos fica depois".

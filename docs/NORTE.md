@@ -124,9 +124,8 @@ com cara própria, e os anéis vistos de dentro.
   fronteira é preço declarado, não bug.
 ## Filme
 - Tese: *o universo não mudou; nós mudamos de lugar.* O filme galáctico
-  (193 s, 25 planos) vem primeiro; um segundo filme solar de 4 min
-  (Terra/Lua, Júpiter/Io, Saturno/luas, afastamento) está na fila — item
-  210 do PENDENCIAS.
+  (193 s, 25 planos) veio primeiro; o que abre pelo botão desde 29/12 é o
+  `luz`, com voz e música.
 - A abertura (parede de fogo + hélice exponencial) só muda com nova
   comparação visual e aval do dono — composição já aprovada. Filmes são
   roteiro (JSON) lido por um motor declarativo único, nunca reescrita do
