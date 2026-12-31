@@ -1467,6 +1467,7 @@ export class Director {
    *  `null` = a do tier (`preset.lente`), no mesmo contrato de `gasForcado`.
    *  Vale fora do filme; no filme manda a da cena (`aplicarLente`) */
   private lenteForcada: ModoDaLente | null = null;
+  private graoLigado = true;
   /** ?fps=1 (E2, PLAN.md): quadros/s e os custos de `window.__poeira` na
    *  tela — `null` = porta desligada, `contadorDeFps.ts` nunca criado */
   private contadorFps: { atualizar: (agora: number) => void; descartar: () => void } | null =
@@ -1888,7 +1889,7 @@ export class Director {
       // a sua.
       this.aplicarPoeira();
       // o preset de grão era config morta — nunca chegava ao shader
-      this.post.setGrain(this.engine.preset.grain);
+      this.aplicarGrao();
       // as amostras do alvo do composer (item 120, F1): o MSAA é do tier
       this.post.aplicarAmostras(quality);
       this.blackHole?.setQuality(quality);
@@ -1926,7 +1927,7 @@ export class Director {
     // aqui (nasce mais abaixo, no `stage('galaxy')`) — quem a veste com
     // a fração certa é `vestirGalaxia`, no parto dela.
     this.aplicarParticulas();
-    this.post.setGrain(this.engine.preset.grain);
+    this.aplicarGrao();
     this.post.aplicarAmostras(this.engine.quality);
     // e o React TAMBÉM é ouvinte tardio: sem esta semente o painel de
     // Ajustes nasceria mostrando o que ele chutou no `useState` em vez do
@@ -4365,6 +4366,18 @@ export class Director {
     const modo = lenteEfetiva(this.phase, cena?.lenteDeCinema, this.lenteForcada ?? this.engine.preset.lente);
     if (modo !== this.post.lente) this.post.definirLente(modo);
     this.post.definirFantasmasDaLente(cena?.fantasmasDaLente ?? 1);
+  }
+
+  /** o granulado de filme (Ajustes · Granulado), ligado e desligado ao vivo */
+  definirGrao(ligado: boolean) {
+    this.graoLigado = ligado;
+    this.aplicarGrao();
+  }
+
+  /** a força é a do tier; desligado fica o pontilhado de meio nível de cor, que
+   *  o olho não vê e que impede faixas no céu escuro */
+  private aplicarGrao() {
+    this.post.setGrain(this.graoLigado ? this.engine.preset.grain : 1 / 255);
   }
 
   /** a força da lente de cinema (Ajustes · Lente), em %: mora no passe, daqui só sai o pedido */

@@ -16,3 +16,8 @@ export function lerPortaRotulos3d(query: URLSearchParams): boolean {
 export function lerPortaToque(query: URLSearchParams): boolean {
   return query.get('toque') !== 'anterior';
 }
+
+/** O granulado de filme é o padrão; `?grao=0` o desliga (31/12/2026, escolha dele). */
+export function lerPortaGrao(query: URLSearchParams): boolean {
+  return query.get('grao') !== '0';
+}

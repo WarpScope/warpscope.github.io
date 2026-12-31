@@ -1102,6 +1102,8 @@ export default function App() {
     rotulos3d,
     trocarRotulos3d,
     toqueNovo,
+    grao,
+    trocarGrao,
     trocarToqueNovo,
     alternarCamada,
     espelharFilme,
@@ -1874,6 +1876,8 @@ export default function App() {
           onRotulos3d={trocarRotulos3d}
           toqueNovo={toqueNovo}
           onToqueNovo={trocarToqueNovo}
+          grao={grao}
+          onGrao={trocarGrao}
           urlParaCopiar={() => urlParaCopiar().toString()}
           onReverConvite={
             hud.dicaDeVoo || phase === 'atlas'

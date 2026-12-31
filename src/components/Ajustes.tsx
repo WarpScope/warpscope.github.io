@@ -330,6 +330,8 @@ export function Ajustes({
   onRotulos3d,
   toqueNovo,
   onToqueNovo,
+  grao,
+  onGrao,
   urlParaCopiar,
   onReverConvite,
   onCreditos,
@@ -394,6 +396,9 @@ export function Ajustes({
   onRotulos3d: (v: boolean) => void;
   toqueNovo: boolean;
   onToqueNovo: (v: boolean) => void;
+  /** o granulado de filme sobre a imagem (`?grao=0` o desliga) */
+  grao: boolean;
+  onGrao: (v: boolean) => void;
   /** a URL de agora COM o instante da viagem (App.urlComMomento) */
   urlParaCopiar: () => string;
   /**
@@ -618,6 +623,24 @@ export function Ajustes({
             </LinhaDeAjuste>
           </>
         )}
+
+        <LinhaDeAjuste
+          id="grao"
+          rotulo={t('ajustes.grao')}
+          dica={t('ajustes.graoNota')}
+          dicaPresa={dicaPresa}
+          onAlternarDica={alternarDica}
+        >
+          <Segmentado
+            aria={t('ajustes.grao')}
+            valor={grao}
+            opcoes={[
+              { valor: true, nome: t('ajustes.grao.ligado') },
+              { valor: false, nome: t('ajustes.grao.desligado') },
+            ]}
+            onEscolher={onGrao}
+          />
+        </LinhaDeAjuste>
       </section>
 
       <section
