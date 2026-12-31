@@ -569,6 +569,17 @@ export function pontoDaConica(c: ConjuntoOsculante, anomalia: number): [number, 
   return [x * P[0] + y * Q[0], x * P[1] + y * Q[1], x * P[2] + y * Q[2]];
 }
 
+/** a anomalia (excêntrica ou hiperbólica) de uma posição da cônica: a volta
+ *  de {@link pontoDaConica} */
+export function anomaliaDaPosicao(c: ConjuntoOsculante, r: readonly number[]): number {
+  const [P, Q] = eixosPerifocais(c);
+  const e = c[2];
+  const a = semieixo(c);
+  const x = r[0] * P[0] + r[1] * P[1] + r[2] * P[2];
+  const y = r[0] * Q[0] + r[1] * Q[1] + r[2] * Q[2];
+  return e < 1 ? Math.atan2(y / Math.sqrt(1 - e * e), x + a * e) : Math.asinh(y / (-a * Math.sqrt(e * e - 1)));
+}
+
 /**
  * O ÚLTIMO E O PRÓXIMO PERIÉLIO em torno de `jd`: os Tp da tabela e,
  * fora dela, um período antes ou depois (`derivado: true`). Na hipérbole
