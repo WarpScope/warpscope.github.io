@@ -324,6 +324,8 @@ interface DirectorEvents {
   onCaptionOpacity: (opacidade: number, subidaPx: number) => void;
   /** a cortina própria do filme está baixada: a primeira cena ainda chega, e o HUD diz */
   onAberturaPorVir: (espera: boolean) => void;
+  /** quanto do chão da primeira cena já chegou (0 a 1), enquanto ela é esperada */
+  onParteDaAbertura: (parte: number) => void;
   onProgress: (k: number) => void;
   onLabels: (labels: StarLabel[]) => void;
   onWarp: (k: number) => void;
@@ -3136,6 +3138,8 @@ export class Director {
    * quanto ele não muda.
    */
   private aberturaDoFilme: { quietos: number; passos: number; paradaMs: number } | null = null;
+  /** o máximo de ladrilhos que faltaram nesta abertura: o total de que `onParteDaAbertura` é parte */
+  private faltavamNaAbertura = 0;
 
   /**
    * O SOM DO FILME, para a abertura (29/12): com a rede cheia do terreno a tela
@@ -3188,6 +3192,7 @@ export class Director {
   /** sem `fade` a tela volta como era antes da cortina, no mesmo instante */
   private subirCortina(fade: boolean) {
     this.aberturaDoFilme = null;
+    this.faltavamNaAbertura = 0;
     const estilo = this.engine.renderer.domElement.style;
     estilo.transition = fade ? 'opacity 400ms ease-out' : '';
     estilo.opacity = fade ? '1' : '';
@@ -3215,6 +3220,9 @@ export class Director {
     if (!abertura) return;
     const porVir = this.noPalco.filter((p) => p.friaNoGate || p.aCaminho || p.subindo);
     const som = this.playbackRate === 1 ? this.somDaAbertura?.(this.currentTime) : undefined;
+    const faltam = porVir.reduce((soma, p) => soma + p.faltam, 0);
+    this.faltavamNaAbertura = Math.max(this.faltavamNaAbertura, faltam);
+    this.events.onParteDaAbertura(this.faltavamNaAbertura > 0 ? 1 - faltam / this.faltavamNaAbertura : 0);
     // só conta o que chega para o que se espera: o resto do som e os corpos fora
     // da tela descem por muito tempo, e segurariam a saída de quem falhou
     const passos = porVir.reduce((soma, p) => soma + p.passos, som?.porVir ? som.passos : 0);

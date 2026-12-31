@@ -379,6 +379,7 @@ export function useDirector(fios: FiosDoDirector) {
       onOrientacao: orientacao,
       onLuzDoRoteiro: setLuzDoRoteiro,
       onAberturaPorVir: setAberturaPorVir,
+      onParteDaAbertura: (parte) => rootRef.current?.style.setProperty('--abertura-parte', `${parte}`),
       onFecharGavetas: fecharGavetas,
       // a falha DEPOIS do boot (contexto perdido, exceção em quadro) cai
       // no MESMO véu das três falhas de carga — o App decide a copy pela
