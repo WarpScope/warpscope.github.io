@@ -13,6 +13,7 @@
 // ============================================================
 import { resolverFoco } from './buscaEstrelas';
 import type { EntradaDaBusca, IndiceEstrelas } from './buscaEstrelas';
+import { sistemaDaEstrela } from './exoplanetas';
 
 export type CategoriaDeDestino = 'sistema' | 'estrelas' | 'galaxia';
 
@@ -56,9 +57,11 @@ const LISTA: readonly {
   // O PRIMEIRO COMETA (pilar 4, 12/11/2026): Halley, no quadro de chegada
   // dele — o Sol de um lado, o núcleo do outro (sem `raios`)
   { id: 'halley', categoria: 'sistema', consulta: 'halley' },
-  { id: 'sirius', categoria: 'estrelas', consulta: 'Sirius' },
-  { id: 'betelgeuse', categoria: 'estrelas', consulta: 'Betelgeuse' },
-  { id: 'rigil-kentaurus', categoria: 'estrelas', consulta: 'Rigil Kentaurus' },
+  // AS ESTRELAS EM `raios: 0` (31/12/2026, escolha dele): o cartão chega já
+  // perto, com a estrela enchendo o quadro — antes parava num ponto de luz
+  { id: 'sirius', categoria: 'estrelas', consulta: 'Sirius', raios: 0 },
+  { id: 'betelgeuse', categoria: 'estrelas', consulta: 'Betelgeuse', raios: 0 },
+  { id: 'rigil-kentaurus', categoria: 'estrelas', consulta: 'Rigil Kentaurus', raios: 0 },
   // O PRIMEIRO SISTEMA PLANETÁRIO (12/11/2026): os sete de TRAPPIST-1,
   // no quadro de chegada do sistema — a anfitriã que o catálogo não
   // nomeia entra na lista pela `comAnfitrias`, como no app
@@ -74,7 +77,9 @@ const LISTA: readonly {
   // passou a ser desenhado (`world/nebulosaDeOrion.ts`)
   { id: 'via-lactea', categoria: 'galaxia', consulta: 'via-lactea' },
   { id: 'nosso-lugar', categoria: 'galaxia', consulta: 'nosso-lugar' },
-  { id: 'pleiades', categoria: 'galaxia', consulta: 'pleiades' },
+  // AS PLÊIADES NO DEGRAU DE PERTO (31/12/2026, escolha dele): dá para
+  // contar as nove e ler o nome de cada uma (`raioDePertoPc` da tabela)
+  { id: 'pleiades', categoria: 'galaxia', consulta: 'pleiades', raios: 0 },
   { id: 'hyades', categoria: 'galaxia', consulta: 'hyades' },
   { id: 'nebulosa-de-orion', categoria: 'galaxia', consulta: 'nebulosa-de-orion' },
   // SAGITTARIUS A✱ EM `raios: 0` (14/11/2026): a prévia do cartão é o
@@ -107,7 +112,8 @@ const CLASSES_COM_QUADRO_PROPRIO = ['sonda', 'cometa', 'cometa interestelar', 'e
  * A chegada de uma entrada da busca. UM MUNDO SE VÊ DE PERTO (27/12/2026):
  * quem não está na tabela chega no degrau do corpo dele (`0`) — antes caía
  * na vista da órbita, e "Netuno" + Enter mostrava um mapa com o planeta a
- * três milésimos de pixel. Uma estrela não tem degrau próprio.
+ * três milésimos de pixel. Uma estrela também (31/12/2026, escolha dele): é o
+ * lugar do botão "Aproximar", que segue valendo para quem clica no céu.
  */
 export function chegadaDaEntrada(entrada: EntradaDaBusca): number | undefined {
   if (entrada.tipo === 'corpo') {
@@ -115,7 +121,8 @@ export function chegadaDaEntrada(entrada: EntradaDaBusca): number | undefined {
     return chegadaDoDestino(id) ?? (CLASSES_COM_QUADRO_PROPRIO.includes(classe) ? undefined : 0);
   }
   if (entrada.tipo === 'lugar') return chegadaDoDestino(entrada.lugar.id);
-  return undefined;
+  // a que tem planetas chega no quadro do sistema, com as órbitas inteiras
+  return sistemaDaEstrela(entrada.estrela.n) ? undefined : 0;
 }
 
 /**

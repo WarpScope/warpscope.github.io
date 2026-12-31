@@ -321,6 +321,9 @@ export const LUGARES_DO_FILME: ReadonlyArray<LugarDoCeu> = [
     // bastante para as nove encherem o miolo do quadro com a forma que
     // se conhece do céu
     raioPc: 7,
+    // de perto (31/12/2026): a câmera a 7 pc do centro, as nove com nome
+    // espalhadas pelo quadro
+    raioDePertoPc: 2.2,
     vista: 'doSol',
     // a mesma das estrelas dela no catálogo (`scripts/data/aglomerados.json`)
     distanciaPc: { valor: 134.84, fonte: 'Hunt & Reffert 2023 (Gaia DR3)' },

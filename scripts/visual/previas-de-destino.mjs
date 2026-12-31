@@ -6,8 +6,8 @@
 // (`loading="lazy"`; some sem quebrar o cartão se a imagem falhar). A
 // imagem é sempre uma CAPTURA DO PRÓPRIO APP rodando — nunca gerada por
 // IA, nunca uma textura equiretangular usada como "foto" da estrela.
-// Corpo/anéis inteiros no quadro para planetas e luas; a estrela no
-// contexto do céu do Atlas para os alvos estelares e o centro galáctico.
+// Cada cartão mostra a CHEGADA do destino dele (31/12/2026): o corpo no
+// quadro para planetas, luas e estrelas; o lugar visto de fora.
 //
 // Orçamento: ≤ 40 KB por arquivo, ≤ 480 KB no total (15 arquivos).
 //
@@ -31,9 +31,8 @@ const LIMITE_TOTAL = 480 * 1024;
 const CINEMA = 'q=cinema&shot=2&jd=2460409.26395835';
 
 // A tabela dos destinos: `d` é a distância de câmera em raios do
-// corpo (só planetas/luas, `ver=corpo`); estrelas e o centro galáctico
-// dispensam ver/d porque a vista é o céu ao redor do alvo, e não o
-// corpo dele. Números aqui para reajustar o enquadramento sem mexer no
+// corpo (só planetas/luas, `ver=corpo`); as estrelas, as Plêiades e o
+// centro galáctico usam o degrau de perto sem `d`. Números aqui para reajustar o enquadramento sem mexer no
 // resto do script. O `d` dos corpos é também a distância de CHEGADA do
 // cartão (`raios` em `src/lib/destinosDaBusca.ts`): mexeu aqui, mexa lá.
 const DESTINOS = [
@@ -45,9 +44,9 @@ const DESTINOS = [
   { id: 'jupiter', foco: 'jupiter', ver: 'corpo', d: 7 },
   { id: 'saturn', foco: 'saturn', ver: 'corpo' },
   { id: 'pluto', foco: 'pluto', ver: 'corpo', d: 5 },
-  { id: 'sirius', foco: 'sirius' },
-  { id: 'betelgeuse', foco: 'betelgeuse' },
-  { id: 'rigil-kentaurus', foco: 'rigil kentaurus' },
+  { id: 'sirius', foco: 'sirius', ver: 'corpo' },
+  { id: 'betelgeuse', foco: 'betelgeuse', ver: 'corpo' },
+  { id: 'rigil-kentaurus', foco: 'rigil kentaurus', ver: 'corpo' },
   // O PRIMEIRO SISTEMA PLANETÁRIO (12/11/2026): os sete na chegada
   { id: 'trappist-1', foco: 'TRAPPIST-1' },
   // O BURACO NEGRO NO CENTRO DA GALÁXIA: a vista de perto do cartão
@@ -57,7 +56,7 @@ const DESTINOS = [
   // cada um, pelo mesmo `?foco=` do cartão — o enquadramento é do lugar
   { id: 'via-lactea', foco: 'via-lactea' },
   { id: 'nosso-lugar', foco: 'nosso-lugar' },
-  { id: 'pleiades', foco: 'pleiades' },
+  { id: 'pleiades', foco: 'pleiades', ver: 'corpo' },
   { id: 'hyades', foco: 'hyades' },
   { id: 'ana-de-sagitario', foco: 'ana-de-sagitario' },
   // AS VIZINHAS (pilar 3, 12/11/2026): a chegada de cada uma
@@ -71,14 +70,12 @@ const DESTINOS = [
   // A ESTRELA S2 (13/11/2026): a chegada da órbita, o buraco com as
   // estrelas S azuladas e as órbitas em volta
   { id: 's2', foco: 's2' },
-  // A NEBULOSA DE ÓRION (13/11/2026): de dentro do gás, com θ¹ Ori C
-  // acesa — a chegada pelo `?foco=` deixa a nuvem pequena demais no
-  // cartão; o clique leva ao lugar dela, que a mostra inteira de fora
-  { id: 'nebulosa-de-orion', consulta: `pos=44.055,406.77,-38.60&look=44.378,409.74,-38.884&${CINEMA}` },
+  // A NEBULOSA DE ÓRION: inteira, de fora, como se chega nela (31/12/2026;
+  // era de dentro do gás)
+  { id: 'nebulosa-de-orion', foco: 'nebulosa-de-orion' },
 ];
 
-function urlDoDestino({ foco, ver, d, consulta }) {
-  if (consulta) return `${APP}/?${consulta}`;
+function urlDoDestino({ foco, ver, d }) {
   const partes = ['atlas=1', `foco=${encodeURIComponent(foco)}`];
   if (ver) partes.push(`ver=${ver}`);
   if (d) partes.push(`d=${d}`);
