@@ -1,6 +1,6 @@
 // Serve: chão — o ar dos quatro mundos continua o das medidas publicadas e não pisca longe
 import { describe, expect, it } from 'vitest';
-import { AR_DOS_MUNDOS, bordaDoAr, corDoDifuso } from './arDosMundos';
+import { AR_DOS_MUNDOS, bordaDoAr, corDoDifuso, filtrarPeloAr } from './arDosMundos';
 import { massaDeArDeChapman } from './arMedido';
 import { BODY_AXES } from './iauOrientation';
 import { alvoDoMapa } from './reguaDosMapas';
@@ -44,6 +44,28 @@ describe('o ar dos quatro mundos', () => {
       expect(0.2126 * r + 0.7152 * g + 0.0722 * b).toBeCloseTo(p0, 6);
       expect([r / g, b / g]).toEqual([expect.closeTo(RG, 6), expect.closeTo(BG, 6)]);
     }
+  });
+
+  it('a névoa apaga a fonte que passa atrás dela, primeiro o azul, e solta a que passa por cima', () => {
+    // câmera a 3 raios de Titã, a visada passando a `km` do chão
+    const atras = (km: number, raioAngular = 0): number[] => {
+      const seno = (1 + km / BODY_AXES.titan[0]) / 3;
+      const luz: [number, number, number] = [1, 1, 1];
+      filtrarPeloAr('titan', { x: 0, y: 0, z: 3 }, { x: seno, y: 0, z: -Math.sqrt(1 - seno * seno) }, raioAngular, luz);
+      return luz;
+    };
+    for (const v of atras(150)) expect(v).toBeLessThan(0.01);
+    const [r, g, b] = atras(330);
+    expect(r).toBeGreaterThan(g);
+    expect(g).toBeGreaterThan(b);
+    expect(atras(1000)).toEqual([1, 1, 1]);
+    // atrás da câmera não há névoa; dentro dela, a pino, sobra parte da luz
+    const luz: [number, number, number] = [1, 1, 1];
+    filtrarPeloAr('titan', { x: 0, y: 0, z: 3 }, { x: 0, y: 0, z: 1 }, 0, luz);
+    expect(luz).toEqual([1, 1, 1]);
+    filtrarPeloAr('titan', { x: 0, y: 0, z: 1.08 }, { x: 0, y: 0, z: 1 }, 0, luz);
+    expect(luz[1]).toBeGreaterThan(0.3);
+    expect(luz[1]).toBeLessThan(0.95);
   });
 
   it('a borda menor que um pixel é alargada sem mudar a luz somada; de perto fica a medida', () => {

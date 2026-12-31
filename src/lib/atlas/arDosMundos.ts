@@ -140,6 +140,73 @@ export function zDoTopo(id: string): number {
   return Math.log(colunaRasante(Math.max(...ar.tau), h) / COLUNA_DO_TOPO);
 }
 
+/** O raio da borda que se vê, em raios do mundo: a altura onde a visada rente
+ *  fica opaca, ou o chão. Corpo sem ficha aqui: 1. */
+export function raioDaBordaVisivel(id: string): number {
+  const ar = AR_DOS_MUNDOS[id];
+  if (!ar) return 1;
+  const h = ar.alturaKm / BODY_AXES[id][0];
+  return 1 + Math.max(0, Math.log(ar.tau[1] * massaDeArDeChapman(1 / h, 0))) * h;
+}
+
+/** Faixas do disco da fonte, paralelas à borda (as do ar da Terra). */
+const FAIXAS_DO_DISCO = 32;
+
+/**
+ * A LUZ DE UMA FONTE DISTANTE ATRAVÉS DESTE AR — o irmão de
+ * `transmitanciaDoSolVisto` (a Terra) para o clarão e a lente, que são
+ * somados por cima da casca: sem isto o Sol brilhava inteiro na frente da
+ * névoa opaca de Titã. Multiplica `luz` no lugar. `cam` e `dir` (unitária,
+ * câmera → fonte) no frame do corpo, em raios de a; `raioAngular` é o do
+ * disco da fonte (0 = estrela). Vale com a câmera dentro do ar. Abaixo do
+ * chão a coluna fica presa na rente: quem esconde ali é a profundidade.
+ */
+export function filtrarPeloAr(
+  id: string,
+  cam: Readonly<{ x: number; y: number; z: number }>,
+  dir: Readonly<{ x: number; y: number; z: number }>,
+  raioAngular: number,
+  luz: [number, number, number]
+): void {
+  const { alturaKm, tau } = AR_DOS_MUNDOS[id];
+  const [a, b, c] = BODY_AXES[id];
+  const h = alturaKm / a;
+  // o frame esticado, onde o chão é a esfera unitária (o eixo Y é o polo)
+  const px = cam.x;
+  const py = (cam.y * a) / c;
+  const pz = (cam.z * a) / b;
+  const dx = dir.x;
+  const dy = (dir.y * a) / c;
+  const dz = (dir.z * a) / b;
+  const r = Math.hypot(px, py, pz);
+  const zenite = Math.acos(
+    Math.min(1, Math.max(-1, (px * dx + py * dy + pz * dz) / (r * Math.hypot(dx, dy, dz))))
+  );
+  // a beira do disco mais funda no ar: acima do topo não há o que filtrar (o
+  // caso de quase todo quadro)
+  const fundo = Math.min(zenite + raioAngular, Math.PI);
+  if (!(r * (fundo > Math.PI / 2 ? Math.sin(fundo) : 1) <= 1 + zDoTopo(id) * h)) return;
+  // o mundo menor que o disco da fonte é trânsito: tapa uma fatia, não apaga
+  if (r > 1 && Math.asin(1 / r) <= raioAngular) return;
+  const coluna = (x: number, mu: number) => Math.exp(-(x - 1) / h) * massaDeArDeChapman(x / h, mu);
+  const n = raioAngular > 0 ? FAIXAS_DO_DISCO : 1;
+  const soma = [0, 0, 0];
+  let peso = 0;
+  for (let k = 0; k < n; k++) {
+    const f = raioAngular > 0 ? -1 + (2 * k + 1) / n : 0;
+    const w = Math.sqrt(1 - f * f);
+    const chi = zenite - f * raioAngular;
+    const mu = Math.cos(chi);
+    const massa =
+      mu >= 0
+        ? coluna(r, mu)
+        : Math.max(0, 2 * coluna(Math.max(1, r * Math.sin(chi)), 0) - coluna(r, -mu));
+    for (let i = 0; i < 3; i++) soma[i] += w * Math.exp(-tau[i] * massa);
+    peso += w;
+  }
+  for (let i = 0; i < 3; i++) luz[i] *= soma[i] / peso;
+}
+
 /** A cor do difuso: a média medida do mapa (luminância p₀ da régua). */
 export function corDoDifuso(id: string): Rgb {
   const { p0, RG, BG } = alvoDoMapa(id);
@@ -153,7 +220,7 @@ export function uniformsDoAr(id: string): Record<string, { value: number | numbe
   const h = ar.alturaKm / BODY_AXES[id][0];
   return {
     uArAltura: { value: h },
-    uArNivel: { value: 1 + Math.max(0, Math.log(ar.tau[1] * massaDeArDeChapman(1 / h, 0))) * h },
+    uArNivel: { value: raioDaBordaVisivel(id) },
     uArTau: { value: [...ar.tau] },
     uArLavagem: { value: ar.lavagem },
     uArDifusa: { value: ar.lavagem > 0 ? [...corDoDifuso(id)] : [0, 0, 0] },

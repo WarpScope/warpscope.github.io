@@ -66,6 +66,7 @@ import {
   CASCA_DO_AR_VERT,
   GLSL_AR_DOS_MUNDOS,
   bordaDoAr,
+  filtrarPeloAr,
   uniformsDoAr,
   zDoTopo,
 } from '../../../lib/atlas/arDosMundos';
@@ -1114,6 +1115,14 @@ export class RochosoResolvido {
   /** o estado do último tick — somente leitura; o centro é VIVO. */
   get estadoVivo(): Readonly<EstadoDoRochoso> {
     return this.estado;
+  }
+
+  /** a luz de uma fonte distante através do ar deste mundo (`filtrarPeloAr`),
+   *  multiplicada em `luz`; `direcao` é a unitária câmera → fonte, na cena */
+  filtrarPeloAr(direcao: THREE.Vector3, raioAngular: number, luz: [number, number, number]) {
+    if (!this.ar || !this.matAr || !this.group.visible) return;
+    const d = this.vTmp.set(direcao.dot(this.vX), direcao.dot(this.vY), direcao.dot(this.vZ));
+    filtrarPeloAr(this.config.id, this.matAr.uniforms.uCamLocal.value as THREE.Vector3, d, raioAngular, luz);
   }
 
   /** o id da casa ('mercury'…'deimos') — o Director registra por ele. */

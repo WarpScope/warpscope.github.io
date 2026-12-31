@@ -476,6 +476,8 @@ export interface QuadroDoClarao {
    *  emissão do clarão do Sol, antes da compressão — como no disco e no
    *  ponto. Ausente = (1, 1, 1). */
   transmitanciaDoSol?: readonly number[];
+  /** o ar dos mundos entre a câmera e as OUTRAS fontes, multiplicado em `luz` */
+  filtrarPelosMundos?: (fonte: THREE.Vector3, luz: [number, number, number]) => void;
   /**
    * AS ESTRELAS VISITADAS (12/11, a luz da estrela é uma só): toda
    * estrela que o motor do Sol monta (`director/estrelasNoQuadro.ts`)
@@ -1409,11 +1411,13 @@ export class ClaraoDeAsas {
       this.restoDaVaga[k] = s.ganho * fronteira * soltura * vis * veuDosAneis;
       this.mDaVaga[k] = m;
       this.meiaDaVaga[k] = meiaPx;
-      // o ar da Terra só está no caminho do Sol; a nuvem de Órion, que apaga e
+      // o ar da Terra só entra no caminho do Sol; a nuvem de Órion, que apaga e
       // avermelha quem está atrás dela, o shader lê sozinho (`orPelaNuvem`)
-      const t = i === 0 ? q.transmitanciaDoSol : undefined;
+      const sol = i === 0 ? q.transmitanciaDoSol : undefined;
+      const t: [number, number, number] = sol ? [sol[0], sol[1], sol[2]] : [1, 1, 1];
+      if (i !== 0) q.filtrarPelosMundos?.(sonda.position, t);
       (u.uEstrela.value as THREE.Vector3).copy(sonda.position);
-      (u.uTransmitancia.value as THREE.Vector3).set(t ? t[0] : 1, t ? t[1] : 1, t ? t[2] : 1);
+      (u.uTransmitancia.value as THREE.Vector3).set(t[0], t[1], t[2]);
       u.uMeiaPx.value = meiaPx;
       u.uNucleoPx.value = 0.5 * nucleoPx * pr;
       u.uScreenH.value = q.screenH;

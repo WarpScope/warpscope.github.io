@@ -1685,6 +1685,7 @@ export class Director {
     planetas: () => this.planetas,
     stars: () => this.stars,
     terra: () => this.terra?.corpo.estadoVivo ?? null,
+    rochosos: () => this.rochosos,
     jdTdb: () => this.maquinaDoTempo.jdVivo,
     escondido: (flag) => this.hide.has(flag),
     janelaDoQuadro: lerPortaSolQuadro(this.debug.get('solquadro')),
@@ -6138,7 +6139,7 @@ export class Director {
       this.politicaDeLuz,
       this.luzDoRoteiro,
       this.visibilidadeDoSol,
-      fonte ? fonte.tinta : this.solNoQuadro.transmitanciaDoSolVisto,
+      fonte ? fonte.tinta : this.solNoQuadro.luzDoClarao,
       fonte
     );
     // o clarão de superfície que a fonte está dando agora acende os raios dele

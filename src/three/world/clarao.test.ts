@@ -1012,9 +1012,12 @@ describe('3. a camada de verdade, com o sidecar real', () => {
     //     (18/12: `salto` e `telaApagada` entraram por decisão — só mudam a
     //     DURAÇÃO das rampas (0 onde ninguém vê a troca); estado final,
     //     tamanho e teto não passam por eles.)
+    //     (31/12: `filtrarPelosMundos` entrou por decisão — o ar de Vênus,
+    //     Marte, Titã e Plutão no caminho multiplica a luz por uma
+    //     transmitância ≤ 1; tamanho e teto não passam por ele.)
     expect(camposDaInterface(CLARAO, 'QuadroDoClarao')).toEqual([
       'camPos', 'screenH', 'dtS', 'solVisivel', 'solturaDoSol', 'expoM0', 'sigmaPx', 'pr',
-      'transmitanciaDoSol', 'visitadas', 'lente', 'aneis', 'tanHalfFov', 'salto', 'telaApagada',
+      'transmitanciaDoSol', 'filtrarPelosMundos', 'visitadas', 'lente', 'aneis', 'tanHalfFov', 'salto', 'telaApagada',
     ]);
     //     ...e o módulo do Sol no quadro não recebe MODO nenhum para
     //     repassar: o `fase: Phase` que sobrava no parâmetro (sem leitor,
