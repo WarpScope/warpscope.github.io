@@ -86,7 +86,7 @@ const SEMENTE_DA_GALAXIA = 20260730;
  * O contrato de igualdade é bit a bit POR CONSTRUÇÃO: os dois lados
  * chamam a MESMA `assarCarga`, com a mesma entrada e o `search` da
  * página (os knobs `?tune`/`warpamp` valem lá dentro — ver
- * cargaEmWorker). O resultado volta por TRANSFERÊNCIA (os 122,7 MiB do
+ * cargaEmWorker). O resultado volta por TRANSFERÊNCIA (os 92 MiB do
  * cinema e os dois RGBA de 1 MiB mudam de dono, não de lugar).
  *
  * Os catálogos vão por CÓPIA (~9,7 MiB de Float32): é o que mantém o
@@ -97,7 +97,7 @@ const SEMENTE_DA_GALAXIA = 20260730;
  *
  * O ABORTO (auditoria R3, M8): placa perdida, troca de tier cancelada e
  * desmontagem ENCERRAM o worker em vez de deixá-lo assar até o fim (três
- * cliques seguidos eram três assados vivos de 122,7 MiB). Abortada, a
+ * cliques seguidos eram três assados vivos de 92 MiB). Abortada, a
  * carga rejeita com `AbortError` e nunca cai na reserva da thread.
  */
 function assarCargaEmWorker(
@@ -208,7 +208,7 @@ export interface CargaDoMundo {
  * objetos de GPU que ela criou. Dois caminhos precisam dele e por isso
  * ele tem nome: o `dispose()` do Director caindo dentro do `await` do
  * init, e a troca de tier CANCELADA (o visitante clicou noutro tier
- * enquanto o mundo assava). Quem esquecer um deles deixa 122,7 MiB de
+ * enquanto o mundo assava). Quem esquecer um deles deixa 92 MiB de
  * partículas e dois RGBA na placa sem dono.
  */
 export function descartarCarga(carga: CargaDoMundo) {

@@ -19,7 +19,7 @@ import {
 } from '../cartography/dustMap';
 import { bakeGalacticStructureMap } from '../cartography/structureMap';
 import type { GalacticAssets } from '../cartography/galacticAssets';
-import { buildGalaxy, medirCelulas, tauDasNuvensEmMeia } from './geradorDaGalaxia';
+import { buildGalaxy, medirCelulas, paraAPlaca, tauDasNuvensEmMeia } from './geradorDaGalaxia';
 import type { MedidasDasCelulas } from './geradorDaGalaxia';
 import { empacotarSorteio } from './galaxiaWebgpu/motor';
 import type { SorteioEmpacotado } from './galaxiaWebgpu/motor';
@@ -45,7 +45,7 @@ export interface EntradaDaCarga {
    *  aqui e não na thread (~0,7 s, 02/12/2026): a `principal` leva os
    *  indivíduos, cada `extra` só as populações contínuas */
   paraOMotor?: 'principal' | 'extra';
-  /** só o motor quer este sorteio: o `bright` vem vazio — a thread não precisa dele */
+  /** só o motor quer este sorteio: `lugar` e `cor` vêm vazios — a thread não precisa deles */
   soOMotor?: boolean;
 }
 
@@ -57,14 +57,15 @@ export interface CargaAssada {
   estrutura: Uint8Array;
   coberturaDeGas: number;
   coberturaDeJovens: number;
-  /** stride 8: x,y,z,r,g,b,size,alpha — o contrato de `GalaxyBuffers` */
-  bright: Float32Array;
+  /** as partículas no formato da placa — o contrato de `ParticulasNaPlaca` */
+  lugar: Float32Array;
+  cor: Uint16Array;
   brightCount: number;
   /** o τ⊥ das nuvens de poeira em meia precisão (`tauDasNuvensEmMeia`), ou null */
   nuvens: Uint16Array | null;
   /** o sorteio no formato do motor (só com `paraOMotor`), ou null */
   pacote: SorteioEmpacotado | null;
-  /** as medidas das células do nível de detalhe (só-partículas, com `bright`),
+  /** as medidas das células do nível de detalhe (só-partículas, com `lugar`),
    *  tiradas aqui para a `Galaxy` não varrer o buffer na thread; ou null */
   celulas: MedidasDasCelulas | null;
 }
@@ -109,8 +110,9 @@ export async function assarCarga(
     estrutura: estrutura.pixels,
     coberturaDeGas: estrutura.gasCoverageFraction,
     coberturaDeJovens: estrutura.youngCoverageFraction,
-    bright: soOMotor ? new Float32Array(0) : populacao.bright,
-    brightCount: populacao.brightCount,
+    ...(soOMotor
+      ? { lugar: new Float32Array(0), cor: new Uint16Array(0), brightCount: populacao.brightCount }
+      : paraAPlaca(populacao)),
     nuvens: nuvens ? tauDasNuvensEmMeia() : null,
     celulas,
     pacote: paraOMotor

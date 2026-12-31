@@ -89,6 +89,7 @@ function sortear(s: number, catalogos: PedidoDaCarga['catalogos']): Promise<Carg
     // `search` vazio: os parâmetros desta página não são botões do gerador
     w.postMessage({
       seed: SEMENTE + s * 7919, catalogos, populationScale: 1, soParticulas: true, search: '',
+      paraOMotor: s === 0 ? 'principal' : 'extra', soOMotor: true,
     } satisfies PedidoDaCarga);
   });
 }
@@ -376,7 +377,7 @@ async function iniciar() {
   let primeiraImagem = 0;
   for (const sorteio of sorteios) {
     const carga = await sorteio;
-    motor.acrescentar(carga.bright, carga.brightCount);
+    motor.acrescentarPacote(carga.pacote!);
     primeiraImagem ||= performance.now() - t0;
   }
   const info = {
