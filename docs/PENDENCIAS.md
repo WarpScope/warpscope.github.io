@@ -87,14 +87,6 @@ outros objetos interessantes"*; e 31/08: *"sempre focando em relevância e em ob
 deixar isso para uma etapa mais para frente"*. Já há muitas luas, planetas-anões, asteroides, cometas e sondas. **Falta:**
 escolher os próximos por esse critério; o mapa técnico está em `scratchpad/estudos/nasa-eyes-solar-system/mineracao/`.
 
-**52. A conferência do dono no app com o padrão novo da luz.**
-A queixa que abriu a rodada da luz era do app com o desenho velho; o
-pacote inteiro (compressão na emissão, ombro no bloom, filtro solar
-declarado, repartição + clarão de asas) espera a conferência DELE no
-app. O pouso de 17/08 aceitou a SOLTURA da estrela — este item é o
-pacote da luz por inteiro. *(Veio do bloco da onda da luz, enxuto pelo
-item 51.)*
-
 **230. Os assets fracos do Sistema Solar vão para a fila de melhoria.**
 Palavras dele, 05/10: *"vamos incluir todos, ainda vamos melhorar esse
 asset, se houver mais algum asset que precise ser melhorado também vamos
@@ -196,10 +188,6 @@ bancada com o olho dele, não conserto; conversa com o 23.
 
 **23.** A granulação do Sol não é física (45 Mm contra 1 Mm reais) e muda
 55% conforme a placa de vídeo.
-
-**26.** O brilho das estrelas é relativo, não absoluto.
-
-**28.** Dívidas internas de cor a re-dosar.
 
 **90. Upscaling espacial como feature experimental (beta).** (Decisão do
 dono em 24/08, em resposta ao levantamento de desempenho. **Fila futura,

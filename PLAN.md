@@ -18,6 +18,8 @@ WarpScope — Ar dos mundos, Sol a prumo e abertura numa prévia só, desde 30/1
 - **Coordenação:** o plano semanal do Codex acabou; por alguns dias coordena o Gemini, no app Antigravity. Quem vai até lá é o Claude; texto longo vai em `capturas/coordenacao-gemini/`.
 - **Consertos simples feitos:** cinco cartões da busca, peso da letra Inter, dois testes que caíam sem defeito, mensagem do portão da cor, trava dos dados depois de `then`/`do`, distância das Plêiades (134,84 pc, a das estrelas) e a extinção do campo de estrelas com um valor só.
 - **Listas:** `BACKLOG.md` e `docs/PENDENCIAS.md` ficam só com o que está aberto.
+- **Os 22 que só se resolviam no app:** fotografados em 31/12, na prévia; fotos, roteiros e folhas em `capturas/conferencia-pendencias-1231/`, veredito no fim da `AVALIACAO.md`. O que é defeito de verdade foi para o `BACKLOG.md`, sem conserto nesta rodada.
+- **Falta:** ele responder às sete escolhas de gosto (`decisoes-de-gosto.html`, na mesma pasta), a opinião do Gemini e a palavra dele para publicar.
 
 ## Cinco consertos da terceira auditoria — no ar desde 30/12 (PR 19, `450bdd3b`), conferido no site
 - **Pedido (30/12):** "Conserto link, eixo do Sol, falha, chegada e ícone; o ar nos mundos fica depois".
