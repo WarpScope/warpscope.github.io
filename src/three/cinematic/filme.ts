@@ -16,9 +16,10 @@ import { APOIOS_DO_FILME, REVEAL_T, jdDoFilme } from './filmes/galactico/montar'
 import { LUA_PC, TERRA_PC } from './filmes/galactico/atos/volta';
 import { CORTE_DE_HOJE, CORTE_LUZ, montarFilmeSolar, type CorteSolar } from './filmes/solar/montar';
 import { corteGalactico, documentario } from './filmes/cinema';
-import { montarFilmeEstelar } from './filmes/estelar/montar';
+import { CORTE_VIDA, montarFilmeEstelar } from './filmes/estelar/montar';
 import { comLegendas, type FalaNoRelogio } from './filmes/montagem';
 import legendasDaLuz from '../../assets/voz/legendas-luz.json';
+import legendasDaVida from '../../assets/voz/legendas-vida.json';
 
 /** o que `montarApoiosDoRoteiro` devolve: os pedidos de carga e os marcos de QA */
 export type ApoiosDoRoteiro = ReturnType<typeof montarApoiosDoRoteiro>;
@@ -126,16 +127,17 @@ function montarSolar(id: string, corte: CorteSolar & { falas?: readonly FalaNoRe
  *  de uma estrela pelos lugares reais; uma data só, que anda nos planos que
  *  declaram relógio, sem galáxia a revelar, Sol inteiro e girando pela data,
  *  e o polo da eclíptica no alto, como no solar. Sem pinos: os corpos da casa
- *  ficam na efeméride (o filme não para neles) */
-function montarEstelar(): Filme {
-  const m = montarFilmeEstelar();
+ *  ficam na efeméride (o filme não para neles). O mesmo molde monta o roteiro
+ *  novo, "A vida das estrelas" (`vida`), com os textos do estelar até a troca */
+function montarEstelar(id = 'estelar', roteiros?: readonly unknown[], falas?: readonly FalaNoRelogio[]): Filme {
+  const m = montarFilmeEstelar(roteiros);
   return {
-    id: 'estelar',
+    id,
     titulo: 'hud.filme.estelar.titulo',
     previa: 'nebulosa-de-orion',
     nota: 'hud.filme.estelar.nota',
     encerramento: { linha: 'hud.fim.estelar.linha', credito: 'hud.fim.estelar.credito' },
-    journey: new Journey(m.shots, m.starts),
+    journey: new Journey(falas ? comLegendas(m.shots, falas) : m.shots, m.starts),
     apoios: m.apoios,
     jdDoFilme: m.jdDoFilme,
     revealT: null,
@@ -161,7 +163,9 @@ export const FILMES: ReadonlyMap<string, () => Filme> = new Map([
     ejecoesDoSol: false,
     seloNosControles: true,
   })],
-  ['estelar', montarEstelar],
+  ['estelar', () => montarEstelar()],
+  ['vida', () => montarEstelar('vida', CORTE_VIDA.roteiros, (legendasDaVida as unknown as FalaNoRelogio[])
+    .map(([de, ate, en, pt]) => [de - CORTE_VIDA.comecaEm, ate - CORTE_VIDA.comecaEm, en, pt]))],
   ['endereco', () => {
     const solar = filmeDe('solar');
     const m = documentario(solar, filmeDe('estelar'), filmeDe('galactico'));
@@ -178,7 +182,7 @@ export const FILMES: ReadonlyMap<string, () => Filme> = new Map([
 ]);
 
 /** os filmes do registro que não vão ao cartaz (só por `?filme=`) */
-const FORA_DO_CARTAZ: ReadonlySet<string> = new Set(['solar']);
+const FORA_DO_CARTAZ: ReadonlySet<string> = new Set(['solar', 'vida']);
 
 /** o filme que o link sozinho já abre, parado no começo (`abertura.ts`): o que o HUD
  *  não oferece, e o `luz`, porque é o toque em Iniciar que libera o som dele */

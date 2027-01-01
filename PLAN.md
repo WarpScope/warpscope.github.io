@@ -1,4 +1,13 @@
-WarpScope — Quatro mundos (item 230), desde 01/01/2027
+WarpScope — "A vida das estrelas", o novo filme da Viagem estelar, desde 01/01/2027
+
+## "A vida das estrelas" — em montagem no ramo `filme-vida`, sem publicar
+- **Pedido (01/01):** refazer a Viagem estelar com cara de documentário e narrador homem; o Astra dirige, com a crítica do Gemini. *"Então existe um consenso do roteiro final? A gente pode seguir essa versão final do Astra? Vamos começar a fazer o filme?"* Vale o V6: `capturas/estelar-0101/roteiro-v6-astra.md` (4:38, 8 cenas, 17 planos, 59 falas).
+- **Como entra:** filme `vida`, só por `?filme=vida`, com os textos de cartaz do estelar; o de hoje fica no ar até a troca. As falas estão inteiras em `legendas-vida.json`, no relógio do filme pronto; `CORTE_VIDA.comecaEm` é o segundo em que a primeira cena construída começa. `enquadrar` (`geometria.ts`) põe um astro no lugar da imagem que o roteiro pede, deitado e em pé.
+- **Pronto:** a cena das duas Sírius (177–245 s): A sozinha, A com B, a pergunta com cinco segundos parados e sem legenda, a resposta e a vez do Sol.
+- **Diferença do roteiro:** em pé, a lente de Sírius B é 40°, não 45°: do mesmo lugar, B fica com o tamanho pedido.
+- **Conserto no motor (`clarao.ts`):** no primeiro quadro depois de um corte, a estrela atrás de um corpo acendia por cima dele; agora a profundidade responde até a sonda chegar.
+- **Ordem do que falta:** a Terra e o mar (141–185); a abertura e a resposta (0–46, 95–141); Órion e as Plêiades (46–95); o fim (221–278); o filme inteiro. Por último a voz de homem e a música (pedir antes de usar o Codex), e o som por filme (`useSomDoFilme`, hoje só no `luz`).
+- **Conferido:** 4.690 testes, tipos e lint; fotos deitado e em pé e os três cortes com o filme tocando, em `capturas/vida-0101/`.
 
 ## Quatro mundos e os acertos do Codex — publicado em 01/01/2027 (PR 24)
 - **Pedido (01/01):** *"peça para o codex conferir até aqui e vamos para a próxima etapa da fila"*. O Codex achou quatro pontos no que foi publicado (BC7 mapa por mapa, S2 no desenho escolhido, som do iPhone ao sair do filme, dica da Cruz), todos acertados: `capturas/acertos-codex-0101/resultado.md`. A fila era o 230.

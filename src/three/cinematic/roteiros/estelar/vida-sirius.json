@@ -1,0 +1,81 @@
+{
+  "planos": [
+    {
+      "nome": "vidaSiriusA",
+      "qa": {"vidaSiriusA": 0.7},
+      "camera": {
+        "duracao": 8,
+        "corte": true,
+        "movimento": {"tipo": "fixo", "ponto": "vidaSoA"},
+        "mira": {"tipo": "fixo", "ponto": "vidaSoAMira"},
+        "lente": ["vidaParLente", "vidaParLente"],
+        "inclinacao": {"tipo": "fixo", "valor": "vidaParInclinacao"},
+        "retrato": {"lente": "vidaParLenteEmPe", "inclinacao": "vidaParInclinacaoEmPe", "mira": "vidaSoAMiraEmPe"}
+      },
+      "fundoSilencioso": true,
+      "olhar": "assunto"
+    },
+    {
+      "nome": "vidaAsDuas",
+      "qa": {"vidaAsDuas": 0.9},
+      "camera": {
+        "duracao": 36,
+        "corte": true,
+        "movimento": {
+          "tipo": "sequencia",
+          "trechos": [
+            {
+              "ate": 0.4444444444444444,
+              "movimento": {
+                "tipo": "reta",
+                "de": "vidaParDe",
+                "para": "vidaParPara",
+                "progresso": {"tipo": "rampa", "de": 0, "para": 1, "ritmo": "glide"}
+              }
+            },
+            {"ate": 1, "movimento": {"tipo": "fixo", "ponto": "vidaParPara"}}
+          ]
+        },
+        "mira": {"tipo": "fixo", "ponto": "vidaParMira"},
+        "lente": ["vidaParLente", "vidaParLente"],
+        "ritmo": "linear",
+        "inclinacao": {"tipo": "fixo", "valor": "vidaParInclinacao"},
+        "retrato": {"lente": "vidaParLenteEmPe", "inclinacao": "vidaParInclinacaoEmPe", "mira": "vidaParMiraEmPe"}
+      },
+      "fundoSilencioso": true,
+      "olhar": "assunto"
+    },
+    {
+      "nome": "vidaSiriusB",
+      "qa": {"vidaSiriusB": 0.6},
+      "camera": {
+        "duracao": 16,
+        "corte": true,
+        "movimento": {"tipo": "reta", "de": "vidaBDe", "para": "vidaBPara"},
+        "mira": {"tipo": "pan", "de": "vidaBMiraDe", "para": "vidaBMiraPara", "ritmo": "linear"},
+        "lente": ["vidaBLente", "vidaBLente"],
+        "ritmo": "glide",
+        "inclinacao": {"tipo": "rampa", "de": "vidaBInclinacaoDe", "para": "vidaBInclinacaoPara"},
+        "retrato": {"lente": "vidaBLenteEmPe", "inclinacao": "vidaBInclinacaoEmPe", "mira": "vidaBMiraEmPe"}
+      },
+      "fundoSilencioso": true,
+      "olhar": "assunto"
+    },
+    {
+      "nome": "vidaVezDoSol",
+      "qa": {"vidaVezDoSol": 0.4},
+      "lenteDeCinema": "hollywood",
+      "camera": {
+        "duracao": 8,
+        "corte": true,
+        "movimento": {"tipo": "fixo", "ponto": "vidaSol"},
+        "mira": {"tipo": "fixo", "ponto": "vidaSolMira"},
+        "lente": ["vidaSolLente", "vidaSolLente"],
+        "inclinacao": {"tipo": "fixo", "valor": "vidaSolInclinacao"},
+        "retrato": {"lente": "vidaSolLenteEmPe", "inclinacao": "vidaSolInclinacaoEmPe", "mira": "vidaSolMiraEmPe"}
+      },
+      "fundoSilencioso": true,
+      "olhar": "assunto"
+    }
+  ]
+}

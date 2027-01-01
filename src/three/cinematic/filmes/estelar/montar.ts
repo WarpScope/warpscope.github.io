@@ -35,6 +35,7 @@ import { NUMEROS_CRESCER, PONTOS_CRESCER } from './atos/crescer';
 import { NUMEROS_ENVELHECER, PONTOS_ENVELHECER } from './atos/envelhecer';
 import { NUMEROS_FICAM, PONTOS_FICAM } from './atos/ficam';
 import { NUMEROS_EPILOGO, PONTOS_EPILOGO } from './atos/epilogo';
+import { NUMEROS_VIDA_SIRIUS, PONTOS_VIDA_SIRIUS } from './atos/vidaSirius';
 import prologo from '../../roteiros/estelar/prologo.json';
 import betelgeuse from '../../roteiros/estelar/betelgeuse.json';
 import orion from '../../roteiros/estelar/orion.json';
@@ -42,6 +43,7 @@ import crescer from '../../roteiros/estelar/crescer.json';
 import envelhecer from '../../roteiros/estelar/envelhecer.json';
 import ficam from '../../roteiros/estelar/ficam.json';
 import epilogo from '../../roteiros/estelar/epilogo.json';
+import vidaSirius from '../../roteiros/estelar/vida-sirius.json';
 
 /** o céu do filme: o instante do galáctico, 2026-01-01 16:00 UTC — escolha
  *  nossa; nada nos atos depende da hora (o Sol gira por ela, e o relógio
@@ -50,6 +52,11 @@ export const JD_DO_FILME_ESTELAR_TDB = JD_DO_FILME_TDB;
 
 /** os roteiros, na ordem do filme */
 const ROTEIROS: readonly unknown[] = [prologo, betelgeuse, orion, crescer, envelhecer, ficam, epilogo];
+
+/** "A vida das estrelas" (01/01/2027, em montagem; só por `?filme=vida`): o roteiro
+ *  novo da Viagem estelar, cena a cena. `comecaEm` é o segundo do roteiro em que a
+ *  primeira cena pronta entra: as falas são escritas no relógio do filme inteiro */
+export const CORTE_VIDA = { roteiros: [vidaSirius] as readonly unknown[], comecaEm: 177 };
 
 /** os lugares do céu como pontos, pelo id da Busca */
 const PONTOS_DOS_LUGARES = Object.fromEntries(
@@ -69,6 +76,7 @@ const PONTOS: Readonly<Record<string, THREE.Vector3>> = {
   ...PONTOS_ENVELHECER,
   ...PONTOS_FICAM,
   ...PONTOS_EPILOGO,
+  ...PONTOS_VIDA_SIRIUS,
 };
 
 /** os números nomeados de todos os atos */
@@ -77,6 +85,7 @@ const NUMEROS: Readonly<Record<string, number>> = {
   ...NUMEROS_ENVELHECER,
   ...NUMEROS_FICAM,
   ...NUMEROS_EPILOGO,
+  ...NUMEROS_VIDA_SIRIUS,
 };
 
 /** o que um plano do filme estelar pode nomear */

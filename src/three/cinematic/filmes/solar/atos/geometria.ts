@@ -100,6 +100,35 @@ export function inclinacaoPara(pos: THREE.Vector3, mira: THREE.Vector3, cima: TH
   return Math.atan2(-quer.dot(direita), quer.dot(alto));
 }
 
+/** uma direção do céu e o lugar dela na imagem: x e y em % da largura e da
+ *  altura, da esquerda e do alto — a notação do roteiro */
+export type NoQuadro = readonly [direcao: THREE.Vector3, x: number, y: number];
+
+/** o raio (em raios do corpo) de onde ele enche `fracao` da altura do quadro */
+export const raiosPara = (fracao: number, lente: number) => 1 / Math.sin(Math.atan(fracao * Math.tan(rad(lente / 2))));
+
+/**
+ * O ENQUADRAMENTO PEDIDO PELO ROTEIRO: a mira e a inclinação que põem `a` no
+ * lugar dele da imagem, com `b` na direção certa a partir de `a`. `b` é outro
+ * astro no quadro ou, num vetor só, o que fica de pé. A mira sai a `alcance` da
+ * câmera: longe o bastante para um movimento curto não a girar.
+ */
+export function enquadrar(
+  pos: THREE.Vector3, lente: number, aspecto: number, a: NoQuadro, b: NoQuadro | THREE.Vector3, alcance: number
+): { mira: THREE.Vector3; inclinacao: number } {
+  const t = Math.tan(rad(lente / 2));
+  const naCamera = ([, x, y]: NoQuadro) => versor(new THREE.Vector3((x / 50 - 1) * t * aspecto, (1 - y / 50) * t, -1));
+  /** a base de dois vetores: o primeiro exato, o segundo só no rumo */
+  const base = (u: THREE.Vector3, v: THREE.Vector3) => {
+    const lado = perpendicular(v, u);
+    return new THREE.Matrix4().makeBasis(u, lado, new THREE.Vector3().crossVectors(u, lado));
+  };
+  const [camB, mundoB] = b instanceof THREE.Vector3 ? [new THREE.Vector3(0, 1, 0), b] : [naCamera(b), b[0]];
+  const giro = base(versor(a[0]), mundoB).multiply(base(naCamera(a), camB).transpose());
+  const mira = pos.clone().addScaledVector(new THREE.Vector3(0, 0, -1).applyMatrix4(giro), alcance);
+  return { mira, inclinacao: inclinacaoPara(pos, mira, new THREE.Vector3(0, 1, 0).applyMatrix4(giro)) };
+}
+
 /** o raio do Sol, em pc */
 export const R_SOL = RAIO_SOL_PC;
 /** o equinócio (+X da cena): está no plano do equador do Sol desenhado e no da eclíptica */
