@@ -90,7 +90,7 @@ const REPRESENTATIVE_BODIES = [
   // satellite. Triton was already in the list above.
   'charon',
   // Casa (adaptação 5): hygiea saiu do Kepler de catálogo e entrou na
-  // família AsteroidOsculating na Onda 2 — julga nas 3 épocas.
+  // família dos asteroides na Onda 2 — julga nas 3 épocas.
   'hygiea',
   // Casa (item 27): os quatro planetas que o doador só tinha em
   // orientação (`subsolar-*`). TOLERANCES já trazia o limiar VSOP87D
@@ -182,7 +182,7 @@ const TOLERANCES: Record<
   pluto: { maxAngularErrorDeg: 0.2, maxDistanceErrorRatio: 0.005 },
   // ELP/MPP02-trunc Moon
   moon: { maxAngularErrorDeg: 0.2, maxDistanceErrorRatio: 0.005 },
-  // All *Osculating2Body satellites and all AsteroidOsculating bodies are
+  // All the analytical satellites and all the asteroids below are
   // fixture-derived from Horizons at 2025-01-01: sub-arcsecond at epoch,
   // held to the Phase-4 tight targets (< 0.5 deg, < 1% distance).
   // Multi-epoch drift is evaluated separately with wider bounds.
