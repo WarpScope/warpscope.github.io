@@ -451,11 +451,15 @@ void main() {
   }
   gl_Position.xy += position.xy * extent * vec2(projectionMatrix[0][0], projectionMatrix[1][1]);
   // nunca no fundo do depth: z de NDC 1 − 4,8e−7 = depth 1 − 2,4e−7
-  // (na profundidade invertida o fundo é z = 0: \`core/profundidade.ts\`)
+  // (na profundidade invertida o fundo é z = 0: \`core/profundidade.ts\`).
+  // Nem antes do near: longe de casa ele é dHome·0,004 (0,5 pc nas Plêiades,
+  // 1,6 pc em Órion), a metade do caminho caía antes dele, a sonda era cortada
+  // e a estrela mais PERTO perdia os raios. Nada a tapa ali: com um corpo
+  // sólido por perto o palco encolhe o near
   #ifdef USE_REVERSED_DEPTH_BUFFER
-  gl_Position.z = max(gl_Position.z, 0.0);
+  gl_Position.z = clamp(gl_Position.z, 0.0, gl_Position.w * (1.0 - 4.8e-7));
   #else
-  gl_Position.z = min(gl_Position.z, gl_Position.w * (1.0 - 4.8e-7));
+  gl_Position.z = clamp(gl_Position.z, -gl_Position.w * (1.0 - 4.8e-7), gl_Position.w * (1.0 - 4.8e-7));
   #endif
 }
 `;
