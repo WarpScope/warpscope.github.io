@@ -177,6 +177,11 @@ export function picoDaPsf(m: number, expoM0: number, sigmaPx: number, screenH: n
   return fluxoDeMagnitude(m, expoM0) / (DOIS_PI_DO_SHADER * sigma * sigma);
 }
 
+/** O RAIO SATURADO (px): até onde o ponto escreve acima de 1 no buffer. */
+export function raioSaturadoPx(pico: number, sigma: number): number {
+  return pico > 1.0 ? sigma * Math.sqrt(2.0 * Math.log(pico)) : 0.0;
+}
+
 /**
  * O TAMANHO do sprite (`gl_PointSize`) que o vertex emite, em px: o núcleo de
  * 2,2σ mais o raio saturado `σ·√(2·ln pico)` quando o pico passa de 1 — é o
@@ -194,8 +199,7 @@ export function psfPointSizePx(
 ): number {
   const sigma = sigmaDaPsfPx(sigmaPx, screenH);
   const pico = picoDaPsf(m, expoM0, sigmaPx, screenH);
-  const rSat = pico > 1.0 ? sigma * Math.sqrt(2.0 * Math.log(pico)) : 0.0;
-  return 2.0 * (RAIO_DO_SPRITE_EM_SIGMAS * sigma + rSat);
+  return 2.0 * (RAIO_DO_SPRITE_EM_SIGMAS * sigma + raioSaturadoPx(pico, sigma));
 }
 
 // ─── A COR DO CORPO NEGRO — o endereço único (L1) ─────────────────────────

@@ -21,6 +21,7 @@ import type {
   NivelDaNebulosa,
   ParticulasDaGalaxia,
   CaminhoDaGalaxia,
+  DesenhoDasEstrelas,
   RelevoDaTerra,
   TipoDePoeira,
   ModoDaLente,
@@ -28,10 +29,12 @@ import type {
   VarianteDaTerra,
 } from '../three/core/engine';
 import {
+  DESENHO_PADRAO_DAS_ESTRELAS,
   escolhaAMao,
   escreverPortaDaBarra,
   FORCA_DA_LENTE,
   lerPortaDaBarra,
+  lerPortaEstrelas,
   lerPortaExposicao,
   lerPortaLente,
   lerPortaTom,
@@ -152,6 +155,9 @@ export function useEspelhoDaUrl(dep: {
   // a lente ESCOLHIDA (`null` = a do tier, que o painel resolve com o tier vivo)
   const [lente, setLente] = useState<ModoDaLente | null>(() =>
     lerPortaLente(new URLSearchParams(window.location.search).get('lente'))
+  );
+  const [desenhoDasEstrelas, setDesenhoDasEstrelas] = useState(() =>
+    lerPortaEstrelas(new URLSearchParams(window.location.search).get('estrelas'))
   );
   const [forcaDaLente, setForcaDaLente] = useState(() =>
     lerPortaDaBarra(FORCA_DA_LENTE, new URLSearchParams(window.location.search).get('forcadalente'))
@@ -599,6 +605,13 @@ export function useEspelhoDaUrl(dep: {
     window.history.replaceState(null, '', comParam('lente', modo));
   };
 
+  /** o desenho das estrelas (o dono, 31/12: as opções todas em Ajustes): a URL espelha só fora do padrão */
+  const trocarDesenhoDasEstrelas = (desenho: DesenhoDasEstrelas) => {
+    setDesenhoDasEstrelas(desenho);
+    directorRef.current?.definirDesenhoDasEstrelas(desenho);
+    window.history.replaceState(null, '', comParam('estrelas', desenho === DESENHO_PADRAO_DAS_ESTRELAS ? null : desenho));
+  };
+
   /** a força da lente (decisão do dono, 09/10): no molde da lente, a URL espelha só fora do padrão (45) */
   const trocarForcaDaLente = (forca: number) => {
     setForcaDaLente(forca);
@@ -937,6 +950,7 @@ export function useEspelhoDaUrl(dep: {
     // a escolhida; sem escolha, a que a entrada na Terra pôs (o painel marca a
     // lente que a cena desenha); sem as duas, `null` = a do tier
     lente: lente ?? quality.lenteDaEntrada,
+    desenhoDasEstrelas,
     forcaDaLente,
     sujeiraDaLente,
     exposicao,
@@ -963,6 +977,7 @@ export function useEspelhoDaUrl(dep: {
     trocarPoeira,
     trocarTom,
     trocarLente,
+    trocarDesenhoDasEstrelas,
     trocarForcaDaLente,
     trocarSujeiraDaLente,
     trocarExposicao,

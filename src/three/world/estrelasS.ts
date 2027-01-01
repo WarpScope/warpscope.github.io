@@ -59,7 +59,7 @@ import { BETA_DA_EMISSAO, STAR_FRAG } from '../shaders/starShaders';
 import { GLSL_PONTO_NA_BORDA, GLSL_PONTO_NA_BORDA_VARYINGS } from '../shaders/pontoNaBorda';
 import { GAL } from './baseGalactica';
 import { entregaDoBuraco } from './blackHole';
-import { MAGNITUDE_DO_TETO_DA_ARTE, OCUPACAO_MAXIMA_DA_TELA, meiaDaArtePx } from './clarao';
+import { MAGNITUDE_DO_TETO_DA_ARTE, OCUPACAO_MAXIMA_DA_TELA, meiaDaArtePx, picoDoGatilho } from './clarao';
 import { magnitudeAbsolutaDe } from './pontoDeEstrela';
 import { PRIORIDADE_DO_ROTULO, projectForced } from './labels';
 import type { StarLabel } from './labels';
@@ -203,7 +203,7 @@ export function claraoDoPonto(
   const pico = picoDaPsf(m, expoM0, sigmaPx, cssH);
   const asa = Math.max(raioVisivelDaAsaPx(pico, sigma), alcanceDoEspinhoPx(pico, sigma));
   const meiaPx = Math.min(Math.max(asa, meiaDaArtePx(m, cssH)), OCUPACAO_MAXIMA_DA_TELA * cssH);
-  return { meiaPx, ganho: ganhoDeEntradaDoFlare(pico) };
+  return { meiaPx, ganho: ganhoDeEntradaDoFlare(picoDoGatilho(pico, cssH)) };
 }
 
 // a regra da sombra POR FRAGMENTO: um trecho de órbita quase de perfil

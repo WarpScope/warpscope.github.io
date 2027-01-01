@@ -23,6 +23,14 @@ export type ModoDaLente = 'nenhuma' | 'redonda' | 'anamorfica' | 'hollywood';
 
 export const MODOS_DA_LENTE: readonly ModoDaLente[] = ['nenhuma', 'redonda', 'anamorfica', 'hollywood'];
 
+/** O desenho da luz das estrelas fortes (Ajustes · Estrelas): a cruz do filme ou a
+ *  mancha de um instrumento, calculada pela abertura dele (`world/difracao.ts`). */
+export type DesenhoDasEstrelas = 'cruz' | 'webb' | 'hubble' | 'olho';
+
+export const DESENHOS_DAS_ESTRELAS: readonly DesenhoDasEstrelas[] = ['cruz', 'webb', 'hubble', 'olho'];
+
+export const DESENHO_PADRAO_DAS_ESTRELAS: DesenhoDasEstrelas = 'webb';
+
 export const TONE_MAPPINGS: Record<ToneMapMode, THREE.ToneMapping> = {
   aces: THREE.ACESFilmicToneMapping,
   agx: THREE.AgXToneMapping,
@@ -115,6 +123,11 @@ export function lerPortaTom(bruto: string | null | undefined): ToneMapMode | nul
  */
 export function lerPortaLente(bruto: string | null | undefined): ModoDaLente | null {
   return MODOS_DA_LENTE.find((m) => m === bruto) ?? null;
+}
+
+/** A porta `?estrelas=`: os quatro desenhos passam; ausente ou qualquer outra coisa é o padrão. */
+export function lerPortaEstrelas(bruto: string | null | undefined): DesenhoDasEstrelas {
+  return DESENHOS_DAS_ESTRELAS.find((d) => d === bruto) ?? DESENHO_PADRAO_DAS_ESTRELAS;
 }
 
 /** Uma barra de % dos Ajustes da lente: o padrão, a faixa e o passo. */

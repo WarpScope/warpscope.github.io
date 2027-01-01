@@ -29,6 +29,7 @@ import {
   porCurva,
   FORCA_DA_LENTE,
   lerPortaLente,
+  DESENHO_PADRAO_DAS_ESTRELAS,
 } from './core/engine';
 // `t` entra APELIDADO porque neste arquivo `t` já é o TEMPO (o segundo
 // argumento de todo tick e de toda curva). Um `t` de texto aqui dentro
@@ -37,6 +38,7 @@ import { t as texto } from '../lib/idioma';
 import type { ChaveDeTexto } from '../lib/idioma';
 import { diagnosticoDaPoeira, estatisticasDeQuadro } from '../lib/diagnosticoDaPoeira';
 import type {
+  DesenhoDasEstrelas,
   EscolhaDeQualidade,
   EstadoDaQualidade,
   GasVolumetrico,
@@ -1467,6 +1469,8 @@ export class Director {
    *  `null` = a do tier (`preset.lente`), no mesmo contrato de `gasForcado`.
    *  Vale fora do filme; no filme manda a da cena (`aplicarLente`) */
   private lenteForcada: ModoDaLente | null = null;
+  /** o desenho da luz das estrelas (Ajustes · Estrelas, ?estrelas=); vale também nos filmes */
+  private desenhoDasEstrelas: DesenhoDasEstrelas = DESENHO_PADRAO_DAS_ESTRELAS;
   private graoLigado = true;
   /** ?fps=1 (E2, PLAN.md): quadros/s e os custos de `window.__poeira` na
    *  tela — `null` = porta desligada, `contadorDeFps.ts` nunca criado */
@@ -2591,6 +2595,7 @@ export class Director {
     // raio do sprite para fora, e não pede cessão a ninguém. Quem
     // decide quem o tem é o fluxo, por quadro, com histerese (§5.21).
     this.clarao = new ClaraoDeAsas(this.meta.named, { camadaDoCampo: CAMADA_DO_CAMPO });
+    this.clarao.definirDesenho(this.desenhoDasEstrelas);
     this.sondaDaLente = new SondaDaLente();
     // (o `SunStar` morreu no M1 da Lei da Estrela: o Sol de longe é o
     // ponto fotométrico da camada dos dez, em toda distância — a mesma
@@ -4367,6 +4372,12 @@ export class Director {
     this.post.definirFantasmasDaLente(cena?.fantasmasDaLente ?? 1);
   }
 
+  /** o desenho da luz das estrelas escolhido em Ajustes · Estrelas (ou `?estrelas=`) */
+  definirDesenhoDasEstrelas(desenho: DesenhoDasEstrelas) {
+    this.desenhoDasEstrelas = desenho;
+    this.clarao?.definirDesenho(desenho);
+  }
+
   /** o granulado de filme (Ajustes · Granulado), ligado e desligado ao vivo */
   definirGrao(ligado: boolean) {
     this.graoLigado = ligado;
@@ -5743,12 +5754,13 @@ export class Director {
     // filtro, peso e soltura, e o clarão consome a soltura no MESMO
     // quadro — o assunto inteiro em director/solNoQuadro.ts; a cessão
     // do ponto sai da mesma repartição, no bloco da camada (abaixo)
+    this.clarao.calcularMancha(this.engine.renderer);
     this.solNoQuadro.atualizarCorpoEClarao({
       dHome,
       hPx,
       prAtual,
       tanHalfFov,
-      camPos: cam.position,
+      camera: cam,
       dtS: dt,
       // o clarão assenta sem rampa no salto e sob a cortina (o salto já
       // foi publicado no quadro do palco, acima, e o tick o zerou). A viagem

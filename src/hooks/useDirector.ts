@@ -14,6 +14,7 @@ import { lerPortaGrao, lerPortaRotulos3d, lerPortaToque } from '../lib/beta';
 import {
   FORCA_DA_LENTE,
   lerPortaDaBarra,
+  lerPortaEstrelas,
   lerPortaExposicao,
   lerPortaLente,
   lerPortaQualidade,
@@ -459,6 +460,7 @@ export function useDirector(fios: FiosDoDirector) {
         const exposure = lerPortaExposicao(query.get('exp'));
         if (exposure !== null) d.setExposure(exposure);
         d.definirLente(lerPortaLente(query.get('lente')));
+        d.definirDesenhoDasEstrelas(lerPortaEstrelas(query.get('estrelas')));
         d.definirForcaDaLente(lerPortaDaBarra(FORCA_DA_LENTE, query.get('forcadalente')));
         d.definirSujeiraDaLente(lerPortaDaBarra(SUJEIRA_DA_LENTE, query.get('sujeiradalente')));
 

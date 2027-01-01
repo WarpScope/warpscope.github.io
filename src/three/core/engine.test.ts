@@ -19,6 +19,7 @@ import { describe, expect, it } from 'vitest';
 import { LIMIAR_SISTEMA_SOLAR_PC } from '../escala';
 import {
   DEEP_NEAR_MIN_PC,
+  DESENHOS_DAS_ESTRELAS,
   MedidorDeQuadros,
   TONE_MAPPINGS,
   TravaDoVaivem,
@@ -28,6 +29,7 @@ import {
   escreverPortaDaBarra,
   exposicaoNoRenderer,
   FORCA_DA_LENTE,
+  lerPortaEstrelas,
   lerPortaExposicao,
   escolhaAMao,
   lerPortaAr,
@@ -400,6 +402,13 @@ describe('o recomeço depois de a placa desistir (19/11)', () => {
     expect(enderecoDoRecomeco(false, 'cinema', momento)).toBeNull();
     // o endereço de agora não muda até o clique
     expect(momento.searchParams.get('q')).toBe('auto');
+  });
+});
+
+describe('?estrelas= — o desenho da luz das estrelas', () => {
+  it('os quatro desenhos passam; ausente ou lixo é o padrão, James Webb', () => {
+    for (const d of DESENHOS_DAS_ESTRELAS) expect(lerPortaEstrelas(d)).toBe(d);
+    for (const ruim of ['Cruz', 'constructor', '', null, undefined]) expect(lerPortaEstrelas(ruim), String(ruim)).toBe('webb');
   });
 });
 

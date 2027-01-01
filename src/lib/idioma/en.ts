@@ -214,6 +214,13 @@ export const EN: Record<keyof typeof PT, string> = {
   'ajustes.lente.hollywood': 'Hollywood',
   'ajustes.forcaDaLente': 'Lens strength',
   'ajustes.sujeiraDaLente': 'Lens dirt',
+  'ajustes.estrelas': 'Stars',
+  'ajustes.estrelasNota':
+    'How the light of the brightest stars is drawn. Cross: the four rays seen in movies. James Webb (default) and Hubble: the rays each telescope produces in its photos, computed from the shape of its mirror and struts. Eye: soft light with no rays, computed from the pupil. The rays come from the instrument, not from the star. The Sun stays the same.',
+  'ajustes.estrelas.cruz': 'Cross',
+  'ajustes.estrelas.webb': 'James Webb',
+  'ajustes.estrelas.hubble': 'Hubble',
+  'ajustes.estrelas.olho': 'Eye',
   'ajustes.grao': 'Film grain',
   'ajustes.graoNota': 'A very fine grain over the image, like movie film. Off, the image is smooth.',
   'ajustes.grao.ligado': 'On',

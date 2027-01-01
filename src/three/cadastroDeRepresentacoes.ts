@@ -197,8 +197,8 @@ export const CADASTRO_DE_REPRESENTACOES: readonly RepresentacaoDeclarada[] = [
       'FECHADO no M2: a asa Moffat da lei, por orçamento de fluxo com ' +
       'histerese (§5.21), profundidade pela §5.15. Desde 13/11 é a LUZ ÚNICA ' +
       '(aprovada pelo dono por imagem): o Sol, as 1.726 nomeadas e as ' +
-      'visitadas disputam 32 slots (ORCAMENTO_DO_CLARAO) só pelo pico na ' +
-      'câmera, com o tamanho pisado pela arte declarada (`meiaDaArtePx`). As ' +
+      'visitadas disputam os slots do ORCAMENTO_DO_CLARAO só pelo pico na ' +
+      'câmera (as de fora do quadro valem menos), com o tamanho pisado pela arte declarada (`meiaDaArtePx`). As ' +
       '16 heroes de autor (`heroStars.ts`, resgatadas em 16/08) e o remendo ' +
       'da chegada a elas morreram com ela',
   },
