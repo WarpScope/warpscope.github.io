@@ -206,7 +206,8 @@ export function tocarComoVideo(): () => void {
   const antes = sessao.type;
   sessao.type = 'playback';
   return () => {
-    sessao.type = antes;
+    // trocado por outro motivo no meio, o tipo é de quem trocou
+    if (sessao.type === 'playback') sessao.type = antes;
   };
 }
 

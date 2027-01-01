@@ -160,12 +160,24 @@ describe('a faixa que segue o filme', () => {
   });
 });
 
-it('a sessão de vídeo do iPhone dura o filme: ao sair, volta a que estava', () => {
-  const audioSession = { type: 'auto' };
-  vi.stubGlobal('navigator', { audioSession });
-  const soltar = tocarComoVideo();
-  expect(audioSession.type).toBe('playback');
-  soltar();
-  expect(audioSession.type).toBe('auto');
-  vi.unstubAllGlobals();
+describe('a sessão de vídeo do iPhone', () => {
+  it('dura o filme: ao sair volta a que estava, e ao retomar entra de novo', () => {
+    const audioSession = { type: 'auto' };
+    vi.stubGlobal('navigator', { audioSession });
+    for (let vez = 0; vez < 2; vez++) {
+      const soltar = tocarComoVideo();
+      expect(audioSession.type).toBe('playback');
+      soltar();
+      expect(audioSession.type).toBe('auto');
+    }
+  });
+
+  it('se outro trocou o tipo no meio do filme, a saída não desfaz a troca', () => {
+    const audioSession = { type: 'auto' };
+    vi.stubGlobal('navigator', { audioSession });
+    const soltar = tocarComoVideo();
+    audioSession.type = 'play-and-record';
+    soltar();
+    expect(audioSession.type).toBe('play-and-record');
+  });
 });
