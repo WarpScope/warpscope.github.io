@@ -23,7 +23,7 @@ function tresMarias(mirante: Vector3): Shot {
     ease: k => etapa(k * 13 - 0.8) + etapa(k * 13 - 7.3) - 1,
     pos: (k, out) => out.copy(mirante).addScaledVector(delta, k),
     look: (k, out) => out.copy(ESTRELAS_DO_FILME.Alnilam).addScaledVector(delta, -0.97 * k),
-    fov0: 8, fov1: 8, retrato: { fov: 12, roll: 0.68 },
+    fov0: 8, fov1: 8, retrato: { fov: 12, roll: () => 0.68 },
     quiet: true, lingua: 'assunto',
     captions: [
       ...fala('As Três Marias', 'Orion’s Belt', 0.39, 2.8),

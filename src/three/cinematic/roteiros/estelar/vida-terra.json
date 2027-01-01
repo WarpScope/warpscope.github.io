@@ -1,0 +1,58 @@
+{
+  "planos": [
+    {
+      "nome": "vidaAldebaran",
+      "qa": {"vidaAldebaran": 0.8},
+      "camera": {
+        "duracao": 11,
+        "corte": true,
+        "movimento": {
+          "tipo": "arco",
+          "centro": "Aldebaran",
+          "direcaoDe": "vidaAldebaranDe",
+          "direcaoPara": "vidaAldebaranPara",
+          "raio": ["vidaAldebaranDistancia", "vidaAldebaranDistancia"]
+        },
+        "mira": {"tipo": "pan", "de": "vidaAldebaranMiraDe", "para": "vidaAldebaranMiraPara", "ritmo": "linear"},
+        "lente": ["vidaAldebaranLente", "vidaAldebaranLente"],
+        "ritmo": "glide",
+        "inclinacao": {"tipo": "rampa", "de": "vidaAldebaranInclinacaoDe", "para": "vidaAldebaranInclinacaoPara", "ritmo": "glide"},
+        "retrato": {
+          "lente": "vidaAldebaranLenteEmPe",
+          "mira": "vidaAldebaranMiraEmPe",
+          "inclinacao": {"tipo": "rampa", "de": "vidaAldebaranInclinacaoEmPeDe", "para": "vidaAldebaranInclinacaoEmPePara", "ritmo": "glide"}
+        }
+      },
+      "fundoSilencioso": true,
+      "olhar": "assunto"
+    },
+    {
+      "nome": "vidaMar",
+      "qa": {"vidaMar": 0.9},
+      "camera": {
+        "duracao": 25,
+        "corte": true,
+        "movimento": {
+          "tipo": "arco",
+          "centro": "vidaTerra",
+          "direcaoDe": "vidaMarDe",
+          "direcaoPara": "vidaMarPara",
+          "raio": ["vidaMarRaio", "vidaMarRaio"]
+        },
+        "mira": {"tipo": "pan", "de": "vidaMarMiraDe", "para": "vidaMarMiraPara", "ritmo": "linear"},
+        "lente": ["vidaMarLente", "vidaMarLente"],
+        "ritmo": "settle",
+        "inclinacao": {"tipo": "rampa", "de": "vidaMarInclinacaoDe", "para": "vidaMarInclinacaoPara", "ritmo": "settle"},
+        "retrato": {
+          "lente": "vidaMarLenteEmPe",
+          "mira": {"tipo": "pan", "de": "vidaMarMiraEmPeDe", "para": "vidaMarMiraEmPePara", "ritmo": "linear"},
+          "inclinacao": {"tipo": "rampa", "de": "vidaMarInclinacaoEmPeDe", "para": "vidaMarInclinacaoEmPePara", "ritmo": "settle"}
+        }
+      },
+      "polo": "galaxia",
+      "camadas": {"zonaHabitavel": false, "orbitas": false},
+      "fundoSilencioso": true,
+      "olhar": "assunto"
+    }
+  ]
+}

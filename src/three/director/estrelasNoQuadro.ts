@@ -475,6 +475,8 @@ export class EstrelaPeloMotorDoSol {
     /** quantas vezes o relógio do Atlas corre (1 fora dele), a mesma do Sol */
     taxa: number;
     tempoS: number;
+    /** `false`: o filme dispensa as ejeções de massa (`Filme.ejecoes`) */
+    ejecoes?: boolean;
   }) {
     this.group.position.copy(q.posPc);
     if (this.group.visible) {
@@ -490,6 +492,7 @@ export class EstrelaPeloMotorDoSol {
     // e com o relógio acelerado as regiões nascem e morrem nas rampas largas,
     // como no Sol: a data que as move é a mesma
     this.corpo.escreverLapso(q.taxa);
+    this.corpo.escreverEjecoes(q.ejecoes !== false);
     // a fase do disco de gás (Achernar) é a da DATA, pela lista medida
     if (this.epocasDoDisco) this.corpo.escreverDisco(faseDoDisco(this.epocasDoDisco, anoDoJd(q.jd)));
     // a região fria de um escurecimento (Betelgeuse, 2019–20) é a da DATA:
@@ -943,6 +946,8 @@ export class EstrelasNoQuadro {
     jd: number;
     taxa: number;
     tempoS: number;
+    /** `false`: o filme dispensa as ejeções de massa (`Filme.ejecoes`) */
+    ejecoes?: boolean;
     focoNome: string | null;
     /** a estrela que o roteiro pede agora (`preAquecerCorpo` pelo nome do
      *  catálogo): monta e fica montada como a do foco, antes de a câmera chegar */
@@ -1116,7 +1121,7 @@ export class EstrelasNoQuadro {
   private passo(
     s: Superficie,
     pos: THREE.Vector3,
-    q: { camPos: THREE.Vector3; hPx: number; fovDeg: number; jd: number; taxa: number; tempoS: number },
+    q: { camPos: THREE.Vector3; hPx: number; fovDeg: number; jd: number; taxa: number; tempoS: number; ejecoes?: boolean },
     alturaCss: number,
     tanHalfFov: number,
     escondido: boolean
@@ -1167,6 +1172,7 @@ export class EstrelasNoQuadro {
       jd: q.jd,
       taxa: q.taxa,
       tempoS: q.tempoS,
+      ejecoes: q.ejecoes,
     });
     return lei;
   }

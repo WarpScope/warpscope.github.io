@@ -270,25 +270,25 @@
    só se afasta da barra de progresso. Antes da partida o "Iniciar" não sai do
    lugar, e a legenda sobe para o céu, acima da Terra que nasce a 38% do pé. */
 @media (max-width: 760px) {
-  .hud-root[data-filme='luz'][data-fase='journey'] {
+  .hud-root[data-narrado][data-fase='journey'] {
     --legenda-base: calc(6.4vh + 5.25rem);
   }
 }
 @media (max-width: 760px) and (max-height: 480px) and (orientation: landscape),
   (min-width: 761px) and (max-height: 480px) and (pointer: coarse) {
-  .hud-root[data-filme='luz'][data-fase='journey'] {
+  .hud-root[data-narrado][data-fase='journey'] {
     /* com a letra grande a legenda desce para a folga sobre a barra: acima, tocava o pé da Terra */
     --legenda-base: calc(7.4vh + 0.9rem - 1.55rem * (var(--ui) - 1));
   }
-  .hud-root[data-filme='luz'][data-fase='journey']:has(.progress-wrap.hud-sumido) {
+  .hud-root[data-narrado][data-fase='journey']:has(.progress-wrap.hud-sumido) {
     --legenda-base: 7.4vh;
   }
-  .hud-root[data-filme='luz'][data-fase='journey']:has(.filme-transporte.por-partir) {
+  .hud-root[data-narrado][data-fase='journey']:has(.filme-transporte.por-partir) {
     --legenda-base: max(calc(7.4vh + 4.75rem), 39vh);
   }
   /* os vãos de `right` e `left` são os botões da barra de cima na pausa,
      quando o Atlas entra nela */
-  .hud-root[data-filme='luz'][data-fase='journey'] .filme-transporte:not(.por-partir) {
+  .hud-root[data-narrado][data-fase='journey'] .filme-transporte:not(.por-partir) {
     top: calc(6.5vh - 0.375rem - 1px);
     bottom: auto;
     left: 5vw;
@@ -297,27 +297,27 @@
     transform: none;
     container: transporte-do-filme / inline-size;
   }
-  .hud-root[data-filme='luz'][data-fase='journey'] .filme-transporte:not(.por-partir) > .hud-btn {
+  .hud-root[data-narrado][data-fase='journey'] .filme-transporte:not(.por-partir) > .hud-btn {
     flex: 1 1 auto;
     justify-content: center;
     min-width: 44px;
     padding-inline: 0.4rem;
   }
   @container transporte-do-filme (max-width: 19rem) {
-    .hud-root[data-filme='luz'][data-fase='journey'] .filme-transporte:not(.por-partir) > [aria-pressed] > span {
+    .hud-root[data-narrado][data-fase='journey'] .filme-transporte:not(.por-partir) > [aria-pressed] > span {
       display: none;
     }
   }
-  .hud-root[data-filme='luz'][data-fase='journey'] .filme-rodape {
+  .hud-root[data-narrado][data-fase='journey'] .filme-rodape {
     transition: bottom 0.3s ease;
   }
   /* a lente e o selo sob a barra de cima, na vaga da linha de rumo, que este
      filme não desenha */
-  .hud-root[data-filme='luz'][data-fase='journey'] .lente-line {
+  .hud-root[data-narrado][data-fase='journey'] .lente-line {
     top: calc(6.5vh + 3.1rem);
     bottom: auto;
   }
-  .hud-root[data-filme='luz'][data-fase='journey'] .atlas-selo {
+  .hud-root[data-narrado][data-fase='journey'] .atlas-selo {
     top: calc(6.5vh + 4.3rem);
     bottom: auto;
     max-width: 90vw;
@@ -327,10 +327,10 @@
      a partir do pé da coluna, e não com `fixed`: camada própria, a cópia
      escura deixaria de enxergar a cena e viraria placa cinza. A altura
      reserva duas linhas; a transição é a da coluna, para o recado não andar */
-  .hud-root[data-filme='luz'][data-fase='journey'] {
+  .hud-root[data-narrado][data-fase='journey'] {
     --recado-topo: calc(6.5vh + 3.5rem);
   }
-  .hud-root[data-filme='luz'][data-fase='journey'] .filme-rodape .free-hint {
+  .hud-root[data-narrado][data-fase='journey'] .filme-rodape .free-hint {
     left: calc(50% - 50vw + var(--recado-lado, 5vw));
     bottom: calc(100dvh - var(--legenda-base) - var(--recado-topo) - 2.6em);
     height: 2.6em;
@@ -343,38 +343,38 @@
 /* o telefone largo tem a barra de cima 2vh mais baixa; com o texto ampliado, a
    lente passa para a esquerda e o selo sobe para a linha dela */
 @media (min-width: 761px) and (max-height: 480px) and (pointer: coarse) {
-  .hud-root[data-filme='luz'][data-fase='journey'] {
+  .hud-root[data-narrado][data-fase='journey'] {
     --recado-topo: calc(8.5vh + 3.5rem);
     --recado-lado: 6vw;
   }
-  .hud-root[data-filme='luz'][data-fase='journey'] .filme-transporte:not(.por-partir) {
+  .hud-root[data-narrado][data-fase='journey'] .filme-transporte:not(.por-partir) {
     top: calc(8.5vh - 0.375rem - 1px);
     left: 3vw;
     right: calc(3vw + 17.5rem);
     margin-inline: auto;
   }
-  .hud-root[data-filme='luz'][data-fase='journey'] .lente-line {
+  .hud-root[data-narrado][data-fase='journey'] .lente-line {
     top: calc(8.5vh + 3.1rem);
   }
-  .hud-root[data-filme='luz'][data-fase='journey'] .atlas-selo {
+  .hud-root[data-narrado][data-fase='journey'] .atlas-selo {
     top: calc(8.5vh + 4.3rem);
   }
-  :root[data-texto-grande] .hud-root[data-filme='luz'][data-fase='journey'] .lente-line {
+  :root[data-texto-grande] .hud-root[data-narrado][data-fase='journey'] .lente-line {
     top: calc(8.5vh + 3.6rem);
     left: 6vw;
     right: auto;
     line-height: 1;
   }
-  :root[data-texto-grande] .hud-root[data-filme='luz'][data-fase='journey'] .atlas-selo {
+  :root[data-texto-grande] .hud-root[data-narrado][data-fase='journey'] .atlas-selo {
     top: calc(8.5vh + 2.9rem);
   }
   /* sob a linha da lente */
-  :root[data-texto-grande] .hud-root[data-filme='luz'][data-fase='journey'] {
+  :root[data-texto-grande] .hud-root[data-narrado][data-fase='journey'] {
     --recado-topo: calc(8.5vh + 4.4rem);
   }
   /* 6 px acima do que a conta comum dá, com ou sem os controles: a letra
      encostava nos traços da barra */
-  :root[data-texto-grande] .hud-root[data-filme='luz'][data-fase='journey']:not(:has(.por-partir)) {
+  :root[data-texto-grande] .hud-root[data-narrado][data-fase='journey']:not(:has(.por-partir)) {
     --legenda-base: calc(7.4vh + 0.9rem - 1.55rem * (var(--ui) - 1) + 6px);
   }
 }
@@ -382,11 +382,11 @@
    progresso, à esquerda, e o selo fica sozinho sob os botões. */
 @media (max-width: 760px) and (max-height: 480px) and (orientation: landscape) {
   /* não cabe ao lado dos botões de cima: desce para a linha do selo */
-  :root[data-texto-grande] .hud-root[data-filme='luz'][data-fase='journey'] .filme-transporte:not(.por-partir) {
+  :root[data-texto-grande] .hud-root[data-narrado][data-fase='journey'] .filme-transporte:not(.por-partir) {
     top: calc(6.5vh + 2.9rem);
     right: calc(5vw + 10rem);
   }
-  :root[data-texto-grande] .hud-root[data-filme='luz'][data-fase='journey'] .lente-line {
+  :root[data-texto-grande] .hud-root[data-narrado][data-fase='journey'] .lente-line {
     top: auto;
     right: auto;
     left: 5vw;
@@ -395,16 +395,16 @@
   }
   /* ao lado do cartão sobram 10rem: "Luz real · exposição longa" quebra em duas
      linhas, senão entra embaixo dele */
-  :root[data-texto-grande] .hud-root[data-filme='luz'][data-fase='journey'] .atlas-selo {
+  :root[data-texto-grande] .hud-root[data-narrado][data-fase='journey'] .atlas-selo {
     top: calc(6.5vh + 2.9rem);
     max-width: 9.5rem;
   }
-  :root[data-texto-grande] .hud-root[data-filme='luz'][data-fase='journey'] .atlas-selo-resumo-texto {
+  :root[data-texto-grande] .hud-root[data-narrado][data-fase='journey'] .atlas-selo-resumo-texto {
     white-space: normal;
     text-align: right;
     text-wrap: balance;
   }
-  :root[data-texto-grande] .hud-root[data-filme='luz'][data-fase='journey'] {
+  :root[data-texto-grande] .hud-root[data-narrado][data-fase='journey'] {
     --recado-topo: calc(6.5vh + 6.65rem);
   }
 }
@@ -412,59 +412,59 @@
    para quatro botões de 44, e o último caía em cima dele. Mesma arrumação do
    texto ampliado: o cartão ganha a linha do selo e a lente vai para o pé. */
 @media (max-width: 550px) and (max-height: 480px) and (orientation: landscape) {
-  .hud-root[data-filme='luz'][data-fase='journey'] .filme-transporte:not(.por-partir) {
+  .hud-root[data-narrado][data-fase='journey'] .filme-transporte:not(.por-partir) {
     top: calc(6.5vh + 2.9rem);
     right: calc(5vw + 10rem);
   }
-  .hud-root[data-filme='luz'][data-fase='journey'] .lente-line {
+  .hud-root[data-narrado][data-fase='journey'] .lente-line {
     top: auto;
     right: auto;
     left: 5vw;
     bottom: 0.1rem;
     line-height: 1;
   }
-  .hud-root[data-filme='luz'][data-fase='journey'] .atlas-selo {
+  .hud-root[data-narrado][data-fase='journey'] .atlas-selo {
     top: calc(6.5vh + 2.9rem);
     max-width: 9.5rem;
   }
-  .hud-root[data-filme='luz'][data-fase='journey'] .atlas-selo-resumo-texto {
+  .hud-root[data-narrado][data-fase='journey'] .atlas-selo-resumo-texto {
     white-space: normal;
     text-align: right;
     text-wrap: balance;
   }
-  .hud-root[data-filme='luz'][data-fase='journey'] {
+  .hud-root[data-narrado][data-fase='journey'] {
     --recado-topo: calc(6.5vh + 6.65rem);
   }
 }
 /* TELA MUITO BAIXA COM TEXTO AMPLIADO (568x320 a 140%): o espaço para três
    linhas sai das margens, nunca dos botões nem da letra. */
 @media (max-width: 760px) and (max-height: 340px) and (orientation: landscape) {
-  :root[data-texto-grande] .hud-root[data-filme='luz'][data-fase='journey']:has(.filme-transporte.por-partir) {
+  :root[data-texto-grande] .hud-root[data-narrado][data-fase='journey']:has(.filme-transporte.por-partir) {
     --legenda-base: calc(6.4vh + 3.8rem + 4px);
   }
-  :root[data-texto-grande] .hud-root[data-filme='luz'][data-fase='journey'] .filme-transporte:not(.por-partir) {
+  :root[data-texto-grande] .hud-root[data-narrado][data-fase='journey'] .filme-transporte:not(.por-partir) {
     top: 3.05rem;
   }
-  :root[data-texto-grande] .hud-root[data-filme='luz'][data-fase='journey'] .controls-bar {
+  :root[data-texto-grande] .hud-root[data-narrado][data-fase='journey'] .controls-bar {
     top: 0.25rem;
   }
-  :root[data-texto-grande] .hud-root[data-filme='luz'][data-fase='journey'] .controls-bar > .atlas-barra-grupo {
+  :root[data-texto-grande] .hud-root[data-narrado][data-fase='journey'] .controls-bar > .atlas-barra-grupo {
     gap: 0;
   }
-  :root[data-texto-grande] .hud-root[data-filme='luz'][data-fase='journey'] .filme-transporte {
+  :root[data-texto-grande] .hud-root[data-narrado][data-fase='journey'] .filme-transporte {
     padding-block: 0.1rem;
   }
-  :root[data-texto-grande] .hud-root[data-filme='luz'][data-fase='journey'] .atlas-selo {
+  :root[data-texto-grande] .hud-root[data-narrado][data-fase='journey'] .atlas-selo {
     top: 3.05rem;
   }
-  :root[data-texto-grande] .hud-root[data-filme='luz'][data-fase='journey'] .caption-title {
+  :root[data-texto-grande] .hud-root[data-narrado][data-fase='journey'] .caption-title {
     line-height: 1.2;
     /* mais larga e com as letras um pouco mais juntas, a fala de abertura cabe
        em duas linhas nas duas línguas; em três cobria a Terra */
     margin-inline: -3vw;
     letter-spacing: calc(-0.0625em * (var(--ui) - 1));
   }
-  :root[data-texto-grande] .hud-root[data-filme='luz'][data-fase='journey'] {
+  :root[data-texto-grande] .hud-root[data-narrado][data-fase='journey'] {
     --recado-topo: 6.3rem;
   }
 }
@@ -473,50 +473,50 @@
    depois dela, e a barra desce; a faixa de toque da barra continua com 24 px.
    A legenda não muda de lugar quando os controles somem */
 @media (max-width: 550px) and (max-height: 340px) and (orientation: landscape) {
-  :root[data-texto-grande] .hud-root[data-filme='luz'][data-fase='journey']:not(:has(.por-partir)) {
+  :root[data-texto-grande] .hud-root[data-narrado][data-fase='journey']:not(:has(.por-partir)) {
     --legenda-base: 12px;
   }
-  :root[data-texto-grande] .hud-root[data-filme='luz'][data-fase='journey'] {
+  :root[data-texto-grande] .hud-root[data-narrado][data-fase='journey'] {
     --recado-topo: 7.25rem;
   }
-  :root[data-texto-grande] .hud-root[data-filme='luz'][data-fase='journey'] .lente-line {
+  :root[data-texto-grande] .hud-root[data-narrado][data-fase='journey'] .lente-line {
     top: 6.3rem;
     bottom: auto;
   }
-  :root[data-texto-grande] .hud-root[data-filme='luz'][data-fase='journey'] .progress-wrap {
+  :root[data-texto-grande] .hud-root[data-narrado][data-fase='journey'] .progress-wrap {
     bottom: 6px;
   }
-  :root[data-texto-grande] .hud-root[data-filme='luz'][data-fase='journey'] .progress-wrap::before {
+  :root[data-texto-grande] .hud-root[data-narrado][data-fase='journey'] .progress-wrap::before {
     top: -18px;
     bottom: -6px;
   }
-  :root[data-texto-grande] .hud-root[data-filme='luz'][data-fase='journey'] .caption-title {
+  :root[data-texto-grande] .hud-root[data-narrado][data-fase='journey'] .caption-title {
     line-height: 1.12;
   }
 }
 /* três linhas em 568x300 a 140% */
 @media (max-width: 760px) and (max-height: 310px) and (orientation: landscape) {
-  :root[data-texto-grande] .hud-root[data-filme='luz'][data-fase='journey'] .caption-title {
+  :root[data-texto-grande] .hud-root[data-narrado][data-fase='journey'] .caption-title {
     line-height: 1.12;
   }
 }
 /* o telefone largo e baixo (844x340 a 140%) */
 @media (min-width: 761px) and (max-height: 350px) and (pointer: coarse) {
-  :root[data-texto-grande] .hud-root[data-filme='luz'][data-fase='journey'] .caption-title {
+  :root[data-texto-grande] .hud-root[data-narrado][data-fase='journey'] .caption-title {
     line-height: 1.2;
   }
 }
 /* EM PÉ, com a letra grande, a lente e o selo sobem até a vaga da linha de
    rumo, que este filme não desenha; a 100% ficam onde estavam */
 @media (max-width: 760px) and (orientation: portrait) {
-  .hud-root[data-filme='luz'][data-fase='journey'] .lente-line {
+  .hud-root[data-narrado][data-fase='journey'] .lente-line {
     top: calc(6.5vh + clamp(3.1rem, 4.6rem - 3.75rem * (var(--ui) - 1), 4.6rem));
   }
-  .hud-root[data-filme='luz'][data-fase='journey'] .atlas-selo {
+  .hud-root[data-narrado][data-fase='journey'] .atlas-selo {
     top: calc(6.5vh + clamp(4.3rem, 5.8rem - 3.75rem * (var(--ui) - 1), 5.8rem));
   }
   /* o recado também sobe, para baixo do selo: em cima da legenda ele caía na Terra */
-  :root[data-texto-grande] .hud-root[data-filme='luz'][data-fase='journey'] .filme-rodape .free-hint {
+  :root[data-texto-grande] .hud-root[data-narrado][data-fase='journey'] .filme-rodape .free-hint {
     --recado-topo: calc(6.5vh + clamp(5.9rem, 7.4rem - 3.75rem * (var(--ui) - 1), 7.4rem));
     right: calc(50% - 45vw);
     bottom: calc(100dvh - var(--legenda-base) - var(--recado-topo) - 2.6em);
@@ -528,21 +528,21 @@
   /* e o cartão de transporte sobe para baixo do selo, como já faz deitado: no
      pé ele empurrava as quatro linhas da legenda para cima da Terra. A legenda
      desce para a folga sobre a barra e fica lá, com ou sem os controles */
-  :root[data-texto-grande] .hud-root[data-filme='luz'][data-fase='journey']:not(:has(.por-partir)) {
+  :root[data-texto-grande] .hud-root[data-narrado][data-fase='journey']:not(:has(.por-partir)) {
     --legenda-base: calc(6.4vh + 0.9rem);
   }
-  :root[data-texto-grande] .hud-root[data-filme='luz'][data-fase='journey'] .filme-transporte:not(.por-partir) {
+  :root[data-texto-grande] .hud-root[data-narrado][data-fase='journey'] .filme-transporte:not(.por-partir) {
     top: calc(6.5vh + clamp(6.35rem, 7.85rem - 3.75rem * (var(--ui) - 1), 7.85rem));
     bottom: auto;
   }
-  :root[data-texto-grande] .hud-root[data-filme='luz'][data-fase='journey']:not(:has(.por-partir)) .filme-rodape .free-hint {
+  :root[data-texto-grande] .hud-root[data-narrado][data-fase='journey']:not(:has(.por-partir)) .filme-rodape .free-hint {
     --recado-topo: calc(6.5vh + clamp(10.75rem, 12.25rem - 3.75rem * (var(--ui) - 1), 12.25rem));
   }
 }
 /* a fala de abertura em três linhas em vez de quatro: a quarta cobria a Terra;
    abaixo desta largura as quatro continuam, e apertar a letra não ganharia nada */
 @media (min-width: 385px) and (max-width: 760px) and (orientation: portrait) {
-  :root[data-texto-grande] .hud-root[data-filme='luz'][data-fase='journey'] .caption-title {
+  :root[data-texto-grande] .hud-root[data-narrado][data-fase='journey'] .caption-title {
     margin-inline: -3vw;
     letter-spacing: calc(-0.0625em * (var(--ui) - 1));
   }
@@ -550,7 +550,7 @@
 /* O TABLET EM PÉ é estreito e alto: ali o selo, no canto, subia até a linha
    da legenda */
 @media (min-width: 761px) and (orientation: portrait) {
-  .hud-root[data-filme='luz'][data-fase='journey'] {
+  .hud-root[data-narrado][data-fase='journey'] {
     --legenda-base: calc(11.6vh + 3.2rem);
   }
 }
@@ -688,15 +688,15 @@
    da palavra; altura, letra e nome ficam. No cartão de baixo, a 320 px e
    140%, "Música" vazava do botão. */
 @media (max-width: 760px) and (orientation: portrait) {
-  .hud-root[data-filme='luz'][data-fase='journey'] .controls-bar {
+  .hud-root[data-narrado][data-fase='journey'] .controls-bar {
     container: barra-do-filme / inline-size;
   }
   @container barra-do-filme (max-width: 15.25rem) {
-    .hud-root[data-filme='luz'][data-fase='journey'] .atlas-barra-grupo:has(> :nth-child(3)) {
+    .hud-root[data-narrado][data-fase='journey'] .atlas-barra-grupo:has(> :nth-child(3)) {
       flex: 1;
       gap: 0.25rem;
     }
-    .hud-root[data-filme='luz'][data-fase='journey'] .atlas-barra-grupo:has(> :nth-child(3)) > .hud-btn {
+    .hud-root[data-narrado][data-fase='journey'] .atlas-barra-grupo:has(> :nth-child(3)) > .hud-btn {
       flex: 1 0 auto;
       flex-direction: column;
       justify-content: center;
@@ -704,7 +704,7 @@
     }
   }
   @container transporte-do-filme (max-width: 13rem) {
-    .hud-root[data-filme='luz'][data-fase='journey'] .filme-transporte > .hud-btn {
+    .hud-root[data-narrado][data-fase='journey'] .filme-transporte > .hud-btn {
       flex-direction: column;
       gap: 0.2rem;
       padding-inline: 0.2rem;

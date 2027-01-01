@@ -16,7 +16,7 @@ import { APOIOS_DO_FILME, REVEAL_T, jdDoFilme } from './filmes/galactico/montar'
 import { LUA_PC, TERRA_PC } from './filmes/galactico/atos/volta';
 import { CORTE_DE_HOJE, CORTE_LUZ, montarFilmeSolar, type CorteSolar } from './filmes/solar/montar';
 import { corteGalactico, documentario } from './filmes/cinema';
-import { CORTE_VIDA, montarFilmeEstelar } from './filmes/estelar/montar';
+import { ROTEIROS_VIDA, montarFilmeEstelar } from './filmes/estelar/montar';
 import { comLegendas, type FalaNoRelogio } from './filmes/montagem';
 import legendasDaLuz from '../../assets/voz/legendas-luz.json';
 import legendasDaVida from '../../assets/voz/legendas-vida.json';
@@ -36,8 +36,9 @@ export type Encerramento =
    *  roteiro; só a nota do rodapé é chave de idioma */
   | { citacao: true; rodape: ChaveDeTexto }
   /** a linha e o crédito do próprio filme, por chave de idioma; sem `rodape`,
-   *  o véu não mostra nota ao lado dos botões */
-  | { citacao?: false; linha: ChaveDeTexto; credito: ChaveDeTexto; rodape?: ChaveDeTexto };
+   *  o véu não mostra nota ao lado dos botões; `alto` troca o "de volta a casa"
+   *  do filme que termina em outro lugar */
+  | { citacao?: false; linha: ChaveDeTexto; credito: ChaveDeTexto; rodape?: ChaveDeTexto; alto?: ChaveDeTexto };
 
 export interface Filme {
   id: string;
@@ -65,14 +66,14 @@ export interface Filme {
    *  instante, em toda sessão) em vez do tempo de tela. O galáctico fica no
    *  giro de tela — a abertura que o dono aprovou; a capa também, sempre */
   giroPeloRelogio: boolean;
-  /** as ejeções de massa do Sol (a nuvem em anel que se solta dele) tocam neste
-   *  filme e na tela final dele? Ausente = sim. A ejeção corre no relógio de tela
-   *  do Sol, não no do filme: o instante dela mudava com a carga do aparelho */
-  ejecoesDoSol?: boolean;
-  /** o selo fica junto dos controles do filme (some e volta com eles) como um
-   *  interruptor de luz de uma linha: luz assistida ↔ real, sem a restauração
-   *  geral do Atlas. Ausente = só no beat de luz do roteiro, como antes */
-  seloNosControles?: boolean;
+  /** as ejeções de massa (a nuvem em anel que se solta do Sol ou de outra estrela)
+   *  tocam neste filme e na tela final dele? Ausente = sim. A ejeção corre no relógio
+   *  de tela da estrela, não no do filme: o instante dela mudava com a carga do aparelho */
+  ejecoes?: boolean;
+  /** documentário narrado: a legenda de cinema, no centro embaixo, e o selo junto
+   *  dos controles do filme (some e volta com eles) como um interruptor de luz de
+   *  uma linha, luz assistida ↔ real. Ausente = só no beat de luz do roteiro */
+  narrado?: boolean;
   /** o "cima" da câmera enquanto ele toca (`cimaDoFilme`); ausente, o polo galáctico */
   cima?: THREE.Vector3;
 }
@@ -128,7 +129,7 @@ function montarSolar(id: string, corte: CorteSolar & { falas?: readonly FalaNoRe
  *  declaram relógio, sem galáxia a revelar, Sol inteiro e girando pela data,
  *  e o polo da eclíptica no alto, como no solar. Sem pinos: os corpos da casa
  *  ficam na efeméride (o filme não para neles). O mesmo molde monta o roteiro
- *  novo, "A vida das estrelas" (`vida`), com os textos do estelar até a troca */
+ *  novo, "A vida das estrelas" (`vida`) */
 function montarEstelar(id = 'estelar', roteiros?: readonly unknown[], falas?: readonly FalaNoRelogio[]): Filme {
   const m = montarFilmeEstelar(roteiros);
   return {
@@ -160,12 +161,19 @@ export const FILMES: ReadonlyMap<string, () => Filme> = new Map([
     encerramento: { linha: 'hud.fim.luz.linha', credito: 'hud.fim.solar.credito' },
     // 20/12: o anel solto da ejeção cruzava o plano do Sol num instante que
     // mudava a cada reprodução
-    ejecoesDoSol: false,
-    seloNosControles: true,
+    ejecoes: false,
+    narrado: true,
   })],
   ['estelar', () => montarEstelar()],
-  ['vida', () => montarEstelar('vida', CORTE_VIDA.roteiros, (legendasDaVida as unknown as FalaNoRelogio[])
-    .map(([de, ate, en, pt]) => [de - CORTE_VIDA.comecaEm, ate - CORTE_VIDA.comecaEm, en, pt]))],
+  // "A vida das estrelas" (roteiro V6 do Astra, 01/01/2027): a Viagem estelar
+  // nova, narrada; só por link até o dono pôr no lugar da antiga
+  ['vida', () => ({
+    ...montarEstelar('vida', ROTEIROS_VIDA, legendasDaVida as unknown as FalaNoRelogio[]),
+    titulo: 'hud.filme.vida.titulo',
+    encerramento: { linha: 'hud.fim.vida.linha', credito: 'hud.fim.estelar.credito', alto: 'hud.filme.vida.titulo' },
+    ejecoes: false,
+    narrado: true,
+  })],
   ['endereco', () => {
     const solar = filmeDe('solar');
     const m = documentario(solar, filmeDe('estelar'), filmeDe('galactico'));

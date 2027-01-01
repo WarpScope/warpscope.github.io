@@ -4367,7 +4367,7 @@ ${glslDoGas(gas, rGas, kAch, true)}
   }
 
   /**
-   * AS EJEÇÕES DE MASSA ligadas ou não (pedido do filme, `Filme.ejecoesDoSol`).
+   * AS EJEÇÕES DE MASSA ligadas ou não (pedido do filme, `Filme.ejecoes`).
    * Desligadas, nenhuma sai e a que estiver em voo é recolhida; clarões,
    * arcos, proeminências e granulação seguem como estão.
    */

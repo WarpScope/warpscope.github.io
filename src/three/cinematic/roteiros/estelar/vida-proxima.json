@@ -1,0 +1,67 @@
+{
+  "planos": [
+    {
+      "nome": "vidaVizinha",
+      "qa": {"vidaVizinha": 0.5},
+      "camera": {
+        "duracao": 19,
+        "corte": true,
+        "movimento": {
+          "tipo": "arco",
+          "centro": "Proxima Centauri",
+          "direcaoDe": "vidaVizinhaDe",
+          "direcaoPara": "vidaVizinhaPara",
+          "raio": ["vidaVizinhaRaio", "vidaVizinhaRaio"]
+        },
+        "mira": {"tipo": "pan", "de": "vidaVizinhaMiraDe", "para": "vidaVizinhaMiraPara", "ritmo": "linear"},
+        "lente": ["vidaVizinhaLente", "vidaVizinhaLente"],
+        "ritmo": "settle",
+        "inclinacao": {"tipo": "rampa", "de": "vidaVizinhaInclinacaoDe", "para": "vidaVizinhaInclinacaoPara", "ritmo": "settle"},
+        "retrato": {
+          "lente": "vidaVizinhaLenteEmPe",
+          "mira": {"tipo": "pan", "de": "vidaVizinhaMiraEmPeDe", "para": "vidaVizinhaMiraEmPePara", "ritmo": "linear"},
+          "inclinacao": {"tipo": "rampa", "de": "vidaVizinhaInclinacaoEmPeDe", "para": "vidaVizinhaInclinacaoEmPePara", "ritmo": "settle"}
+        }
+      },
+      "camadas": {"zonaHabitavel": false, "orbitas": false},
+      "fundoSilencioso": true,
+      "olhar": "assunto"
+    },
+    {
+      "nome": "vidaPermanece",
+      "qa": {"vidaPermanece": 0.8},
+      "polo": "galaxia",
+      "camera": {
+        "duracao": 14,
+        "corte": true,
+        "movimento": {
+          "tipo": "sequencia",
+          "trechos": [
+            {
+              "ate": 0.5,
+              "movimento": {
+                "tipo": "reta",
+                "de": "vidaFimDe",
+                "para": "vidaFimPara",
+                "progresso": {"tipo": "rampa", "de": 0, "para": 1, "ritmo": "smooth"}
+              }
+            },
+            {"ate": 1, "movimento": {"tipo": "fixo", "ponto": "vidaFimPara"}}
+          ]
+        },
+        "mira": {"tipo": "pan-cedo", "de": "vidaFimMiraDe", "para": "vidaFimMiraPara", "ate": 0.5},
+        "lente": ["vidaFimLente", "vidaFimLente"],
+        "ritmo": "linear",
+        "inclinacao": {"tipo": "fixo", "valor": "vidaFimInclinacao"},
+        "retrato": {
+          "lente": "vidaFimLenteEmPe",
+          "inclinacao": "vidaFimInclinacaoEmPe",
+          "mira": {"tipo": "pan-cedo", "de": "vidaFimMiraEmPeDe", "para": "vidaFimMiraEmPePara", "ate": 0.5}
+        }
+      },
+      "camadas": {"zonaHabitavel": false, "orbitas": false},
+      "fundoSilencioso": true,
+      "olhar": "assunto"
+    }
+  ]
+}

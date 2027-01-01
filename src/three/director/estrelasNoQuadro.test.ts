@@ -186,6 +186,7 @@ vi.mock('../world/stellarBody', async (original) => ({
     }
     escreverPesoDaLei() {}
     escreverCiclo() {}
+    escreverEjecoes() {}
     escreverLapso(taxa: number) {
       motor.taxas.push(taxa);
     }

@@ -391,17 +391,36 @@ describe('lerPlanoDeCamera — item 75', () => {
     const numeros = { aberta: 75, giro: 0.4 };
     expect(lerPlanoDeCamera({ ...base, retrato: { lente: ['aberta', 60] } }, {}, numeros).retrato)
       .toEqual({ fov: [75, 60], roll: undefined });
-    expect(lerPlanoDeCamera({ ...base, retrato: { lente: 66, inclinacao: 'giro' } }, {}, numeros).retrato)
-      .toEqual({ fov: 66, roll: 0.4 });
-    expect(lerPlanoDeCamera({ ...base, retrato: { inclinacao: -0.2 } }).retrato)
-      .toEqual({ fov: undefined, roll: -0.2 });
+    const giro = lerPlanoDeCamera({ ...base, retrato: { lente: 66, inclinacao: 'giro' } }, {}, numeros).retrato!;
+    expect([giro.fov, giro.roll!(0), giro.roll!(1)]).toEqual([66, 0.4, 0.4]);
+    expect(lerPlanoDeCamera({ ...base, retrato: { inclinacao: -0.2 } }).retrato!.roll!(0.5)).toBe(-0.2);
     const alto = new THREE.Vector3(0, 1, 0);
-    expect(lerPlanoDeCamera({ ...base, retrato: { mira: 'alto' } }, { alto }).retrato?.look).toEqual(alto);
+    const fixa = lerPlanoDeCamera({ ...base, retrato: { mira: 'alto' } }, { alto }).retrato!;
+    expect(fixa.look!(0.7, new THREE.Vector3())).toEqual(alto);
     expect(() => lerPlanoDeCamera({ ...base, retrato: { mira: 'ausente' } })).toThrow(/retrato\.mira/);
     for (const lente of [0, 180, [24, 180], [24], 'ausente']) {
       expect(() => lerPlanoDeCamera({ ...base, retrato: { lente } })).toThrow(/retrato\.lente/);
     }
     expect(() => lerPlanoDeCamera({ ...base, retrato: 60 })).toThrow(/retrato/);
+  });
+
+  it('em pé a mira e a inclinação também andam, com o progresso e o tempo do plano', async () => {
+    const pontos = { a: new THREE.Vector3(0, 0, -1), b: new THREE.Vector3(1, 0, -1) };
+    const retrato = {
+      mira: { tipo: 'pan', de: 'a', para: 'b', ritmo: 'linear' },
+      inclinacao: { tipo: 'rampa', de: 0.2, para: 0.4 },
+    };
+    const plano = lerPlanoDeCamera({ ...base, movimento: { tipo: 'fixo', ponto: [0, 0, 0] }, ritmo: 'glide', retrato }, pontos);
+    expect(plano.retrato!.look!(0.25, new THREE.Vector3()).x).toBeCloseTo(0.25, 12);
+    const { Journey } = await import('./journey');
+    const { JourneyRig } = await import('./cameraRig');
+    const cam = new THREE.PerspectiveCamera(50, 0.5);
+    new JourneyRig(new Journey([plano], [0])).apply(cam, plano.dur / 4, 0);
+    // no quarto do plano o `glide` andou 0,15625
+    const mira = cam.getWorldDirection(new THREE.Vector3());
+    expect(mira.x / -mira.z).toBeCloseTo(0.15625, 6);
+    expect(() => lerPlanoDeCamera({ ...base, retrato: { mira: { tipo: 'pan', de: 'a', para: 'ausente' } } }, pontos))
+      .toThrow(/retrato\.mira\.para/);
   });
 
   it('recusa dados inválidos antes de entregá-los à câmera, com o campo no erro', () => {

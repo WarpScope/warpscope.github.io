@@ -8,7 +8,7 @@
 // mesma lente, então o céu e A não se mexem e a única novidade é B. No primeiro
 // ela está passando de B, entre as duas (30 UA de A): B fica atrás dela.
 import * as THREE from 'three';
-import { CIMA_DA_ECLIPTICA, R_SOL, UA, ate, enquadrar, girar, perpendicular, raiosPara, versor } from '../../solar/atos/geometria';
+import { CIMA_DA_ECLIPTICA, R_SOL, UA, ate, enquadrar, girar, peloLadoCurto, perpendicular, raiosPara, versor } from '../../solar/atos/geometria';
 import { noMeridiano } from '../../solar/atos/prologo';
 import { ESTRELAS_DO_FILME } from '../estrelas';
 import { PONTOS_ENVELHECER, RAIO_DE_SIRIUS_B } from './envelhecer';
@@ -54,9 +54,6 @@ const CIMA_DE_B = CIMA_DA_ECLIPTICA.clone().negate();
 const bNoQuadro = (x: number) => enquadrar(B_PARA, LENTE_DE_B.deitado, DEITADO, [PARA_B, x, 42], CIMA_DE_B, UA);
 const B_MIRA_DE = bNoQuadro(58);
 const B_MIRA_PARA = bNoQuadro(50);
-/** pelo lado curto: de +180° a −180° a rampa daria uma volta inteira no céu */
-const B_INCLINACAO_PARA =
-  B_MIRA_DE.inclinacao + Math.atan2(Math.sin(B_MIRA_PARA.inclinacao - B_MIRA_DE.inclinacao), Math.cos(B_MIRA_PARA.inclinacao - B_MIRA_DE.inclinacao));
 const B_EM_PE = enquadrar(B_PARA, LENTE_DE_B.emPe, EM_PE, [PARA_B, 50, 43], CIMA_DE_B, UA);
 
 // ================= 15 (e 03) — O SOL INTEIRO =================
@@ -81,7 +78,7 @@ export const PONTOS_VIDA_SIRIUS: Readonly<Record<string, THREE.Vector3>> = {
 export const NUMEROS_VIDA_SIRIUS: Readonly<Record<string, number>> = {
   vidaParInclinacao: PAR_DEITADO.inclinacao, vidaParInclinacaoEmPe: PAR_EM_PE.inclinacao,
   vidaParLente: LENTE_DO_PAR.deitado, vidaParLenteEmPe: LENTE_DO_PAR.emPe,
-  vidaBInclinacaoDe: B_MIRA_DE.inclinacao, vidaBInclinacaoPara: B_INCLINACAO_PARA, vidaBInclinacaoEmPe: B_EM_PE.inclinacao,
+  vidaBInclinacaoDe: B_MIRA_DE.inclinacao, vidaBInclinacaoPara: peloLadoCurto(B_MIRA_DE.inclinacao, B_MIRA_PARA.inclinacao), vidaBInclinacaoEmPe: B_EM_PE.inclinacao,
   vidaBLente: LENTE_DE_B.deitado, vidaBLenteEmPe: LENTE_DE_B.emPe,
   vidaSolInclinacao: SOL_DEITADO.inclinacao, vidaSolInclinacaoEmPe: SOL_EM_PE.inclinacao,
   vidaSolLente: LENTE_DO_SOL.deitado, vidaSolLenteEmPe: LENTE_DO_SOL.emPe,

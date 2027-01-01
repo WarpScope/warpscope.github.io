@@ -111,7 +111,7 @@ export function TitleVeil({
       )}
       {fim && (
         <>
-          <div className="title-kicker">{t('hud.fim.deVoltaACasa')}</div>
+          <div className="title-kicker">{fim.alto}</div>
           <div className="title-rule" />
           {/* O TEXTO É DO FILME EM CARTAZ (`Filme.encerramento`, lido por
               `textoDoEncerramento`): o solar diz uma linha e um crédito

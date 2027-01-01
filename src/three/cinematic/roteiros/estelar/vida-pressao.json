@@ -1,0 +1,68 @@
+{
+  "planos": [
+    {
+      "nome": "vidaVolta",
+      "qa": {"vidaVolta": 0.8},
+      "polo": "galaxia",
+      "camera": {
+        "duracao": 11,
+        "corte": true,
+        "movimento": {"tipo": "aproximacao", "centro": "Betelgeuse", "de": "vidaRecuoPara", "para": "vidaVoltaPara"},
+        "mira": {"tipo": "pan", "de": "vidaRecuoMiraPara", "para": "vidaVoltaMiraPara", "ritmo": "linear"},
+        "lente": ["vidaRecuoLente", "vidaRecuoLente"],
+        "ritmo": "glide",
+        "inclinacao": {"tipo": "rampa", "de": "vidaVoltaInclinacaoDe", "para": "vidaVoltaInclinacaoPara", "ritmo": "glide"},
+        "retrato": {
+          "lente": "vidaRecuoLenteEmPe",
+          "mira": {"tipo": "pan", "de": "vidaRecuoMiraEmPePara", "para": "vidaVoltaMiraEmPePara", "ritmo": "linear"},
+          "inclinacao": "vidaVoltaInclinacaoEmPe"
+        }
+      },
+      "fundoSilencioso": true,
+      "olhar": "assunto"
+    },
+    {
+      "nome": "vidaPressao",
+      "qa": {"vidaPressao": 0.6},
+      "polo": "galaxia",
+      "camera": {
+        "duracao": 16,
+        "corte": true,
+        "movimento": {
+          "tipo": "arco",
+          "centro": "Betelgeuse",
+          "direcaoDe": "vidaPressaoDe",
+          "direcaoPara": "vidaPressaoPara",
+          "raio": ["vidaPressaoRaio", "vidaPressaoRaio"]
+        },
+        "mira": {"tipo": "pan", "de": "vidaPressaoMiraDe", "para": "vidaPressaoMiraPara", "ritmo": "linear"},
+        "lente": ["vidaPressaoLente", "vidaPressaoLente"],
+        "ritmo": "settleFreeze",
+        "inclinacao": {"tipo": "rampa", "de": "vidaPressaoInclinacaoDe", "para": "vidaPressaoInclinacaoPara", "ritmo": "settleFreeze"},
+        "retrato": {
+          "lente": "vidaPressaoLenteEmPe",
+          "mira": {"tipo": "pan", "de": "vidaPressaoMiraEmPeDe", "para": "vidaPressaoMiraEmPePara", "ritmo": "linear"},
+          "inclinacao": {"tipo": "rampa", "de": "vidaPressaoInclinacaoEmPeDe", "para": "vidaPressaoInclinacaoEmPePara", "ritmo": "settleFreeze"}
+        }
+      },
+      "fundoSilencioso": true,
+      "olhar": "assunto"
+    },
+    {
+      "nome": "vidaMedida",
+      "qa": {"vidaMedida": 0.5},
+      "polo": "galaxia",
+      "camera": {
+        "duracao": 19,
+        "corte": true,
+        "movimento": {"tipo": "fixo", "ponto": "vidaMedida"},
+        "mira": {"tipo": "fixo", "ponto": "vidaMedidaMira"},
+        "lente": ["vidaMedidaLente", "vidaMedidaLente"],
+        "inclinacao": {"tipo": "fixo", "valor": "vidaMedidaInclinacao"},
+        "retrato": {"lente": "vidaMedidaLenteEmPe", "mira": "vidaMedidaMiraEmPe", "inclinacao": "vidaMedidaInclinacaoEmPe"}
+      },
+      "fundoSilencioso": true,
+      "olhar": "assunto"
+    }
+  ]
+}

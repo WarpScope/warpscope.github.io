@@ -28,7 +28,10 @@ export interface Shot extends CameraDoPlano, ApoiosDoPlano {
   /** nome do plano, único no filme que o declara (o solar o dá a todos):
    *  é por ele que os testes e as ferramentas o acham, em vez do índice */
   nome?: string;
-  /** Preserva a orientação da Via Láctea no documentário. */
+  /** A inclinação do plano conta a partir do polo da galáxia, e não do polo do
+   *  filme: preserva a orientação da Via Láctea no documentário, e é a saída de
+   *  quem olha para perto do polo do filme, onde a inclinação dá saltos. No
+   *  JSON: `"polo": "galaxia"`. */
   poloGalactico?: boolean;
   captions?: ShotCaption[];
   /** assuntos declarados para a direção de etiquetas existente.
@@ -175,6 +178,7 @@ export function lerSequencia(
           orbitas: opcional(o.orbitas, `${c}.orbitas`, booleano),
         };
       }),
+      poloGalactico: opcional(p.polo, `${campo}.polo`, (v, c) => v === 'galaxia' || erro(c, 'só conhece "galaxia"')),
       lenteDeCinema: opcional(p.lenteDeCinema, `${campo}.lenteDeCinema`, (v, c) =>
         MODOS_DA_LENTE.find((m) => m === v) ?? erro(c, 'deve ser nenhuma, redonda, anamorfica ou hollywood')),
       fantasmasDaLente: opcional(p.fantasmasDaLente, `${campo}.fantasmasDaLente`, (v, c) =>

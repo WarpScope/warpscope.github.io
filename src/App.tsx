@@ -958,7 +958,7 @@ export default function App() {
     if (!d) return;
     d.play(id);
     // aqui, dentro do toque: na fase do filme já seria tarde para o iPhone
-    if (filmeDe(d.filmeEscolhido).seloNosControles) som.liberar();
+    if (d.filmeEscolhido === 'luz') som.liberar();
     setFilme(d.filmeEscolhido);
     setTicks(d.progressTicks);
     espelharFilme();
@@ -1175,21 +1175,22 @@ export default function App() {
    * que apagasse a própria legenda por inatividade estaria escondendo a
    * obra, não o controle remoto.
    */
-  // o filme que traz o selo junto dos controles (o `luz`); por id, porque
+  // o filme narrado (o `luz` e a "vida"); por id, porque
   // `filmeDe` avisa no console a cada id desconhecido
-  const seloNosControles = useMemo(() => filmeDe(filme).seloNosControles === true, [filme]);
-  // a voz-guia e a música foram feitas para o `luz`, o mesmo filme do selo nos controles
-  const som = useSomDoFilme(directorRef, inJourney && seloNosControles);
+  const narrado = useMemo(() => filmeDe(filme).narrado === true, [filme]);
+  // a voz e a música de hoje são as do `luz`; as da "vida" ainda não existem
+  const comSom = inJourney && filme === 'luz';
+  const som = useSomDoFilme(directorRef, comSom);
   // o `luz` abre parado pelo link: até andar pela primeira vez, o botão diz
   // Iniciar. Lido do Director: o `paused` só o acompanha um render depois
   const [jaPartiu, setJaPartiu] = useState(false);
   useEffect(() => {
     if (inJourney && directorRef.current?.pausado === false) setJaPartiu(true);
   }, [inJourney, paused]);
-  const porPartir = seloNosControles && paused && !jaPartiu;
+  const porPartir = narrado && paused && !jaPartiu;
   // o toque que revela só revela: só no `luz` nesta rodada (revisão de
   // 20/12); os outros filmes ficam com o toque de sempre
-  const chromeVisivel = useChromeDoFilme(inJourney && !paused && !maisAberto && !montada, seloNosControles);
+  const chromeVisivel = useChromeDoFilme(inJourney && !paused && !maisAberto && !montada, narrado);
   const chromeSumido = chromeVisivel ? '' : ' hud-sumido';
   // As peças que só decidem PRESENÇA por fase saem do mapa único
   // (`fases.ts`); as condições compostas continuam aqui, sobre ele.
@@ -1388,7 +1389,7 @@ export default function App() {
   /**
    * O SELO, UMA PEÇA PARA DUAS CASAS: o rodapé do Atlas (sempre) e o
    * filme (só com a luz do roteiro no ar, `luzDoRoteiroNoAr`, ou, no
-   * filme que pede `seloNosControles`, como interruptor da luz junto dos
+   * filme narrado, como interruptor da luz junto dos
    * controles). As fases se excluem, então nunca há dois na tela.
    */
   const selo = (d: Director, luzDoFilme?: ComponentProps<typeof Selo>['luzDoFilme']) => (
@@ -1415,6 +1416,7 @@ export default function App() {
       ref={rootRef}
       data-fase={phase}
       data-filme={filme}
+      data-narrado={narrado || undefined}
       className={`hud-root${shotMode ? ' shot-mode' : ''}${
         bareMode ? ' bare-mode' : ''
       }`}
@@ -1455,7 +1457,7 @@ export default function App() {
           legenda fica no pixel de sempre. */}
       {(hud.legenda || hud.dicaDeVoo) && (
         <div className="filme-rodape">
-          {inJourney && seloNosControles && (
+          {comSom && (
             <AvisoDoSom voz={som.voz} musica={som.musica} parado={paused} acelerado={rate !== 1} espera={aberturaPorVir || porPartir} />
           )}
           {inJourney && (
@@ -1565,12 +1567,12 @@ export default function App() {
           pelo mesmo latch da legenda; fora dela o filme fica como era.
           O lugar é o canto de baixo à direita, acima da linha de rumo
           (02-filme.css), não o rodapé do Atlas.
-          O filme que pede `seloNosControles` (o `luz`) o traz o filme
+          O filme narrado o traz o filme
           inteiro como interruptor da luz, e ele some e volta com os
           controles (`chromeVisivel`), sem depender do beat. */}
       {inJourney &&
         directorRef.current &&
-        (seloNosControles
+        (narrado
           ? selo(directorRef.current, { sumido: !chromeVisivel, aoAlternar: alternarLuzDoFilme })
           : luzDoRoteiroNoAr && selo(directorRef.current))}
 
@@ -1713,7 +1715,7 @@ export default function App() {
         entrarNoAtlas={entrarNoAtlas}
         partirDoAtlas={partirDoAtlas}
         togglePause={togglePause}
-        som={seloNosControles ? som : undefined}
+        som={comSom ? som : undefined}
         porPartir={porPartir}
         ciclarVelocidade={() => setRate(directorRef.current?.cyclePlaybackRate() ?? 1)}
         // filme sem galáxia a revelar (a viagem solar): o botão não nasce

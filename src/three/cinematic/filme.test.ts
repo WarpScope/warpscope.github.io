@@ -6,6 +6,7 @@ import { EN } from '../../lib/idioma/en';
 import { PT } from '../../lib/idioma/pt';
 import type { Shot } from './lerSequencia';
 import legendasDaLuz from '../../assets/voz/legendas-luz.json';
+import legendasDaVida from '../../assets/voz/legendas-vida.json';
 
 // mesmo stub e mesma razão dos vizinhos (cameraRig.test.ts): journey.ts
 // puxa world/galaxy.ts, que lê window.location.search no topo do módulo
@@ -43,24 +44,28 @@ describe('o filme como objeto (E1 da viagem solar)', () => {
     expect(filmeDe('solar').giroPeloRelogio).toBe(true);
   });
 
-  it('o luz mostra cada fala de legendas-luz.json no tempo dela, nas duas línguas, sem perder nem sobrepor', () => {
-    const { planos, duration } = filmeDe('luz').journey;
-    const { captions, overlaps } = auditarRoteiro(planos, planos.map((_, i) => filmeDe('luz').journey.inicioDoPlano(i)));
-    expect(duration).toBeCloseTo(299, 6);
+  it.each([
+    ['luz', 299, legendasDaLuz],
+    ['vida', 278, legendasDaVida],
+  ] as const)('o filme narrado %s mostra cada fala do arquivo dele no tempo dela, nas duas línguas, sem perder nem sobrepor', (id, dura, falas) => {
+    const { journey } = filmeDe(id);
+    const { planos, duration } = journey;
+    const { captions, overlaps } = auditarRoteiro(planos, planos.map((_, i) => journey.inicioDoPlano(i)));
+    expect(duration).toBeCloseTo(dura, 6);
     expect(overlaps).toEqual([]);
-    expect(captions.map((c) => c.text)).toEqual(legendasDaLuz.map(([, , , pt]) => pt));
+    expect(captions.map((c) => c.text)).toEqual(falas.map(([, , , pt]) => pt));
     captions.forEach((c, i) => {
-      expect(c.t0).toBeCloseTo(Number(legendasDaLuz[i][0]), 6);
-      expect(c.t1).toBeCloseTo(Number(legendasDaLuz[i][1]), 6);
+      expect(c.t0).toBeCloseTo(Number(falas[i][0]), 6);
+      expect(c.t1).toBeCloseTo(Number(falas[i][1]), 6);
     });
-    expect(planos.flatMap((p) => (p.captions ?? []).map((c) => c.en?.text))).toEqual(legendasDaLuz.map(([, , en]) => en));
+    expect(planos.flatMap((p) => (p.captions ?? []).map((c) => c.en?.text))).toEqual(falas.map(([, , en]) => en));
   });
 
-  it('o luz segura as ejeções do Sol; os outros filmes ficam como estavam', () => {
-    expect(filmeDe('luz').ejecoesDoSol).toBe(false);
-    expect(filmeDe('luz').seloNosControles).toBe(true);
+  it('os narrados seguram as ejeções de massa; os outros filmes ficam como estavam', () => {
+    for (const id of ['luz', 'vida']) expect(filmeDe(id).ejecoes, id).toBe(false);
+    expect(filmeDe('luz').narrado).toBe(true);
     for (const id of [undefined, 'solar', 'estelar']) {
-      expect(filmeDe(id).ejecoesDoSol, String(id)).toBeUndefined();
+      expect(filmeDe(id).ejecoes, String(id)).toBeUndefined();
     }
   });
 

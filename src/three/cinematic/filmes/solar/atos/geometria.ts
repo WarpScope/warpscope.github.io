@@ -4,7 +4,7 @@
 // `saturno.ts`, `afastamento.ts`, `epilogo.ts`) deriva dos pinos os seus pontos e números
 // nomeados; `../montar.ts` os reúne para o leitor dos roteiros.
 import * as THREE from 'three';
-import { AU_PARA_PC, eclipticaParaEquatorial } from '../../../../../lib/atlas/frameGalactico';
+import { AU_PARA_PC, eclipticaParaEquatorial, galacticaParaEquatorial } from '../../../../../lib/atlas/frameGalactico';
 import { AU_KM } from '../../../../../lib/atlas/elementosOrbitais';
 import { BODY_AXES, IAU_ORIENTATIONS, type IauOrientation } from '../../../../../lib/atlas/iauOrientation';
 import { baseCorpoEquatorial } from '../../../../../lib/atlas/orientacao';
@@ -72,6 +72,7 @@ export const R_TITA = raioPc('titan');
 export const R_JAPETO = raioPc('iapetus');
 /** o polo norte da eclíptica na cena (equatorial J2000): o cima do filme */
 export const CIMA_DA_ECLIPTICA = new THREE.Vector3(...eclipticaParaEquatorial([0, 0, 1])).normalize();
+export const POLO_DA_GALAXIA = new THREE.Vector3(...galacticaParaEquatorial([0, 0, 1])).normalize();
 
 // Referencial dos anéis de Saturno no céu dos atos de fora (JD2): E aponta
 // o Sol no plano do anel, P é o polo; a face acesa dos anéis é a SUL (o Sol
@@ -88,17 +89,27 @@ export const emSaturno = (raio: number, azGraus: number, altura: number) => SATU
 
 /**
  * A INCLINAÇÃO QUE PÕE `cima` NO ALTO DO QUADRO: a câmera do rig tem o polo
- * da eclíptica por cima; esta é a rotação (radianos, a de `inclinacao`) que
+ * da eclíptica por cima (ou o da galáxia, no plano com `"polo": "galaxia"`:
+ * obrigatório a menos de ~30° do da eclíptica); esta é a rotação (radianos, a de `inclinacao`) que
  * leva o cima do rig para a projeção de `cima` no quadro, olhando de `pos`
  * para `mira`.
  */
-export function inclinacaoPara(pos: THREE.Vector3, mira: THREE.Vector3, cima: THREE.Vector3): number {
+export function inclinacaoPara(pos: THREE.Vector3, mira: THREE.Vector3, cima: THREE.Vector3, polo = CIMA_DA_ECLIPTICA): number {
   const frente = ate(pos, mira);
-  const direita = new THREE.Vector3().crossVectors(frente, CIMA_DA_ECLIPTICA).normalize();
+  const direita = new THREE.Vector3().crossVectors(frente, polo).normalize();
   const alto = new THREE.Vector3().crossVectors(direita, frente);
   const quer = perpendicular(cima, frente);
   return Math.atan2(-quer.dot(direita), quer.dot(alto));
 }
+
+/** a inclinação `para`, a que se chega de `de` pelo lado curto: uma rampa de
+ *  +180° a −180° daria uma volta inteira no céu */
+export const peloLadoCurto = (de: number, para: number) => de + Math.atan2(Math.sin(para - de), Math.cos(para - de));
+
+/** a direção em que se vê a borda de um corpo, a `raios` do centro dele, no lado
+ *  `frente`; `sob` é o versor do centro à câmera, ortogonal a `frente` */
+export const naBorda = (sob: THREE.Vector3, frente: THREE.Vector3, raios: number) =>
+  sob.clone().multiplyScalar(-Math.sqrt(1 - raios ** -2)).addScaledVector(frente, 1 / raios);
 
 /** uma direção do céu e o lugar dela na imagem: x e y em % da largura e da
  *  altura, da esquerda e do alto — a notação do roteiro */
@@ -114,7 +125,8 @@ export const raiosPara = (fracao: number, lente: number) => 1 / Math.sin(Math.at
  * câmera: longe o bastante para um movimento curto não a girar.
  */
 export function enquadrar(
-  pos: THREE.Vector3, lente: number, aspecto: number, a: NoQuadro, b: NoQuadro | THREE.Vector3, alcance: number
+  pos: THREE.Vector3, lente: number, aspecto: number, a: NoQuadro, b: NoQuadro | THREE.Vector3, alcance: number,
+  polo = CIMA_DA_ECLIPTICA
 ): { mira: THREE.Vector3; inclinacao: number } {
   const t = Math.tan(rad(lente / 2));
   const naCamera = ([, x, y]: NoQuadro) => versor(new THREE.Vector3((x / 50 - 1) * t * aspecto, (1 - y / 50) * t, -1));
@@ -126,7 +138,34 @@ export function enquadrar(
   const [camB, mundoB] = b instanceof THREE.Vector3 ? [new THREE.Vector3(0, 1, 0), b] : [naCamera(b), b[0]];
   const giro = base(versor(a[0]), mundoB).multiply(base(naCamera(a), camB).transpose());
   const mira = pos.clone().addScaledVector(new THREE.Vector3(0, 0, -1).applyMatrix4(giro), alcance);
-  return { mira, inclinacao: inclinacaoPara(pos, mira, new THREE.Vector3(0, 1, 0).applyMatrix4(giro)) };
+  return { mira, inclinacao: inclinacaoPara(pos, mira, new THREE.Vector3(0, 1, 0).applyMatrix4(giro), polo) };
+}
+
+// ================= O BRILHO DO SOL NO MAR =================
+// O ponto do mar onde a normal divide ao meio o Sol e a câmera; tudo relativo
+// ao centro da Terra, com `sol` o versor dela ao Sol.
+/** a câmera, a `raio` do centro, no raio que o mar reflete do brilho `n` (versor) */
+export function cameraDoBrilho(n: THREE.Vector3, sol: THREE.Vector3, raio: number) {
+  const refletido = n.clone().multiplyScalar(2 * n.dot(sol)).sub(sol);
+  const nr = n.dot(refletido);
+  const ao = -nr * R_TERRA + Math.sqrt((nr * R_TERRA) ** 2 + raio ** 2 - R_TERRA ** 2);
+  return n.clone().multiplyScalar(R_TERRA).addScaledVector(refletido, ao);
+}
+/** o versor do brilho visto da câmera em `c`: bissecção do ângulo a partir do
+ *  ponto sob a câmera, para o lado do Sol */
+export function brilhoNoMar(c: THREE.Vector3, sol: THREE.Vector3) {
+  const sob = versor(c);
+  const paraOSol = perpendicular(sol, sob);
+  const erroEm = (graus: number) => {
+    const n = girar(sob, paraOSol, graus);
+    return n.angleTo(sol) - n.angleTo(c.clone().addScaledVector(n, -R_TERRA));
+  };
+  let [lo, hi] = [0, THREE.MathUtils.radToDeg(sob.angleTo(sol))];
+  for (let k = 0; k < 60; k++) {
+    const meio = (lo + hi) / 2;
+    if (erroEm(meio) > 0) lo = meio; else hi = meio;
+  }
+  return girar(sob, paraOSol, (lo + hi) / 2);
 }
 
 /** o raio do Sol, em pc */

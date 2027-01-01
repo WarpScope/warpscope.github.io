@@ -102,6 +102,8 @@ export const EN: Record<keyof typeof PT, string> = {
   'hud.fim.galactico.credito': 'Catalog positions and a reconstruction of the Milky Way',
   'hud.fim.endereco.linha': 'This is where we see it all from.',
   'hud.fim.endereco.credito': 'A journey through the WarpScope universe',
+  'hud.filme.vida.titulo': 'The Lives of Stars',
+  'hud.fim.vida.linha': 'The smallest stars live the longest.',
   'hud.fim.estelar.linha': 'Every star is a place.',
   'hud.fim.estelar.credito': 'stars, clusters and nebula in their real places · surfaces from each star’s measurements',
   'hud.fim.reviver': 'Watch it again',
