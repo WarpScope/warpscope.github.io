@@ -79,6 +79,9 @@ const manifestPath = path.join(publicDirectory, 'data', 'atlas', 'texturas.json'
 // derivada dela (escada/webp) rebaixa para 'derivado' na emissão.
 const ATRIBUICAO_SSS =
   'Texturas: Solar System Scope (solarsystemscope.com/textures), CC BY 4.0.';
+// Os mapas globais do Hubble de Urano e Netuno (OPAL, doi:10.17909/T9G593).
+const ATRIBUICAO_OPAL =
+  'Mapas do Hubble: NASA, ESA, A. A. Simon e M. H. Wong, programa OPAL (doi:10.17909/T9G593), CC BY 4.0, com o tom tirado deles pelo app.';
 // A citação que a NOAA pede para o ETOPO 2022 (`.cache/terra/FONTES.json`).
 const ATRIBUICAO_ETOPO =
   'Relevo: NOAA National Centers for Environmental Information. 2022: ETOPO 2022 15 Arc-Second Global Relief Model. ' +
@@ -164,11 +167,11 @@ const ORIGENS = {
     proveniencia: 'medido',
   },
   'venus/map': {
-    fonte: 'Solar System Scope — 4k_venus_atmosphere (topo de nuvens)',
+    fonte: 'Solar System Scope — 4k_venus_atmosphere (topo de nuvens), com o contraste reduzido e a cor creme do visível',
     url: 'https://www.solarsystemscope.com/textures/download/4k_venus_atmosphere.jpg',
     licenca: 'CC BY 4.0',
-    atribuicao: ATRIBUICAO_SSS,
-    proveniencia: 'medido',
+    atribuicao: `${ATRIBUICAO_SSS} Contraste e cor alterados pelo app.`,
+    proveniencia: 'derivado',
   },
   'mars/map': {
     fonte: 'Solar System Scope — 8k_mars',
@@ -288,18 +291,18 @@ const ORIGENS = {
     proveniencia: 'medido',
   },
   'uranus/map': {
-    fonte: 'Solar System Scope — 2k_uranus (incumbente; sem 8k SSS)',
-    url: 'https://www.solarsystemscope.com/textures/download/2k_uranus.jpg',
+    fonte: 'Hubble, programa OPAL — mapas globais de Urano de 19/10/2026 (F467M, F547M e F657N), o tom por latitude',
+    url: 'https://archive.stsci.edu/hlsp/opal',
     licenca: 'CC BY 4.0',
-    atribuicao: ATRIBUICAO_SSS,
-    proveniencia: 'medido',
+    atribuicao: ATRIBUICAO_OPAL,
+    proveniencia: 'derivado',
   },
   'neptune/map': {
-    fonte: 'Solar System Scope — 2k_neptune (incumbente; sem 8k SSS)',
-    url: 'https://www.solarsystemscope.com/textures/download/2k_neptune.jpg',
+    fonte: 'Hubble, programa OPAL — mapas globais de Netuno de 31/08/2026 (F467M, F547M e F657N), o tom por latitude; manchas e nuvens de 1989 do Solar System Scope (2k_neptune)',
+    url: 'https://archive.stsci.edu/hlsp/opal',
     licenca: 'CC BY 4.0',
-    atribuicao: ATRIBUICAO_SSS,
-    proveniencia: 'medido',
+    atribuicao: `${ATRIBUICAO_OPAL} Manchas e nuvens: Solar System Scope (solarsystemscope.com/textures), CC BY 4.0, com a cor alterada pelo app.`,
+    proveniencia: 'derivado',
   },
   // ---- F5 (luas). NASA 3D Resources, crédito redigido. 2k_titan /
   // 2k_europa sem licença NÃO entram; o mosaico Cassini de Titã fica
@@ -389,11 +392,11 @@ const ORIGENS = {
   },
   'iapetus/map': {
     fonte:
-      'Mosaico global Cassini de Jápeto (Paul Schenk, PIA18436) — cor realçada IR/UV, graduada para cor natural no projeto Saturn',
-    url: 'https://github.com/fgferre/Saturn',
-    licenca: 'domínio público (NASA/JPL-Caltech/SSI/LPI)',
+      'Mosaicos globais de Jápeto: o tom da Cassini (Paul Schenk, PIA18436) e o desenho do Cassini/Voyager da USGS (783 m), encaixado nele pelo app',
+    url: 'https://astrogeology.usgs.gov/search/map/iapetus_cassini_voyager_global_mosaic_803m',
+    licenca: 'domínio público (NASA/JPL-Caltech/SSI/LPI/USGS)',
     atribuicao:
-      'Mosaico: NASA/JPL-Caltech/Space Science Institute/Lunar and Planetary Institute (Paul Schenk, PIA18436). Graduação de cor: projeto Saturn (Felipe Ferreira).',
+      'Mosaicos: NASA/JPL-Caltech/Space Science Institute/Lunar and Planetary Institute (Paul Schenk, PIA18436) e USGS Astrogeology (Cassini/Voyager). Junção e cor: Felipe Ferreira.',
     proveniencia: 'derivado',
   },
   'miranda/map': {

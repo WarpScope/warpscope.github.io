@@ -66,6 +66,7 @@ import {
   CASCA_DO_AR_FRAG,
   CASCA_DO_AR_VERT,
   GLSL_AR_DOS_MUNDOS,
+  SO_ATMOSFERA,
   bordaDoAr,
   filtrarPeloAr,
   uniformsDoAr,
@@ -1180,11 +1181,14 @@ export class RochosoResolvido {
         if (tex) {
           u.uMapaDia.value = tex;
           // o tamanho anotado na carga (texturas.ts): o bitmap já pode ter
-          // subido e fechado, e a imagem fechada mede 0×0
-          (u.uTamanhoDoMapa.value as THREE.Vector2).set(
-            (tex.userData.largura as number | undefined) ?? 0,
-            (tex.userData.altura as number | undefined) ?? 0
-          );
+          // subido e fechado, e a imagem fechada mede 0×0. Nuvem e névoa
+          // ficam no zero: o grão do close é de chão
+          if (!SO_ATMOSFERA.has(this.config.id)) {
+            (u.uTamanhoDoMapa.value as THREE.Vector2).set(
+              (tex.userData.largura as number | undefined) ?? 0,
+              (tex.userData.altura as number | undefined) ?? 0
+            );
+          }
         }
         // o lote é ATÔMICO (texturas.ts): ou veio inteiro, ou nenhum —
         // cinco com horizonte, três com relevo de vértice, dois com

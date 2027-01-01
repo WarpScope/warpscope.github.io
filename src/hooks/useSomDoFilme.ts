@@ -197,6 +197,21 @@ export class Faixa {
 }
 
 /**
+ * O iPhone (Safari 16.4+) cala o Web Audio com a chave de silencioso; um filme
+ * toca mesmo assim, como o vídeo de qualquer página. Devolve o que desfaz.
+ */
+export function tocarComoVideo(): () => void {
+  const sessao = (navigator as Navigator & { audioSession?: { type: string } }).audioSession;
+  if (!sessao) return () => {};
+  const antes = sessao.type;
+  sessao.type = 'playback';
+  return () => {
+    // trocado por outro motivo no meio, o tipo é de quem trocou
+    if (sessao.type === 'playback') sessao.type = antes;
+  };
+}
+
+/**
  * O SOM do filme `luz`: a voz-guia e a música, cada uma numa faixa que SEGUE
  * o relógio dele, nunca o contrário. Nascem ligadas (pedido do dono, 28/12) e
  * esperam o primeiro toque; só tocam a 1× e nunca mudam de velocidade. A
@@ -206,6 +221,8 @@ export function useSomDoFilme(directorRef: RefObject<Director | null>, disponive
   const [vozPedida, setVoz] = useState(true);
   const [musicaPedida, setMusica] = useState(true);
   const mesa = useRef<{ voz: Faixa; comVoz: Faixa; inteira: Faixa } | null>(null);
+  /** desfaz a sessão de filme; só existe enquanto o filme tem som */
+  const soltarSessao = useRef<(() => void) | null>(null);
   const pedido = useRef({ voz: vozPedida, musica: musicaPedida });
   const ligado = disponivel && (vozPedida || musicaPedida);
 
@@ -216,11 +233,8 @@ export function useSomDoFilme(directorRef: RefObject<Director | null>, disponive
   }, []);
 
   const abrirMesa = useCallback(() => {
+    soltarSessao.current ??= tocarComoVideo();
     if (mesa.current) return mesa.current;
-    // o iPhone (Safari 16.4+) cala o Web Audio com a chave de silencioso; um
-    // filme toca mesmo assim, como o vídeo de qualquer página
-    const sessao = (navigator as Navigator & { audioSession?: { type: string } }).audioSession;
-    if (sessao) sessao.type = 'playback';
     const ctx = new AudioContext();
     const semVoz = () => pedir(false, pedido.current.musica);
     const semMusica = () => pedir(pedido.current.voz, false);
@@ -317,6 +331,8 @@ export function useSomDoFilme(directorRef: RefObject<Director | null>, disponive
       window.removeEventListener('click', aoTocar, true);
       window.removeEventListener('keydown', aoTocar, true);
       calarTudo();
+      soltarSessao.current?.();
+      soltarSessao.current = null;
     };
   }, [ligado, directorRef, abrirMesa, liberar]);
 

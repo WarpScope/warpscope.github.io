@@ -45,6 +45,10 @@ export const EM_INGLES = new Map([
     'domínio público (NASA/JPL-Caltech/SSI/LPI)',
     'public domain (NASA/JPL-Caltech/SSI/LPI)',
   ],
+  [
+    'domínio público (NASA/JPL-Caltech/SSI/LPI/USGS)',
+    'public domain (NASA/JPL-Caltech/SSI/LPI/USGS)',
+  ],
   ['domínio público, com citação obrigatória', 'public domain, citation required'],
   [
     'dado NASA PDS, com citação obrigatória; montagem: código do autor (Felipe Ferreira)',
@@ -97,16 +101,16 @@ export const EM_INGLES = new Map([
   ['Solar System Scope — 8k_jupiter', 'Solar System Scope — 8k_jupiter'],
   ['Solar System Scope — 8k_saturn', 'Solar System Scope — 8k_saturn'],
   [
-    'Solar System Scope — 4k_venus_atmosphere (topo de nuvens)',
-    'Solar System Scope — 4k_venus_atmosphere (cloud tops)',
+    'Solar System Scope — 4k_venus_atmosphere (topo de nuvens), com o contraste reduzido e a cor creme do visível',
+    'Solar System Scope — 4k_venus_atmosphere (cloud tops), with reduced contrast and the cream color of visible light',
   ],
   [
-    'Solar System Scope — 2k_uranus (incumbente; sem 8k SSS)',
-    'Solar System Scope — 2k_uranus (incumbent; SSS has no 8k)',
+    'Hubble, programa OPAL — mapas globais de Urano de 19/10/2026 (F467M, F547M e F657N), o tom por latitude',
+    'Hubble, OPAL program — global maps of Uranus from October 19, 2026 (F467M, F547M, and F657N), the tone by latitude',
   ],
   [
-    'Solar System Scope — 2k_neptune (incumbente; sem 8k SSS)',
-    'Solar System Scope — 2k_neptune (incumbent; SSS has no 8k)',
+    'Hubble, programa OPAL — mapas globais de Netuno de 31/08/2026 (F467M, F547M e F657N), o tom por latitude; manchas e nuvens de 1989 do Solar System Scope (2k_neptune)',
+    'Hubble, OPAL program — global maps of Neptune from August 31, 2026 (F467M, F547M, and F657N), the tone by latitude; 1989 spots and clouds from Solar System Scope (2k_neptune)',
   ],
   [
     'Solar System Scope — 8k_earth_specular_map.tif via Wayback Machine, INVERTIDO (negate) para roughness — o SSS pinta oceano claro (=reflexivo) e o roughnessMap espera 0=espelho',
@@ -293,8 +297,8 @@ export const EM_INGLES = new Map([
     'Cassini global mosaic of Rhea (Paul Schenk, PIA18438) — IR/UV enhanced color, graded to natural color in the Saturn project',
   ],
   [
-    'Mosaico global Cassini de Jápeto (Paul Schenk, PIA18436) — cor realçada IR/UV, graduada para cor natural no projeto Saturn',
-    'Cassini global mosaic of Iapetus (Paul Schenk, PIA18436) — IR/UV enhanced color, graded to natural color in the Saturn project',
+    'Mosaicos globais de Jápeto: o tom da Cassini (Paul Schenk, PIA18436) e o desenho do Cassini/Voyager da USGS (783 m), encaixado nele pelo app',
+    'Global mosaics of Iapetus: the tone from Cassini (Paul Schenk, PIA18436) and the detail from the USGS Cassini/Voyager mosaic (783 m), fitted onto it by the app',
   ],
 
   // ---- fontes: Ceres e Vesta ----------------------------------------
@@ -633,6 +637,18 @@ export const EM_INGLES = new Map([
     'Textures: Solar System Scope (solarsystemscope.com/textures), CC BY 4.0.',
   ],
   [
+    'Texturas: Solar System Scope (solarsystemscope.com/textures), CC BY 4.0. Contraste e cor alterados pelo app.',
+    'Textures: Solar System Scope (solarsystemscope.com/textures), CC BY 4.0. Contrast and color changed by the app.',
+  ],
+  [
+    'Mapas do Hubble: NASA, ESA, A. A. Simon e M. H. Wong, programa OPAL (doi:10.17909/T9G593), CC BY 4.0, com o tom tirado deles pelo app.',
+    'Hubble maps: NASA, ESA, A. A. Simon, and M. H. Wong, OPAL program (doi:10.17909/T9G593), CC BY 4.0, with the tone taken from them by the app.',
+  ],
+  [
+    'Mapas do Hubble: NASA, ESA, A. A. Simon e M. H. Wong, programa OPAL (doi:10.17909/T9G593), CC BY 4.0, com o tom tirado deles pelo app. Manchas e nuvens: Solar System Scope (solarsystemscope.com/textures), CC BY 4.0, com a cor alterada pelo app.',
+    'Hubble maps: NASA, ESA, A. A. Simon, and M. H. Wong, OPAL program (doi:10.17909/T9G593), CC BY 4.0, with the tone taken from them by the app. Spots and clouds: Solar System Scope (solarsystemscope.com/textures), CC BY 4.0, with the color changed by the app.',
+  ],
+  [
     'Textura: NASA 3D Resources — NASA/JPL-Caltech.',
     'Texture: NASA 3D Resources — NASA/JPL-Caltech.',
   ],
@@ -661,8 +677,8 @@ export const EM_INGLES = new Map([
     'Mosaic: NASA/JPL-Caltech/Space Science Institute/Lunar and Planetary Institute (Paul Schenk, PIA18438). Color grading: Saturn project (Felipe Ferreira).',
   ],
   [
-    'Mosaico: NASA/JPL-Caltech/Space Science Institute/Lunar and Planetary Institute (Paul Schenk, PIA18436). Graduação de cor: projeto Saturn (Felipe Ferreira).',
-    'Mosaic: NASA/JPL-Caltech/Space Science Institute/Lunar and Planetary Institute (Paul Schenk, PIA18436). Color grading: Saturn project (Felipe Ferreira).',
+    'Mosaicos: NASA/JPL-Caltech/Space Science Institute/Lunar and Planetary Institute (Paul Schenk, PIA18436) e USGS Astrogeology (Cassini/Voyager). Junção e cor: Felipe Ferreira.',
+    'Mosaics: NASA/JPL-Caltech/Space Science Institute/Lunar and Planetary Institute (Paul Schenk, PIA18436) and USGS Astrogeology (Cassini/Voyager). Blending and color: Felipe Ferreira.',
   ],
   [
     'Topografia: Weirich, J. R., Gaskell, R. W., Palmer, E. E. & Domingue, D. L. (2025), Mimas SPC Shape Model and Assessment Products V1.0, NASA PDS Small Bodies Node, doi 10.26033/y8wv-r303. Mapa equiretangular assado pelo app (Felipe Ferreira), como razão sobre o elipsoide do app.',
@@ -751,8 +767,21 @@ export const EM_INGLES = new Map([
     'there is no photo of the surface: the map is a generative-AI illustration from the known facts (size, albedo, color, craters seen from afar) — nothing here is a measurement',
   ],
   [
-    'é o topo de nuvens, não o chão: a superfície de Vênus não tem foto em luz visível — o que existe é radar, e radar não é cor',
-    'this is the cloud tops, not the ground: the surface of Venus has no photograph in visible light — what exists is radar, and radar is not color',
+    'é o topo de nuvens, não o chão; as marcas são as que aparecem no ultravioleta, com menos contraste e em tom creme: a olho nu as nuvens são quase lisas; só a cor média é medida',
+    'this is the cloud tops, not the ground; the markings are the ones seen in ultraviolet, with less contrast and in a cream tone: to the eye the clouds are almost smooth; only the mean color is measured',
+  ],
+  // 01/01/2027 — Urano e Netuno pelo Hubble; Jápeto com os dois mosaicos
+  [
+    'o tom de cada latitude vem dos mapas do Hubble de outubro de 2026, em três cores; o Hubble só vê o norte, e o sul repete o último tom medido',
+    'the tone at each latitude comes from Hubble maps taken in October 2026, in three colors; Hubble only sees the north, and the south repeats the last measured tone',
+  ],
+  [
+    'o tom de cada latitude vem dos mapas do Hubble de agosto de 2026; a grande mancha escura e as nuvens são um desenho das que a Voyager viu em 1989 e que já sumiram; acima de 47° norte o tom é repetido',
+    'the tone at each latitude comes from Hubble maps taken in August 2026; the great dark spot and the clouds are a drawing of those Voyager saw in 1989, now gone; above 47° north the tone is repeated',
+  ],
+  [
+    'foto em cinza, tingida com a cor medida: os tons largos vêm do mosaico da Cassini de Paul Schenk, com a diferença entre os dois lados esticada até a medida, e o desenho fino, do mosaico da USGS, com o contraste ajustado pelo app',
+    'gray photograph, tinted with the measured color: the broad tones come from Paul Schenk’s Cassini mosaic, with the difference between the two sides stretched to the measured one, and the fine detail from the USGS mosaic, with contrast adjusted by the app',
   ],
   // 31/12/2026 — o gelo de Marte com o piso do vermelho da régua
   [

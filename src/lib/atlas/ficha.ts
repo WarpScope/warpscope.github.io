@@ -120,7 +120,7 @@ import {
   perieliosEmVolta,
   periodoEmDias,
 } from '../cometas';
-import { AR_DOS_MUNDOS } from './arDosMundos';
+import { AR_DOS_MUNDOS, SO_ATMOSFERA } from './arDosMundos';
 import { CLAREADO_DO_LADO_ESCURO } from './luzDaVisita';
 import { REGUA_DOS_MAPAS, alvoDoMapa, type Matiz, type MedidaDoCorpo } from './reguaDosMapas';
 import RELATORIO_DA_REGUA from './reguaDosMapas.relatorio.json';
@@ -810,8 +810,7 @@ function comPartes(
 
 /**
  * A POLÍTICA DA RÉGUA (`matiz`, reguaDosMapas.ts) na língua do selo: a foto
- * em cor verdadeira só tem a média movida para a medida (com
- * `faixasDoTratamento`, só a média vale, e o selo cai); a tinta é o
+ * em cor verdadeira só tem a média movida para a medida; a tinta é o
  * desenho da foto em cinza tingido pela cor medida, um método declarado;
  * a família esculpida não tem mapa nenhum por baixo.
  */
@@ -830,14 +829,6 @@ const GAMA_DA_REGUA: Readonly<Partial<Record<string, { gama: number }>>> = RELAT
  * "S(H,G), G = 0.32".
  */
 const PICO_POR_MODELO = /H,G/;
-
-/**
- * ONDE O QUE SE VÊ É ATMOSFERA: os quatro gigantes, o topo de nuvens de
- * Vênus e a névoa de Titã. Para eles a linha do relevo não se aplica — o
- * chão, mesmo onde o radar o mediu, não aparece na imagem —, e dizer
- * "liso" confessaria a falta de um mapa que nada mudaria na tela.
- */
-const SO_ATMOSFERA = new Set(['jupiter', 'saturn', 'uranus', 'neptune', 'venus', 'titan']);
 
 /**
  * A FRASE DO MANIFESTO NA LÍNGUA DE AGORA (item 130/F4), com o pt-BR de
@@ -926,9 +917,8 @@ function linhaDaCor(
       ? comPartes(linha(rotulo, nota.frase, nota.tier, t('ficha.fonte.bancada')), mapa?.partes)
       : linha(rotulo, t('ficha.cor.foraDaRegua'), null);
   }
-  const politica = regua.faixasDoTratamento ? 'derivado' : TIER_DA_POLITICA[regua.matiz];
-  const metodo = regua.faixasDoTratamento ? 'faixasDoTratamento' : regua.matiz;
-  const daRegua = t(`ficha.cor.${metodo}` as 'ficha.cor.foto', {
+  const politica = TIER_DA_POLITICA[regua.matiz];
+  const daRegua = t(`ficha.cor.${regua.matiz}`, {
     fonte: decimaisDoIdioma(regua.fonteDaCor),
   });
   if (!nota) return linha(rotulo, daRegua, politica);

@@ -22,5 +22,5 @@
 - Aparelho de verdade: celular deitado (o rodapé quebra em três linhas) e com texto a 140 %; botões que afundam no iPhone e "movimento reduzido" do sistema; custo do ar da Terra em profundidade (~+9 ms no Mac) e se a Alta deve voltar ao ar clássico; pedras dos anéis; Safari e Firefox.
 - S2 sai com o mesmo brilho das estrelas vizinhas (foto de 31/12 em `capturas/conferencia-pendencias-1231/`).
 - Não refeito na rodada de fotos de 31/12: capa Céu parada ~3 s durante a carga, e o reflexo do Sol no mar em vista rasante estourando em bloco salmão (falta a pose exata).
+- Urano, Netuno e Vênus de muito perto (~1,25 raio): a compressão dos mapas deixa blocos leves, como antes do item 230; um pouco de grão no shader os esconderia (`capturas/quatro-mundos-0101/perto-antes-depois.jpg`).
 - iPhone no silencioso: o filme já pede para tocar (`navigator.audioSession`, 31/12); falta ouvir num aparelho.
-- Jápeto: o quadrado de crateras com borda reta no lado escuro (`capturas/escolhas-1231/japeto-antes-agora-v2.jpg`) é o limite de uma foto da Cassini na imagem de cor, não o relevo; consertar é refazer a imagem (item 230).

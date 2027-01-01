@@ -216,7 +216,7 @@ export const PT = {
   'ajustes.sujeiraDaLente': 'Sujeira da lente',
   'ajustes.estrelas': 'Estrelas',
   'ajustes.estrelasNota':
-    'O desenho da luz das estrelas mais brilhantes. Cruz: os quatro raios dos filmes. James Webb (padrão) e Hubble: os raios que cada telescópio produz nas fotos, calculados pela forma do espelho e das hastes dele. Olho: a luz macia, sem raios, calculada pela pupila. Os raios são do instrumento, não da estrela. O Sol não muda.',
+    'O desenho da luz das estrelas mais brilhantes. Cruz: os quatro raios dos filmes; com a lente Redonda ou a Anamórfica, os raios dela. James Webb (padrão) e Hubble: os raios que cada telescópio produz nas fotos, calculados pela forma do espelho e das hastes dele. Olho: a luz macia, sem raios, calculada pela pupila. Os raios são do instrumento, não da estrela. O Sol não muda.',
   'ajustes.estrelas.cruz': 'Cruz',
   'ajustes.estrelas.webb': 'James Webb',
   'ajustes.estrelas.hubble': 'Hubble',
@@ -725,8 +725,6 @@ export const PT = {
   'ficha.relevo.semMapa': 'sem mapa de relevo: o que se vê é a malha feita por código, sem medida',
   'ficha.relevo.semDefeito': 'mapa de relevo medido; a bancada não achou defeito',
   'ficha.cor.foto': 'foto em cor verdadeira, média medida — {fonte}',
-  'ficha.cor.faixasDoTratamento':
-    'só a cor média é medida; os tons das faixas vêm do tratamento do mapa, não do planeta — {fonte}',
   'ficha.cor.tinta': 'desenho da foto em cinza, tingido com a cor medida — {fonte}',
   'ficha.cor.esculpido': 'cor da família de regolito, sem mapa — {fonte}',
   'ficha.cor.foraDaRegua':

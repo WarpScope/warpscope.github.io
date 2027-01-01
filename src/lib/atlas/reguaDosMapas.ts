@@ -71,8 +71,6 @@ export interface MedidaDoCorpo {
   RG: number | { VRc: number };
   fonteDaCor: string;
   matiz: Matiz;
-  /** a média é a medida, mas a variação de cor entre as faixas nasceu do tratamento do mapa (a ficha o confessa) */
-  faixasDoTratamento?: true;
   /** de onde vem o mapa, que decide o matiz */
   fonteDoMapa: string;
   confianca: string;
@@ -103,7 +101,8 @@ export const REGUA_DOS_MAPAS: Readonly<Record<string, MedidaDoCorpo>> = {
   venus: {
     valor: 0.689, S: 1, fonteDoNivel: 'Mallama+2017 (p V)', // topo de nuvens, sem pico de regolito
     BG: { BV: 0.7 }, RG: { VRc: 0.35 }, fonteDaCor: 'Mallama+2017',
-    matiz: 'tinta', fonteDoMapa: 'Solar System Scope 4k (atmosphere)', confianca: 'alta', // feições do UV, não do visível
+    // as marcas são as do UV, com menos contraste no vermelho que no azul (creme, não cinza): a cor delas fica
+    matiz: 'foto', fonteDoMapa: 'Solar System Scope 4k (atmosphere)', confianca: 'alta',
   },
   moon: {
     valor: 0.113, S: 1, fonteDoNivel: 'Lane & Irvine 1973', // fase zero, sem o surto
@@ -144,15 +143,13 @@ export const REGUA_DOS_MAPAS: Readonly<Record<string, MedidaDoCorpo>> = {
   uranus: {
     valor: 0.488, S: 1, fonteDoNivel: 'Mallama+2017 (p V)',
     BG: { BV: 0.5 }, RG: { VRc: -0.27 }, fonteDaCor: 'Mallama+2017',
-    matiz: 'foto', fonteDoMapa: 'Solar System Scope 2k', confianca: 'alta',
+    matiz: 'foto', fonteDoMapa: 'Hubble OPAL 2026', confianca: 'alta',
   },
   neptune: {
     valor: 0.442, S: 1, fonteDoNivel: 'Mallama+2017 (p V)',
     BG: { BV: 0.39 }, RG: { VRc: -0.33 }, fonteDaCor: 'Mallama+2017',
-    // nivelar cada canal abriu as faixas do mapa de 18° para 95° de matiz (turquesa a lilás); o Netuno
-    // real é quase uniforme, pouco mais azul que Urano (Irwin+2024, doi:10.1093/mnras/stad3761)
-    faixasDoTratamento: true,
-    matiz: 'foto', fonteDoMapa: 'Solar System Scope 2k (Voyager)', confianca: 'média alta, faixas baixa',
+    // quase uniforme, pouco mais azul que Urano (Irwin+2024, doi:10.1093/mnras/stad3761)
+    matiz: 'foto', fonteDoMapa: 'Hubble OPAL 2026; Solar System Scope 2k (Voyager)', confianca: 'alta',
   },
   // ---- os galileanos (S = 1 suposto: se o p trouxer o pico, caem 20–30 %)
   io: {
@@ -222,7 +219,7 @@ export const REGUA_DOS_MAPAS: Readonly<Record<string, MedidaDoCorpo>> = {
     valor: (0.04 + 0.38) / 2, S: 1, fonteDoNivel: 'mean(Blackburn+2011, Buratti 2005)',
     nivelDerivado: true, // a média de duas âncoras de terreno, não uma medida do corpo
     BG: 0.9, RG: 1.03, fonteDaCor: 'VIMS',
-    matiz: 'tinta', fonteDoMapa: SCHENK, confianca: 'baixa-média',
+    matiz: 'tinta', fonteDoMapa: `${SCHENK}; USGS Cassini/Voyager mosaic`, confianca: 'baixa-média',
     ancora: {
       razao: 0.38 / 0.04,
       clara: { nome: 'o hemisfério traseiro (a metade clara do mapa)', lat: [-90, 90], lonE: [0, 180] },

@@ -1,4 +1,14 @@
-WarpScope — Raios das estrelas, desde 31/12/2026
+WarpScope — Quatro mundos (item 230), desde 01/01/2027
+
+## Quatro mundos e os acertos do Codex — publicado em 01/01/2027 (PR 24)
+- **Pedido (01/01):** *"peça para o codex conferir até aqui e vamos para a próxima etapa da fila"*. O Codex achou quatro pontos no que foi publicado (BC7 mapa por mapa, S2 no desenho escolhido, som do iPhone ao sair do filme, dica da Cruz), todos acertados: `capturas/acertos-codex-0101/resultado.md`. A fila era o 230.
+- **Netuno:** as faixas lilás e turquesa eram do tratamento da imagem. O tom de cada latitude agora é o do Hubble (OPAL, 31/08/2026), um azul quase uniforme; a mancha e as nuvens são o desenho das que a Voyager viu em 1989, confessado na Ficha. Só com o Hubble ele ficava liso demais de perto.
+- **Urano:** o tom por latitude do Hubble (19/10/2026), com a calota norte clara. O sul, que o Hubble não vê, repete o último tom medido.
+- **Jápeto:** o tom segue o de Schenk e o desenho é o do mosaico Cassini/Voyager da USGS; somem os recortes retos entre as fotos, e o lado escuro ganha crateras. O relevo é o mesmo e segue lendo `fonte/iapetus-cor.jpg`.
+- **Vênus:** nuvens creme, com as marcas do ultravioleta mais fracas; a Ficha diz que a olho nu são quase lisas. **Titã:** a mesma imagem. Os dois perderam o granulado de perto.
+- **Escolhas dele (01/01):** *"Ok"* a baixar os mapas; *"Sim!"* a gravar as quatro imagens no ramo, sem publicar.
+- **Conferido:** 4.681 testes, tipos, lint e pacote; fotos dos quatro em `capturas/quatro-mundos-0101/gravado/`. De perto, a compressão deixa blocos leves, como antes (`BACKLOG.md`).
+- **Publicar (01/01):** *"Pode"*, à pergunta "Posso publicar no site as quatro imagens novas junto com os quatro consertos do Codex?". **Falta:** ouvir o som do filme num iPhone de verdade.
 
 ## Raios das estrelas — publicado em 01/01/2027 (PR 23)
 - **Decisão (31/12):** *"goxtei de todas as opcoes, vamos deixar todas no cofngi e escolhemos dentro do app"*. Ajustes · Imagem · Estrelas: Cruz, James Webb, Hubble e Olho (`?estrelas=cruz|hubble|olho`). Depois de ver no app: *"James Webb / Vira o padrão; os outros três ficam no menu. Não publico nada"*.
@@ -40,7 +50,6 @@ WarpScope — Raios das estrelas, desde 31/12/2026
 - **Letra:** 500 onde se pedia 600 e 650, pesos que não existem aqui; a imagem não muda.
 - **iPhone no silencioso:** o filme pede para tocar mesmo assim (`navigator.audioSession`). **Não testado em aparelho.**
 - **Tirados da lista por não procederem:** as laterais do celular deitado (a página não usa `viewport-fit=cover`, o Safari já recua) e o `dispose` do portador em `texturas.ts` (essa textura nunca vai à placa). Tritão lavando na luz assistida é a claridade medida dele (albedo 0,72); mudar pediria exposição por corpo, que o NORTE proíbe, e ele disse para deixar como está.
-- **Jápeto:** a borda reta não é relevo: é o limite de uma foto da Cassini dentro da imagem de cor. Vai com o item 230.
 - **Próxima obra, dos dois:** peso e memória (144 e os picos de memória), depois as imagens (230). Perguntas antigas: anel verde fora da faixa, não; rotação das estrelas pelo relógio, arquivada (31/12, palavra dele e do Gemini: a escala de tempo é outra e esconderia os efeitos; o giro acelerado se confessa na Ficha do Sol e das estrelas); botão de alta atividade do Sol, não; nuvem sombreando nuvem, depois.
 - **Ficha do Sol e das estrelas:** a seção "a imagem" diz que o giro na tela é acelerado cerca de 15 mil vezes e não para com o relógio do app. As de disco liso (Sirius) ficam sem a linha: nelas o giro não se vê.
 - **Conferido:** tipos, lint e 4.665 testes; fotos e ferramentas em `capturas/consertos-1231/`.

@@ -558,12 +558,12 @@ describe('a imagem confessa — quatro linhas com selo e o crédito sem selo (R3
   });
 
   it('cor: o mais fraco entre a nota do mapa e a política da régua', () => {
-    // Vênus: a nota mede (topo de nuvens), a tinta deriva — vence a tinta,
+    // Titã: a nota mede (a névoa), a tinta deriva — vence a tinta,
     // e a frase dela entra junto, para o selo ter quem o explique
-    const venus = linhaDe('venus', 'cor');
-    expect(venus.procedencia).toBe('derivado');
-    expect(venus.valor).toContain('luz visível');
-    expect(venus.valor).toContain('tingido com a cor medida — Mallama+2017');
+    const titan = linhaDe('titan', 'cor');
+    expect(titan.procedencia).toBe('derivado');
+    expect(titan.valor).toContain('névoa laranja');
+    expect(titan.valor).toContain('tingido com a cor medida — Harris 1974');
     // Europa: a nota deriva (cor inferida), a foto mede — vence a nota, sozinha
     const europa = linhaDe('europa', 'cor');
     expect(europa.procedencia).toBe('derivado');
@@ -574,11 +574,10 @@ describe('a imagem confessa — quatro linhas com selo e o crédito sem selo (R3
       valor: 'foto em cor verdadeira, média medida — Mallama+2017',
       procedencia: 'medido',
     });
-    // Netuno: a média é a medida, as faixas são do tratamento do mapa
-    expect(linhaDe('neptune', 'cor')).toMatchObject({
-      procedencia: 'derivado',
-      valor: expect.stringContaining('só a cor média é medida'),
-    });
+    // as marcas que não são de hoje ou do visível são ditas
+    for (const [id, trecho] of [['venus', 'ultravioleta'], ['uranus', 'só vê o norte'], ['neptune', '1989']]) {
+      expect(linhaDe(id, 'cor')).toMatchObject({ procedencia: 'derivado', valor: expect.stringContaining(trecho) });
+    }
     expect(linhaDe('phoebe', 'cor').procedencia).toBe('artistico');
     expect(linhaDe('pluto', 'cor').procedencia).toBe('artistico');
     for (const id of ['hygiea', 'pallas', 'haumea', 'makemake', 'eris', 'quaoar']) {
