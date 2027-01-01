@@ -1,9 +1,12 @@
 WarpScope — Raios das estrelas, desde 31/12/2026
 
-## Raios das estrelas — no ramo `raios-das-estrelas`, sem publicar, espera o olhar dele
-- **Pedido (31/12):** *"Ponho os raios e mostro o antes e depois, sem publicar"* e *"Se tiver alguma outra recomendaçao ou sugestao de como deveriam ser essas estrelas viosualmente (regras de brilho) eu tb aceito ver sugestoes."*
+## Raios das estrelas — no ramo `raios-das-estrelas`, sem publicar, ele escolhe dentro do app
+- **Decisão (31/12):** *"goxtei de todas as opcoes, vamos deixar todas no cofngi e escolhemos dentro do app"*. Ajustes · Imagem · Estrelas: Cruz, James Webb, Hubble e Olho (`?estrelas=webb|hubble|olho`). Nasce na Cruz até ele escolher; a minha recomendação para o padrão é James Webb.
+- **Os três desenhos (`difracao.ts`):** a mancha que a abertura de cada instrumento faz de um ponto (|transformada de Fourier|², a conta do STPSF e do Tiny Tim), calculada na placa em 32 quadros (~0,5 s) quando a opção é escolhida; nenhuma figura. A mesma luz, cor, teto de tamanho e vagas da cruz; o Sol guarda o desenho dele. De gosto: o tamanho na tela e a força do espalhamento fino.
+- **Pedido anterior (31/12):** *"Ponho os raios e mostro o antes e depois, sem publicar"* e *"Se tiver alguma outra recomendaçao ou sugestao de como deveriam ser essas estrelas viosualmente (regras de brilho) eu tb aceito ver sugestoes."*
 - **A regra (`clarao.ts`):** o raio cresce com a raiz da luz, como numa foto; nasce em m ≈ 3,8 e está inteiro em m ≈ 2,25 (Mintaka), igual em toda altura de tela; as vagas (32 → 48) são de quem está à vista; o furo do clarão é só o miolo estourado do ponto, o que tira o anel escuro em volta dele.
 - **Fora:** a ideia guardada (`arquivo/wt-brilho`) deixava Mintaka e Saiph fracas; um halo sem cruz parecia bolha. Fotos em `capturas/raios-estrelas-1231/`.
+- **Conferido:** Órion e céu largo a 1080 e 4K, telefone de pé, as quatro lentes, a chegada a Sirius (60 quadros, sem salto), o filme `luz` e os anéis. Falta um telefone de verdade.
 
 ## Peso e memória — publicado em 31/12 (PR 21)
 - **Pedido (31/12):** *"Ok, vamos para a próxima etapa, mas não aceitamos nenhuma regressão visual. Tem que ser um jeito smart de fazer essas otimizações."* E, sobre a régua: *"a gente sempre pode ser diferente se é para melhorar"*. A régua é não ficar pior; comparar pixel serve para achar o que mudou e olhar.

@@ -723,6 +723,9 @@ export const REGISTRO: readonly CaminhoDoSelo[] = [
   neutra('forcadalente', 'força da lente de cinema (só vale com a lente ligada)'),
   // `?sujeiradalente=` — a sujeira da lente (08/12), pelo mesmo motivo da força
   neutra('sujeiradalente', 'sujeira da lente de cinema (só vale com a lente ligada)'),
+  // `?estrelas=` — o desenho da luz das estrelas fortes (31/12): a cruz e as três
+  // manchas são todas do instrumento, com a mesma luz de cada estrela
+  neutra('estrelas', 'desenho da luz das estrelas (cruz, James Webb, Hubble ou olho)'),
   // `?estrelaslente=` — as estrelas seguindo a lente (09/10), lida em
   // `shaders/estrelasDaLente.ts`: pelo mesmo motivo da força, não é desvio
   // por si. Com a lente ligada a linha `lente` já declara; com `nenhuma` a

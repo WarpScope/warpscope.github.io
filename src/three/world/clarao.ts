@@ -38,6 +38,8 @@
 // ============================================================
 import * as THREE from 'three';
 import type { NamedStar } from '../config';
+import type { DesenhoDasEstrelas } from '../core/engine';
+import { HALO_COM_A_MANCHA, LADO_DA_TABELA, MEIA_TABELA_LD, ManchaDeDifracao, manchaDaEstrela } from './difracao';
 import { GLSL_ORION_BASE } from './nebulosaDeOrion';
 import { UNIFORMES_DE_ORION } from './orionNaCena';
 import {
@@ -340,6 +342,43 @@ void main() {
 
 /** `FRAG` com os braços trocados pela assinatura da lente de Ajustes (`estrelasDaLente.ts`). */
 const FRAG_DA_LENTE = ESTRELAS_SEGUEM_A_LENTE ? receitaSegueALente(FRAG, '1.0 / max(uMeiaPx, 1e-6)') : FRAG;
+
+/** o nível mais fino da tabela no miolo da mancha: perto do que uma tela de 1080 linhas pede (1,6) */
+const NIVEL_DO_MIOLO = 2;
+
+/** A mancha de um instrumento (`difracao.ts`) no lugar da receita, com a mesma
+ *  presença, a mesma nuvem e o mesmo filtro: a tabela vezes a luz da estrela. */
+const FRAG_DA_MANCHA = /* glsl */ `
+precision highp float;
+
+uniform sampler2D uMancha; // I·(1 + u²), u em λ/D
+uniform vec3 uCor;
+uniform float uMeiaPx;
+uniform float uBorda;      // o raio desenhado, em λ/D
+uniform float uLuz;
+uniform float uJoelho;
+uniform float uGanho;
+uniform vec3 uTransmitancia;
+
+varying vec2 vUv;
+varying vec4 vDaNuvem;
+
+${GLSL_COMPRESSAO}
+
+void main() {
+  float r = length(vUv);
+  if (r > 1.0) discard;
+  float u = r * uBorda;
+  // o nível pela conta, e não pela derivada: o miolo fica sempre no da tela
+  // comum, senão a malha dos espelhos aparece nas telas de alta definição
+  float nivel = max(log2(uBorda / uMeiaPx * ${(LADO_DA_TABELA / (2 * MEIA_TABELA_LD)).toFixed(6)}), mix(${NIVEL_DO_MIOLO.toFixed(1)}, 0.0, smoothstep(60.0, 110.0, u)));
+  vec3 luz = uCor * textureLod(uMancha, vUv * uBorda * ${(0.5 / MEIA_TABELA_LD).toFixed(8)} + 0.5, nivel).rgb * uLuz / (1.0 + u * u);
+  // a compressão no canal mais forte guarda a cor da estrela e a dos raios
+  float pico = max(max(luz.r, luz.g), max(luz.b, 1e-9));
+  float beirada = 1.0 - smoothstep(0.45, 1.0, r);
+  gl_FragColor = vec4(luz / pico * comprimir3(vec3(pico), uJoelho).r * beirada * uGanho * uTransmitancia * vDaNuvem.rgb * vDaNuvem.a, 1.0);
+}
+`;
 
 // ─── A SONDA DE OCLUSÃO — outro corpo tapou o PONTO da estrela? ──────────
 // A §5.15 acima só promete que o clarão nunca é ocluído pela estrela que o
@@ -986,6 +1025,11 @@ export class ClaraoDeAsas {
   private readonly marcaDaVisita: Uint32Array;
   private quadro = 0;
   private readonly nNomeadas: number;
+  /** a mancha no ar no lugar da cruz das estrelas (null = a cruz), e a que ainda está em cálculo */
+  private mancha: ManchaDeDifracao | null = null;
+  private manchaEmCalculo: ManchaDeDifracao | null = null;
+  /** por vaga, criados na primeira mancha: dividem com `mats` tudo o que não é tamanho */
+  private readonly matsDaMancha: THREE.ShaderMaterial[] = [];
   /** os gêmeos da camada do campo (vazios sem `camadaDoCampo`) */
   private readonly matsDoCampo: THREE.ShaderMaterial[] = [];
   /** a câmera do quadro, um objeto só em todo material da camada */
@@ -1179,6 +1223,58 @@ export class ClaraoDeAsas {
       this.sondas.push(sonda);
       this.consultas.push(consultas);
     }
+  }
+
+  /** O desenho das estrelas escolhido em Ajustes: o de antes fica no ar até a tabela do novo sair. */
+  definirDesenho(desenho: DesenhoDasEstrelas): void {
+    if (desenho === (this.manchaEmCalculo ?? this.mancha)?.abertura) return;
+    this.manchaEmCalculo?.dispose();
+    this.manchaEmCalculo = null;
+    if (desenho === 'cruz') {
+      this.mancha?.dispose();
+      this.mancha = null;
+    } else if (desenho !== this.mancha?.abertura) this.manchaEmCalculo = new ManchaDeDifracao(desenho);
+  }
+
+  /** um passe da tabela em cálculo por quadro, para a escolha não travar a tela */
+  calcularMancha(renderer: THREE.WebGLRenderer): void {
+    const nova = this.manchaEmCalculo;
+    if (!nova?.passo(renderer)) return;
+    this.mancha?.dispose();
+    this.mancha = nova;
+    this.manchaEmCalculo = null;
+    for (let k = this.matsDaMancha.length; k < this.mats.length; k++) {
+      this.matsDaMancha.push(
+        new THREE.ShaderMaterial({
+          vertexShader: VERT,
+          fragmentShader: FRAG_DA_MANCHA,
+          uniforms: {
+            ...this.mats[k].uniforms,
+            uMeiaPx: { value: 0 },
+            uMancha: { value: null },
+            uBorda: { value: 1 },
+            uLuz: { value: 0 },
+            uJoelho: { value: 1 },
+          },
+          blending: THREE.AdditiveBlending,
+          depthTest: false,
+          depthWrite: false,
+          transparent: true,
+        })
+      );
+    }
+    for (const mat of this.matsDaMancha) mat.uniforms.uMancha.value = nova.textura;
+  }
+
+  /** a mancha no ar na vaga `k`, na magnitude `m`; sem mancha, nada */
+  private escreverMancha(k: number, m: number, soltura: number, screenH: number): void {
+    if (!this.mancha) return;
+    const { luz, borda, meia, joelho } = manchaDaEstrela(this.mancha.abertura, m - MAGNITUDE_DO_TETO_DA_ARTE);
+    const u = this.matsDaMancha[k].uniforms;
+    u.uLuz.value = luz;
+    u.uBorda.value = borda;
+    u.uMeiaPx.value = meia * screenH * soltura;
+    u.uJoelho.value = joelho;
   }
 
   /**
@@ -1424,12 +1520,16 @@ export class ClaraoDeAsas {
         continue;
       }
       mesh.visible = true;
+      // a mancha é das estrelas; o Sol guarda a receita
+      const comMancha = this.mancha !== null && i !== 0;
+      const mat = comMancha ? this.matsDaMancha[k] : this.mats[k];
+      mesh.material = mat;
       // TAPADA e ainda na rampa: o resto do clarão se apaga no céu em volta,
       // nunca POR CIMA de quem tapa (Canopus acesa sobre as pedras do anel,
       // filme da luz, 215–218 s). À vista, segue sem depth: o brilho da lente
       // passa por cima de tudo (§5.15). A fonte da lente não entra: a dela é
       // a fração do disco, e com um pedaço à vista o brilho sobre o corpo vale
-      this.mats[k].depthTest = medida === null && this.oculta[k] === 1;
+      mat.depthTest = medida === null && this.oculta[k] === 1;
       mesh.position.copy(sonda.position);
       const u = this.mats[k].uniforms;
       (u.uCor.value as THREE.Color).setRGB(
@@ -1460,13 +1560,14 @@ export class ClaraoDeAsas {
       u.uMeiaPx.value = meiaPx;
       u.uNucleoPx.value = nucleoPx * pr;
       u.uScreenH.value = q.screenH;
+      if (comMancha) this.escreverMancha(k, m, soltura, q.screenH);
       // a fatia do campo: o mesmo desenho, no passe do campo
       // ...cedida à lente na medida da luz que ela acendeu nesta estrela
       // (a fonte cede à luz inteira da lente; as outras, ao véu dela — a
       // mesma luz pesada por quanto a fonte está no quadro) e cresce devagar
       // com a luz da estrela (`haloDaLuz`)
       const daLente = ehAFonte ? lente.fracao : veu;
-      this.cedidaALente[k] = gemeo ? fatiaDoCampo(daLente) : 0;
+      this.cedidaALente[k] = gemeo ? fatiaDoCampo(daLente) * (comMancha ? HALO_COM_A_MANCHA : 1) : 0;
       const fatia = this.cedidaALente[k] * haloDaLuz(m);
       if (gemeo && fatia > 0) {
         gemeo.visible = true;
@@ -1488,10 +1589,10 @@ export class ClaraoDeAsas {
     this.cederAoMaisForte(q, radPorPx, cssH, sigma, pr);
   }
 
-  /** alguma rampa (orçamento ou oclusão) ainda anda, ou um entrante
-   *  espera vaga: a imagem do clarão vai mudar sem nada mais mudar */
+  /** alguma rampa (orçamento ou oclusão) ainda anda, um entrante espera vaga ou a
+   *  mancha escolhida está em cálculo: a imagem do clarão vai mudar sem nada mais mudar */
   get mudancaPendente(): boolean {
-    return this.pendente;
+    return this.pendente || this.manchaEmCalculo !== null;
   }
 
   /**
@@ -1555,6 +1656,7 @@ export class ClaraoDeAsas {
       const u = this.mats[k].uniforms;
       u.uGanho.value = visivel ? ganho : 0;
       u.uMeiaPx.value = visivel ? meiaPx : 0;
+      if (i !== 0) this.escreverMancha(k, m, this.soltura[i], q.screenH);
       const gemeo = this.meshesDoCampo[k];
       if (gemeo?.visible) {
         const g = this.matsDoCampo[k].uniforms;
@@ -1625,6 +1727,9 @@ export class ClaraoDeAsas {
   dispose(): void {
     this.mats.forEach((m) => m.dispose());
     this.matsDoCampo.forEach((m) => m.dispose());
+    this.matsDaMancha.forEach((m) => m.dispose());
+    this.mancha?.dispose();
+    this.manchaEmCalculo?.dispose();
     this.sondaMat.dispose();
     this.consultas.forEach((c) => c.dispose());
     this.group.traverse((o) => {

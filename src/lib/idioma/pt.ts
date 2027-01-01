@@ -214,6 +214,13 @@ export const PT = {
   'ajustes.lente.hollywood': 'Hollywood',
   'ajustes.forcaDaLente': 'Força da lente',
   'ajustes.sujeiraDaLente': 'Sujeira da lente',
+  'ajustes.estrelas': 'Estrelas',
+  'ajustes.estrelasNota':
+    'O desenho da luz das estrelas mais brilhantes. Cruz (padrão): os quatro raios dos filmes. James Webb e Hubble: os raios que cada telescópio produz nas fotos, calculados pela forma do espelho e das hastes dele. Olho: a luz macia, sem raios, calculada pela pupila. Os raios são do instrumento, não da estrela. O Sol não muda.',
+  'ajustes.estrelas.cruz': 'Cruz',
+  'ajustes.estrelas.webb': 'James Webb',
+  'ajustes.estrelas.hubble': 'Hubble',
+  'ajustes.estrelas.olho': 'Olho',
   'ajustes.grao': 'Granulado',
   'ajustes.graoNota': 'Um granulado bem fino sobre a imagem, como em filme de cinema. Desligado, a imagem fica lisa.',
   'ajustes.grao.ligado': 'Ligado',

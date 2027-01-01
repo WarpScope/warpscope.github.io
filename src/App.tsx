@@ -1068,6 +1068,7 @@ export default function App() {
     // (`lente` aqui é a LENTE DE CINEMA do painel; o `lente` do indicador
     // de fotografia do filme, lá em cima, é outra coisa)
     lente: modoDaLente,
+    desenhoDasEstrelas,
     forcaDaLente,
     sujeiraDaLente,
     exposicao,
@@ -1093,6 +1094,7 @@ export default function App() {
     trocarPoeira,
     trocarTom,
     trocarLente,
+    trocarDesenhoDasEstrelas,
     trocarForcaDaLente,
     trocarSujeiraDaLente,
     trocarExposicao,
@@ -1864,6 +1866,8 @@ export default function App() {
           onTom={trocarTom}
           lente={modoDaLente}
           onLente={trocarLente}
+          desenhoDasEstrelas={desenhoDasEstrelas}
+          onDesenhoDasEstrelas={trocarDesenhoDasEstrelas}
           forcaDaLente={forcaDaLente}
           onForcaDaLente={trocarForcaDaLente}
           sujeiraDaLente={sujeiraDaLente}

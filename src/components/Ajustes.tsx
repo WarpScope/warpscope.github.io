@@ -76,6 +76,7 @@ import type {
   EscolhaDeQualidade,
   EstadoDaQualidade,
   GasVolumetrico,
+  DesenhoDasEstrelas,
   ModoDaLente,
   NivelDaNebulosa,
   ParticulasDaGalaxia,
@@ -85,7 +86,7 @@ import type {
   ToneMapMode,
   VarianteDaTerra,
 } from '../three/core/engine';
-import { FORCA_DA_LENTE, MODOS_DA_LENTE, SUJEIRA_DA_LENTE } from '../three/core/engine';
+import { DESENHOS_DAS_ESTRELAS, FORCA_DA_LENTE, MODOS_DA_LENTE, SUJEIRA_DA_LENTE } from '../three/core/engine';
 import { AMOSTRAS_POR_TIER } from '../three/core/post';
 import {
   CONTROLES_DO_LABORATORIO,
@@ -318,6 +319,8 @@ export function Ajustes({
   onTom,
   lente,
   onLente,
+  desenhoDasEstrelas,
+  onDesenhoDasEstrelas,
   forcaDaLente,
   onForcaDaLente,
   sujeiraDaLente,
@@ -380,6 +383,9 @@ export function Ajustes({
    *  céu; `null` = a do tier vivo (`PRESETS[tier].lente`) */
   lente: ModoDaLente | null;
   onLente: (m: ModoDaLente) => void;
+  /** o desenho da luz das estrelas fortes (`?estrelas=`) */
+  desenhoDasEstrelas: DesenhoDasEstrelas;
+  onDesenhoDasEstrelas: (d: DesenhoDasEstrelas) => void;
   /** a força da lente (`?forcadalente=`), em % — 100 é ×1 da receita, o padrão é 45 */
   forcaDaLente: number;
   onForcaDaLente: (v: number) => void;
@@ -623,6 +629,23 @@ export function Ajustes({
             </LinhaDeAjuste>
           </>
         )}
+
+        <LinhaDeAjuste
+          id="estrelas"
+          rotulo={t('ajustes.estrelas')}
+          dica={t('ajustes.estrelasNota')}
+          dicaPresa={dicaPresa}
+          onAlternarDica={alternarDica}
+        >
+          <Segmentado
+            aria={t('ajustes.estrelas')}
+            valor={desenhoDasEstrelas}
+            opcoes={DESENHOS_DAS_ESTRELAS.map((d) => ({ valor: d, nome: t(`ajustes.estrelas.${d}`) }))}
+            onEscolher={onDesenhoDasEstrelas}
+            // a grade 2×2 da lente no celular, pelo mesmo motivo
+            classeExtra="ajustes-seg--lente"
+          />
+        </LinhaDeAjuste>
 
         <LinhaDeAjuste
           id="grao"

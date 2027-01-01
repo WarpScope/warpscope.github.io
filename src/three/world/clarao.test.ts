@@ -725,6 +725,32 @@ describe('3. a camada de verdade, com o sidecar real', () => {
     c.dispose();
   });
 
+  it('a mancha escolhida entra só com a tabela pronta, só nas estrelas, e a cruz volta', () => {
+    const c = new ClaraoDeAsas(META.named);
+    const sirius = 1 + META.named.findIndex((s) => s.n === 'Sirius');
+    const interna = c as unknown as { slots: { indice: number }[]; meshes: THREE.Mesh[] };
+    const comMancha = (indice: number) => {
+      const k = interna.slots.findIndex((s) => s.indice === indice);
+      return 'uMancha' in (interna.meshes[k].material as THREE.ShaderMaterial).uniforms;
+    };
+    const nada = () => null;
+    const placa = { autoClear: true, getRenderTarget: nada, setRenderTarget: nada, clear: nada, render: nada };
+    const quadro = () => {
+      c.calcularMancha(placa as unknown as THREE.WebGLRenderer);
+      c.atualizar(quadroEmCasa(true));
+    };
+    for (let i = 0; i < 30; i++) quadro();
+    c.definirDesenho('webb');
+    quadro();
+    expect([c.mudancaPendente, comMancha(sirius)]).toEqual([true, false]);
+    for (let i = 0; i < 40; i++) quadro();
+    expect([c.mudancaPendente, comMancha(sirius), comMancha(0)]).toEqual([false, true, false]);
+    c.definirDesenho('cruz');
+    quadro();
+    expect(comMancha(sirius)).toBe(false);
+    c.dispose();
+  });
+
   it('a luz única: as nomeadas disputam os slots com o Sol, só pelo fluxo', () => {
     // a decisão do dono (13/11): nenhum desenho de autor por classe — o
     // Sol e as nomeadas pela MESMA régua; Sirius de casa tem clarão
