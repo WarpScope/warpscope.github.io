@@ -34,7 +34,9 @@
 // isso a EXPOSIÇÃO DO AGLOMERADO (ARTÍSTICA, declarada, a mesma ideia do
 // brilho assistido da visita): UM deslocamento fixo de magnitude, o que
 // põe S2 a `DISTANCIA_DA_EXPOSICAO_PC` como Sirius de casa
-// (`MAGNITUDE_DO_TETO_DA_ARTE`). Cada estrela fica mais ou menos brilhante
+// (`MAGNITUDE_DO_TETO_DA_ARTE`). Com um instrumento escolhido em Ajustes ·
+// Estrelas, o clarão é a mancha dele (`difracao.ts`), como no resto do céu.
+// Cada estrela fica mais ou menos brilhante
 // que isso pela luminosidade e pela distância dela, e chegar perto continua
 // acendendo — nada lê o quadro, e as razões de brilho são as físicas.
 //
@@ -59,6 +61,8 @@ import { BETA_DA_EMISSAO, STAR_FRAG } from '../shaders/starShaders';
 import { GLSL_PONTO_NA_BORDA, GLSL_PONTO_NA_BORDA_VARYINGS } from '../shaders/pontoNaBorda';
 import { GAL } from './baseGalactica';
 import { entregaDoBuraco } from './blackHole';
+import { GLSL_MANCHA, manchaDaEstrela } from './difracao';
+import type { ManchaDeDifracao } from './difracao';
 import { MAGNITUDE_DO_TETO_DA_ARTE, OCUPACAO_MAXIMA_DA_TELA, meiaDaArtePx, picoDoGatilho } from './clarao';
 import { magnitudeAbsolutaDe } from './pontoDeEstrela';
 import { PRIORIDADE_DO_ROTULO, projectForced } from './labels';
@@ -135,9 +139,11 @@ const VERT_CLARAO = /* glsl */ `
 attribute vec3 aCor;
 attribute float aMeia;
 attribute float aGanho;
+attribute vec2 aMancha; // a luz e o raio da mancha, no FRAG_MANCHA
 uniform float uScreenH;
 varying vec3 vCor;
 varying float vGanho;
+varying vec2 vMancha;
 ${GLSL_PONTO_NA_BORDA_VARYINGS}
 ${GLSL_PONTO_NA_BORDA}
 ${GLSL_SOMBRA}
@@ -145,6 +151,7 @@ void main() {
   vec4 pv = modelViewMatrix * vec4(position, 1.0);
   float vis = foraDaSombraEntre(pv.xyz, (modelViewMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz);
   vCor = aCor;
+  vMancha = aMancha;
   vGanho = aGanho * vis;
   gl_Position = projectionMatrix * pv;
   gl_PointSize = vGanho > 0.0 ? 2.0 * aMeia : 0.0;
@@ -168,6 +175,24 @@ void main() {
   vec3 col = (${GLSL_BRANCO_DO_NUCLEO} * core + vCor * (glow + spikes)) * vGanho;
   float a = clamp(core + glow + spikes, 0.0, 1.0) * vGanho;
   gl_FragColor = vec4(comprimir3(col, uBeta), a);
+}
+`;
+
+/** O clarão com a mancha do instrumento no lugar da receita: o sprite é o mesmo,
+ *  e cada estrela leva a luz e o raio da dela. */
+const FRAG_MANCHA = /* glsl */ `
+precision highp float;
+uniform float uJoelho;
+varying vec2 vMancha; // a luz, e o raio desenhado em λ/D
+varying vec3 vCor;
+varying float vGanho;
+${GLSL_PONTO_NA_BORDA_VARYINGS}
+${GLSL_COMPRESSAO}
+${GLSL_MANCHA}
+void main() {
+  vec2 uv = (gl_FragCoord.xy - vCentroPx) / max(vMeiaPx, 1e-6);
+  if (length(uv) > 1.0) discard;
+  gl_FragColor = vec4(manchaNoPixel(uv, vCor, vMancha.x, vMancha.y, vMeiaPx, uJoelho) * vGanho, 1.0);
 }
 `;
 
@@ -279,6 +304,8 @@ export interface QuadroDasEstrelasS {
   expoM0: number;
   sigmaPx: number;
   orbitas: boolean;
+  /** a mancha do instrumento escolhido (null = a receita do filme) */
+  mancha: ManchaDeDifracao | null;
 }
 
 export class EstrelasS {
@@ -289,6 +316,7 @@ export class EstrelasS {
   private readonly matPontos: THREE.ShaderMaterial;
   private readonly claroes: THREE.Points;
   private readonly matClaroes: THREE.ShaderMaterial;
+  private readonly matManchas: THREE.ShaderMaterial;
   private readonly orbitas: THREE.LineLoop[] = [];
   private readonly mAbs: Float32Array;
   private readonly direcao = direcaoDoCentro();
@@ -296,8 +324,11 @@ export class EstrelasS {
   private readonly offsets = ESTRELAS_S.map(() => new THREE.Vector3());
   private senSombra = 0;
   private vivo = false;
+  /** o maior sprite que a placa desenha, px */
+  private readonly pontoMaximoPx: number;
 
-  constructor() {
+  constructor(pontoMaximoPx: number) {
+    this.pontoMaximoPx = pontoMaximoPx;
     this.grupo.position.copy(GAL.GC_POS);
     this.cena.add(this.grupo);
     const n = ESTRELAS_S.length;
@@ -310,6 +341,7 @@ export class EstrelasS {
     geo.setAttribute('aCor', new THREE.BufferAttribute(cores, 3));
     geo.setAttribute('aMeia', new THREE.BufferAttribute(new Float32Array(n), 1));
     geo.setAttribute('aGanho', new THREE.BufferAttribute(new Float32Array(n), 1));
+    geo.setAttribute('aMancha', new THREE.BufferAttribute(new Float32Array(n * 2), 2));
     this.matPontos = new THREE.ShaderMaterial({
       vertexShader: VERT_PONTOS,
       fragmentShader: STAR_FRAG,
@@ -337,6 +369,20 @@ export class EstrelasS {
         uScreenH: this.matPontos.uniforms.uScreenH,
         uSenSombra: this.matPontos.uniforms.uSenSombra,
         uBeta: { value: BETA_DA_EMISSAO },
+      },
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      depthTest: false,
+      transparent: true,
+    });
+    this.matManchas = new THREE.ShaderMaterial({
+      vertexShader: VERT_CLARAO,
+      fragmentShader: FRAG_MANCHA,
+      uniforms: {
+        uScreenH: this.matPontos.uniforms.uScreenH,
+        uSenSombra: this.matPontos.uniforms.uSenSombra,
+        uMancha: { value: null },
+        uJoelho: { value: 1 },
       },
       blending: THREE.AdditiveBlending,
       depthWrite: false,
@@ -396,6 +442,9 @@ export class EstrelasS {
     const aM = geo.getAttribute('aM') as THREE.BufferAttribute;
     const aMeia = geo.getAttribute('aMeia') as THREE.BufferAttribute;
     const aGanho = geo.getAttribute('aGanho') as THREE.BufferAttribute;
+    const aMancha = geo.getAttribute('aMancha') as THREE.BufferAttribute;
+    this.claroes.material = q.mancha ? this.matManchas : this.matClaroes;
+    this.matManchas.uniforms.uMancha.value = q.mancha?.textura ?? null;
     // o clarão decide na régua de referência (px de CSS) e escreve no buffer (× pr)
     const pr = q.pr2 > 0 ? Math.sqrt(q.pr2) : 1;
     const cssH = q.hPx / pr;
@@ -410,11 +459,19 @@ export class EstrelasS {
       const c = claraoDoPonto(m, q.expoM0, q.sigmaPx, cssH);
       aMeia.setX(i, c.meiaPx * pr);
       aGanho.setX(i, c.ganho);
+      if (!q.mancha) return;
+      const { luz, borda, meia, joelho } = manchaDaEstrela(q.mancha.abertura, m - MAGNITUDE_DO_TETO_DA_ARTE);
+      // a placa limita o tamanho do sprite: além dele a mancha perde a ponta, não a escala
+      const cabe = Math.min(1, this.pontoMaximoPx / (2 * meia * q.hPx));
+      aMeia.setX(i, meia * q.hPx * cabe);
+      aMancha.setXY(i, luz, borda * cabe);
+      this.matManchas.uniforms.uJoelho.value = joelho;
     });
     pos.needsUpdate = true;
     aM.needsUpdate = true;
     aMeia.needsUpdate = true;
     aGanho.needsUpdate = true;
+    aMancha.needsUpdate = true;
     const u = this.matPontos.uniforms;
     u.uScreenH.value = q.hPx;
     u.uExpoM0.value = q.expoM0;
@@ -433,6 +490,7 @@ export class EstrelasS {
     this.pontos.geometry.dispose();
     this.matPontos.dispose();
     this.matClaroes.dispose();
+    this.matManchas.dispose();
     for (const l of this.orbitas) {
       l.geometry.dispose();
       (l.material as THREE.Material).dispose();

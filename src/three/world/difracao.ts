@@ -296,6 +296,26 @@ export class ManchaDeDifracao {
   }
 }
 
+/** o nível mais fino da tabela no miolo da mancha: perto do que uma tela de 1080 linhas pede (1,6) */
+const NIVEL_DO_MIOLO = 2;
+
+/** A mancha no ponto `p` (raio 1 na borda desenhada, `borda` em λ/D), comprimida e
+ *  apagada na beirada. Pede o `GLSL_COMPRESSAO` antes. */
+export const GLSL_MANCHA = /* glsl */ `
+uniform sampler2D uMancha; // I·(1 + u²), u em λ/D
+vec3 manchaNoPixel(vec2 p, vec3 cor, float luzDela, float borda, float meiaPx, float joelho) {
+  float r = length(p);
+  float u = r * borda;
+  // o nível pela conta, e não pela derivada: o miolo fica sempre no da tela
+  // comum, senão a malha dos espelhos aparece nas telas de alta definição
+  float nivel = max(log2(borda / meiaPx * ${(LADO_DA_TABELA / (2 * MEIA_TABELA_LD)).toFixed(6)}), mix(${NIVEL_DO_MIOLO.toFixed(1)}, 0.0, smoothstep(60.0, 110.0, u)));
+  vec3 luz = cor * textureLod(uMancha, p * borda * ${(0.5 / MEIA_TABELA_LD).toFixed(8)} + 0.5, nivel).rgb * luzDela / (1.0 + u * u);
+  // a compressão no canal mais forte guarda a cor da estrela e a dos raios
+  float pico = max(max(luz.r, luz.g), max(luz.b, 1e-9));
+  return luz / pico * comprimir3(vec3(pico), joelho).r * (1.0 - smoothstep(0.45, 1.0, r));
+}
+`;
+
 // ─── A LUZ DA ESTRELA NA MANCHA ──────────────────────────────────────────
 
 /** Por instrumento: a luz da estrela no teto da lei (m = −1,5), e o joelho

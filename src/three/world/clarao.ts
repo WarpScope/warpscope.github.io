@@ -39,7 +39,7 @@
 import * as THREE from 'three';
 import type { NamedStar } from '../config';
 import type { DesenhoDasEstrelas } from '../core/engine';
-import { HALO_COM_A_MANCHA, LADO_DA_TABELA, MEIA_TABELA_LD, ManchaDeDifracao, manchaDaEstrela } from './difracao';
+import { GLSL_MANCHA, HALO_COM_A_MANCHA, ManchaDeDifracao, manchaDaEstrela } from './difracao';
 import { GLSL_ORION_BASE } from './nebulosaDeOrion';
 import { UNIFORMES_DE_ORION } from './orionNaCena';
 import {
@@ -343,15 +343,11 @@ void main() {
 /** `FRAG` com os braços trocados pela assinatura da lente de Ajustes (`estrelasDaLente.ts`). */
 const FRAG_DA_LENTE = ESTRELAS_SEGUEM_A_LENTE ? receitaSegueALente(FRAG, '1.0 / max(uMeiaPx, 1e-6)') : FRAG;
 
-/** o nível mais fino da tabela no miolo da mancha: perto do que uma tela de 1080 linhas pede (1,6) */
-const NIVEL_DO_MIOLO = 2;
-
 /** A mancha de um instrumento (`difracao.ts`) no lugar da receita, com a mesma
  *  presença, a mesma nuvem e o mesmo filtro: a tabela vezes a luz da estrela. */
 const FRAG_DA_MANCHA = /* glsl */ `
 precision highp float;
 
-uniform sampler2D uMancha; // I·(1 + u²), u em λ/D
 uniform vec3 uCor;
 uniform float uMeiaPx;
 uniform float uBorda;      // o raio desenhado, em λ/D
@@ -364,19 +360,11 @@ varying vec2 vUv;
 varying vec4 vDaNuvem;
 
 ${GLSL_COMPRESSAO}
+${GLSL_MANCHA}
 
 void main() {
-  float r = length(vUv);
-  if (r > 1.0) discard;
-  float u = r * uBorda;
-  // o nível pela conta, e não pela derivada: o miolo fica sempre no da tela
-  // comum, senão a malha dos espelhos aparece nas telas de alta definição
-  float nivel = max(log2(uBorda / uMeiaPx * ${(LADO_DA_TABELA / (2 * MEIA_TABELA_LD)).toFixed(6)}), mix(${NIVEL_DO_MIOLO.toFixed(1)}, 0.0, smoothstep(60.0, 110.0, u)));
-  vec3 luz = uCor * textureLod(uMancha, vUv * uBorda * ${(0.5 / MEIA_TABELA_LD).toFixed(8)} + 0.5, nivel).rgb * uLuz / (1.0 + u * u);
-  // a compressão no canal mais forte guarda a cor da estrela e a dos raios
-  float pico = max(max(luz.r, luz.g), max(luz.b, 1e-9));
-  float beirada = 1.0 - smoothstep(0.45, 1.0, r);
-  gl_FragColor = vec4(luz / pico * comprimir3(vec3(pico), uJoelho).r * beirada * uGanho * uTransmitancia * vDaNuvem.rgb * vDaNuvem.a, 1.0);
+  if (length(vUv) > 1.0) discard;
+  gl_FragColor = vec4(manchaNoPixel(vUv, uCor, uLuz, uBorda, uMeiaPx, uJoelho) * uGanho * uTransmitancia * vDaNuvem.rgb * vDaNuvem.a, 1.0);
 }
 `;
 
@@ -1234,6 +1222,11 @@ export class ClaraoDeAsas {
       this.mancha?.dispose();
       this.mancha = null;
     } else if (desenho !== this.mancha?.abertura) this.manchaEmCalculo = new ManchaDeDifracao(desenho);
+  }
+
+  /** a mancha no lugar da cruz, para quem desenha estrelas noutro passe (`estrelasS.ts`) */
+  get manchaNoAr(): ManchaDeDifracao | null {
+    return this.mancha;
   }
 
   /** um passe da tabela em cálculo por quadro, para a escolha não travar a tela */

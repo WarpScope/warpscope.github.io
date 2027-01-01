@@ -2848,7 +2848,9 @@ export class Director {
     // (custo ZERO desligado: o composer o pula). Nasce lá em cima, antes
     // da carga, para o aquecimento cedo. Ver blackHole.ts.
     this.post.addBlackHole(this.blackHole);
-    this.estrelasS = new EstrelasS();
+    const gl = this.engine.renderer.getContext();
+    const [, pontoMaximoPx] = gl.getParameter(gl.ALIASED_POINT_SIZE_RANGE) as Float32Array;
+    this.estrelasS = new EstrelasS(pontoMaximoPx);
     this.passeDasEstrelasS = this.post.addSobreOBuraco(this.estrelasS.cena, this.engine.camera, this.blackHole);
     this.engine.scene.add(this.stars.points);
     // a SEGUNDA passada do campo (item 37) — a de quem está na frente de
@@ -5939,6 +5941,7 @@ export class Director {
           expoM0: this.stars?.expoM0 ?? EXPO_M0,
           sigmaPx: this.stars?.sigmaPx ?? SIGMA_PX,
           orbitas: !this.hide.has('noorbitass'),
+          mancha: this.clarao?.manchaNoAr ?? null,
         });
         this.passeDasEstrelasS.enabled = this.estrelasS.ativo;
       }
