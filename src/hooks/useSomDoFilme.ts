@@ -1,10 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
 import type { Director } from '../three/director';
+import type { SomDoFilme } from '../three/cinematic/filme';
 import { PedacosDeSom, serveEmPedacos, temAte } from '../lib/pedacosDeSom';
-import urlDaVoz from '../assets/voz/guia-luz-en.m4a';
-import falas from '../assets/voz/legendas-luz.json';
-import urlDaMusicaComVoz from '../assets/musica/luz-com-voz.m4a';
-import urlDaMusicaInteira from '../assets/musica/luz-inteira.m4a';
 
 /** salto do relógio do filme (busca, capítulo): o som cala e só volta com o relógio firme */
 const SALTO_S = 0.5;
@@ -25,7 +22,7 @@ const DESISTIR_DO_TRECHO_MS = 2500;
 /** `<audio>` que quebrou (rede caída no meio): de quanto em quanto tempo se recarrega */
 const RECARREGAR_MS = 2000;
 
-const falando = (t: number) => falas.some(([de, ate]) => t > Number(de) - 0.15 && t < Number(ate) + 0.2);
+const falando = (falas: SomDoFilme['falas'], t: number) => falas.some(([de, ate]) => t > de - 0.15 && t < ate + 0.2);
 
 /** Uma faixa do tamanho do filme. O volume é do Web Audio porque o iPhone ignora `audio.volume`. */
 export class Faixa {
@@ -212,19 +209,20 @@ export function tocarComoVideo(): () => void {
 }
 
 /**
- * O SOM do filme `luz`: a voz-guia e a música, cada uma numa faixa que SEGUE
- * o relógio dele, nunca o contrário. Nascem ligadas (pedido do dono, 28/12) e
- * esperam o primeiro toque; só tocam a 1× e nunca mudam de velocidade. A
- * música tem duas versões: a que abre espaço para as falas e a inteira.
+ * O SOM de um filme narrado (`Filme.som`): a voz-guia e a música, cada uma numa
+ * faixa que SEGUE o relógio dele, nunca o contrário. Nascem ligadas (pedido do
+ * dono, 28/12) e esperam o primeiro toque; só tocam a 1× e nunca mudam de
+ * velocidade. `doFilme` é o som do filme em cena; ausente, tudo se cala.
  */
-export function useSomDoFilme(directorRef: RefObject<Director | null>, disponivel: boolean) {
+export function useSomDoFilme(directorRef: RefObject<Director | null>, doFilme: SomDoFilme | undefined) {
   const [vozPedida, setVoz] = useState(true);
   const [musicaPedida, setMusica] = useState(true);
-  const mesa = useRef<{ voz: Faixa; comVoz: Faixa; inteira: Faixa } | null>(null);
+  /** as faixas de cada filme já aberto: o toque que as liberou no iPhone vale por faixa */
+  const mesas = useRef<{ ctx: AudioContext; de: Map<SomDoFilme, { voz: Faixa; comVoz: Faixa; inteira: Faixa }> } | null>(null);
   /** desfaz a sessão de filme; só existe enquanto o filme tem som */
   const soltarSessao = useRef<(() => void) | null>(null);
   const pedido = useRef({ voz: vozPedida, musica: musicaPedida });
-  const ligado = disponivel && (vozPedida || musicaPedida);
+  const tocando = vozPedida || musicaPedida ? doFilme : undefined;
 
   const pedir = useCallback((voz: boolean, musica: boolean) => {
     pedido.current = { voz, musica };
@@ -232,40 +230,50 @@ export function useSomDoFilme(directorRef: RefObject<Director | null>, disponive
     setMusica(musica);
   }, []);
 
-  const abrirMesa = useCallback(() => {
-    soltarSessao.current ??= tocarComoVideo();
-    if (mesa.current) return mesa.current;
-    const ctx = new AudioContext();
-    const semVoz = () => pedir(false, pedido.current.musica);
-    const semMusica = () => pedir(pedido.current.voz, false);
-    return (mesa.current = {
-      voz: new Faixa(ctx, urlDaVoz, semVoz),
-      comVoz: new Faixa(ctx, urlDaMusicaComVoz, semMusica),
-      inteira: new Faixa(ctx, urlDaMusicaInteira, semMusica),
-    });
-  }, [pedir]);
+  const abrirMesa = useCallback(
+    (som: SomDoFilme) => {
+      soltarSessao.current ??= tocarComoVideo();
+      mesas.current ??= { ctx: new AudioContext(), de: new Map() };
+      const { ctx, de } = mesas.current;
+      const pronta = de.get(som);
+      if (pronta) return pronta;
+      const semVoz = () => pedir(false, pedido.current.musica);
+      const semMusica = () => pedir(pedido.current.voz, false);
+      const nova = {
+        voz: new Faixa(ctx, som.voz, semVoz),
+        comVoz: new Faixa(ctx, som.musicaComVoz, semMusica),
+        inteira: new Faixa(ctx, som.musicaInteira, semMusica),
+      };
+      de.set(som, nova);
+      return nova;
+    },
+    [pedir]
+  );
 
   /** dentro de um toque: o do cartaz, o de Iniciar ou o de Retomar, a barra de espaço, os botões */
-  const liberar = useCallback(() => {
-    const { voz, musica } = pedido.current;
-    if (!voz && !musica) return;
-    const m = abrirMesa();
-    const t = directorRef.current?.instanteDoSom ?? 0;
-    if (voz) m.voz.liberar(t);
-    if (musica) (voz ? m.comVoz : m.inteira).liberar(t);
-  }, [directorRef, abrirMesa]);
+  const liberar = useCallback(
+    (som: SomDoFilme | undefined) => {
+      const { voz, musica } = pedido.current;
+      if (!som || (!voz && !musica)) return;
+      const m = abrirMesa(som);
+      const t = directorRef.current?.instanteDoSom ?? 0;
+      if (voz) m.voz.liberar(t);
+      if (musica) (voz ? m.comVoz : m.inteira).liberar(t);
+    },
+    [directorRef, abrirMesa]
+  );
 
   const alternar = useCallback(
     (qual: 'voz' | 'musica') => {
       pedir(pedido.current.voz !== (qual === 'voz'), pedido.current.musica !== (qual === 'musica'));
-      liberar();
+      liberar(doFilme);
     },
-    [pedir, liberar]
+    [pedir, liberar, doFilme]
   );
 
   useEffect(() => {
-    if (!ligado) return;
-    const m = abrirMesa();
+    if (!tocando) return;
+    const m = abrirMesa(tocando);
     const relogio = () => directorRef.current?.instanteDoSom ?? 0;
     const calarTudo = () => Object.values(m).forEach((f) => f.calar(PASSAGEM_S));
     const dono = directorRef.current;
@@ -306,7 +314,7 @@ export function useSomDoFilme(directorRef: RefObject<Director | null>, disponive
         calarTudo();
         return;
       }
-      if (voz) m.voz.seguir(relogio, falando(t) ? DESVIO_AUDIVEL_S : DESVIO_NO_SILENCIO_S, PASSAGEM_S);
+      if (voz) m.voz.seguir(relogio, falando(tocando.falas, t) ? DESVIO_AUDIVEL_S : DESVIO_NO_SILENCIO_S, PASSAGEM_S);
       else m.voz.calar(PASSAGEM_S);
       if (musica) entra.seguir(relogio, DESVIO_AUDIVEL_S, sai.soa ? TROCA_S : PASSAGEM_S);
       else entra.calar(PASSAGEM_S);
@@ -320,7 +328,7 @@ export function useSomDoFilme(directorRef: RefObject<Director | null>, disponive
     // o filme aberto por link não teve toque nenhum: o primeiro que vier libera
     const aoTocar = () => {
       // Esc e afins não contam como gesto: pedir o som neles só traria a recusa
-      if (navigator.userActivation?.isActive !== false) liberar();
+      if (navigator.userActivation?.isActive !== false) liberar(tocando);
     };
     window.addEventListener('click', aoTocar, true);
     window.addEventListener('keydown', aoTocar, true);
@@ -334,7 +342,7 @@ export function useSomDoFilme(directorRef: RefObject<Director | null>, disponive
       soltarSessao.current?.();
       soltarSessao.current = null;
     };
-  }, [ligado, directorRef, abrirMesa, liberar]);
+  }, [tocando, directorRef, abrirMesa, liberar]);
 
-  return { voz: disponivel && vozPedida, musica: disponivel && musicaPedida, alternar, liberar };
+  return { voz: !!doFilme && vozPedida, musica: !!doFilme && musicaPedida, alternar, liberar };
 }

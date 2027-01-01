@@ -958,7 +958,7 @@ export default function App() {
     if (!d) return;
     d.play(id);
     // aqui, dentro do toque: na fase do filme já seria tarde para o iPhone
-    if (d.filmeEscolhido === 'luz') som.liberar();
+    som.liberar(filmeDe(d.filmeEscolhido).som);
     setFilme(d.filmeEscolhido);
     setTicks(d.progressTicks);
     espelharFilme();
@@ -1177,10 +1177,9 @@ export default function App() {
    */
   // o filme narrado (o `luz` e a "vida"); por id, porque
   // `filmeDe` avisa no console a cada id desconhecido
-  const narrado = useMemo(() => filmeDe(filme).narrado === true, [filme]);
-  // a voz e a música de hoje são as do `luz`; as da "vida" ainda não existem
-  const comSom = inJourney && filme === 'luz';
-  const som = useSomDoFilme(directorRef, comSom);
+  const { narrado = false, som: somDoFilme } = useMemo(() => filmeDe(filme), [filme]);
+  const comSom = inJourney && somDoFilme !== undefined;
+  const som = useSomDoFilme(directorRef, comSom ? somDoFilme : undefined);
   // o `luz` abre parado pelo link: até andar pela primeira vez, o botão diz
   // Iniciar. Lido do Director: o `paused` só o acompanha um render depois
   const [jaPartiu, setJaPartiu] = useState(false);

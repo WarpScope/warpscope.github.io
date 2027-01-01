@@ -20,6 +20,9 @@ import { ROTEIROS_VIDA, montarFilmeEstelar } from './filmes/estelar/montar';
 import { comLegendas, type FalaNoRelogio } from './filmes/montagem';
 import legendasDaLuz from '../../assets/voz/legendas-luz.json';
 import legendasDaVida from '../../assets/voz/legendas-vida.json';
+import vozDaLuz from '../../assets/voz/guia-luz-en.m4a';
+import musicaDaLuzComVoz from '../../assets/musica/luz-com-voz.m4a';
+import musicaDaLuzInteira from '../../assets/musica/luz-inteira.m4a';
 
 /** o que `montarApoiosDoRoteiro` devolve: os pedidos de carga e os marcos de QA */
 export type ApoiosDoRoteiro = ReturnType<typeof montarApoiosDoRoteiro>;
@@ -39,6 +42,15 @@ export type Encerramento =
    *  o véu não mostra nota ao lado dos botões; `alto` troca o "de volta a casa"
    *  do filme que termina em outro lugar */
   | { citacao?: false; linha: ChaveDeTexto; credito: ChaveDeTexto; rodape?: ChaveDeTexto; alto?: ChaveDeTexto };
+
+/** O SOM de um filme narrado: três faixas do tamanho dele, que o seguem (`useSomDoFilme`). */
+export interface SomDoFilme {
+  voz: string;
+  /** a música tem duas versões: a que abre espaço para as falas e a inteira */
+  musicaComVoz: string;
+  musicaInteira: string;
+  falas: readonly FalaNoRelogio[];
+}
 
 export interface Filme {
   id: string;
@@ -74,6 +86,8 @@ export interface Filme {
    *  dos controles do filme (some e volta com eles) como um interruptor de luz de
    *  uma linha, luz assistida ↔ real. Ausente = só no beat de luz do roteiro */
   narrado?: boolean;
+  /** a voz e a música; ausente, o filme é mudo e os botões de som não nascem */
+  som?: SomDoFilme;
   /** o "cima" da câmera enquanto ele toca (`cimaDoFilme`); ausente, o polo galáctico */
   cima?: THREE.Vector3;
 }
@@ -149,6 +163,8 @@ function montarEstelar(id = 'estelar', roteiros?: readonly unknown[], falas?: re
   };
 }
 
+const FALAS_DA_LUZ = legendasDaLuz as unknown as FalaNoRelogio[];
+
 /** O REGISTRO: id → quem monta. Cada filme só é montado quando pedido. */
 export const FILMES: ReadonlyMap<string, () => Filme> = new Map([
   [FILME_PADRAO, montarGalactico],
@@ -157,12 +173,13 @@ export const FILMES: ReadonlyMap<string, () => Filme> = new Map([
   // `solar` ficou só por link, e o "Endereço" ainda é montado dele.
   // A frase do fim é a dele: o dono pediu fala de documentário em todo texto
   ['luz', () => ({
-    ...montarSolar('luz', { ...CORTE_LUZ, falas: legendasDaLuz as unknown as FalaNoRelogio[] }),
+    ...montarSolar('luz', { ...CORTE_LUZ, falas: FALAS_DA_LUZ }),
     encerramento: { linha: 'hud.fim.luz.linha', credito: 'hud.fim.solar.credito' },
     // 20/12: o anel solto da ejeção cruzava o plano do Sol num instante que
     // mudava a cada reprodução
     ejecoes: false,
     narrado: true,
+    som: { voz: vozDaLuz, musicaComVoz: musicaDaLuzComVoz, musicaInteira: musicaDaLuzInteira, falas: FALAS_DA_LUZ },
   })],
   ['estelar', () => montarEstelar()],
   // "A vida das estrelas" (roteiro V6 do Astra, 01/01/2027): a Viagem estelar
