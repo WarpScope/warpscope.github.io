@@ -810,8 +810,7 @@ function comPartes(
 
 /**
  * A POLÍTICA DA RÉGUA (`matiz`, reguaDosMapas.ts) na língua do selo: a foto
- * em cor verdadeira só tem a média movida para a medida (com
- * `faixasDoTratamento`, só a média vale, e o selo cai); a tinta é o
+ * em cor verdadeira só tem a média movida para a medida; a tinta é o
  * desenho da foto em cinza tingido pela cor medida, um método declarado;
  * a família esculpida não tem mapa nenhum por baixo.
  */
@@ -918,9 +917,8 @@ function linhaDaCor(
       ? comPartes(linha(rotulo, nota.frase, nota.tier, t('ficha.fonte.bancada')), mapa?.partes)
       : linha(rotulo, t('ficha.cor.foraDaRegua'), null);
   }
-  const politica = regua.faixasDoTratamento ? 'derivado' : TIER_DA_POLITICA[regua.matiz];
-  const metodo = regua.faixasDoTratamento ? 'faixasDoTratamento' : regua.matiz;
-  const daRegua = t(`ficha.cor.${metodo}` as 'ficha.cor.foto', {
+  const politica = TIER_DA_POLITICA[regua.matiz];
+  const daRegua = t(`ficha.cor.${regua.matiz}`, {
     fonte: decimaisDoIdioma(regua.fonteDaCor),
   });
   if (!nota) return linha(rotulo, daRegua, politica);

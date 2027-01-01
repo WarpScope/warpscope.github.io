@@ -681,8 +681,6 @@ export const EN: Record<keyof typeof PT, string> = {
   'ficha.relevo.semMapa': 'no relief map: what you see is the code-made mesh, not a measurement',
   'ficha.relevo.semDefeito': 'measured relief map; the workbench found no flaw',
   'ficha.cor.foto': 'true-color photo, measured mean — {fonte}',
-  'ficha.cor.faixasDoTratamento':
-    'only the mean color is measured; the tones of the bands come from the map’s processing, not from the planet — {fonte}',
   'ficha.cor.tinta': "the photo's pattern in gray, tinted with the measured color — {fonte}",
   'ficha.cor.esculpido': 'regolith-family color, no map — {fonte}',
   'ficha.cor.foraDaRegua':

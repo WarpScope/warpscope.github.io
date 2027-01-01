@@ -725,8 +725,6 @@ export const PT = {
   'ficha.relevo.semMapa': 'sem mapa de relevo: o que se vê é a malha feita por código, sem medida',
   'ficha.relevo.semDefeito': 'mapa de relevo medido; a bancada não achou defeito',
   'ficha.cor.foto': 'foto em cor verdadeira, média medida — {fonte}',
-  'ficha.cor.faixasDoTratamento':
-    'só a cor média é medida; os tons das faixas vêm do tratamento do mapa, não do planeta — {fonte}',
   'ficha.cor.tinta': 'desenho da foto em cinza, tingido com a cor medida — {fonte}',
   'ficha.cor.esculpido': 'cor da família de regolito, sem mapa — {fonte}',
   'ficha.cor.foraDaRegua':

@@ -78,8 +78,9 @@ escolher os próximos por esse critério; o mapa técnico está em `scratchpad/e
 Palavras dele, 05/10: *"vamos incluir todos, ainda vamos melhorar esse
 asset, se houver mais algum asset que precise ser melhorado também vamos
 colocar isso no pipeline"*; em 06/10: *"Priorizar Europa e Jápeto"*.
-- **Aberto, na fila:** Urano, Netuno, Vênus e Titã (o mosaico da Cassini tem emendas, então a imagem é pequena). Vênus e Titã
-  ganharam o ar em volta em 31/12; a imagem deles é a mesma. As luas de Urano e o relevo de Tritão ficam como estão (31/12).
+- **Feito em 01/01/2027, ramo `quatro-mundos`, sem publicar (ver `PLAN.md`):** imagem nova em Urano, Netuno, Vênus e Jápeto;
+  Titã guarda a dele (o mosaico da Cassini tem emendas) e perdeu o granulado de perto. **Falta:** a palavra dele para publicar.
+  As luas de Urano e o relevo de Tritão ficam como estão (31/12).
 
 ## MÉDIA — afeta o produto, não salta aos olhos
 

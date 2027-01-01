@@ -81,10 +81,27 @@ uniforme e preenchimento do polo sul. O mapa inventado não volta.
 ## 2k sem licença no doador (não atravessaram)
 
 O doador servia Júpiter canônico, Urano, Titã incumbente e Europa
-ativa **sem linha de licença**. A casa não os copiou. Júpiter/Urano
-cá são SSS CC BY 4.0 (o `8k_jupiter` mede **4096** px — o nome
-mente). Titã cá é NASA 3D, e Europa o mosaico USGS (acima). O “candidato de Júpiter”
+ativa **sem linha de licença**. A casa não os copiou. Júpiter
+cá é SSS CC BY 4.0 (o `8k_jupiter` mede **4096** px — o nome
+mente) e Urano, o Hubble (abaixo). Titã cá é NASA 3D, e Europa o mosaico USGS (acima). O “candidato de Júpiter”
 do doador era um mapa **de Io** (NASA 3D Io B).
+
+## Vênus, Urano, Netuno e Jápeto — imagens refeitas (item 230, 01/01/2027)
+
+As contas estão em `capturas/quatro-mundos-0101/ferramentas/`; o resultado de
+cada uma é a fonte local em `scripts/data/atlas/fonte/`, e a régua passa por cima.
+
+- **Urano e Netuno** (`uranus-hubble.jpg`, `neptune-hubble.jpg`, 2048×1024): o
+  tom por latitude dos mapas globais do Hubble (OPAL, doi:10.17909/T9G593, CC BY
+  4.0; F467M, F547M e F657N; Netuno em 31/08/2026, Urano em 19/10/2026). Urano
+  ganhou a calota norte clara. Em Netuno saíram as faixas lilás e turquesa, que
+  eram do tratamento; a mancha e as nuvens de 1989 são as do SSS, com a cor nova.
+- **Vênus** (`venus-nuvens.jpg`, 4096×2048): o mapa do SSS com 45, 55 e 85 % do
+  contraste em vermelho, verde e azul. As marcas são do ultravioleta (Coffeen
+  1971, doi:10.1017/S0074180900102657).
+- **Jápeto** (`iapetus-mosaico.jpg`, 3840×1920): o tom do mosaico de Schenk
+  (acima de ~60 px) e o desenho do mosaico da USGS (783 m), deslocado até 55 px
+  para cair no lugar do nosso. Some o recorte reto. O relevo não mudou.
 
 ## GLB/OBJ — pipeline de malha irregular
 
@@ -1253,7 +1270,10 @@ tocar num `.mjs`.
 | charon/map | inventado | mosaico real da New Horizons, sem cor: não existe mapa global em cor de Caronte; o terço sul, em noite polar, leva cor INVENTADA por código, e o detalhe fino do lado de trás também é inventado; a sombra das fotos saiu onde o relevo medido a explica |
 | titan/map | medido | 720×360, só a névoa laranja: o mosaico Cassini de mais resolução mostra emendas de longitude na esfera e não entrou |
 | europa/map | derivado | mosaico real da Voyager e da Galileo, em cinza: não existe mapa global em cor de Europa, e a cor é INFERIDA do brilho pelo app, com os tons medidos numa foto em cor da Galileo de um só hemisfério; a calota sul sem imagem leva o tom da faixa vizinha |
-| venus/map | medido | é o topo de nuvens, não o chão: a superfície de Vênus não tem foto em luz visível — o que existe é radar, e radar não é cor |
+| venus/map | derivado | é o topo de nuvens, não o chão; as marcas são as que aparecem no ultravioleta, com menos contraste e em tom creme: a olho nu as nuvens são quase lisas; só a cor média é medida |
+| uranus/map | derivado | o tom de cada latitude vem dos mapas do Hubble de outubro de 2026, em três cores; o Hubble só vê o norte, e o sul repete o último tom medido |
+| neptune/map | derivado | o tom de cada latitude vem dos mapas do Hubble de agosto de 2026; a grande mancha escura e as nuvens são um desenho das que a Voyager viu em 1989 e que já sumiram; acima de 47° norte o tom é repetido |
+| iapetus/map | derivado | foto em cinza, tingida com a cor medida: os tons largos vêm do mosaico da Cassini de Paul Schenk, com a diferença entre os dois lados esticada até a medida, e o desenho fino, do mosaico da USGS, com o contraste ajustado pelo app |
 | mars/map | medido 97,6 · derivado 2,4 | foto da Viking com a cor média do planeta medida; no gelo e nas manchas mais neutras (2,4 % da área) o vermelho foi reposto por uma conta do app, para o gelo sair branco como na foto; o tom exato do gelo não foi medido |
 | enceladus/height | medido 94,4 · derivado 0,6 · inventado 5 | relevo medido: 82 % pelo DEM de 200 m (Schenk & McKinnon 2024) e 2 % pelo modelo de 100 m do polo sul (Park et al. 2024); 5 % inventado com pedaços dele; 10 % alisado; 0,6 % derivado das fotos |
 | enceladus/normal | medido 94,4 · derivado 0,6 · inventado 5 | relevo medido: 82 % pelo DEM de 200 m (Schenk & McKinnon 2024) e 2 % pelo modelo de 100 m do polo sul (Park et al. 2024); 5 % inventado com pedaços dele; 10 % alisado; 0,6 % derivado das fotos |

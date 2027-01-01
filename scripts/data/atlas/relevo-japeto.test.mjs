@@ -101,12 +101,13 @@ describe('relevo de Jápeto', () => {
     expect(campo[k(0, 215)]).toBe(antes[k(0, 215)]);
   });
 
-  it('lê a foto na latitude da casa com o k do mapa de cor: a cratera da foto em 45° planetográfico cai no relevo na planetocêntrica', () => {
+  it('lê a foto na latitude da casa com o k do mosaico de Schenk: a cratera da foto em 45° planetográfico cai no relevo na planetocêntrica', () => {
     const doRelevo = (corpo, campo) => FONTES.find((f) => f.corpo === corpo && f[campo])[campo].mapaDeCor.latitude;
     const daCor = (corpo) => FONTES.find((f) => f.corpo === corpo && f.canal === 'map').latitude;
     expect(doRelevo('rhea', 'relevoReia')).toBe(daCor('rhea'));
     const latitude = doRelevo('iapetus', 'relevoJapeto');
-    expect(latitude).toBe(daCor('iapetus'));
+    // o mapa de cor já nasce na latitude da casa (item 230): convertê-lo de novo o soltaria do relevo
+    expect(daCor('iapetus')).toBeUndefined();
     const [Wf, Hf, D, RAD] = [2048, 1024, 110, Math.PI / 180];
     const centro = { lat: 45, lonE: 60 };
     const data = Buffer.alloc(Wf * Hf * 3);

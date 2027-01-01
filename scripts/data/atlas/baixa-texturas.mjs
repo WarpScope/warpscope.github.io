@@ -111,7 +111,7 @@
 // tabela. A Terra fica fora desta etapa.
 //
 // A LATITUDE DAS FOTOS (14/10/2026, capturas/latitude/): a fonte que declara
-// `latitude` (os seis mosaicos de Schenk, `LATITUDE_DE_SCHENK`) é reamostrada
+// `latitude` (os mosaicos de Schenk, `LATITUDE_DE_SCHENK`) é reamostrada
 // para a latitude planetocêntrica da casa (`paraLatitudePlanetocentrica`)
 // ANTES da régua; sem a declaração, os mesmos bytes de antes.
 //
@@ -218,8 +218,8 @@ const USGS_BYTES = 'https://asc-pds-services.s3.us-west-2.amazonaws.com/mosaic';
 // gerador, pinadas por sha256 (outro mapa daria outra crista e outras
 // crateras) — o mapa é o retrato de ANTES da régua, os mesmos bytes do
 // map.jpg da prévia, para a régua nunca mudar o relevo, lido na latitude da
-// casa com o MESMO k do mapa de cor (`latitude`; a crista e as crateras saíam
-// até 2,6° para o polo); `sha256Aprovado`: os pixels decodificados da altura
+// casa (`latitude`; a crista e as crateras saíam até 2,6° para o polo; o mapa
+// de cor de hoje já nasce nela); `sha256Aprovado`: os pixels decodificados da altura
 // (1 canal), o RGB da normal e o JSON canônico dos números
 // (`numerosDoRelevoDeJapeto`).
 const RELEVO_DE_JAPETO = {
@@ -358,10 +358,12 @@ export const FONTES = [
     nomeNoDoador: '8k_mercury.jpg',
   },
   {
+    // as nuvens do SSS com a cor creme do visível (item 230): as marcas são
+    // as do ultravioleta, com o contraste reduzido
     corpo: 'venus',
     canal: 'map',
     url: `${SSS}/4k_venus_atmosphere.jpg`,
-    nomeNoDoador: '4k_venus_atmosphere.jpg',
+    arquivoLocal: 'fonte/venus-nuvens.jpg',
   },
   {
     corpo: 'mars',
@@ -407,7 +409,7 @@ export const FONTES = [
     ...(canal === 'height' ? { minimoBytes: 20_000 } : {}),
   })),
   // ---- F4 (gigantes). SSS CC BY 4.0, a mesma linha Terra/Lua/
-  // Mercúrio. Urano/Netuno entram pelo incumbente 2k (não há 8k SSS).
+  // Mercúrio.
   // Júpiteres sem licença clara no doador (jupiter_vgr1_2025.jpg etc.)
   // NÃO entram.
   {
@@ -429,17 +431,21 @@ export const FONTES = [
     nomeNoDoador: '8k_saturn.jpg',
     latitude: { sistema: 'planetografica', k: (60268 / 54364) ** 2 },
   },
+  // URANO E NETUNO (item 230): o tom de cada latitude é o dos mapas globais
+  // do Hubble (OPAL, 2026, F467M/F547M/F657N). Em Urano o Hubble só vê o
+  // norte: o sul leva o último tom medido. Em Netuno a mancha e as nuvens
+  // são o desenho do SSS, da Voyager (1989), sem as faixas lilás e turquesa.
   {
     corpo: 'uranus',
     canal: 'map',
-    url: `${SSS}/2k_uranus.jpg`,
-    nomeNoDoador: '2k_uranus.jpg',
+    url: 'https://archive.stsci.edu/hlsp/opal',
+    arquivoLocal: 'fonte/uranus-hubble.jpg',
   },
   {
     corpo: 'neptune',
     canal: 'map',
-    url: `${SSS}/2k_neptune.jpg`,
-    nomeNoDoador: '2k_neptune.jpg',
+    url: 'https://archive.stsci.edu/hlsp/opal',
+    arquivoLocal: 'fonte/neptune-hubble.jpg',
   },
   // ---- F5 (luas em lote). NASA 3D Resources, a mesma linha
   // Fobos/Deimos: crédito NASA/JPL-Caltech redigido. Os 2k_titan /
@@ -558,12 +564,14 @@ export const FONTES = [
     arquivoLocal: 'fonte/titan-cor.jpg',
     minimoBytes: 40_000,
   },
+  // Jápeto (item 230): o tom do mosaico de Schenk com o desenho do mosaico
+  // Cassini/Voyager da USGS, encaixado nele; some o recorte reto entre as
+  // fotos. Já nasce na latitude da casa. O relevo segue lendo `iapetus-cor.jpg`.
   {
     corpo: 'iapetus',
     canal: 'map',
-    url: 'https://github.com/fgferre/Saturn',
-    arquivoLocal: 'fonte/iapetus-cor.jpg',
-    latitude: LATITUDE_DE_SCHENK.iapetus,
+    url: 'https://astrogeology.usgs.gov/search/map/iapetus_cassini_voyager_global_mosaic_803m',
+    arquivoLocal: 'fonte/iapetus-mosaico.jpg',
   },
   // O RELEVO DAS SEIS (item 134/S2): `height` e `normal` de cada uma, em
   // 1024×512 — o mesmo `public/textures/relief/` do projeto Saturn, a

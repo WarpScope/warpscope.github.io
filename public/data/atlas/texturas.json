@@ -7063,24 +7063,29 @@
       "arquivo": "textures/atlas/iapetus/map_1024.jpg",
       "larguraPx": 1024,
       "alturaPx": 512,
-      "bytes": 114267,
-      "sha256": "21837737642c4a584093f487242cef8b58424ae2679bf831cd25d10173f56f59",
+      "bytes": 112731,
+      "sha256": "64f7f0c720f2e9237caa081bdd0179fa4335cdee7b8fbaca9271b29925601fa2",
       "origem": {
         "fonte": {
-          "pt": "Mosaico global Cassini de Jápeto (Paul Schenk, PIA18436) — cor realçada IR/UV, graduada para cor natural no projeto Saturn",
-          "en": "Cassini global mosaic of Iapetus (Paul Schenk, PIA18436) — IR/UV enhanced color, graded to natural color in the Saturn project"
+          "pt": "Mosaicos globais de Jápeto: o tom da Cassini (Paul Schenk, PIA18436) e o desenho do Cassini/Voyager da USGS (783 m), encaixado nele pelo app",
+          "en": "Global mosaics of Iapetus: the tone from Cassini (Paul Schenk, PIA18436) and the detail from the USGS Cassini/Voyager mosaic (783 m), fitted onto it by the app"
         },
-        "url": "https://github.com/fgferre/Saturn",
+        "url": "https://astrogeology.usgs.gov/search/map/iapetus_cassini_voyager_global_mosaic_803m",
         "licenca": {
-          "pt": "domínio público (NASA/JPL-Caltech/SSI/LPI)",
-          "en": "public domain (NASA/JPL-Caltech/SSI/LPI)"
+          "pt": "domínio público (NASA/JPL-Caltech/SSI/LPI/USGS)",
+          "en": "public domain (NASA/JPL-Caltech/SSI/LPI/USGS)"
         },
         "atribuicao": {
-          "pt": "Mosaico: NASA/JPL-Caltech/Space Science Institute/Lunar and Planetary Institute (Paul Schenk, PIA18436). Graduação de cor: projeto Saturn (Felipe Ferreira).",
-          "en": "Mosaic: NASA/JPL-Caltech/Space Science Institute/Lunar and Planetary Institute (Paul Schenk, PIA18436). Color grading: Saturn project (Felipe Ferreira)."
+          "pt": "Mosaicos: NASA/JPL-Caltech/Space Science Institute/Lunar and Planetary Institute (Paul Schenk, PIA18436) e USGS Astrogeology (Cassini/Voyager). Junção e cor: Felipe Ferreira.",
+          "en": "Mosaics: NASA/JPL-Caltech/Space Science Institute/Lunar and Planetary Institute (Paul Schenk, PIA18436) and USGS Astrogeology (Cassini/Voyager). Blending and color: Felipe Ferreira."
         }
       },
-      "proveniencia": "derivado"
+      "proveniencia": "derivado",
+      "nota": {
+        "pt": "foto em cinza, tingida com a cor medida: os tons largos vêm do mosaico da Cassini de Paul Schenk, com a diferença entre os dois lados esticada até a medida, e o desenho fino, do mosaico da USGS, com o contraste ajustado pelo app",
+        "en": "gray photograph, tinted with the measured color: the broad tones come from Paul Schenk’s Cassini mosaic, with the difference between the two sides stretched to the measured one, and the fine detail from the USGS mosaic, with contrast adjusted by the app"
+      },
+      "seloDaNota": "derivado"
     },
     {
       "corpo": "iapetus",
@@ -7088,24 +7093,29 @@
       "arquivo": "textures/atlas/iapetus/map_1024.webp",
       "larguraPx": 1024,
       "alturaPx": 512,
-      "bytes": 110574,
-      "sha256": "8c02a42bc87a8a0ef0a32c6d5db9037d2c7c365903e9cae4fd91c5801c889c63",
+      "bytes": 110494,
+      "sha256": "b0cc62a6313b24c4224119f906297f5c499d468925f76149365998f468c8faf7",
       "origem": {
         "fonte": {
-          "pt": "Mosaico global Cassini de Jápeto (Paul Schenk, PIA18436) — cor realçada IR/UV, graduada para cor natural no projeto Saturn",
-          "en": "Cassini global mosaic of Iapetus (Paul Schenk, PIA18436) — IR/UV enhanced color, graded to natural color in the Saturn project"
+          "pt": "Mosaicos globais de Jápeto: o tom da Cassini (Paul Schenk, PIA18436) e o desenho do Cassini/Voyager da USGS (783 m), encaixado nele pelo app",
+          "en": "Global mosaics of Iapetus: the tone from Cassini (Paul Schenk, PIA18436) and the detail from the USGS Cassini/Voyager mosaic (783 m), fitted onto it by the app"
         },
-        "url": "https://github.com/fgferre/Saturn",
+        "url": "https://astrogeology.usgs.gov/search/map/iapetus_cassini_voyager_global_mosaic_803m",
         "licenca": {
-          "pt": "domínio público (NASA/JPL-Caltech/SSI/LPI)",
-          "en": "public domain (NASA/JPL-Caltech/SSI/LPI)"
+          "pt": "domínio público (NASA/JPL-Caltech/SSI/LPI/USGS)",
+          "en": "public domain (NASA/JPL-Caltech/SSI/LPI/USGS)"
         },
         "atribuicao": {
-          "pt": "Mosaico: NASA/JPL-Caltech/Space Science Institute/Lunar and Planetary Institute (Paul Schenk, PIA18436). Graduação de cor: projeto Saturn (Felipe Ferreira).",
-          "en": "Mosaic: NASA/JPL-Caltech/Space Science Institute/Lunar and Planetary Institute (Paul Schenk, PIA18436). Color grading: Saturn project (Felipe Ferreira)."
+          "pt": "Mosaicos: NASA/JPL-Caltech/Space Science Institute/Lunar and Planetary Institute (Paul Schenk, PIA18436) e USGS Astrogeology (Cassini/Voyager). Junção e cor: Felipe Ferreira.",
+          "en": "Mosaics: NASA/JPL-Caltech/Space Science Institute/Lunar and Planetary Institute (Paul Schenk, PIA18436) and USGS Astrogeology (Cassini/Voyager). Blending and color: Felipe Ferreira."
         }
       },
-      "proveniencia": "derivado"
+      "proveniencia": "derivado",
+      "nota": {
+        "pt": "foto em cinza, tingida com a cor medida: os tons largos vêm do mosaico da Cassini de Paul Schenk, com a diferença entre os dois lados esticada até a medida, e o desenho fino, do mosaico da USGS, com o contraste ajustado pelo app",
+        "en": "gray photograph, tinted with the measured color: the broad tones come from Paul Schenk’s Cassini mosaic, with the difference between the two sides stretched to the measured one, and the fine detail from the USGS mosaic, with contrast adjusted by the app"
+      },
+      "seloDaNota": "derivado"
     },
     {
       "corpo": "iapetus",
@@ -7113,24 +7123,29 @@
       "arquivo": "textures/atlas/iapetus/map_2048.jpg",
       "larguraPx": 2048,
       "alturaPx": 1024,
-      "bytes": 436599,
-      "sha256": "36fb0be1f5feae9ba9e5a02b1f9eaea01ee5df0027a88404dd6c67e870b37c86",
+      "bytes": 405132,
+      "sha256": "6e665015a411fa074d657594e3f61273a0f82d622e074f5d9eebe9af45de4209",
       "origem": {
         "fonte": {
-          "pt": "Mosaico global Cassini de Jápeto (Paul Schenk, PIA18436) — cor realçada IR/UV, graduada para cor natural no projeto Saturn",
-          "en": "Cassini global mosaic of Iapetus (Paul Schenk, PIA18436) — IR/UV enhanced color, graded to natural color in the Saturn project"
+          "pt": "Mosaicos globais de Jápeto: o tom da Cassini (Paul Schenk, PIA18436) e o desenho do Cassini/Voyager da USGS (783 m), encaixado nele pelo app",
+          "en": "Global mosaics of Iapetus: the tone from Cassini (Paul Schenk, PIA18436) and the detail from the USGS Cassini/Voyager mosaic (783 m), fitted onto it by the app"
         },
-        "url": "https://github.com/fgferre/Saturn",
+        "url": "https://astrogeology.usgs.gov/search/map/iapetus_cassini_voyager_global_mosaic_803m",
         "licenca": {
-          "pt": "domínio público (NASA/JPL-Caltech/SSI/LPI)",
-          "en": "public domain (NASA/JPL-Caltech/SSI/LPI)"
+          "pt": "domínio público (NASA/JPL-Caltech/SSI/LPI/USGS)",
+          "en": "public domain (NASA/JPL-Caltech/SSI/LPI/USGS)"
         },
         "atribuicao": {
-          "pt": "Mosaico: NASA/JPL-Caltech/Space Science Institute/Lunar and Planetary Institute (Paul Schenk, PIA18436). Graduação de cor: projeto Saturn (Felipe Ferreira).",
-          "en": "Mosaic: NASA/JPL-Caltech/Space Science Institute/Lunar and Planetary Institute (Paul Schenk, PIA18436). Color grading: Saturn project (Felipe Ferreira)."
+          "pt": "Mosaicos: NASA/JPL-Caltech/Space Science Institute/Lunar and Planetary Institute (Paul Schenk, PIA18436) e USGS Astrogeology (Cassini/Voyager). Junção e cor: Felipe Ferreira.",
+          "en": "Mosaics: NASA/JPL-Caltech/Space Science Institute/Lunar and Planetary Institute (Paul Schenk, PIA18436) and USGS Astrogeology (Cassini/Voyager). Blending and color: Felipe Ferreira."
         }
       },
-      "proveniencia": "derivado"
+      "proveniencia": "derivado",
+      "nota": {
+        "pt": "foto em cinza, tingida com a cor medida: os tons largos vêm do mosaico da Cassini de Paul Schenk, com a diferença entre os dois lados esticada até a medida, e o desenho fino, do mosaico da USGS, com o contraste ajustado pelo app",
+        "en": "gray photograph, tinted with the measured color: the broad tones come from Paul Schenk’s Cassini mosaic, with the difference between the two sides stretched to the measured one, and the fine detail from the USGS mosaic, with contrast adjusted by the app"
+      },
+      "seloDaNota": "derivado"
     },
     {
       "corpo": "iapetus",
@@ -7138,24 +7153,29 @@
       "arquivo": "textures/atlas/iapetus/map_2048.webp",
       "larguraPx": 2048,
       "alturaPx": 1024,
-      "bytes": 416408,
-      "sha256": "5b8c6b6ce1d9175f2422019955ef4f173f5df2c3119f14160287cdae227aae00",
+      "bytes": 381550,
+      "sha256": "f2d422cedbe5de30ac0613590010b0cdaca020666b744a34124328926bd10aa3",
       "origem": {
         "fonte": {
-          "pt": "Mosaico global Cassini de Jápeto (Paul Schenk, PIA18436) — cor realçada IR/UV, graduada para cor natural no projeto Saturn",
-          "en": "Cassini global mosaic of Iapetus (Paul Schenk, PIA18436) — IR/UV enhanced color, graded to natural color in the Saturn project"
+          "pt": "Mosaicos globais de Jápeto: o tom da Cassini (Paul Schenk, PIA18436) e o desenho do Cassini/Voyager da USGS (783 m), encaixado nele pelo app",
+          "en": "Global mosaics of Iapetus: the tone from Cassini (Paul Schenk, PIA18436) and the detail from the USGS Cassini/Voyager mosaic (783 m), fitted onto it by the app"
         },
-        "url": "https://github.com/fgferre/Saturn",
+        "url": "https://astrogeology.usgs.gov/search/map/iapetus_cassini_voyager_global_mosaic_803m",
         "licenca": {
-          "pt": "domínio público (NASA/JPL-Caltech/SSI/LPI)",
-          "en": "public domain (NASA/JPL-Caltech/SSI/LPI)"
+          "pt": "domínio público (NASA/JPL-Caltech/SSI/LPI/USGS)",
+          "en": "public domain (NASA/JPL-Caltech/SSI/LPI/USGS)"
         },
         "atribuicao": {
-          "pt": "Mosaico: NASA/JPL-Caltech/Space Science Institute/Lunar and Planetary Institute (Paul Schenk, PIA18436). Graduação de cor: projeto Saturn (Felipe Ferreira).",
-          "en": "Mosaic: NASA/JPL-Caltech/Space Science Institute/Lunar and Planetary Institute (Paul Schenk, PIA18436). Color grading: Saturn project (Felipe Ferreira)."
+          "pt": "Mosaicos: NASA/JPL-Caltech/Space Science Institute/Lunar and Planetary Institute (Paul Schenk, PIA18436) e USGS Astrogeology (Cassini/Voyager). Junção e cor: Felipe Ferreira.",
+          "en": "Mosaics: NASA/JPL-Caltech/Space Science Institute/Lunar and Planetary Institute (Paul Schenk, PIA18436) and USGS Astrogeology (Cassini/Voyager). Blending and color: Felipe Ferreira."
         }
       },
-      "proveniencia": "derivado"
+      "proveniencia": "derivado",
+      "nota": {
+        "pt": "foto em cinza, tingida com a cor medida: os tons largos vêm do mosaico da Cassini de Paul Schenk, com a diferença entre os dois lados esticada até a medida, e o desenho fino, do mosaico da USGS, com o contraste ajustado pelo app",
+        "en": "gray photograph, tinted with the measured color: the broad tones come from Paul Schenk’s Cassini mosaic, with the difference between the two sides stretched to the measured one, and the fine detail from the USGS mosaic, with contrast adjusted by the app"
+      },
+      "seloDaNota": "derivado"
     },
     {
       "corpo": "iapetus",
@@ -7163,24 +7183,29 @@
       "arquivo": "textures/atlas/iapetus/map.jpg",
       "larguraPx": 3840,
       "alturaPx": 1920,
-      "bytes": 1639704,
-      "sha256": "2138b33cdbf905309f08bd3d65bde4a652cbb5ed7389856404639b9143605103",
+      "bytes": 1339833,
+      "sha256": "8d89c339e3728800413dc4db52075cb817478a3b142db2b1e66c6a9b2129c099",
       "origem": {
         "fonte": {
-          "pt": "Mosaico global Cassini de Jápeto (Paul Schenk, PIA18436) — cor realçada IR/UV, graduada para cor natural no projeto Saturn",
-          "en": "Cassini global mosaic of Iapetus (Paul Schenk, PIA18436) — IR/UV enhanced color, graded to natural color in the Saturn project"
+          "pt": "Mosaicos globais de Jápeto: o tom da Cassini (Paul Schenk, PIA18436) e o desenho do Cassini/Voyager da USGS (783 m), encaixado nele pelo app",
+          "en": "Global mosaics of Iapetus: the tone from Cassini (Paul Schenk, PIA18436) and the detail from the USGS Cassini/Voyager mosaic (783 m), fitted onto it by the app"
         },
-        "url": "https://github.com/fgferre/Saturn",
+        "url": "https://astrogeology.usgs.gov/search/map/iapetus_cassini_voyager_global_mosaic_803m",
         "licenca": {
-          "pt": "domínio público (NASA/JPL-Caltech/SSI/LPI)",
-          "en": "public domain (NASA/JPL-Caltech/SSI/LPI)"
+          "pt": "domínio público (NASA/JPL-Caltech/SSI/LPI/USGS)",
+          "en": "public domain (NASA/JPL-Caltech/SSI/LPI/USGS)"
         },
         "atribuicao": {
-          "pt": "Mosaico: NASA/JPL-Caltech/Space Science Institute/Lunar and Planetary Institute (Paul Schenk, PIA18436). Graduação de cor: projeto Saturn (Felipe Ferreira).",
-          "en": "Mosaic: NASA/JPL-Caltech/Space Science Institute/Lunar and Planetary Institute (Paul Schenk, PIA18436). Color grading: Saturn project (Felipe Ferreira)."
+          "pt": "Mosaicos: NASA/JPL-Caltech/Space Science Institute/Lunar and Planetary Institute (Paul Schenk, PIA18436) e USGS Astrogeology (Cassini/Voyager). Junção e cor: Felipe Ferreira.",
+          "en": "Mosaics: NASA/JPL-Caltech/Space Science Institute/Lunar and Planetary Institute (Paul Schenk, PIA18436) and USGS Astrogeology (Cassini/Voyager). Blending and color: Felipe Ferreira."
         }
       },
-      "proveniencia": "derivado"
+      "proveniencia": "derivado",
+      "nota": {
+        "pt": "foto em cinza, tingida com a cor medida: os tons largos vêm do mosaico da Cassini de Paul Schenk, com a diferença entre os dois lados esticada até a medida, e o desenho fino, do mosaico da USGS, com o contraste ajustado pelo app",
+        "en": "gray photograph, tinted with the measured color: the broad tones come from Paul Schenk’s Cassini mosaic, with the difference between the two sides stretched to the measured one, and the fine detail from the USGS mosaic, with contrast adjusted by the app"
+      },
+      "seloDaNota": "derivado"
     },
     {
       "corpo": "iapetus",
@@ -7188,24 +7213,29 @@
       "arquivo": "textures/atlas/iapetus/map.webp",
       "larguraPx": 3840,
       "alturaPx": 1920,
-      "bytes": 1230256,
-      "sha256": "5b9f83e2aaf1362cbba4c892c6b281cdb0f43ccf4dbc342cbfe2b8804f1ed0ec",
+      "bytes": 880528,
+      "sha256": "97fefe427f43543aa1a93626bcc0c172c05b4be85c1302c9cb11fa2667873451",
       "origem": {
         "fonte": {
-          "pt": "Mosaico global Cassini de Jápeto (Paul Schenk, PIA18436) — cor realçada IR/UV, graduada para cor natural no projeto Saturn",
-          "en": "Cassini global mosaic of Iapetus (Paul Schenk, PIA18436) — IR/UV enhanced color, graded to natural color in the Saturn project"
+          "pt": "Mosaicos globais de Jápeto: o tom da Cassini (Paul Schenk, PIA18436) e o desenho do Cassini/Voyager da USGS (783 m), encaixado nele pelo app",
+          "en": "Global mosaics of Iapetus: the tone from Cassini (Paul Schenk, PIA18436) and the detail from the USGS Cassini/Voyager mosaic (783 m), fitted onto it by the app"
         },
-        "url": "https://github.com/fgferre/Saturn",
+        "url": "https://astrogeology.usgs.gov/search/map/iapetus_cassini_voyager_global_mosaic_803m",
         "licenca": {
-          "pt": "domínio público (NASA/JPL-Caltech/SSI/LPI)",
-          "en": "public domain (NASA/JPL-Caltech/SSI/LPI)"
+          "pt": "domínio público (NASA/JPL-Caltech/SSI/LPI/USGS)",
+          "en": "public domain (NASA/JPL-Caltech/SSI/LPI/USGS)"
         },
         "atribuicao": {
-          "pt": "Mosaico: NASA/JPL-Caltech/Space Science Institute/Lunar and Planetary Institute (Paul Schenk, PIA18436). Graduação de cor: projeto Saturn (Felipe Ferreira).",
-          "en": "Mosaic: NASA/JPL-Caltech/Space Science Institute/Lunar and Planetary Institute (Paul Schenk, PIA18436). Color grading: Saturn project (Felipe Ferreira)."
+          "pt": "Mosaicos: NASA/JPL-Caltech/Space Science Institute/Lunar and Planetary Institute (Paul Schenk, PIA18436) e USGS Astrogeology (Cassini/Voyager). Junção e cor: Felipe Ferreira.",
+          "en": "Mosaics: NASA/JPL-Caltech/Space Science Institute/Lunar and Planetary Institute (Paul Schenk, PIA18436) and USGS Astrogeology (Cassini/Voyager). Blending and color: Felipe Ferreira."
         }
       },
-      "proveniencia": "derivado"
+      "proveniencia": "derivado",
+      "nota": {
+        "pt": "foto em cinza, tingida com a cor medida: os tons largos vêm do mosaico da Cassini de Paul Schenk, com a diferença entre os dois lados esticada até a medida, e o desenho fino, do mosaico da USGS, com o contraste ajustado pelo app",
+        "en": "gray photograph, tinted with the measured color: the broad tones come from Paul Schenk’s Cassini mosaic, with the difference between the two sides stretched to the measured one, and the fine detail from the USGS mosaic, with contrast adjusted by the app"
+      },
+      "seloDaNota": "derivado"
     },
     {
       "corpo": "iapetus",
@@ -10265,24 +10295,29 @@
       "arquivo": "textures/atlas/neptune/map_1024.jpg",
       "larguraPx": 1024,
       "alturaPx": 512,
-      "bytes": 25987,
-      "sha256": "2e37943d7c6d17fcf738fa73713e1a716e8bd861b719321e181d7c60624f32c1",
+      "bytes": 18358,
+      "sha256": "a2820b85b71cc70281cfe190915497ac78d040452c1191f868444530c846749c",
       "origem": {
         "fonte": {
-          "pt": "Solar System Scope — 2k_neptune (incumbente; sem 8k SSS)",
-          "en": "Solar System Scope — 2k_neptune (incumbent; SSS has no 8k)"
+          "pt": "Hubble, programa OPAL — mapas globais de Netuno de 31/08/2026 (F467M, F547M e F657N), o tom por latitude; manchas e nuvens de 1989 do Solar System Scope (2k_neptune)",
+          "en": "Hubble, OPAL program — global maps of Neptune from August 31, 2026 (F467M, F547M, and F657N), the tone by latitude; 1989 spots and clouds from Solar System Scope (2k_neptune)"
         },
-        "url": "https://www.solarsystemscope.com/textures/download/2k_neptune.jpg",
+        "url": "https://archive.stsci.edu/hlsp/opal",
         "licenca": {
           "pt": "CC BY 4.0",
           "en": "CC BY 4.0"
         },
         "atribuicao": {
-          "pt": "Texturas: Solar System Scope (solarsystemscope.com/textures), CC BY 4.0.",
-          "en": "Textures: Solar System Scope (solarsystemscope.com/textures), CC BY 4.0."
+          "pt": "Mapas do Hubble: NASA, ESA, A. A. Simon e M. H. Wong, programa OPAL (doi:10.17909/T9G593), CC BY 4.0, com o tom tirado deles pelo app. Manchas e nuvens: Solar System Scope (solarsystemscope.com/textures), CC BY 4.0, com a cor alterada pelo app.",
+          "en": "Hubble maps: NASA, ESA, A. A. Simon, and M. H. Wong, OPAL program (doi:10.17909/T9G593), CC BY 4.0, with the tone taken from them by the app. Spots and clouds: Solar System Scope (solarsystemscope.com/textures), CC BY 4.0, with the color changed by the app."
         }
       },
-      "proveniencia": "derivado"
+      "proveniencia": "derivado",
+      "nota": {
+        "pt": "o tom de cada latitude vem dos mapas do Hubble de agosto de 2026; a grande mancha escura e as nuvens são um desenho das que a Voyager viu em 1989 e que já sumiram; acima de 47° norte o tom é repetido",
+        "en": "the tone at each latitude comes from Hubble maps taken in August 2026; the great dark spot and the clouds are a drawing of those Voyager saw in 1989, now gone; above 47° north the tone is repeated"
+      },
+      "seloDaNota": "derivado"
     },
     {
       "corpo": "neptune",
@@ -10290,24 +10325,29 @@
       "arquivo": "textures/atlas/neptune/map_1024.webp",
       "larguraPx": 1024,
       "alturaPx": 512,
-      "bytes": 11538,
-      "sha256": "7ee9348687b705746af36a7df9b806fab5f8bcf5d855a3f64fdda2ed265cf2cf",
+      "bytes": 8872,
+      "sha256": "f651921dbdc9b4d3df83fa1d263ba82989d152236f8298e50d35b9ecf729ce98",
       "origem": {
         "fonte": {
-          "pt": "Solar System Scope — 2k_neptune (incumbente; sem 8k SSS)",
-          "en": "Solar System Scope — 2k_neptune (incumbent; SSS has no 8k)"
+          "pt": "Hubble, programa OPAL — mapas globais de Netuno de 31/08/2026 (F467M, F547M e F657N), o tom por latitude; manchas e nuvens de 1989 do Solar System Scope (2k_neptune)",
+          "en": "Hubble, OPAL program — global maps of Neptune from August 31, 2026 (F467M, F547M, and F657N), the tone by latitude; 1989 spots and clouds from Solar System Scope (2k_neptune)"
         },
-        "url": "https://www.solarsystemscope.com/textures/download/2k_neptune.jpg",
+        "url": "https://archive.stsci.edu/hlsp/opal",
         "licenca": {
           "pt": "CC BY 4.0",
           "en": "CC BY 4.0"
         },
         "atribuicao": {
-          "pt": "Texturas: Solar System Scope (solarsystemscope.com/textures), CC BY 4.0.",
-          "en": "Textures: Solar System Scope (solarsystemscope.com/textures), CC BY 4.0."
+          "pt": "Mapas do Hubble: NASA, ESA, A. A. Simon e M. H. Wong, programa OPAL (doi:10.17909/T9G593), CC BY 4.0, com o tom tirado deles pelo app. Manchas e nuvens: Solar System Scope (solarsystemscope.com/textures), CC BY 4.0, com a cor alterada pelo app.",
+          "en": "Hubble maps: NASA, ESA, A. A. Simon, and M. H. Wong, OPAL program (doi:10.17909/T9G593), CC BY 4.0, with the tone taken from them by the app. Spots and clouds: Solar System Scope (solarsystemscope.com/textures), CC BY 4.0, with the color changed by the app."
         }
       },
-      "proveniencia": "derivado"
+      "proveniencia": "derivado",
+      "nota": {
+        "pt": "o tom de cada latitude vem dos mapas do Hubble de agosto de 2026; a grande mancha escura e as nuvens são um desenho das que a Voyager viu em 1989 e que já sumiram; acima de 47° norte o tom é repetido",
+        "en": "the tone at each latitude comes from Hubble maps taken in August 2026; the great dark spot and the clouds are a drawing of those Voyager saw in 1989, now gone; above 47° north the tone is repeated"
+      },
+      "seloDaNota": "derivado"
     },
     {
       "corpo": "neptune",
@@ -10315,24 +10355,29 @@
       "arquivo": "textures/atlas/neptune/map.jpg",
       "larguraPx": 2048,
       "alturaPx": 1024,
-      "bytes": 143125,
-      "sha256": "91442dacf7aa69e1f8aeda434fea2582ca7c0d9465bcb75c62e0ffffa9a116bb",
+      "bytes": 94516,
+      "sha256": "d52603c032e4e4ba691438748d018485a4f94519c15804c7615a0113a26e7a47",
       "origem": {
         "fonte": {
-          "pt": "Solar System Scope — 2k_neptune (incumbente; sem 8k SSS)",
-          "en": "Solar System Scope — 2k_neptune (incumbent; SSS has no 8k)"
+          "pt": "Hubble, programa OPAL — mapas globais de Netuno de 31/08/2026 (F467M, F547M e F657N), o tom por latitude; manchas e nuvens de 1989 do Solar System Scope (2k_neptune)",
+          "en": "Hubble, OPAL program — global maps of Neptune from August 31, 2026 (F467M, F547M, and F657N), the tone by latitude; 1989 spots and clouds from Solar System Scope (2k_neptune)"
         },
-        "url": "https://www.solarsystemscope.com/textures/download/2k_neptune.jpg",
+        "url": "https://archive.stsci.edu/hlsp/opal",
         "licenca": {
           "pt": "CC BY 4.0",
           "en": "CC BY 4.0"
         },
         "atribuicao": {
-          "pt": "Texturas: Solar System Scope (solarsystemscope.com/textures), CC BY 4.0.",
-          "en": "Textures: Solar System Scope (solarsystemscope.com/textures), CC BY 4.0."
+          "pt": "Mapas do Hubble: NASA, ESA, A. A. Simon e M. H. Wong, programa OPAL (doi:10.17909/T9G593), CC BY 4.0, com o tom tirado deles pelo app. Manchas e nuvens: Solar System Scope (solarsystemscope.com/textures), CC BY 4.0, com a cor alterada pelo app.",
+          "en": "Hubble maps: NASA, ESA, A. A. Simon, and M. H. Wong, OPAL program (doi:10.17909/T9G593), CC BY 4.0, with the tone taken from them by the app. Spots and clouds: Solar System Scope (solarsystemscope.com/textures), CC BY 4.0, with the color changed by the app."
         }
       },
-      "proveniencia": "medido"
+      "proveniencia": "derivado",
+      "nota": {
+        "pt": "o tom de cada latitude vem dos mapas do Hubble de agosto de 2026; a grande mancha escura e as nuvens são um desenho das que a Voyager viu em 1989 e que já sumiram; acima de 47° norte o tom é repetido",
+        "en": "the tone at each latitude comes from Hubble maps taken in August 2026; the great dark spot and the clouds are a drawing of those Voyager saw in 1989, now gone; above 47° north the tone is repeated"
+      },
+      "seloDaNota": "derivado"
     },
     {
       "corpo": "neptune",
@@ -10340,24 +10385,29 @@
       "arquivo": "textures/atlas/neptune/map.webp",
       "larguraPx": 2048,
       "alturaPx": 1024,
-      "bytes": 33378,
-      "sha256": "856d774d9ca5c0a94990084bf656411f8a81c37244e54a46efb1cc08a471609f",
+      "bytes": 25324,
+      "sha256": "3b162063b3dc569d6ad4f385b321eb6c253f5df02850826dda37da6763aee627",
       "origem": {
         "fonte": {
-          "pt": "Solar System Scope — 2k_neptune (incumbente; sem 8k SSS)",
-          "en": "Solar System Scope — 2k_neptune (incumbent; SSS has no 8k)"
+          "pt": "Hubble, programa OPAL — mapas globais de Netuno de 31/08/2026 (F467M, F547M e F657N), o tom por latitude; manchas e nuvens de 1989 do Solar System Scope (2k_neptune)",
+          "en": "Hubble, OPAL program — global maps of Neptune from August 31, 2026 (F467M, F547M, and F657N), the tone by latitude; 1989 spots and clouds from Solar System Scope (2k_neptune)"
         },
-        "url": "https://www.solarsystemscope.com/textures/download/2k_neptune.jpg",
+        "url": "https://archive.stsci.edu/hlsp/opal",
         "licenca": {
           "pt": "CC BY 4.0",
           "en": "CC BY 4.0"
         },
         "atribuicao": {
-          "pt": "Texturas: Solar System Scope (solarsystemscope.com/textures), CC BY 4.0.",
-          "en": "Textures: Solar System Scope (solarsystemscope.com/textures), CC BY 4.0."
+          "pt": "Mapas do Hubble: NASA, ESA, A. A. Simon e M. H. Wong, programa OPAL (doi:10.17909/T9G593), CC BY 4.0, com o tom tirado deles pelo app. Manchas e nuvens: Solar System Scope (solarsystemscope.com/textures), CC BY 4.0, com a cor alterada pelo app.",
+          "en": "Hubble maps: NASA, ESA, A. A. Simon, and M. H. Wong, OPAL program (doi:10.17909/T9G593), CC BY 4.0, with the tone taken from them by the app. Spots and clouds: Solar System Scope (solarsystemscope.com/textures), CC BY 4.0, with the color changed by the app."
         }
       },
-      "proveniencia": "derivado"
+      "proveniencia": "derivado",
+      "nota": {
+        "pt": "o tom de cada latitude vem dos mapas do Hubble de agosto de 2026; a grande mancha escura e as nuvens são um desenho das que a Voyager viu em 1989 e que já sumiram; acima de 47° norte o tom é repetido",
+        "en": "the tone at each latitude comes from Hubble maps taken in August 2026; the great dark spot and the clouds are a drawing of those Voyager saw in 1989, now gone; above 47° north the tone is repeated"
+      },
+      "seloDaNota": "derivado"
     },
     {
       "corpo": "oberon",
@@ -14977,24 +15027,29 @@
       "arquivo": "textures/atlas/uranus/map_1024.jpg",
       "larguraPx": 1024,
       "alturaPx": 512,
-      "bytes": 8542,
-      "sha256": "f305056e7e445856f51372190d626f0c0730143b70ab52d37cb1ac818b25d6d6",
+      "bytes": 4420,
+      "sha256": "1018af3b064e7b7c2185d36e084de71a8531e739fe8bd0c81454b7b556f56637",
       "origem": {
         "fonte": {
-          "pt": "Solar System Scope — 2k_uranus (incumbente; sem 8k SSS)",
-          "en": "Solar System Scope — 2k_uranus (incumbent; SSS has no 8k)"
+          "pt": "Hubble, programa OPAL — mapas globais de Urano de 19/10/2026 (F467M, F547M e F657N), o tom por latitude",
+          "en": "Hubble, OPAL program — global maps of Uranus from October 19, 2026 (F467M, F547M, and F657N), the tone by latitude"
         },
-        "url": "https://www.solarsystemscope.com/textures/download/2k_uranus.jpg",
+        "url": "https://archive.stsci.edu/hlsp/opal",
         "licenca": {
           "pt": "CC BY 4.0",
           "en": "CC BY 4.0"
         },
         "atribuicao": {
-          "pt": "Texturas: Solar System Scope (solarsystemscope.com/textures), CC BY 4.0.",
-          "en": "Textures: Solar System Scope (solarsystemscope.com/textures), CC BY 4.0."
+          "pt": "Mapas do Hubble: NASA, ESA, A. A. Simon e M. H. Wong, programa OPAL (doi:10.17909/T9G593), CC BY 4.0, com o tom tirado deles pelo app.",
+          "en": "Hubble maps: NASA, ESA, A. A. Simon, and M. H. Wong, OPAL program (doi:10.17909/T9G593), CC BY 4.0, with the tone taken from them by the app."
         }
       },
-      "proveniencia": "derivado"
+      "proveniencia": "derivado",
+      "nota": {
+        "pt": "o tom de cada latitude vem dos mapas do Hubble de outubro de 2026, em três cores; o Hubble só vê o norte, e o sul repete o último tom medido",
+        "en": "the tone at each latitude comes from Hubble maps taken in October 2026, in three colors; Hubble only sees the north, and the south repeats the last measured tone"
+      },
+      "seloDaNota": "derivado"
     },
     {
       "corpo": "uranus",
@@ -15002,24 +15057,29 @@
       "arquivo": "textures/atlas/uranus/map_1024.webp",
       "larguraPx": 1024,
       "alturaPx": 512,
-      "bytes": 3030,
-      "sha256": "98a7072f00ea740f86babc62831de3566b14d7e13683c1b315943a615a3cddb8",
+      "bytes": 2020,
+      "sha256": "395ce7efd182d1788e57e995db93cc2b15f6ee929c84667c149512fce998d75c",
       "origem": {
         "fonte": {
-          "pt": "Solar System Scope — 2k_uranus (incumbente; sem 8k SSS)",
-          "en": "Solar System Scope — 2k_uranus (incumbent; SSS has no 8k)"
+          "pt": "Hubble, programa OPAL — mapas globais de Urano de 19/10/2026 (F467M, F547M e F657N), o tom por latitude",
+          "en": "Hubble, OPAL program — global maps of Uranus from October 19, 2026 (F467M, F547M, and F657N), the tone by latitude"
         },
-        "url": "https://www.solarsystemscope.com/textures/download/2k_uranus.jpg",
+        "url": "https://archive.stsci.edu/hlsp/opal",
         "licenca": {
           "pt": "CC BY 4.0",
           "en": "CC BY 4.0"
         },
         "atribuicao": {
-          "pt": "Texturas: Solar System Scope (solarsystemscope.com/textures), CC BY 4.0.",
-          "en": "Textures: Solar System Scope (solarsystemscope.com/textures), CC BY 4.0."
+          "pt": "Mapas do Hubble: NASA, ESA, A. A. Simon e M. H. Wong, programa OPAL (doi:10.17909/T9G593), CC BY 4.0, com o tom tirado deles pelo app.",
+          "en": "Hubble maps: NASA, ESA, A. A. Simon, and M. H. Wong, OPAL program (doi:10.17909/T9G593), CC BY 4.0, with the tone taken from them by the app."
         }
       },
-      "proveniencia": "derivado"
+      "proveniencia": "derivado",
+      "nota": {
+        "pt": "o tom de cada latitude vem dos mapas do Hubble de outubro de 2026, em três cores; o Hubble só vê o norte, e o sul repete o último tom medido",
+        "en": "the tone at each latitude comes from Hubble maps taken in October 2026, in three colors; Hubble only sees the north, and the south repeats the last measured tone"
+      },
+      "seloDaNota": "derivado"
     },
     {
       "corpo": "uranus",
@@ -15027,24 +15087,29 @@
       "arquivo": "textures/atlas/uranus/map.jpg",
       "larguraPx": 2048,
       "alturaPx": 1024,
-      "bytes": 32007,
-      "sha256": "1f2de8d0c569550d93f8455d5e55245624c9518e2760fcae795fcdcbf787da8c",
+      "bytes": 21669,
+      "sha256": "48462627a34203c4ecfeb7aa6532db723f0d9c48c1bd77c589cca1f521703cd1",
       "origem": {
         "fonte": {
-          "pt": "Solar System Scope — 2k_uranus (incumbente; sem 8k SSS)",
-          "en": "Solar System Scope — 2k_uranus (incumbent; SSS has no 8k)"
+          "pt": "Hubble, programa OPAL — mapas globais de Urano de 19/10/2026 (F467M, F547M e F657N), o tom por latitude",
+          "en": "Hubble, OPAL program — global maps of Uranus from October 19, 2026 (F467M, F547M, and F657N), the tone by latitude"
         },
-        "url": "https://www.solarsystemscope.com/textures/download/2k_uranus.jpg",
+        "url": "https://archive.stsci.edu/hlsp/opal",
         "licenca": {
           "pt": "CC BY 4.0",
           "en": "CC BY 4.0"
         },
         "atribuicao": {
-          "pt": "Texturas: Solar System Scope (solarsystemscope.com/textures), CC BY 4.0.",
-          "en": "Textures: Solar System Scope (solarsystemscope.com/textures), CC BY 4.0."
+          "pt": "Mapas do Hubble: NASA, ESA, A. A. Simon e M. H. Wong, programa OPAL (doi:10.17909/T9G593), CC BY 4.0, com o tom tirado deles pelo app.",
+          "en": "Hubble maps: NASA, ESA, A. A. Simon, and M. H. Wong, OPAL program (doi:10.17909/T9G593), CC BY 4.0, with the tone taken from them by the app."
         }
       },
-      "proveniencia": "medido"
+      "proveniencia": "derivado",
+      "nota": {
+        "pt": "o tom de cada latitude vem dos mapas do Hubble de outubro de 2026, em três cores; o Hubble só vê o norte, e o sul repete o último tom medido",
+        "en": "the tone at each latitude comes from Hubble maps taken in October 2026, in three colors; Hubble only sees the north, and the south repeats the last measured tone"
+      },
+      "seloDaNota": "derivado"
     },
     {
       "corpo": "uranus",
@@ -15052,24 +15117,29 @@
       "arquivo": "textures/atlas/uranus/map.webp",
       "larguraPx": 2048,
       "alturaPx": 1024,
-      "bytes": 8944,
-      "sha256": "0957e8c0d9b0c084a11c1b3497213a7f78d3776e290a2f8df66123e446cd0d8c",
+      "bytes": 6322,
+      "sha256": "e09e5273ab2ee1d0179bb5559552a71c007c67850b05e02e0b3f382ddbc35ee7",
       "origem": {
         "fonte": {
-          "pt": "Solar System Scope — 2k_uranus (incumbente; sem 8k SSS)",
-          "en": "Solar System Scope — 2k_uranus (incumbent; SSS has no 8k)"
+          "pt": "Hubble, programa OPAL — mapas globais de Urano de 19/10/2026 (F467M, F547M e F657N), o tom por latitude",
+          "en": "Hubble, OPAL program — global maps of Uranus from October 19, 2026 (F467M, F547M, and F657N), the tone by latitude"
         },
-        "url": "https://www.solarsystemscope.com/textures/download/2k_uranus.jpg",
+        "url": "https://archive.stsci.edu/hlsp/opal",
         "licenca": {
           "pt": "CC BY 4.0",
           "en": "CC BY 4.0"
         },
         "atribuicao": {
-          "pt": "Texturas: Solar System Scope (solarsystemscope.com/textures), CC BY 4.0.",
-          "en": "Textures: Solar System Scope (solarsystemscope.com/textures), CC BY 4.0."
+          "pt": "Mapas do Hubble: NASA, ESA, A. A. Simon e M. H. Wong, programa OPAL (doi:10.17909/T9G593), CC BY 4.0, com o tom tirado deles pelo app.",
+          "en": "Hubble maps: NASA, ESA, A. A. Simon, and M. H. Wong, OPAL program (doi:10.17909/T9G593), CC BY 4.0, with the tone taken from them by the app."
         }
       },
-      "proveniencia": "derivado"
+      "proveniencia": "derivado",
+      "nota": {
+        "pt": "o tom de cada latitude vem dos mapas do Hubble de outubro de 2026, em três cores; o Hubble só vê o norte, e o sul repete o último tom medido",
+        "en": "the tone at each latitude comes from Hubble maps taken in October 2026, in three colors; Hubble only sees the north, and the south repeats the last measured tone"
+      },
+      "seloDaNota": "derivado"
     },
     {
       "corpo": "venus",
@@ -15077,12 +15147,12 @@
       "arquivo": "textures/atlas/venus/map_1024.jpg",
       "larguraPx": 1024,
       "alturaPx": 512,
-      "bytes": 30621,
-      "sha256": "891e47f2fec4ac7616aeab34d094f0e86725ef579155472ef9fa2deb00f9a0cc",
+      "bytes": 25308,
+      "sha256": "310ff211f2faae3e90196cb7ff4328bd0121e424e8d281e317744a77c923fd47",
       "origem": {
         "fonte": {
-          "pt": "Solar System Scope — 4k_venus_atmosphere (topo de nuvens)",
-          "en": "Solar System Scope — 4k_venus_atmosphere (cloud tops)"
+          "pt": "Solar System Scope — 4k_venus_atmosphere (topo de nuvens), com o contraste reduzido e a cor creme do visível",
+          "en": "Solar System Scope — 4k_venus_atmosphere (cloud tops), with reduced contrast and the cream color of visible light"
         },
         "url": "https://www.solarsystemscope.com/textures/download/4k_venus_atmosphere.jpg",
         "licenca": {
@@ -15090,16 +15160,16 @@
           "en": "CC BY 4.0"
         },
         "atribuicao": {
-          "pt": "Texturas: Solar System Scope (solarsystemscope.com/textures), CC BY 4.0.",
-          "en": "Textures: Solar System Scope (solarsystemscope.com/textures), CC BY 4.0."
+          "pt": "Texturas: Solar System Scope (solarsystemscope.com/textures), CC BY 4.0. Contraste e cor alterados pelo app.",
+          "en": "Textures: Solar System Scope (solarsystemscope.com/textures), CC BY 4.0. Contrast and color changed by the app."
         }
       },
       "proveniencia": "derivado",
       "nota": {
-        "pt": "é o topo de nuvens, não o chão: a superfície de Vênus não tem foto em luz visível — o que existe é radar, e radar não é cor",
-        "en": "this is the cloud tops, not the ground: the surface of Venus has no photograph in visible light — what exists is radar, and radar is not color"
+        "pt": "é o topo de nuvens, não o chão; as marcas são as que aparecem no ultravioleta, com menos contraste e em tom creme: a olho nu as nuvens são quase lisas; só a cor média é medida",
+        "en": "this is the cloud tops, not the ground; the markings are the ones seen in ultraviolet, with less contrast and in a cream tone: to the eye the clouds are almost smooth; only the mean color is measured"
       },
-      "seloDaNota": "medido"
+      "seloDaNota": "derivado"
     },
     {
       "corpo": "venus",
@@ -15107,12 +15177,12 @@
       "arquivo": "textures/atlas/venus/map_1024.webp",
       "larguraPx": 1024,
       "alturaPx": 512,
-      "bytes": 17344,
-      "sha256": "9dfca98a578d38113160d4a8086f5076db6e7a474ff45e7339c2ad0257217815",
+      "bytes": 12874,
+      "sha256": "bc5dd8339a6b373b06b19b769439bce34b9a047f41e2607af2dc6cebac3df14b",
       "origem": {
         "fonte": {
-          "pt": "Solar System Scope — 4k_venus_atmosphere (topo de nuvens)",
-          "en": "Solar System Scope — 4k_venus_atmosphere (cloud tops)"
+          "pt": "Solar System Scope — 4k_venus_atmosphere (topo de nuvens), com o contraste reduzido e a cor creme do visível",
+          "en": "Solar System Scope — 4k_venus_atmosphere (cloud tops), with reduced contrast and the cream color of visible light"
         },
         "url": "https://www.solarsystemscope.com/textures/download/4k_venus_atmosphere.jpg",
         "licenca": {
@@ -15120,16 +15190,16 @@
           "en": "CC BY 4.0"
         },
         "atribuicao": {
-          "pt": "Texturas: Solar System Scope (solarsystemscope.com/textures), CC BY 4.0.",
-          "en": "Textures: Solar System Scope (solarsystemscope.com/textures), CC BY 4.0."
+          "pt": "Texturas: Solar System Scope (solarsystemscope.com/textures), CC BY 4.0. Contraste e cor alterados pelo app.",
+          "en": "Textures: Solar System Scope (solarsystemscope.com/textures), CC BY 4.0. Contrast and color changed by the app."
         }
       },
       "proveniencia": "derivado",
       "nota": {
-        "pt": "é o topo de nuvens, não o chão: a superfície de Vênus não tem foto em luz visível — o que existe é radar, e radar não é cor",
-        "en": "this is the cloud tops, not the ground: the surface of Venus has no photograph in visible light — what exists is radar, and radar is not color"
+        "pt": "é o topo de nuvens, não o chão; as marcas são as que aparecem no ultravioleta, com menos contraste e em tom creme: a olho nu as nuvens são quase lisas; só a cor média é medida",
+        "en": "this is the cloud tops, not the ground; the markings are the ones seen in ultraviolet, with less contrast and in a cream tone: to the eye the clouds are almost smooth; only the mean color is measured"
       },
-      "seloDaNota": "medido"
+      "seloDaNota": "derivado"
     },
     {
       "corpo": "venus",
@@ -15137,12 +15207,12 @@
       "arquivo": "textures/atlas/venus/map_2048.jpg",
       "larguraPx": 2048,
       "alturaPx": 1024,
-      "bytes": 96056,
-      "sha256": "891f3673e3f22b958c677ee6fc9a1b0f8faa24c5b53262050c86d70cb9ad03c3",
+      "bytes": 76488,
+      "sha256": "ff8759d9a063158b48c104170de13f521395a88ed790047530cce2d78a5a6611",
       "origem": {
         "fonte": {
-          "pt": "Solar System Scope — 4k_venus_atmosphere (topo de nuvens)",
-          "en": "Solar System Scope — 4k_venus_atmosphere (cloud tops)"
+          "pt": "Solar System Scope — 4k_venus_atmosphere (topo de nuvens), com o contraste reduzido e a cor creme do visível",
+          "en": "Solar System Scope — 4k_venus_atmosphere (cloud tops), with reduced contrast and the cream color of visible light"
         },
         "url": "https://www.solarsystemscope.com/textures/download/4k_venus_atmosphere.jpg",
         "licenca": {
@@ -15150,16 +15220,16 @@
           "en": "CC BY 4.0"
         },
         "atribuicao": {
-          "pt": "Texturas: Solar System Scope (solarsystemscope.com/textures), CC BY 4.0.",
-          "en": "Textures: Solar System Scope (solarsystemscope.com/textures), CC BY 4.0."
+          "pt": "Texturas: Solar System Scope (solarsystemscope.com/textures), CC BY 4.0. Contraste e cor alterados pelo app.",
+          "en": "Textures: Solar System Scope (solarsystemscope.com/textures), CC BY 4.0. Contrast and color changed by the app."
         }
       },
       "proveniencia": "derivado",
       "nota": {
-        "pt": "é o topo de nuvens, não o chão: a superfície de Vênus não tem foto em luz visível — o que existe é radar, e radar não é cor",
-        "en": "this is the cloud tops, not the ground: the surface of Venus has no photograph in visible light — what exists is radar, and radar is not color"
+        "pt": "é o topo de nuvens, não o chão; as marcas são as que aparecem no ultravioleta, com menos contraste e em tom creme: a olho nu as nuvens são quase lisas; só a cor média é medida",
+        "en": "this is the cloud tops, not the ground; the markings are the ones seen in ultraviolet, with less contrast and in a cream tone: to the eye the clouds are almost smooth; only the mean color is measured"
       },
-      "seloDaNota": "medido"
+      "seloDaNota": "derivado"
     },
     {
       "corpo": "venus",
@@ -15167,12 +15237,12 @@
       "arquivo": "textures/atlas/venus/map_2048.webp",
       "larguraPx": 2048,
       "alturaPx": 1024,
-      "bytes": 49920,
-      "sha256": "4bba6e33981e12326353e2a4e3cc2fde5c1d1ebcfc616a3d175cfb3549d9695b",
+      "bytes": 36868,
+      "sha256": "b8e7f356cc36530b7b52405138167b812588290178af317b08ac9dfed9fec0ab",
       "origem": {
         "fonte": {
-          "pt": "Solar System Scope — 4k_venus_atmosphere (topo de nuvens)",
-          "en": "Solar System Scope — 4k_venus_atmosphere (cloud tops)"
+          "pt": "Solar System Scope — 4k_venus_atmosphere (topo de nuvens), com o contraste reduzido e a cor creme do visível",
+          "en": "Solar System Scope — 4k_venus_atmosphere (cloud tops), with reduced contrast and the cream color of visible light"
         },
         "url": "https://www.solarsystemscope.com/textures/download/4k_venus_atmosphere.jpg",
         "licenca": {
@@ -15180,16 +15250,16 @@
           "en": "CC BY 4.0"
         },
         "atribuicao": {
-          "pt": "Texturas: Solar System Scope (solarsystemscope.com/textures), CC BY 4.0.",
-          "en": "Textures: Solar System Scope (solarsystemscope.com/textures), CC BY 4.0."
+          "pt": "Texturas: Solar System Scope (solarsystemscope.com/textures), CC BY 4.0. Contraste e cor alterados pelo app.",
+          "en": "Textures: Solar System Scope (solarsystemscope.com/textures), CC BY 4.0. Contrast and color changed by the app."
         }
       },
       "proveniencia": "derivado",
       "nota": {
-        "pt": "é o topo de nuvens, não o chão: a superfície de Vênus não tem foto em luz visível — o que existe é radar, e radar não é cor",
-        "en": "this is the cloud tops, not the ground: the surface of Venus has no photograph in visible light — what exists is radar, and radar is not color"
+        "pt": "é o topo de nuvens, não o chão; as marcas são as que aparecem no ultravioleta, com menos contraste e em tom creme: a olho nu as nuvens são quase lisas; só a cor média é medida",
+        "en": "this is the cloud tops, not the ground; the markings are the ones seen in ultraviolet, with less contrast and in a cream tone: to the eye the clouds are almost smooth; only the mean color is measured"
       },
-      "seloDaNota": "medido"
+      "seloDaNota": "derivado"
     },
     {
       "corpo": "venus",
@@ -15197,12 +15267,12 @@
       "arquivo": "textures/atlas/venus/map.jpg",
       "larguraPx": 4096,
       "alturaPx": 2048,
-      "bytes": 494468,
-      "sha256": "7eb57bab09efe81f3596739d41bc36f323d5bfe5df2490278c11ba2a0e1e9aed",
+      "bytes": 391731,
+      "sha256": "93f23c333eb969f86855b5340768b088c409c374ca8433fe6c6d54882bdf56e2",
       "origem": {
         "fonte": {
-          "pt": "Solar System Scope — 4k_venus_atmosphere (topo de nuvens)",
-          "en": "Solar System Scope — 4k_venus_atmosphere (cloud tops)"
+          "pt": "Solar System Scope — 4k_venus_atmosphere (topo de nuvens), com o contraste reduzido e a cor creme do visível",
+          "en": "Solar System Scope — 4k_venus_atmosphere (cloud tops), with reduced contrast and the cream color of visible light"
         },
         "url": "https://www.solarsystemscope.com/textures/download/4k_venus_atmosphere.jpg",
         "licenca": {
@@ -15210,16 +15280,16 @@
           "en": "CC BY 4.0"
         },
         "atribuicao": {
-          "pt": "Texturas: Solar System Scope (solarsystemscope.com/textures), CC BY 4.0.",
-          "en": "Textures: Solar System Scope (solarsystemscope.com/textures), CC BY 4.0."
+          "pt": "Texturas: Solar System Scope (solarsystemscope.com/textures), CC BY 4.0. Contraste e cor alterados pelo app.",
+          "en": "Textures: Solar System Scope (solarsystemscope.com/textures), CC BY 4.0. Contrast and color changed by the app."
         }
       },
-      "proveniencia": "medido",
+      "proveniencia": "derivado",
       "nota": {
-        "pt": "é o topo de nuvens, não o chão: a superfície de Vênus não tem foto em luz visível — o que existe é radar, e radar não é cor",
-        "en": "this is the cloud tops, not the ground: the surface of Venus has no photograph in visible light — what exists is radar, and radar is not color"
+        "pt": "é o topo de nuvens, não o chão; as marcas são as que aparecem no ultravioleta, com menos contraste e em tom creme: a olho nu as nuvens são quase lisas; só a cor média é medida",
+        "en": "this is the cloud tops, not the ground; the markings are the ones seen in ultraviolet, with less contrast and in a cream tone: to the eye the clouds are almost smooth; only the mean color is measured"
       },
-      "seloDaNota": "medido"
+      "seloDaNota": "derivado"
     },
     {
       "corpo": "venus",
@@ -15227,12 +15297,12 @@
       "arquivo": "textures/atlas/venus/map.webp",
       "larguraPx": 4096,
       "alturaPx": 2048,
-      "bytes": 188308,
-      "sha256": "1bc1163a202c2d348824e29ec83a6fca33fed49fbe4244dc19a0bcff0c840341",
+      "bytes": 118054,
+      "sha256": "30bd2c2d461a29cc2e048ae93800e3f76776dda75652a9103e1ff8036b1a0487",
       "origem": {
         "fonte": {
-          "pt": "Solar System Scope — 4k_venus_atmosphere (topo de nuvens)",
-          "en": "Solar System Scope — 4k_venus_atmosphere (cloud tops)"
+          "pt": "Solar System Scope — 4k_venus_atmosphere (topo de nuvens), com o contraste reduzido e a cor creme do visível",
+          "en": "Solar System Scope — 4k_venus_atmosphere (cloud tops), with reduced contrast and the cream color of visible light"
         },
         "url": "https://www.solarsystemscope.com/textures/download/4k_venus_atmosphere.jpg",
         "licenca": {
@@ -15240,16 +15310,16 @@
           "en": "CC BY 4.0"
         },
         "atribuicao": {
-          "pt": "Texturas: Solar System Scope (solarsystemscope.com/textures), CC BY 4.0.",
-          "en": "Textures: Solar System Scope (solarsystemscope.com/textures), CC BY 4.0."
+          "pt": "Texturas: Solar System Scope (solarsystemscope.com/textures), CC BY 4.0. Contraste e cor alterados pelo app.",
+          "en": "Textures: Solar System Scope (solarsystemscope.com/textures), CC BY 4.0. Contrast and color changed by the app."
         }
       },
       "proveniencia": "derivado",
       "nota": {
-        "pt": "é o topo de nuvens, não o chão: a superfície de Vênus não tem foto em luz visível — o que existe é radar, e radar não é cor",
-        "en": "this is the cloud tops, not the ground: the surface of Venus has no photograph in visible light — what exists is radar, and radar is not color"
+        "pt": "é o topo de nuvens, não o chão; as marcas são as que aparecem no ultravioleta, com menos contraste e em tom creme: a olho nu as nuvens são quase lisas; só a cor média é medida",
+        "en": "this is the cloud tops, not the ground; the markings are the ones seen in ultraviolet, with less contrast and in a cream tone: to the eye the clouds are almost smooth; only the mean color is measured"
       },
-      "seloDaNota": "medido"
+      "seloDaNota": "derivado"
     },
     {
       "corpo": "vesta",

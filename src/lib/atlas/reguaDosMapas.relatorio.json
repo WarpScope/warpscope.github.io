@@ -358,21 +358,21 @@
       "RG": 1.03,
       "matiz": "tinta"
     },
-    "gama": 0.9468,
-    "gamaAntesDoTeto": 1.7318,
-    "fracaoComprimida": 0.02645,
+    "gama": 0.976,
+    "gamaAntesDoTeto": 1.8607,
+    "fracaoComprimida": 0.02366,
     "fracaoNoTeto": 0.001,
     "g": [
-      1.188,
-      1.1534,
-      1.038
+      1.005,
+      0.9757,
+      0.8781
     ],
     "medias": [
-      0.2162,
+      0.2161,
       0.21,
       0.189
     ],
-    "razaoDaAncora": 4.875,
+    "razaoDaAncora": 4.766,
     "razaoMedida": 9.5
   },
   "io": {
@@ -584,19 +584,19 @@
       "RG": 0.5336,
       "matiz": "foto"
     },
-    "gama": 0.8297,
+    "gama": 1,
     "gamaAntesDoTeto": 1,
-    "fracaoComprimida": 0.00371,
-    "fracaoNoTeto": 0.00097,
+    "fracaoComprimida": 0,
+    "fracaoNoTeto": 0.00029,
     "g": [
-      3.3381,
-      2.779,
-      1.0562
+      1.0012,
+      0.9969,
+      1.0032
     ],
     "medias": [
       0.2356,
-      0.4418,
-      0.5634
+      0.4434,
+      0.5614
     ]
   },
   "oberon": {
@@ -943,14 +943,14 @@
     "fracaoComprimida": 0,
     "fracaoNoTeto": 0,
     "g": [
-      0.8028,
-      0.788,
-      0.842
+      0.9979,
+      0.9965,
+      1.0006
     ],
     "medias": [
-      0.2751,
-      0.4881,
-      0.5619
+      0.2758,
+      0.4897,
+      0.5615
     ]
   },
   "venus": {
@@ -958,21 +958,21 @@
       "p0": 0.689,
       "BG": 0.9576,
       "RG": 0.9982,
-      "matiz": "tinta"
+      "matiz": "foto"
     },
     "gama": 1,
     "gamaAntesDoTeto": 1,
     "fracaoComprimida": 0,
     "fracaoNoTeto": 0,
     "g": [
-      1.2429,
-      1.2451,
-      1.1924
+      0.9965,
+      0.993,
+      1.0014
     ],
     "medias": [
-      0.6883,
-      0.6891,
-      0.6601
+      0.6902,
+      0.6867,
+      0.6589
     ]
   },
   "vesta": {
