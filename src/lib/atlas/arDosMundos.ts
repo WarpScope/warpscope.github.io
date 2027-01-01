@@ -59,6 +59,14 @@ export interface ArDoMundo {
   gResto: number;
 }
 
+/**
+ * ONDE O QUE SE VÊ É ATMOSFERA: os quatro gigantes, o topo de nuvens de
+ * Vênus e a névoa de Titã. A ficha não lhes dá linha de relevo — o chão,
+ * mesmo onde o radar o mediu, não aparece na imagem —, e o grão do close,
+ * que é grão de chão, não entra (em Titã ele era toda a mancha do disco).
+ */
+export const SO_ATMOSFERA: ReadonlySet<string> = new Set(['jupiter', 'saturn', 'uranus', 'neptune', 'venus', 'titan']);
+
 /** A coluna de Titã no nível do chão, extrapolada do ar acima de 150 km. */
 const tauDeTita = (nm: number) =>
   1.012e7 * nm ** -2.339 * Math.exp(-(150 - 80) / 65) * Math.exp(150 / 45);
