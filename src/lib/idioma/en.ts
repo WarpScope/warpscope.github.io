@@ -618,7 +618,7 @@ export const EN: Record<keyof typeof PT, string> = {
   'ficha.campo.massa': 'mass',
   'ficha.anel.extensao': 'extent',
   'ficha.anel.extensaoValor':
-    "≈ 280,000 km from edge to edge: the outer edge of the A ring lies 136,775 km from Saturn's centre, and the F ring 140,180 km",
+    "≈ 280,000 km from edge to edge: the outer edge of the A ring lies 136,775 km from Saturn's center, and the F ring 140,180 km",
   'ficha.anel.extensaoFonte': 'stellar and radio occultations (Voyager and Cassini)',
   'ficha.anel.espessura': 'thickness',
   'ficha.anel.espessuraValor': '≈ 10 m, from 5 to 30 m depending on the region',
@@ -627,7 +627,7 @@ export const EN: Record<keyof typeof PT, string> = {
   'ficha.anel.massaValor': '≈ {massa}, about {fracao} of the mass of Mimas',
   'ficha.anel.desenho': 'the drawing',
   'ficha.anel.desenhoValor':
-    'transparency, colour and brightness along the radius follow the ring model created by Björn Jónsson from Voyager and Cassini images',
+    'transparency, color and brightness along the radius follow the ring model created by Björn Jónsson from Voyager and Cassini images',
   'ficha.anel.desenhoFonte': 'Björn Jónsson, “A model of Saturn’s rings”',
   'ficha.campo.periodo': 'orbital period',
   'ficha.campo.afelioPerielio': 'aphelion · perihelion',
@@ -656,7 +656,7 @@ export const EN: Record<keyof typeof PT, string> = {
   // nasa-gibs.github.io/gibs-api-docs and the ETOPO 2022 citation at NOAA NCEI
   'ficha.campo.ladrilhosDetalhe': 'ground detail',
   'ficha.ladrilhos.detalhe':
-    'NASA Blue Marble Next Generation (GIBS layer “Blue Marble (MODIS)”), 500 m tiles — gives only the fine light and shade; the colour is that of the map above',
+    'NASA Blue Marble Next Generation (GIBS layer “Blue Marble (MODIS)”), 500 m tiles — gives only the fine light and shade; the color is that of the map above',
   'ficha.campo.ladrilhosNoite': 'night lights',
   'ficha.ladrilhos.noite': 'NASA Black Marble (VIIRS, Suomi NPP), 2016, 500 m tiles served by GIBS',
   'ficha.campo.ladrilhosRelevo': '3D relief',
@@ -704,13 +704,13 @@ export const EN: Record<keyof typeof PT, string> = {
   'ficha.campo.corBV': 'B−V color',
   'ficha.campo.temperatura': 'temperature',
   'ficha.campo.catalogos': 'catalogs',
-  'ficha.lugar.doSolAoCentro': 'Sun to centre',
+  'ficha.lugar.doSolAoCentro': 'Sun to center',
   'ficha.lugar.tamanho': 'size',
   'ficha.lugar.idade': 'age',
   'ficha.lugar.membros': 'stars',
   'ficha.lugar.orbita': 'galactic orbit',
   'ficha.lugar.nucleo': 'core',
-  'ficha.lugar.noCatalogo': 'in the app’s catalogue',
+  'ficha.lugar.noCatalogo': 'in the app’s catalog',
   'ficha.lugar.naCena': 'what you see here',
   'ficha.lugar.massa': 'mass',
   'ficha.lugar.horizonte': 'event horizon',
@@ -735,7 +735,7 @@ export const EN: Record<keyof typeof PT, string> = {
   'ficha.sonda.foraDaJanela': 'on this date the spacecraft had not been launched yet',
   'ficha.sonda.depoisDaJanela': 'the app’s table runs until 2040',
   'ficha.sonda.naCena': 'what you see here',
-  'ficha.sonda.naCena.valor': 'an instrument-sized marker, not the spacecraft — it is a few metres across',
+  'ficha.sonda.naCena.valor': 'an instrument-sized marker, not the spacecraft — it is a few meters across',
   'ficha.cometa.doSol': 'distance from the Sun',
   'ficha.cometa.daTerra': 'distance from Earth',
   'ficha.cometa.velocidade': 'speed relative to the Sun',
@@ -808,7 +808,7 @@ export const EN: Record<keyof typeof PT, string> = {
   'ficha.exo.zona.naCena': 'the green ring, computed from the star’s luminosity and temperature',
   'ficha.exo.aparencia': 'appearance',
   'ficha.exo.aparencia.medida':
-    'measured colour: deep blue (albedo 0.40 in blue, under 0.12 in green); red was not measured',
+    'measured color: deep blue (albedo 0.40 in blue, under 0.12 in green); red was not measured',
   'ficha.exo.classe': 'class',
   'ficha.exo.classe.lava': 'lava world',
   'ficha.exo.classe.rochosoQuente': 'hot rocky planet',
@@ -840,12 +840,12 @@ export const EN: Record<keyof typeof PT, string> = {
   'ficha.exo.superficie.gelado':
     'imagined from the class: bright, smooth ice scored by fractures like Europa’s, few craters and frost at the poles; brightness raised for the visit',
   'ficha.exo.superficie.lava':
-    'imagined from the class: dark crust cracked by lava fissures where the ground would pass the melting of rock; each fissure’s colour is its temperature’s by Planck’s law, and the brightness is compressed for the visit',
+    'imagined from the class: dark crust cracked by lava fissures where the ground would pass the melting of rock; each fissure’s color is its temperature’s by Planck’s law, and the brightness is compressed for the visit',
   'ficha.exo.superficie.gas':
-    'imagined from the class: bands, streaks and storms in the colours of the cloud class; brightness raised for the visit',
-  'ficha.exo.superficie.gasMedida': 'imagined: bands, streaks and storms; only the colour is measured',
+    'imagined from the class: bands, streaks and storms in the colors of the cloud class; brightness raised for the visit',
+  'ficha.exo.superficie.gasMedida': 'imagined: bands, streaks and storms; only the color is measured',
   'ficha.exo.fonte.imaginada':
-    'the app’s drawing from the class; no telescope has resolved the disk. The light is the star’s, with the eye half adapted to its colour',
+    'the app’s drawing from the class; no telescope has resolved the disk. The light is the star’s, with the eye half adapted to its color',
   'ficha.fonte.daTrajetoria': 'computed from the Horizons trajectory',
   'ficha.fonte.reguaDeEscala': 'the app’s scale rule',
   'ficha.secao.companheira': '{nome} (white dwarf)',
@@ -903,7 +903,7 @@ export const EN: Record<keyof typeof PT, string> = {
   'ficha.estrela.epocaDaManchaFria': '{data}, {pct}% of the apparent disk at {k} K',
   'ficha.estrela.dataDaEpoca': '{a}-{m}-{d}',
   'ficha.estrela.escurecimentoNoDesenho':
-    'by the app\'s clock, from {de} to {ate}: the drawing is the paper\'s dusty veil, in front of the dark side {lados} (on the sky, north through east), turning with the star between the dates; the veil lets through {veu} of the light, derived from the measured ratio (the dark side\'s peak more than {razao}× below the opposite one in Dec 2019 and Jan 2020, in all filters; in March, with no measured ratio, the same); in the drawing, in linear light, the dark side\'s peak is {desenho} below; underneath the star is the same, the cells and the hot cell included; the model\'s cool patch is left out of the drawing (in the continuum, Planck\'s law and the Forja\'s TiO would give {escuros}; through the narrow-band instrument it flattened the cells); derived: the direction of the dark side (the paper gives the hemisphere and the quadrant), where the edge crosses the disk at each epoch (read from the images), the ends of the window; the point of light in the sky does not dim (it comes from the catalogue)',
+    'by the app\'s clock, from {de} to {ate}: the drawing is the paper\'s dusty veil, in front of the dark side {lados} (on the sky, north through east), turning with the star between the dates; the veil lets through {veu} of the light, derived from the measured ratio (the dark side\'s peak more than {razao}× below the opposite one in Dec 2019 and Jan 2020, in all filters; in March, with no measured ratio, the same); in the drawing, in linear light, the dark side\'s peak is {desenho} below; underneath the star is the same, the cells and the hot cell included; the model\'s cool patch is left out of the drawing (in the continuum, Planck\'s law and the Forja\'s TiO would give {escuros}; through the narrow-band instrument it flattened the cells); derived: the direction of the dark side (the paper gives the hemisphere and the quadrant), where the edge crosses the disk at each epoch (read from the images), the ends of the window; the point of light in the sky does not dim (it comes from the catalog)',
   'ficha.estrela.ladoEscuroNaEpoca': 'at {graus}° on {data}',
   'ficha.estrela.escuroNaTemperatura': '{x}× darker at {k}/{t0} K',
   'ficha.campo.bordaDaRegiaoFria': 'veil\'s edge',
@@ -911,9 +911,9 @@ export const EN: Record<keyof typeof PT, string> = {
   'ficha.estrela.bordaDaRegiaoFria':
     'wide (~{largura} radius), soft and irregular on a large scale, like the edge of a cloud — the dust knows nothing of the cells: a choice, the images do not resolve the edge',
   'ficha.campo.lugarDaManchaQuente': 'hot spot\'s place',
-  'ficha.estrela.lugarDaManchaQuente': '{graus}° from north through east, {r} radius from the disk centre, on {data}',
+  'ficha.estrela.lugarDaManchaQuente': '{graus}° from north through east, {r} radius from the disk center, on {data}',
   'ficha.estrela.lugarDaManchaQuenteCompativel':
-    '{graus}° from north through east, {r} radius from the disk centre, on {data}: compatible with the 2019–2020 images (the peak in the northern hemisphere), not measured — the spot measured in 2005 does not last that long; the star turns with it',
+    '{graus}° from north through east, {r} radius from the disk center, on {data}: compatible with the 2019–2020 images (the peak in the northern hemisphere), not measured — the spot measured in 2005 does not last that long; the star turns with it',
   'ficha.campo.manchaQuente': 'hot spot',
   'ficha.campo.manchaNoVisivel': 'hot spot in visible light',
   'ficha.estrela.nuvemEmVolta':
@@ -922,9 +922,9 @@ export const EN: Record<keyof typeof PT, string> = {
     'seen from Earth, along the largest plume: {pontos} of the disk center; the innermost is a ceiling (the instrument\'s own wing is in it), and the outer ones are near infrared; it is not drawn: at this brightness it does not show on screen',
   'ficha.estrela.eNuvem': ' and ',
   'ficha.estrela.pontoDaNuvem': '{pct}% at {raios} radii',
-  'ficha.estrela.manchaQuente': '{x}× the mean brightness of the disc, at {lambda} µm',
+  'ficha.estrela.manchaQuente': '{x}× the mean brightness of the disk, at {lambda} µm',
   'ficha.estrela.manchaQuenteTeto':
-    'at most ~{pct}% above the mean brightness of the disc, at {lambda} µm: an upper limit, since part of it may be an artefact of the image reconstruction',
+    'at most ~{pct}% above the mean brightness of the disk, at {lambda} µm: an upper limit, since part of it may be an artifact of the image reconstruction',
   'ficha.estrela.manchaQuenteDeBetelgeuse':
     'not measured: Betelgeuse’s, {x}× the mean brightness at {lambda} µm, carried to this star’s temperature',
   'ficha.estrela.manchaNoVisivel': '~{x}× the mean brightness in visible light, ~{kelvin} K hotter (the same heat, by Planck’s law)',

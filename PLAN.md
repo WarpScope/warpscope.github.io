@@ -1,12 +1,13 @@
 WarpScope — Raios das estrelas, desde 31/12/2026
 
-## Raios das estrelas — no ramo `raios-das-estrelas`, sem publicar, com a escolha dele
+## Raios das estrelas — publicado em 01/01/2027 (PR 23)
 - **Decisão (31/12):** *"goxtei de todas as opcoes, vamos deixar todas no cofngi e escolhemos dentro do app"*. Ajustes · Imagem · Estrelas: Cruz, James Webb, Hubble e Olho (`?estrelas=cruz|hubble|olho`). Depois de ver no app: *"James Webb / Vira o padrão; os outros três ficam no menu. Não publico nada"*.
 - **Os três desenhos (`difracao.ts`):** a mancha que a abertura de cada instrumento faz de um ponto (|transformada de Fourier|², a conta do STPSF e do Tiny Tim), calculada na placa em 32 quadros (~0,5 s) quando a opção é escolhida; nenhuma figura. A mesma luz, cor, teto de tamanho e vagas da cruz; o Sol guarda o desenho dele. De gosto: o tamanho na tela e a força do espalhamento fino.
 - **Pedido anterior (31/12):** *"Ponho os raios e mostro o antes e depois, sem publicar"* e *"Se tiver alguma outra recomendaçao ou sugestao de como deveriam ser essas estrelas viosualmente (regras de brilho) eu tb aceito ver sugestoes."*
 - **A regra (`clarao.ts`):** o raio cresce com a raiz da luz, como numa foto; nasce em m ≈ 3,8 e está inteiro em m ≈ 2,25 (Mintaka), igual em toda altura de tela; as vagas (32 → 48) são de quem está à vista; o furo do clarão é só o miolo estourado do ponto, o que tira o anel escuro em volta dele.
 - **Fora:** a ideia guardada (`arquivo/wt-brilho`) deixava Mintaka e Saiph fracas; um halo sem cruz parecia bolha. Fotos em `capturas/raios-estrelas-1231/`.
-- **Conferido:** Órion e céu largo a 1080 e 4K, telefone de pé, as quatro lentes, a chegada a Sirius (60 quadros, sem salto), o filme `luz` e os anéis. Falta um telefone de verdade.
+- **Conferido:** Órion e céu largo a 1080 e 4K, telefone de pé, as quatro lentes, a chegada a Sirius (60 quadros, sem salto), os quatro filmes em cartaz e os anéis; 4.676 testes, tipos e lint.
+- **Publicar (01/01):** *"ok, pode levar para o principal, publicar mergear etc."* **Falta:** um telefone de verdade.
 
 ## Peso e memória — publicado em 31/12 (PR 21)
 - **Pedido (31/12):** *"Ok, vamos para a próxima etapa, mas não aceitamos nenhuma regressão visual. Tem que ser um jeito smart de fazer essas otimizações."* E, sobre a régua: *"a gente sempre pode ser diferente se é para melhorar"*. A régua é não ficar pior; comparar pixel serve para achar o que mudou e olhar.
@@ -22,6 +23,14 @@ WarpScope — Raios das estrelas, desde 31/12/2026
 - **O que sobra e não compensa agora:** bordas suavizadas (165 MiB; tirá-las serrilha a silhueta dos corpos), mapas de horizonte (85; em BC7 perdem demais), Sol de perto (96).
 - **Conferido:** 4.669 testes, tipos, lint, `memoria.mjs` (Cinema), `pacote-smoke`, `voo-smoke` e `filme-smoke`; 11 trocas de corpo no meio da compactação, sem erro da placa e com a memória de volta. O `memoria.mjs` caiu uma vez em duas: +189 MB no 3º ciclo, que sumiram na amostra seguinte (limpeza atrasada, não vazamento). O `atlas-smoke` passou inteiro, em partes; as falhas eram dele: comparava por md5 com 1 ou 2 px de tremor desta placa, e não conhecia o embalo do toque novo (até 2 s) nem o voo de volta à escala real (3 s). Não rodado: o de acessibilidade, que esta mudança não toca.
 - **Publicar (31/12):** *"Pode publicar todas as melhorias que a gente fez"*. **Falta:** um celular de verdade. **Passo possível:** ASTC, o formato dos celulares, pela mesma porta; não dá para testar aqui.
+
+## Quatro acertos pequenos — publicado em 31/12 (PR 22)
+- **Pedido (31/12):** *"confira com o antigravity, nao sei se sao relevantes ou devem ser feitos."* O Gemini e o Claude recomendaram os quatro; ele disse *"ok"* para fazer e *"sim, pode publicar os acertos"*.
+- **Link com data:** o "Copiar link" do Atlas leva o `jd` também na época. Sem ele o Atlas abre ao vivo, e o link do Retrato de 2026 mostrava o céu de hoje. No voo livre e nos filmes a época segue sem data.
+- **Modelo de órbita:** 35 fichas mostravam o nome de código ("GalileanOsculating2Body"), em duas linhas cada. Agora é Kepler, Meeus (Plutão) ou ELP/MPP02 (Lua), e a nota não repete o nome.
+- **Milhar:** a massa do Sol o separa. A regra mora num lugar só, `milharDoIdioma`.
+- **Inglês:** 46 trechos foram para a grafia americana, legendas inclusive. A voz é gravação pronta e casa com a legenda só pelo tempo.
+- **Conferido:** 4.671 testes, tipos, lint, dados e pacote; no app, o link de ida e volta e as fichas de Io, do Sol e de Saturno. Provas em `capturas/coordenacao-gemini/quatro-acertos-1231/`. O que ficou de fora está no `BACKLOG.md`.
 
 ## Consertos pequenos — publicado em 31/12 (PR 21)
 - **Pedido (31/12):** *"o que ele recomendar junto com você, eu quero que vocês sigam em frente"* (o Gemini e o Claude); a lista e a ordem são dos dois (`capturas/coordenacao-gemini/06-resposta-e-decisao.md`).

@@ -118,7 +118,7 @@ describe('completude — todo alvo do Atlas monta ficha', () => {
     }
   });
 
-  it('nenhuma ficha carrega undefined, NaN ou "N/A" em campo de tela', () => {
+  it('nenhuma ficha carrega undefined, NaN, "N/A" ou nome de código em campo de tela', () => {
     for (const id of ALVOS) {
       const f = ficha(id)!;
       expect(f.nome, id).toBeTruthy();
@@ -130,7 +130,7 @@ describe('completude — todo alvo do Atlas monta ficha', () => {
         for (const l of secao.linhas) {
           const texto = `${l.rotulo}|${l.valor}|${l.badge ?? ''}|${l.fonte ?? ''}`;
           expect(texto, `${id}/${l.rotulo}`).not.toMatch(
-            /undefined|NaN|N\/A|\[object/
+            /undefined|NaN|N\/A|\[object|2Body|Osculating|-trunc/
           );
           expect(l.rotulo.length, `${id}/${l.rotulo}`).toBeGreaterThan(0);
           expect(l.valor.length, `${id}/${l.rotulo}`).toBeGreaterThan(0);
