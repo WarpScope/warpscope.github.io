@@ -1,6 +1,6 @@
 WarpScope — Quatro mundos (item 230), desde 01/01/2027
 
-## Quatro mundos e os acertos do Codex — ramo `quatro-mundos`, NÃO publicado
+## Quatro mundos e os acertos do Codex — publicado em 01/01/2027 (PR 24)
 - **Pedido (01/01):** *"peça para o codex conferir até aqui e vamos para a próxima etapa da fila"*. O Codex achou quatro pontos no que foi publicado (BC7 mapa por mapa, S2 no desenho escolhido, som do iPhone ao sair do filme, dica da Cruz), todos acertados: `capturas/acertos-codex-0101/resultado.md`. A fila era o 230.
 - **Netuno:** as faixas lilás e turquesa eram do tratamento da imagem. O tom de cada latitude agora é o do Hubble (OPAL, 31/08/2026), um azul quase uniforme; a mancha e as nuvens são o desenho das que a Voyager viu em 1989, confessado na Ficha. Só com o Hubble ele ficava liso demais de perto.
 - **Urano:** o tom por latitude do Hubble (19/10/2026), com a calota norte clara. O sul, que o Hubble não vê, repete o último tom medido.
@@ -8,7 +8,7 @@ WarpScope — Quatro mundos (item 230), desde 01/01/2027
 - **Vênus:** nuvens creme, com as marcas do ultravioleta mais fracas; a Ficha diz que a olho nu são quase lisas. **Titã:** a mesma imagem. Os dois perderam o granulado de perto.
 - **Escolhas dele (01/01):** *"Ok"* a baixar os mapas; *"Sim!"* a gravar as quatro imagens no ramo, sem publicar.
 - **Conferido:** 4.681 testes, tipos, lint e pacote; fotos dos quatro em `capturas/quatro-mundos-0101/gravado/`. De perto, a compressão deixa blocos leves, como antes (`BACKLOG.md`).
-- **Falta:** a palavra dele para publicar.
+- **Publicar (01/01):** *"Pode"*, à pergunta "Posso publicar no site as quatro imagens novas junto com os quatro consertos do Codex?". **Falta:** ouvir o som do filme num iPhone de verdade.
 
 ## Raios das estrelas — publicado em 01/01/2027 (PR 23)
 - **Decisão (31/12):** *"goxtei de todas as opcoes, vamos deixar todas no cofngi e escolhemos dentro do app"*. Ajustes · Imagem · Estrelas: Cruz, James Webb, Hubble e Olho (`?estrelas=cruz|hubble|olho`). Depois de ver no app: *"James Webb / Vira o padrão; os outros três ficam no menu. Não publico nada"*.

@@ -6,7 +6,7 @@ Número é identidade, não posição: item novo entra no fim da sua seção. **
 
 ## O BASTÃO — a fila e o estado estão no `PLAN.md`
 
-**No ar:** PR 22, de 31/12 (antes dele, `7da25ab5`, PR 21). O estado de cada frente está no `PLAN.md`; publicado é
+**No ar:** PR 24, de 01/01/2027 (antes dele, `0e215292`, PR 23). O estado de cada frente está no `PLAN.md`; publicado é
 quando o deploy termina e o site público é conferido. O bastão de antes está em `git show 262b859f:docs/PENDENCIAS.md`.
 
 **Lista enxugada em 31/12, com o "concordo" dele:** saíram os itens já resolvidos e os lembretes que ninguém consulta
@@ -73,14 +73,6 @@ Ficha). **Falta:** a malha publicada do DAMIT (CC BY, anotada no ASSETS); hoje �
 outros objetos interessantes"*; e 31/08: *"sempre focando em relevância e em objetos que tenhamos assets para utilizar...
 deixar isso para uma etapa mais para frente"*. Já há muitas luas, planetas-anões, asteroides, cometas e sondas. **Falta:**
 escolher os próximos por esse critério; o mapa técnico está em `scratchpad/estudos/nasa-eyes-solar-system/mineracao/`.
-
-**230. Os assets fracos do Sistema Solar vão para a fila de melhoria.**
-Palavras dele, 05/10: *"vamos incluir todos, ainda vamos melhorar esse
-asset, se houver mais algum asset que precise ser melhorado também vamos
-colocar isso no pipeline"*; em 06/10: *"Priorizar Europa e Jápeto"*.
-- **Feito em 01/01/2027, ramo `quatro-mundos`, sem publicar (ver `PLAN.md`):** imagem nova em Urano, Netuno, Vênus e Jápeto;
-  Titã guarda a dele (o mosaico da Cassini tem emendas) e perdeu o granulado de perto. **Falta:** a palavra dele para publicar.
-  As luas de Urano e o relevo de Tritão ficam como estão (31/12).
 
 ## MÉDIA — afeta o produto, não salta aos olhos
 
