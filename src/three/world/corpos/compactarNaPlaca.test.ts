@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import { daParaCompactar, niveisDaFaixa, niveisEmBlocos } from './compactarNaPlaca';
+import { CompactacaoNaPlaca, daParaCompactar, niveisDaFaixa, niveisEmBlocos } from './compactarNaPlaca';
 
 describe('compactarNaPlaca — o mapa de cor em BC7', () => {
   it.each([
@@ -35,5 +35,45 @@ describe('compactarNaPlaca — o mapa de cor em BC7', () => {
     expect(daParaCompactar(placa(true), mapa(5926, 2963))).toBe(false); // Plutão
     expect(daParaCompactar(placa(false), mapa(8192, 4096))).toBe(false); // o iPhone
     expect(daParaCompactar({}, mapa(8192, 4096))).toBe(false); // a suíte, sem placa
+  });
+
+  it('o segundo mapa recusado vai pelo caminho comum, e o terceiro segue em BC7', async () => {
+    let erro = 0;
+    let recusar = false;
+    const gl = new Proxy({ NO_ERROR: 0, SIGNALED: 1 } as Record<string, unknown>, {
+      get: (t, nome: string) =>
+        t[nome] ??
+        {
+          getError: () => [erro, (erro = 0)][0],
+          compressedTexSubImage2D: () => recusar && (erro = 1285),
+          getSyncParameter: () => 1,
+        }[nome] ??
+        (() => ({})),
+    });
+    const nada = () => {};
+    const placa = {
+      getContext: () => gl,
+      extensions: { has: () => true, get: () => ({}) },
+      properties: { get: () => ({}) },
+      state: { activeTexture: nada, bindTexture: nada, unbindTexture: nada },
+      initTexture: nada,
+      copyTextureToTexture: nada,
+      getRenderTarget: () => null,
+      setRenderTarget: nada,
+      render: nada,
+    } as unknown as THREE.WebGLRenderer;
+    const subir = async () => {
+      const t = new THREE.Texture({ width: 4096, height: 2048 } as HTMLImageElement);
+      t.colorSpace = THREE.SRGBColorSpace;
+      const c = new CompactacaoNaPlaca(placa, t, 1024, () => null);
+      await Promise.resolve();
+      while (!c.passo(false));
+      return daParaCompactar(placa, t);
+    };
+    expect(await subir()).toBe(true);
+    recusar = true;
+    expect(await subir()).toBe(false);
+    recusar = false;
+    expect(await subir()).toBe(true);
   });
 });

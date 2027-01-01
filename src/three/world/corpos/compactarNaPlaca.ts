@@ -57,7 +57,7 @@ export function niveisDaFaixa(linhas: number): number {
   return Math.log2(linhas) - 1;
 }
 
-/** as placas que anunciam BC7 e erraram na primeira vez: nelas o mapa sobe como antes */
+/** o que sobe como antes: a placa que anuncia BC7 e errou no primeiro mapa, e o mapa que ela recusou depois */
 const recusaram = new WeakSet<object>();
 
 /** A placa lê BC7 e o mapa é de cor, com os lados em potência de dois? */
@@ -71,7 +71,8 @@ export function daParaCompactar(quem: object, tex: THREE.Texture): quem is QuemC
     ehPotenciaDeDois(img.height) &&
     img.width >= img.height &&
     r.extensions?.has('EXT_texture_compression_bptc') === true &&
-    !recusaram.has(quem)
+    !recusaram.has(quem) &&
+    !recusaram.has(tex)
   );
 }
 
@@ -261,6 +262,7 @@ export class CompactacaoNaPlaca {
   /** a textura final; só serve depois de `passo` responder `true` */
   readonly destino: THREE.CompressedTexture;
   private readonly quem: QuemCompacta;
+  private readonly fonte: THREE.Texture;
   private readonly linhas: number;
   private readonly gl: WebGL2RenderingContext;
   private readonly faixas: number;
@@ -274,6 +276,8 @@ export class CompactacaoNaPlaca {
   private readonly programas: Programas;
   private readonly quadro = new FullScreenQuad();
   private readonly buffer: WebGLBuffer;
+  /** avisa que a placa terminou a entrega, sem parar o quadro para perguntar */
+  private cerca: WebGLSync | null = null;
 
   constructor(
     quem: QuemCompacta,
@@ -283,6 +287,7 @@ export class CompactacaoNaPlaca {
   ) {
     const { width: largura, height: altura } = fonte.image as ImageBitmap;
     this.quem = quem;
+    this.fonte = fonte;
     this.linhas = linhas;
     this.gl = quem.getContext() as WebGL2RenderingContext;
     this.faixas = altura / linhas;
@@ -344,19 +349,34 @@ export class CompactacaoNaPlaca {
   /**
    * Um passo por quadro; `tudo` compacta as faixas que faltam de uma vez
    * (atrás da cortina). `true` com a textura final inteira na placa — ou
-   * com a placa recusada, e aí `daParaCompactar` passa a responder `false`.
+   * com a placa ou o mapa recusado, e aí `daParaCompactar` passa a responder `false`.
    */
   passo(tudo: boolean): boolean {
     if (!this.programas.pronto) return false;
+    if (this.cerca) return this.conferir(tudo);
     if (this.faixa === 0) {
       // o que outra casa deixou na fila não é recusa desta
-      if (!this.programas.conferida) while (this.gl.getError() !== this.gl.NO_ERROR);
+      while (this.gl.getError() !== this.gl.NO_ERROR);
       this.reservar(this.trabalho);
     }
     do this.compactarFaixa();
     while (tudo && this.faixa < this.faixas);
     if (this.faixa < this.faixas) return false;
     this.entregar();
+    this.cerca = this.gl.fenceSync(this.gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+    this.gl.flush();
+    return this.conferir(tudo);
+  }
+
+  /** a entrega saiu sem erro? Perguntar antes de a placa terminar a faria esperar inteira. */
+  private conferir(jaEspera: boolean): boolean {
+    const { gl, cerca } = this;
+    if (!jaEspera && cerca && gl.getSyncParameter(cerca, gl.SYNC_STATUS) !== gl.SIGNALED) return false;
+    gl.deleteSync(cerca);
+    this.cerca = null;
+    // o primeiro mapa fala pela placa; depois dele, um erro é só daquele mapa
+    if (gl.getError() !== gl.NO_ERROR) recusaram.add(this.programas.conferida ? this.fonte : this.quem);
+    this.programas.conferida = true;
     return true;
   }
 
@@ -451,14 +471,12 @@ export class CompactacaoNaPlaca {
       })
     );
     quem.state.unbindTexture();
-    // perguntar o erro espera a placa inteira: só na primeira vez
-    if (!this.programas.conferida && gl.getError() !== gl.NO_ERROR) recusaram.add(quem);
-    this.programas.conferida = true;
   }
 
   /** solta o que era de trabalho; a textura final é de quem a pediu */
   soltar(): void {
     this.gl.deleteBuffer(this.buffer);
+    this.gl.deleteSync(this.cerca);
     for (const t of [this.trabalho, this.cauda, this.blocos, this.quadro]) t.dispose();
   }
 }
