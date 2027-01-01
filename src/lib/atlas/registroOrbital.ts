@@ -43,11 +43,13 @@
 //      dois lados do doador eram a MESMA matemática (setup.ts:29-69 de
 //      lá; Miranda deitada 104,6° morreu por construção). A janela
 //      passou a ser só honestidade: dentro cita a acurácia medida,
-//      fora avisa extrapolação.
+//      fora avisa extrapolação. Por isso todos se chamam `Kepler`: os
+//      nomes de provider do doador ("GalileanOsculating2Body") saíam na
+//      ficha e não diziam nada ao visitante (31/12/2026).
 //   3. `centro` deriva dos blocos de elementosOrbitais.ts (parent) —
 //      uma fonte de verdade; ninguém copia parent para cá à mão.
-//   4. hygiea entrou na família AsteroidOsculating na Onda 2 (o doador
-//      a deixava no Kepler de catálogo); mesma janela e nota da
+//   4. hygiea entrou na família dos asteroides na Onda 2 (o doador a
+//      deixava no Kepler de catálogo); mesma janela e nota da
 //      família, pipeline derive-elements-from-fixtures idêntica.
 // ============================================================
 
@@ -65,7 +67,7 @@ export interface JanelaAnos {
 }
 
 export interface RegistroCorpo {
-  /** Nome do modelo, herdado do doador (o rótulo que a UI mostraria). */
+  /** Nome do modelo como a ficha o escreve, igual nas duas línguas. */
   modelo: string;
   /** 'tabela' = efemerides.bin (Hermite); 'kepler' = posicaoKepler. */
   fonte: 'tabela' | 'kepler';
@@ -98,10 +100,11 @@ export const JANELA_TABELA: JanelaAnos = { anoInicio: 1950, anoFim: 2050 };
 // Notas por família — a medição do doador, a redação em pt-BR (22/08).
 // O PREFIXO REPETIDO das seis famílias de satélite e dos asteroides sai de
 // uma constante só: ele é a mesma frase seis vezes, e seis cópias de uma
-// frase é como um número acaba divergindo de si mesmo.
+// frase é como um número acaba divergindo de si mesmo. Toda nota sai na
+// ficha depois do nome do modelo ("Kepler (válido …): …") e não o repete.
 const KEPLER_2025: TextoBilingue = {
-  pt: 'Kepler de dois corpos a partir dos elementos osculantes de 2025-01-01',
-  en: 'two-body Kepler from the osculating elements of 2025-01-01',
+  pt: 'movimento de dois corpos a partir dos elementos osculantes de 2025-01-01',
+  en: 'two-body motion from the osculating elements of 2025-01-01',
 };
 const RESSONANTE: TextoBilingue = {
   pt: 'taxa publicada; lua ressonante de período curto não se sustenta em dois corpos por ±1 ano',
@@ -116,12 +119,12 @@ const NOTA_VSOP87: TextoBilingue = {
   en: 'truncated VSOP87D series, arcsecond level between 2000 BC and 6000 AD',
 };
 const NOTA_PLUTO: TextoBilingue = {
-  pt: 'teoria de Plutão do Meeus (cap. 37), válida de 1885 a 2099',
-  en: "Meeus's Pluto theory (ch. 37), valid from 1885 to 2099",
+  pt: 'teoria de Plutão (cap. 37), válida de 1885 a 2099',
+  en: 'Pluto theory (ch. 37), valid from 1885 to 2099',
 };
 const NOTA_ELP: TextoBilingue = {
-  pt: 'ELP/MPP02 truncada (nível de poucos arcsegundos ao longo de milênios)',
-  en: 'truncated ELP/MPP02 (a few arcseconds over millennia)',
+  pt: 'série truncada (nível de poucos arcsegundos ao longo de milênios)',
+  en: 'truncated series (a few arcseconds over millennia)',
 };
 const NOTA_MARTIAN: TextoBilingue = {
   pt: `${KEPLER_2025.pt}; pior caso 3.6° em ±1 ano da época, medido dos DOIS lados (Fobos, ${RESSONANTE.pt}), ${SEM_VALIDACAO.pt}`,
@@ -160,13 +163,13 @@ const JANELA_ELP: JanelaAnos = { anoInicio: -3000, anoFim: 3000 };
 // Família de cada satélite analítico deriva do pai (a relação é 1:1 no
 // nosso catálogo: todo satélite analítico de um mesmo primário pertence
 // à mesma família do doador).
-const FAMILIA_POR_PAI: Record<string, { modelo: string; nota: TextoBilingue }> = {
-  mars: { modelo: 'MartianSatOsculating2Body', nota: NOTA_MARTIAN },
-  jupiter: { modelo: 'GalileanOsculating2Body', nota: NOTA_GALILEAN },
-  saturn: { modelo: 'SaturnianOsculating2Body', nota: NOTA_SATURNIAN },
-  uranus: { modelo: 'UranianOsculating2Body', nota: NOTA_URANIAN },
-  neptune: { modelo: 'NeptunianOsculating2Body', nota: NOTA_NEPTUNIAN },
-  pluto: { modelo: 'PlutoSatOsculating2Body', nota: NOTA_PLUTOSAT },
+const NOTA_POR_PAI: Record<string, TextoBilingue> = {
+  mars: NOTA_MARTIAN,
+  jupiter: NOTA_GALILEAN,
+  saturn: NOTA_SATURNIAN,
+  uranus: NOTA_URANIAN,
+  neptune: NOTA_NEPTUNIAN,
+  pluto: NOTA_PLUTOSAT,
 };
 
 /**
@@ -215,12 +218,11 @@ const NOTA_COORBITAIS: TextoBilingue = {
 };
 
 /** Casa: as pequenas de Saturno, uma a uma (ver `elementosOrbitais.ts`). */
-const PEQUENAS_DE_SATURNO: Record<string, Pick<RegistroCorpo, 'modelo' | 'janela' | 'nota'>> = {
+const PEQUENAS_DE_SATURNO: Record<string, Pick<RegistroCorpo, 'janela' | 'nota'>> = {
   ...Object.fromEntries(
     ['pan', 'atlas', 'prometheus', 'pandora'].map((id) => [
       id,
       {
-        modelo: 'SaturnianMean2Body',
         janela: JANELA_SATELITES,
         nota: {
           pt: `órbita circular no equador de Saturno, com a fase e a taxa ajustadas à efeméride do JPL de 2020 a 2025; ${limiteMedido(id).pt}, ${SEM_VALIDACAO.pt}`,
@@ -230,7 +232,6 @@ const PEQUENAS_DE_SATURNO: Record<string, Pick<RegistroCorpo, 'modelo' | 'janela
     ])
   ),
   phoebe: {
-    modelo: 'SaturnianOsculating2Body',
     janela: JANELA_SATELITES,
     nota: {
       pt: `${KEPLER_2025.pt}; ${limiteMedido('phoebe').pt} (o Sol perturba a órbita), ${SEM_VALIDACAO.pt}`,
@@ -238,16 +239,14 @@ const PEQUENAS_DE_SATURNO: Record<string, Pick<RegistroCorpo, 'modelo' | 'janela
     },
   },
   hyperion: {
-    modelo: 'Kepler',
     nota: {
       pt: `órbita média com fase NOMINAL: Titã perturba Hipérion demais para uma elipse fixa, que ${limiteMedido('hyperion').pt} entre 2020 e 2030 — ${NOMINAL.pt}`,
       en: `mean orbit with a NOMINAL phase: Titan perturbs Hyperion too much for a fixed ellipse, which ${limiteMedido('hyperion').en} between 2020 and 2030 — ${NOMINAL.en}`,
     },
   },
-  janus: { modelo: 'Kepler', nota: NOTA_COORBITAIS },
-  epimetheus: { modelo: 'Kepler', nota: NOTA_COORBITAIS },
+  janus: { nota: NOTA_COORBITAIS },
+  epimetheus: { nota: NOTA_COORBITAIS },
   daphnis: {
-    modelo: 'Kepler',
     nota: {
       pt: `órbita média com fase NOMINAL: a efeméride do JPL para Dafnis acaba em janeiro de 2018, e a posição de hoje não tem com o que ser conferida — ${NOMINAL.pt}`,
       en: `mean orbit with a NOMINAL phase: the JPL ephemeris for Daphnis ends in January 2018, so today's position has nothing to be checked against — ${NOMINAL.en}`,
@@ -291,14 +290,14 @@ export const REGISTRO_ORBITAL: Record<string, RegistroCorpo> = {
   saturn: registroTabela('VSOP87D', 'sun', JANELA_VSOP, NOTA_VSOP87),
   uranus: registroTabela('VSOP87D', 'sun', JANELA_VSOP, NOTA_VSOP87),
   neptune: registroTabela('VSOP87D', 'sun', JANELA_VSOP, NOTA_VSOP87),
-  pluto: registroTabela('Pluto-Meeus', 'sun', JANELA_PLUTO_MEEUS, NOTA_PLUTO),
-  moon: registroTabela('ELP-MPP02-trunc', 'earth', JANELA_ELP, NOTA_ELP),
+  pluto: registroTabela('Meeus', 'sun', JANELA_PLUTO_MEEUS, NOTA_PLUTO),
+  moon: registroTabela('ELP/MPP02', 'earth', JANELA_ELP, NOTA_ELP),
 
   // Os satélites analíticos (adaptação 3: parent vem do dado migrado).
   ...Object.fromEntries(
     Object.entries(SATELLITES).map(([id, { parent }]) => {
-      const familia = FAMILIA_POR_PAI[parent];
-      if (!familia) {
+      const nota = NOTA_POR_PAI[parent];
+      if (!nota) {
         throw new Error(
           `registroOrbital: satélite "${id}" com pai "${parent}" sem família`
         );
@@ -306,11 +305,11 @@ export const REGISTRO_ORBITAL: Record<string, RegistroCorpo> = {
       return [
         id,
         {
-          modelo: familia.modelo,
+          modelo: 'Kepler',
           fonte: 'kepler',
           centro: parent,
           janela: JANELA_SATELITES,
-          nota: familia.nota,
+          nota,
           ...(id in PEQUENAS_DE_SATURNO && { janela: undefined, ...PEQUENAS_DE_SATURNO[id] }),
         } satisfies RegistroCorpo,
       ];
@@ -322,7 +321,7 @@ export const REGISTRO_ORBITAL: Record<string, RegistroCorpo> = {
     Object.keys(ASTEROIDS).map((id) => [
       id,
       {
-        modelo: 'AsteroidOsculating',
+        modelo: 'Kepler',
         fonte: 'kepler',
         centro: 'sun',
         janela: JANELA_ASTEROIDES,
@@ -340,7 +339,7 @@ export const REGISTRO_ORBITAL: Record<string, RegistroCorpo> = {
     Object.keys(CATALOG_TNOS).map((id) => [
       id,
       {
-        modelo: 'TransneptunianOsculating',
+        modelo: 'Kepler',
         fonte: 'kepler',
         centro: 'sun',
         janela: LIMITES_MEDIDOS[id]!.janela,

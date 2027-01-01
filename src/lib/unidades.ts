@@ -33,7 +33,7 @@
 // inverteria a seta (lib pura não depende do three).
 // ============================================================
 import { AU_KM } from './atlas/elementosOrbitais';
-import { decimalDoIdioma, idiomaAtual, t } from './idioma';
+import { decimalDoIdioma, idiomaAtual, milharDoIdioma, t } from './idioma';
 
 /**
  * Anos-luz por parsec. É o número que as quatro cópias já usavam — e
@@ -191,5 +191,5 @@ export function formatarMassaKg(kg: number): string | null {
 export function formatarRazaoTerra(razao: number): string {
   const texto =
     razao >= 1 ? razao.toFixed(2) : Number(razao.toPrecision(2)).toString();
-  return t('unidade.vezesTerra', { n: decimalDoIdioma(texto) });
+  return t('unidade.vezesTerra', { n: milharDoIdioma(texto) });
 }

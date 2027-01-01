@@ -62,7 +62,7 @@ describe('o endereço do recomeço leva o lugar (M11)', () => {
   const pagina = { location: { href: 'https://x.test/?filme=solar&pos=1,2,3&look=1,2,4' } };
   const diretor = (resto: object) => ({
     filmeEscolhido: 'solar',
-    tempo: { naEpoca: true },
+    tempo: { naEpoca: true, jd: 2461041.5 },
     pausado: false,
     currentTime: 0,
     engine: { camera },
@@ -176,6 +176,13 @@ describe('o endereço do recomeço leva o lugar (M11)', () => {
     expect(lugarDe('atlas', relogioDoAtlas(2465000)).get('jd')).toBe('2465000');
     expect(lugarDe('atlas', relogioDoAtlas(2461400, true)).has('jd')).toBe(false);
     expect(lugarDe('atlas', { ...relogioDoAtlas(2461400, true), momentoGuardado: 90 }).get('jd')).toBe('2461400');
+  });
+
+  // 31/12: o link do "Retrato de 2026" saía sem data e abria no céu de hoje
+  it('o link copiado no Atlas leva a data também na época; fora dele a época segue sem data', () => {
+    expect(copiado('atlas', diretor({})).get('jd')).toBe('2461041.5');
+    expect(copiado('atlas', diretor(relogioDoAtlas(2461400, true))).get('jd')).toBe('2461400');
+    for (const phase of ['intro', 'journey', 'free']) expect(copiado(phase, diretor({})).has('jd')).toBe(false);
   });
 
   it('a chegada mexida reabre pela porta da entrada com a câmera do visitante; noutra data, no lugar explícito', () => {

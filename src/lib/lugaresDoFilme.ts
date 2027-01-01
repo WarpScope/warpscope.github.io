@@ -146,7 +146,7 @@ export function foraDaViaLactea(id: string): boolean {
 }
 
 const SINTESE = { pt: 'síntese da literatura', en: 'summary of the literature' };
-const CATALOGO_DA_CASA = { pt: 'catálogo da casa (AT-HYG)', en: 'the app’s catalogue (AT-HYG)' };
+const CATALOGO_DA_CASA = { pt: 'catálogo da casa (AT-HYG)', en: 'the app’s catalog (AT-HYG)' };
 const MODELO_DA_CASA = { pt: 'modelo da galáxia da casa', en: 'the app’s galaxy model' };
 const MODELO_DAS_VIZINHAS = { pt: 'modelo de partículas da casa', en: 'the app’s particle model' };
 const MASSA_POR_ESTRELA = {
@@ -166,7 +166,7 @@ export const LUGARES_DO_FILME: ReadonlyArray<LugarDoCeu> = [
     distanciaPc: { valor: 8150, fonte: 'Reid et al. 2019 (VLBI)' },
     oQueE: {
       pt: 'O buraco negro supermassivo no centro da Via Láctea: 4 milhões de vezes a massa do Sol num espaço menor que a órbita de Mercúrio. Ele quase não brilha — o gás que cai nele é ralo — e se revela pelo que faz: as estrelas mais próximas giram em volta dele em poucos anos, e a luz que passa perto se curva.',
-      en: 'The supermassive black hole at the centre of the Milky Way: 4 million times the Sun’s mass in a space smaller than Mercury’s orbit. It barely shines — the gas falling in is thin — and it shows itself by what it does: the nearest stars circle it in a few years, and light passing close to it bends.',
+      en: 'The supermassive black hole at the center of the Milky Way: 4 million times the Sun’s mass in a space smaller than Mercury’s orbit. It barely shines — the gas falling in is thin — and it shows itself by what it does: the nearest stars circle it in a few years, and light passing close to it bends.',
     },
     // os números saem de `lib/buracoNegro.ts` (o teste da linha os cobra)
     fatos: [
@@ -214,7 +214,7 @@ export const LUGARES_DO_FILME: ReadonlyArray<LugarDoCeu> = [
       {
         campo: 'naCena',
         pt: 'de perto, a sombra e o disco têm o tamanho real, e a luz das estrelas e do gás atrás deles é desviada pela relatividade geral (buraco sem rotação): calculada raio a raio perto do buraco e, mais longe, pela fórmula do desvio fraco. O disco de acreção é o “Gargantua”, inspirado no filme Interstellar, e o brilho dele é artístico: o gás que cai em Sgr A✱ é ralo e brilha em rádio e raios X, quase nada em luz visível. De longe o disco é desenhado muito maior que o real (até 125.884 vezes), para ser visto, e encolhe até o tamanho verdadeiro a 2 UA do buraco, onde fica a vista de perto. Onde a luz desviada viria de fora da tela, mostra-se a cena sem desvio — uma aproximação.',
-        en: 'up close, the shadow and the disc are true to size, and the light of the stars and gas behind them is bent by general relativity (non-rotating hole): computed ray by ray near the hole and, further out, by the weak-bending formula. The accretion disc is the “Gargantua”, inspired by the film Interstellar, and its brightness is artistic: the gas falling into Sgr A✱ is thin and shines in radio and X-rays, hardly at all in visible light. From afar the disc is drawn far larger than real (up to 125,884 times) so it can be seen, and it shrinks to its true size 2 AU from the hole, where the close view sits. Where the bent light would come from outside the screen, the unbent scene is shown — an approximation.',
+        en: 'up close, the shadow and the disk are true to size, and the light of the stars and gas behind them is bent by general relativity (non-rotating hole): computed ray by ray near the hole and, further out, by the weak-bending formula. The accretion disk is the “Gargantua”, inspired by the film Interstellar, and its brightness is artistic: the gas falling into Sgr A✱ is thin and shines in radio and X-rays, hardly at all in visible light. From afar the disk is drawn far larger than real (up to 125,884 times) so it can be seen, and it shrinks to its true size 2 AU from the hole, where the close view sits. Where the bent light would come from outside the screen, the unbent scene is shown — an approximation.',
         procedencia: 'derivado',
         fonte: {
           pt: 'relatividade geral (Schwarzschild 1916)',
@@ -251,7 +251,7 @@ export const LUGARES_DO_FILME: ReadonlyArray<LugarDoCeu> = [
     distanciaPc: { valor: 8150, fonte: 'Reid et al. 2019 (VLBI)' },
     oQueE: {
       pt: 'Uma estrela azul e quente, dez vezes mais pesada que o Sol, que dá uma volta em torno do buraco negro do centro da galáxia a cada 16 anos. A órbita dela, medida no infravermelho desde 1992, é a prova de que ali há 4 milhões de massas solares num ponto — e, no periastro de 2018, mostrou dois efeitos da relatividade geral.',
-      en: 'A hot blue star, ten times heavier than the Sun, that circles the black hole at the centre of the galaxy every 16 years. Its orbit, measured in the infrared since 1992, is the proof that 4 million solar masses sit in a single point — and at its 2018 closest approach it showed two effects of general relativity.',
+      en: 'A hot blue star, ten times heavier than the Sun, that circles the black hole at the center of the galaxy every 16 years. Its orbit, measured in the infrared since 1992, is the proof that 4 million solar masses sit in a single point — and at its 2018 closest approach it showed two effects of general relativity.',
     },
     fatos: [
       {
@@ -300,7 +300,7 @@ export const LUGARES_DO_FILME: ReadonlyArray<LugarDoCeu> = [
       {
         campo: 'naCena',
         pt: 'S2 e 17 vizinhas (Gillessen et al. 2017) estão onde as órbitas medidas as põem na data do relógio, e a órbita de Kepler não inclui a precessão. A vista é do lado do Sol, 6° acima do plano da galáxia — da linha de visada exata o disco do buraco seria só um risco —, e por isso a órbita de S2 sai quase como no céu da Terra, mas não idêntica. Cada estrela é um ponto de luz: nenhum disco de estrela S foi resolvido. Perto do centro o buraco é desenhado maior que o real, e a sombra inflada esconde as estrelas S que ela cobre na tela.',
-        en: 'S2 and 17 neighbours (Gillessen et al. 2017) sit where the measured orbits put them on the clock’s date, and the Kepler orbit leaves out the precession. The view is from the Sun’s side, 6° above the plane of the galaxy — from the exact line of sight the hole’s disc would be a mere streak —, so S2’s orbit looks almost as it does in Earth’s sky, but not identical. Each star is a point of light: no S star’s disc has ever been resolved. Near the centre the hole is drawn larger than real, and the inflated shadow hides the S stars it covers on screen.',
+        en: 'S2 and 17 neighbors (Gillessen et al. 2017) sit where the measured orbits put them on the clock’s date, and the Kepler orbit leaves out the precession. The view is from the Sun’s side, 6° above the plane of the galaxy — from the exact line of sight the hole’s disk would be a mere streak —, so S2’s orbit looks almost as it does in Earth’s sky, but not identical. Each star is a point of light: no S star’s disk has ever been resolved. Near the center the hole is drawn larger than real, and the inflated shadow hides the S stars it covers on screen.',
         procedencia: 'derivado',
         fonte: { pt: 'leis de Kepler com os elementos medidos', en: 'Kepler’s laws with the measured elements' },
       },
@@ -329,7 +329,7 @@ export const LUGARES_DO_FILME: ReadonlyArray<LugarDoCeu> = [
     distanciaPc: { valor: 134.84, fonte: 'Hunt & Reffert 2023 (Gaia DR3)' },
     oQueE: {
       pt: 'Um aglomerado aberto jovem em Touro: mais de mil estrelas nascidas da mesma nuvem, que ainda viajam juntas. As mais brilhantes são estrelas azuis e quentes do tipo B.',
-      en: 'A young open cluster in Taurus: more than a thousand stars born from the same cloud, still travelling together. The brightest are hot blue B-type stars.',
+      en: 'A young open cluster in Taurus: more than a thousand stars born from the same cloud, still traveling together. The brightest are hot blue B-type stars.',
     },
     fatos: [
       {
@@ -408,7 +408,7 @@ export const LUGARES_DO_FILME: ReadonlyArray<LugarDoCeu> = [
       {
         campo: 'membros',
         pt: '≈ 500 estrelas a até 60 anos-luz do centro',
-        en: '≈ 500 stars within 60 light-years of the centre',
+        en: '≈ 500 stars within 60 light-years of the center',
         procedencia: 'derivado',
         fonte: 'Röser et al. 2019 (Gaia DR2)',
       },
@@ -481,7 +481,7 @@ export const LUGARES_DO_FILME: ReadonlyArray<LugarDoCeu> = [
       {
         campo: 'naCena',
         pt: 'medido: a distância, o tamanho, a estrela que acende, a parede 0,7 ano-luz atrás dela, a Barra vista de lado a 2′ a sudeste, o véu de poeira na frente, a bolha de ~13 anos-luz soprada pelo vento da estrela e aberta para sudoeste, a densidade da nuvem escura em volta da crista dela (opaca na crista, um véu que a luz atravessa avermelhada mais longe), M43 ao norte com a faixa escura, e o brilho caindo do miolo para fora com a luz da estrela. Inventado: a forma exata da parede (uma tigela rasa, de borda mais alta a nordeste) e da bolha, as duas asas (cristas da parede como a Barra), o traçado da Baía Escura e das faixas de poeira, os grumos e a profundidade exata da nuvem escura por trás, o gás que rareia longe da parede e todo o detalhe fino — fios, dobras e grumos são ruído de computador. A luz espalhada pelo véu é a de quem olha do lado do Sol. Ganho de brilho: a tela mostra a luz que a estrela manda elevada a 0,12 (cem vezes mais luz aparecem como 1,7 vez mais brilho), uma lei fixa do objeto, a mesma de qualquer lugar, para o miolo e a parte larga caberem juntos na mesma foto. O gás está em volta de θ¹ Ori C onde o catálogo a põe (1.350 anos-luz, o alto da faixa medida, que vai de 1.266 a 1.350); só ela, das estrelas do Trapézio, tem nome no catálogo.',
-        en: 'measured: the distance, the size, the star that lights it, the wall 0.7 light-year behind it, the Bar seen edge-on 2′ to the southeast, the dust veil in front, the ~13-light-year bubble blown by the star’s wind and open to the southwest, the density of the dark cloud around its ridge (opaque at the ridge, a veil that light crosses reddened farther out), M43 to the north with its dark lane, and the brightness falling from the core outwards with the star’s light. Invented: the exact shape of the wall (a shallow bowl whose rim is higher to the northeast) and of the bubble, the two wings (ridges of the wall like the Bar), the outline of the Dark Bay and of the dust lanes, the clumps and exact depth of the dark cloud behind, the gas thinning away from the wall and all the fine detail — threads, folds and clumps are computer noise. The light scattered by the veil is the one seen from the Sun’s side. Brightness gain: the screen shows the light the star sends raised to the power 0.12 (a hundred times more light shows as 1.7 times more brightness), a fixed law of the object, the same from anywhere, so the core and the wide part fit in the same picture. The gas sits around θ¹ Ori C where the catalogue places it (1,350 light-years, the top of the measured range, 1,266 to 1,350); of the Trapezium stars, only it is named in the catalogue.',
+        en: 'measured: the distance, the size, the star that lights it, the wall 0.7 light-year behind it, the Bar seen edge-on 2′ to the southeast, the dust veil in front, the ~13-light-year bubble blown by the star’s wind and open to the southwest, the density of the dark cloud around its ridge (opaque at the ridge, a veil that light crosses reddened farther out), M43 to the north with its dark lane, and the brightness falling from the core outwards with the star’s light. Invented: the exact shape of the wall (a shallow bowl whose rim is higher to the northeast) and of the bubble, the two wings (ridges of the wall like the Bar), the outline of the Dark Bay and of the dust lanes, the clumps and exact depth of the dark cloud behind, the gas thinning away from the wall and all the fine detail — threads, folds and clumps are computer noise. The light scattered by the veil is the one seen from the Sun’s side. Brightness gain: the screen shows the light the star sends raised to the power 0.12 (a hundred times more light shows as 1.7 times more brightness), a fixed law of the object, the same from anywhere, so the core and the wide part fit in the same picture. The gas sits around θ¹ Ori C where the catalog places it (1,350 light-years, the top of the measured range, 1,266 to 1,350); of the Trapezium stars, only it is named in the catalog.',
         procedencia: 'artistico',
         fonte: {
           pt: 'O’Dell & Henney 2008; van der Werf et al. 2013; Stutz & Gould 2016; Pabst et al. 2019; Güdel et al. 2008; O’Dell & Abel 2025; Berné et al. 2022; Simón-Díaz et al. 2011; Kounkel et al. 2017',
@@ -505,13 +505,13 @@ export const LUGARES_DO_FILME: ReadonlyArray<LugarDoCeu> = [
     distanciaPc: { valor: 8150, fonte: 'Reid et al. 2019 (VLBI)', doSolAoCentro: true },
     oQueE: {
       pt: 'A nossa galáxia, uma espiral barrada, vista do polo norte galáctico — o Sol fica embaixo, o centro no meio. Ninguém jamais a viu de fora: o desenho é um modelo de partículas guiado por medidas.',
-      en: 'Our galaxy, a barred spiral, seen from the north galactic pole — the Sun is at the bottom, the centre in the middle. Nobody has ever seen it from outside: the drawing is a particle model guided by measurements.',
+      en: 'Our galaxy, a barred spiral, seen from the north galactic pole — the Sun is at the bottom, the center in the middle. Nobody has ever seen it from outside: the drawing is a particle model guided by measurements.',
     },
     fatos: [
       {
         campo: 'tamanho',
         pt: 'disco de estrelas com ≈ 100 mil anos-luz de diâmetro',
-        en: 'a stellar disc ≈ 100,000 light-years across',
+        en: 'a stellar disk ≈ 100,000 light-years across',
         procedencia: 'derivado',
         fonte: SINTESE,
       },
@@ -532,7 +532,7 @@ export const LUGARES_DO_FILME: ReadonlyArray<LugarDoCeu> = [
       {
         campo: 'naCena',
         pt: 'estrelas, gás e poeira são milhões de partículas sorteadas de um modelo científico; perto do Sol a estrutura segue medidas, o lado de lá do centro é modelado; não é uma foto',
-        en: 'stars, gas and dust are millions of particles drawn from a scientific model; near the Sun the structure follows measurements, the far side of the centre is modelled; not a photograph',
+        en: 'stars, gas and dust are millions of particles drawn from a scientific model; near the Sun the structure follows measurements, the far side of the center is modeled; not a photograph',
         procedencia: 'derivado',
         fonte: MODELO_DA_CASA,
       },
@@ -553,7 +553,7 @@ export const LUGARES_DO_FILME: ReadonlyArray<LugarDoCeu> = [
     distanciaPc: { valor: 8150, fonte: 'Reid et al. 2019 (VLBI)', doSolAoCentro: true },
     oQueE: {
       pt: 'Onde o Sol mora: num braço menor, o Braço de Órion, a cerca de 26 mil anos-luz do centro, quase no plano do disco. O nome SOL marca o ponto; o centro da galáxia fica no alto do quadro.',
-      en: 'Where the Sun lives: in a minor arm, the Orion Arm, about 26,000 light-years from the centre, almost in the plane of the disc. The SUN label marks the spot; the galactic centre is at the top of the frame.',
+      en: 'Where the Sun lives: in a minor arm, the Orion Arm, about 26,000 light-years from the center, almost in the plane of the disk. The SUN label marks the spot; the galactic center is at the top of the frame.',
     },
     fatos: [
       {
@@ -566,7 +566,7 @@ export const LUGARES_DO_FILME: ReadonlyArray<LugarDoCeu> = [
       {
         campo: 'orbita',
         pt: 'uma volta do Sol em torno do centro leva de 200 a 230 milhões de anos',
-        en: 'one lap of the Sun around the centre takes 200 to 230 million years',
+        en: 'one lap of the Sun around the center takes 200 to 230 million years',
         procedencia: 'derivado',
         fonte: SINTESE,
       },
@@ -593,7 +593,7 @@ export const LUGARES_DO_FILME: ReadonlyArray<LugarDoCeu> = [
     distanciaPc: { valor: 26_300, fonte: 'Monaco et al. 2004' },
     oQueE: {
       pt: 'Uma galáxia satélite sendo desfeita pela Via Láctea: do outro lado do centro, abaixo do disco, ela perde estrelas numa corrente que dá a volta na galáxia. Descoberta em 1994.',
-      en: 'A satellite galaxy being torn apart by the Milky Way: beyond the centre, below the disc, it is losing stars into a stream that wraps around the galaxy. Discovered in 1994.',
+      en: 'A satellite galaxy being torn apart by the Milky Way: beyond the center, below the disk, it is losing stars into a stream that wraps around the galaxy. Discovered in 1994.',
     },
     fatos: [
       {
@@ -628,7 +628,7 @@ export const LUGARES_DO_FILME: ReadonlyArray<LugarDoCeu> = [
     distanciaPc: { valor: 49_590, fonte: 'Pietrzyński et al. 2019' },
     oQueE: {
       pt: 'A maior galáxia satélite da Via Láctea, a olho nu no céu do sul como um pedaço solto da faixa. Tem uma barra fora do centro, um braço dominante e o 30 Dourado (a Tarântula), o berçário de estrelas mais brilhante do Grupo Local. Daqui se vê a nossa galáxia de um lado e a Pequena Nuvem do outro.',
-      en: 'The largest satellite galaxy of the Milky Way, seen with the naked eye in the southern sky as a loose piece of the band. It has an off-centre bar, one dominant arm and 30 Doradus (the Tarantula), the brightest stellar nursery in the Local Group. From here our galaxy is on one side and the Small Cloud on the other.',
+      en: 'The largest satellite galaxy of the Milky Way, seen with the naked eye in the southern sky as a loose piece of the band. It has an off-center bar, one dominant arm and 30 Doradus (the Tarantula), the brightest stellar nursery in the Local Group. From here our galaxy is on one side and the Small Cloud on the other.',
     },
     fatos: [
       {
@@ -743,13 +743,13 @@ export const LUGARES_DO_FILME: ReadonlyArray<LugarDoCeu> = [
     distanciaPc: { valor: 761_000, fonte: 'Li et al. 2021 (HST)' },
     oQueE: {
       pt: 'A grande espiral mais próxima, maior que a Via Láctea: vista daqui quase de lado, com o bojo amarelo, o anel de estrelas novas a 30 mil anos-luz do centro e faixas de poeira no lado mais perto. Ao lado dela, M32 e M110. É o objeto mais distante que se vê a olho nu.',
-      en: 'The nearest big spiral, larger than the Milky Way: seen from here almost edge-on, with its yellow bulge, the ring of young stars 30,000 light-years from the centre and dust lanes on the near side. Beside it, M32 and M110. It is the most distant thing you can see with the naked eye.',
+      en: 'The nearest big spiral, larger than the Milky Way: seen from here almost edge-on, with its yellow bulge, the ring of young stars 30,000 light-years from the center and dust lanes on the near side. Beside it, M32 and M110. It is the most distant thing you can see with the naked eye.',
     },
     fatos: [
       {
         campo: 'tamanho',
         pt: 'cerca de 150 mil anos-luz de um lado a outro (o disco de estrelas)',
-        en: 'about 150,000 light-years across (the stellar disc)',
+        en: 'about 150,000 light-years across (the stellar disk)',
         procedencia: 'derivado',
         fonte: { pt: 'de Vaucouleurs RC3 (190′) × distância', en: 'de Vaucouleurs RC3 (190′) × distance' },
       },
@@ -777,7 +777,7 @@ export const LUGARES_DO_FILME: ReadonlyArray<LugarDoCeu> = [
       {
         campo: 'naCena',
         pt: 'posição, distância, inclinação (77°) e ângulo medidos; bojo, disco, anel, poeira, M32 e M110 são partículas de um modelo — não é foto',
-        en: 'position, distance, tilt (77°) and angle are measured; bulge, disc, ring, dust, M32 and M110 are particles of a model — not a photograph',
+        en: 'position, distance, tilt (77°) and angle are measured; bulge, disk, ring, dust, M32 and M110 are particles of a model — not a photograph',
         procedencia: 'artistico',
         fonte: MODELO_DAS_VIZINHAS,
       },

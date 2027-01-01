@@ -1,5 +1,7 @@
 # BACKLOG — noticed, not done (max 30 lines, one per line; pruned 31/12, older text: `git show dde9e342:BACKLOG.md`)
 - Código sem uso: `npx knip` (04/09) achou 120 exportações, 11 tipos e 1 duplicata; os "arquivos sem uso" dele são scripts, então pede `entry: ['scripts/**/*.mjs']` antes de entrar no `npm run done`.
+- Tabelas de idioma: as chaves `efemeride.*` (`idioma/pt.ts` e `en.ts`) nunca tiveram uso; o texto vivo mora em `registroOrbital.ts` e `efemerides.ts`.
+- Fichas: seis em inglês ainda têm uma palavra britânica (Pã, Mimas, Ariel, Umbriel, Titânia, Oberon), texto de `public/data`. A linha "Modelo e validade" escreve "1.6°" com ponto em português, por decisão escrita em `registroOrbital.ts`; dito ao dono em 31/12.
 - `docs/RENDERER_CARTOGRAPHY.md` é de antes de 17/08 (não cita a pirâmide de ladrilhos nem o WebGPU); falta uma revisão inteira.
 - Trava dos dados (`.claude/hooks/bloqueia-public-data.sh`): julga o texto e barra leitura inocente que só cita um script de dados; `ls public/data | xargs rm` ainda passa. As duas travas não têm teste automático (decisão da coordenação).
 - Fotos: no navegador embutido do app do Claude o `requestAnimationFrame` para quando escondido e as fotos chegam atrasadas; usar o Chrome de verdade. Com `?shot=1` até UMA sessão por foto congela no quadro da chegada; `shot=2` fotografa certo e vale para comparar pixel.

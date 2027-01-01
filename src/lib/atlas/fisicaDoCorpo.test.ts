@@ -101,6 +101,10 @@ describe('razaoTerra', () => {
     expect(formatarRazaoTerra(massa)).toBe('317,83× Terra');
   });
 
+  it('separa o milhar na massa do Sol', () => {
+    expect(formatarRazaoTerra(razaoTerra(massaDeGm('sun'), massaTerra)!)).toBe('332.946,05× Terra');
+  });
+
   it('não dá selo a Mimas: 6,3e-6 da massa da Terra é abaixo do piso', () => {
     // A regra herdada do doador, com o motivo dele: duas casas decimais
     // escreveriam "0,00× Terra" para um corpo que evidentemente tem massa.

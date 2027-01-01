@@ -367,8 +367,9 @@ export function useEspelhoDaUrl(dep: {
     // O INSTANTE DO CÉU (F4) viaja junto — pelo mesmo motivo do `t=`: o
     // "voltar ao brilho real" ainda pode RECARREGAR a página por esta
     // URL (e o F5 de quem trocou de tier a relê), e sem esta linha o
-    // visitante que viajou no tempo voltaria à época sem ter pedido. Na
-    // época a porta sai da URL em vez de gravar o valor padrão.
+    // visitante que viajou no tempo perderia a data sem ter pedido. No
+    // Atlas ela vai sempre, o retrato de 2026 inclusive: sem `jd` ele abre
+    // AO VIVO. Fora dele o padrão é a época, e nela a porta sai da URL.
     //
     // LIDO DO DIRECTOR NA HORA, como o `?d=` logo acima — não do estado
     // empurrado. O mostrador só publica quando o que o relógio ESCREVE muda
@@ -379,7 +380,7 @@ export function useEspelhoDaUrl(dep: {
     // certa. De quebra o link ficou EXATO: antes ele saía com o instante
     // de até 250 ms atrás.
     const agora = d.tempo;
-    if (!agora.naEpoca) url.searchParams.set('jd', String(agora.jd));
+    if (phase === 'atlas' || !agora.naEpoca) url.searchParams.set('jd', String(agora.jd));
     else url.searchParams.delete('jd');
     if (instante !== null && instante > 0.5) {
       url.searchParams.set('t', instante.toFixed(1));
@@ -884,11 +885,9 @@ export function useEspelhoDaUrl(dep: {
     }
     const daEntrada = pelaPortaDaEntrada(url, d);
     if (daEntrada) return daEntrada;
-    const { jd, aoVivo } = d.tempo;
     // AO VIVO não é uma data: sem `jd` o Atlas reabre ao vivo. Com um filme
     // guardado (`t`) ele reabriria na época, então ali a data fica
-    if (!aoVivo) url.searchParams.set('jd', String(jd));
-    else if (!url.searchParams.has('t')) url.searchParams.delete('jd');
+    if (d.tempo.aoVivo && !url.searchParams.has('t')) url.searchParams.delete('jd');
     return url;
   };
 

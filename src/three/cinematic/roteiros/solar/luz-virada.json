@@ -34,7 +34,7 @@
         {
           "em": 0.7,
           "texto": "Isso aquece Io, e vulcões cobrem tudo de enxofre amarelo.",
-          "en": {"texto": "That heats Io, and volcanoes coat it in yellow sulphur."},
+          "en": {"texto": "That heats Io, and volcanoes coat it in yellow sulfur."},
           "duracao": 5.0
         }
       ]

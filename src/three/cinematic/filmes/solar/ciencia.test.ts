@@ -248,7 +248,7 @@ describe('os números das legendas batem com a conta', () => {
     // Tiscareno & Murray, Planetary Ring Systems, 2018). A laje do app tem
     // ±12 km — o texto fala do real, não da laje.
     expect(falaPt(c)).toContain('dezenas de metros de espessura');
-    expect(falaEn(c)).toContain('tens of metres thick');
+    expect(falaEn(c)).toContain('tens of meters thick');
   });
 
   it('Encélado: gêiseres de um oceano salgado sob o gelo, e a Cassini voou dentro deles em 2015', () => {
