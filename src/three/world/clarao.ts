@@ -63,7 +63,7 @@ import {
   seguirALente,
 } from '../shaders/estrelasDaLente';
 import { alcanceDoEspinhoPx, ganhoDeEntradaDoFlare, raioVisivelDaAsaPx } from '../estrela';
-import { M_V_SOL_DO_CAMPO, picoDaPsf, psfPointSizePx, sigmaDaPsfPx } from '../luzDaCasa';
+import { M_V_SOL_DO_CAMPO, picoDaPsf, psfPointSizePx, raioSaturadoPx, sigmaDaPsfPx } from '../luzDaCasa';
 import { MARGEM_DO_CAMPO } from '../core/post';
 import { RAMP_DURATION_MS, stepRampToward } from './lodStellar';
 import { SondaDeOclusao } from './sondaDeOclusao';
@@ -73,10 +73,11 @@ import { regiaoDoAnelCpu } from './corpos/descricaoDoAnel';
 
 // ─── O ORÇAMENTO E A HISTERESE (puros, testados sem three) ───────────────
 
-/** N slots de clarão: as fortes do céu de casa passam de 16 (o Sol + as
- *  16 mais brilhantes já são 17); com 32 o corte do ranking cai em m ≈ 1,7,
- *  onde a entrada (`ganhoDeEntradaDoFlare`) já deixou o clarão quase apagado */
-export const ORCAMENTO_DO_CLARAO = 32;
+/** N slots de clarão, disputados por quem está À VISTA (`pesoNoQuadro`): de
+ *  casa há 28 a 52 estrelas acima do gatilho num quadro de 35° a 45° (o mais
+ *  cheio é o do Cruzeiro do Sul), então 48 acendem quase todas; num quadro
+ *  mais aberto as mais fracas saem pela `presencaNaFronteira` */
+export const ORCAMENTO_DO_CLARAO = 48;
 
 /** §5.21/§8.9: um de fora só desloca o membro mais fraco se o supera por
  *  esta razão — entrada e saída com limiares DIFERENTES, senão duas
@@ -299,7 +300,7 @@ precision highp float;
 
 uniform vec3 uCor;
 uniform float uMeiaPx;   // meia-extensão do billboard em px
-uniform float uNucleoPx; // MEIO-tamanho do sprite do ponto, em px (máscara)
+uniform float uNucleoPx; // raio do miolo estourado do ponto ÷ 0,6, em px (máscara)
 uniform float uGanho;    // presença: rampa do orçamento × entrada × filtro
 uniform float uBeta;     // compressão na emissão — o MESMO β do campo
 uniform vec3 uTransmitancia; // o ar da Terra no raio até a fonte (1 longe dela)
@@ -323,8 +324,8 @@ void main() {
   ${glslNucleoEHalo()}
   ${glslBracosDeDifracao()}
 
-  // A MÁSCARA DO SPRITE: dentro do raio do ponto quem desenha é o
-  // STAR_FRAG — esta camada continua DALI para fora (sem dupla conta).
+  // A MÁSCARA DO PONTO: onde ele estoura quem desenha é o STAR_FRAG —
+  // esta camada continua DALI para fora (sem dupla conta).
   float rPx = r * uMeiaPx;
   // O furo só não se vê porque o ponto o enche ESTOURADO; atrás da poeira ele
   // deixa de estourar, e o furo fecha na mesma medida (sem poeira, a = 1)
@@ -492,6 +493,9 @@ export interface QuadroDoClarao {
   aneis?: readonly Readonly<AnelComPerfil>[];
   /** tan(fov vertical / 2) — a pegada de um pixel no anel; ausente = 0 */
   tanHalfFov?: number;
+  /** a câmera do quadro: quem está à vista passa à frente na disputa das
+   *  vagas (`pesoNoQuadro`); ausente = o céu inteiro em pé de igualdade */
+  camera?: THREE.PerspectiveCamera;
   /** a câmera saltou NESTE quadro (corte, seek, teletransporte): o orçamento
    *  assenta já, as respostas de sonda de antes não valem, e a primeira de
    *  cada vaga depois do salto assenta a oclusão sem rampa */
@@ -601,23 +605,21 @@ export const OCUPACAO_MAXIMA_DA_TELA = 0.07;
  * ~67 px. Para o céu de casa não empobrecer, o tamanho tem um PISO que é
  * função só da magnitude aparente (e da altura da tela), com Δ = m − (−1,5):
  *
- *   log10(meia_arte / teto) = −INCLINACAO·Δ − CURVATURA·max(0, Δ)²
+ *   log10(meia_arte / teto) = −INCLINACAO·Δ
  *
  * com `teto` = OCUPACAO_MAXIMA_DA_TELA da altura (Sirius de casa nasce no
- * teto). A curva é de GOSTO, escolhida na prancha contra as heroes de autor (13/11),
- * por duas âncoras: uma estrela de m ≈ 0 (α Centauri, Vega) com 0,4 do teto
- * (~25 px de meia num quadro de 900) e uma de m = 2 com 0,05 (~3 px: ponto).
- * Perto do teto ela anda devagar (≈ fluxo^0,47) — as de primeira grandeza
- * guardam um brilho legível e ordenado pela luz; mais fracas ela cai cada vez
- * mais depressa, e o céu não vira um campo de bolhas. (A reta anterior,
- * fluxo^1, encolhia α Centauri a ~16 px.) Nada aqui é por estrela. Como a
+ * teto). A inclinação é a da FOTO REAL: o espinho de difração cai com 1/r²,
+ * então o alcance que se vê cresce com a raiz do fluxo — 10^(−0,2·Δ). O que
+ * é de gosto é só o teto. Até 31/12 havia uma curvatura por cima (m = 2 com
+ * 0,05 do teto, ~3 px), que apagava a segunda grandeza: as Três Marias e o
+ * Cruzeiro do Sul não se liam. Quem impede o campo de bolhas é o gatilho
+ * (`ALTURA_DO_GATILHO_PX`) e as vagas. Nada aqui é por estrela. Como a
  * arte só PISA por baixo da asa e o teto é o mesmo, todo regime em que a lei
  * já estava no teto (o Sol a 1 UA, o Sol colado no disco e toda a entrega
  * dele) fica idêntico.
  */
 export const MAGNITUDE_DO_TETO_DA_ARTE = -1.5;
-export const INCLINACAO_DA_ARTE = 0.186;
-export const CURVATURA_DA_ARTE = 0.053;
+export const INCLINACAO_DA_ARTE = 0.2;
 
 /**
  * A FATIA DO CAMPO (0..1) — quanto do halo largo e macio esta estrela ganha
@@ -793,14 +795,30 @@ export function veuDaLenteNaTela(ndcX: number, ndcY: number, naFrente: boolean, 
   return t * t * (3 - 2 * t);
 }
 
+/** A RÉGUA DO GATILHO (px de CSS). O pico cai com 1/H² (a mesma luz num ponto
+ *  mais largo), e com ele o corte de `ganhoDeEntradaDoFlare` andava com a
+ *  janela: m 2,7 num quadro de 720 e só 1,9 num de 1080. Julgado sempre nesta
+ *  altura, a mesma estrela acende em toda tela. O número é ARTE DECLARADA,
+ *  escolhida nas pranchas de 31/12: o clarão nasce em m ≈ 3,8 e está inteiro em
+ *  m ≈ 2,25 (Mintaka, a mais fraca das Três Marias) — as figuras das
+ *  constelações se leem. Tamanho, ranking e máscara seguem na altura viva. */
+export const ALTURA_DO_GATILHO_PX = 450;
+
+/** o pico que decide a entrada do clarão: o do quadro, na régua do gatilho — pura */
+export function picoDoGatilho(pico: number, cssH: number): number {
+  const k = cssH / ALTURA_DO_GATILHO_PX;
+  return pico * k * k;
+}
+
+/** Fora do quadro a estrela disputa vaga 3,8 magnitudes mais fraca: as vagas são
+ *  de quem se vê, e só as mais fortes do céu (Sirius, Canopus) seguem com a
+ *  delas guardada para quando a câmera girar. */
+export const PESO_FORA_DO_QUADRO = 0.03;
+
 /** o piso de arte da meia-extensão (px, na régua de `screenH`) — pura */
 export function meiaDaArtePx(m: number, screenH: number): number {
   const dm = m - MAGNITUDE_DO_TETO_DA_ARTE;
-  return (
-    OCUPACAO_MAXIMA_DA_TELA *
-    screenH *
-    Math.pow(10, -INCLINACAO_DA_ARTE * dm - CURVATURA_DA_ARTE * Math.max(0, dm) ** 2)
-  );
+  return OCUPACAO_MAXIMA_DA_TELA * screenH * Math.pow(10, -INCLINACAO_DA_ARTE * dm);
 }
 
 // ─── OS ANÉIS NO CAMINHO — o anel que tapa o ponto tapa o clarão ─────────
@@ -994,6 +1012,7 @@ export class ClaraoDeAsas {
   /** por vaga: a câmera saltou e a 1ª resposta da sonda ainda não veio — ela assenta sem rampa */
   private readonly assentarNaResposta: Uint8Array;
   private readonly vSonda = new THREE.Vector3();
+  private readonly vNoQuadro = new THREE.Vector3();
   /** por vaga, deste quadro: magnitude, meia em px do buffer e o ganho
    *  ANTES da cessão (0 = não desenha) — o que `cederAoMaisForte` compara */
   private readonly mDaVaga: Float64Array;
@@ -1197,21 +1216,33 @@ export class ClaraoDeAsas {
     // o pico é o PLENO (óptica do ponto, sem filtro) — a entrega
     // ponto↔resolvido é a soltura, aplicada no TAMANHO e no ganho
     const pico = picoDaPsf(m, q.expoM0, q.sigmaPx, cssH);
+    const posto = pico * this.pesoNoQuadro(dx, dy, dz, q.camera);
     // quem não passa do gatilho de entrada (pico ≤ 1, o
     // `ganhoDeEntradaDoFlare` zerado) nunca desenharia: sai antes do resto
     // da conta — é o que deixa as 1.726 nomeadas baratas por quadro
-    if (!(pico > 1)) return;
+    if (!(picoDoGatilho(pico, cssH) > 1)) return;
     // elegível quando a óptica alcança além do que o sprite já desenha
     const nucleo = psfPointSizePx(m, q.expoM0, q.sigmaPx, cssH);
     if (!(2 * this.meiaDaLei(pico, sigma, cssH, m) * soltura > nucleo)) return;
-    // inserção ordenada (pico DESC, índice ASC no empate), teto K
+    // inserção ordenada (posto DESC, índice ASC no empate), teto K
     const teto = ELEGIVEIS_POR_QUADRO;
     let p = el.length;
-    while (p > 0 && (el[p - 1].pico < pico || (el[p - 1].pico === pico && el[p - 1].indice > i)))
+    while (p > 0 && (el[p - 1].pico < posto || (el[p - 1].pico === posto && el[p - 1].indice > i)))
       p--;
     if (p >= teto) return;
-    el.splice(p, 0, { indice: i, pico });
+    el.splice(p, 0, { indice: i, pico: posto });
     if (el.length > teto) el.length = teto;
+  }
+
+  /** o peso de uma direção (a partir da câmera) na disputa das vagas: 1 dentro
+   *  do quadro, caindo até `PESO_FORA_DO_QUADRO` na margem da lente (ao cubo:
+   *  a 5% do quadro para fora já vale uma magnitude menos) */
+  private pesoNoQuadro(dx: number, dy: number, dz: number, camera?: THREE.PerspectiveCamera): number {
+    if (!camera) return 1;
+    const v = this.vNoQuadro.set(dx, dy, dz).transformDirection(camera.matrixWorldInverse);
+    const naFrente = v.z < 0;
+    v.applyMatrix4(camera.projectionMatrix);
+    return Math.max(PESO_FORA_DO_QUADRO, veuDaLenteNaTela(v.x, v.y, naFrente, camera.aspect) ** 3);
   }
 
   /** o candidato tem vaga, e a sonda dela o deu por tapado com a rampa já em zero */
@@ -1233,6 +1264,7 @@ export class ClaraoDeAsas {
     const el = this.elegiveis;
     el.length = 0;
     this.uCamPos.value.copy(q.camPos);
+    q.camera?.updateMatrixWorld();
     const pr = Number.isFinite(q.pr) && (q.pr as number) > 0 ? (q.pr as number) : 1;
     // a régua de REFERÊNCIA (DPR 1): toda a decisão roda em px de CSS
     // (cssH) — pico, gatilho, tamanho — idêntica em qualquer resolução;
@@ -1339,9 +1371,16 @@ export class ClaraoDeAsas {
       const m = this.mBase[i] + 2.5 * Math.log10(Math.max(d2, 1e-30));
       const soltura = this.soltura[i];
       const pico = picoDaPsf(m, q.expoM0, q.sigmaPx, cssH);
-      const nucleoPx = psfPointSizePx(m, q.expoM0, q.sigmaPx, cssH) * soltura;
-      const fronteira = corte > 0 ? presencaNaFronteira(pico, corte) : 1;
-      const entrada = ganhoDeEntradaDoFlare(pico) * fronteira * soltura;
+      // o furo do clarão é só onde o ponto ESTOURA (a máscara do shader abre a
+      // 0,6 do núcleo): além daí o ponto já não enche, e um furo do tamanho do
+      // sprite deixava um anel escuro em volta das estrelas de 2ª grandeza
+      const nucleoPx = Math.min(
+        0.5 * psfPointSizePx(m, q.expoM0, q.sigmaPx, cssH),
+        raioSaturadoPx(pico, sigma) / 0.6
+      ) * soltura;
+      const posto = pico * this.pesoNoQuadro(dx, dy, dz, q.camera);
+      const fronteira = corte > 0 ? presencaNaFronteira(posto, corte) : 1;
+      const entrada = ganhoDeEntradaDoFlare(picoDoGatilho(pico, cssH)) * fronteira * soltura;
       // a soltura veste o TAMANHO por fora do teto de ocupação: o clarão
       // desabrocha DO teto estacionado (o espelho do brief do dono —
       // "chega no máximo rapidamente e estaciona"), nunca além dele
@@ -1419,7 +1458,7 @@ export class ClaraoDeAsas {
       (u.uEstrela.value as THREE.Vector3).copy(sonda.position);
       (u.uTransmitancia.value as THREE.Vector3).set(t[0], t[1], t[2]);
       u.uMeiaPx.value = meiaPx;
-      u.uNucleoPx.value = 0.5 * nucleoPx * pr;
+      u.uNucleoPx.value = nucleoPx * pr;
       u.uScreenH.value = q.screenH;
       // a fatia do campo: o mesmo desenho, no passe do campo
       // ...cedida à lente na medida da luz que ela acendeu nesta estrela
@@ -1510,7 +1549,7 @@ export class ClaraoDeAsas {
       const m = this.mDaVaga[k] + desloc;
       const pico = picoDaPsf(m, q.expoM0, q.sigmaPx, cssH);
       const meiaPx = this.meiaDaLei(pico, sigma, cssH, m) * this.soltura[i] * pr;
-      const ganho = this.restoDaVaga[k] * ganhoDeEntradaDoFlare(pico);
+      const ganho = this.restoDaVaga[k] * ganhoDeEntradaDoFlare(picoDoGatilho(pico, cssH));
       const visivel = meiaPx > 0 && ganho > 0;
       this.meshes[k].visible = visivel;
       const u = this.mats[k].uniforms;

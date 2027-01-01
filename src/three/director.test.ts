@@ -7,6 +7,7 @@ import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { poeiraParaMotor } from './atlasConfig';
+import type { StarsMeta } from './config';
 import type { VolumeDePoeira } from './cartography/galacticAssets';
 import { MaquinaDoTempo } from './director/maquinaDoTempo';
 import {
@@ -18,7 +19,7 @@ import {
   julgarProntidao,
 } from './director/prontidao';
 import { Nebula } from './world/nebula';
-import { ClaraoDeAsas } from './world/clarao';
+import { ClaraoDeAsas, ORCAMENTO_DO_CLARAO } from './world/clarao';
 import { EXPO_M0, SIGMA_PX } from './luzDaCasa';
 import {
   escreverLuzDaVisita,
@@ -724,20 +725,23 @@ describe('a troca de fonte da poeira em voo: a captura espera o volume novo', ()
   // entrante esperando (`passoDoOrcamento` devolve `esperando`)
   it('a captura espera a troca do orçamento no quadro em que o deslocado zerou e nada anda', async () => {
     const b = await bootComTeste();
-    const clarao = new ClaraoDeAsas([]);
+    // orçamento cheio a 1 pc: nomeadas em todas as vagas menos uma, e nessa a
+    // visitada 0, a mais fraca; a visitada 1 entra com folga de sobra sobre
+    // ela. O cadastro é 0 = Sol, as nomeadas e depois as visitadas
+    const nomeadas = Array.from({ length: ORCAMENTO_DO_CLARAO - 1 }, (_, i) => {
+      const a = (2 * Math.PI * i) / ORCAMENTO_DO_CLARAO;
+      return { n: `nomeada ${i}`, x: Math.cos(a), y: Math.sin(a), z: 0, m: 0, d: 1 };
+    }) as StarsMeta['named'];
+    const clarao = new ClaraoDeAsas(nomeadas);
     (b.d as unknown as { clarao: ClaraoDeAsas }).clarao = clarao;
     const interna = clarao as unknown as {
       slots: { indice: number; ganho: number; alvo: number }[];
       registrarOclusao(vaga: number, oculto: boolean): void;
     };
-    // orçamento cheio de visitadas a 1 pc; a da vaga 31 é a mais fraca, e a
-    // da vaga 32 entra com folga de sobra sobre ela. Sem nomeadas, o
-    // cadastro é 0 = Sol, 1 + vaga = a visitada
     const visitada = (vaga: number, mBase: number) => {
-      const a = (2 * Math.PI * vaga) / 40;
-      return { vaga, pos: { x: Math.cos(a), y: Math.sin(a), z: 0 }, mBase, cor: [1, 1, 1] as const, soltura: 1 };
+      return { vaga, pos: { x: 0, y: 0, z: vaga ? -1 : 1 }, mBase, cor: [1, 1, 1] as const, soltura: 1 };
     };
-    const cheios = Array.from({ length: 32 }, (_, v) => visitada(v, v === 31 ? 2 : 0));
+    const cheios = [visitada(0, 2)];
     const quadro = (visitadas: ReturnType<typeof visitada>[]) => ({
       camPos: new THREE.Vector3(0, 0, 0),
       screenH: 900,
@@ -754,9 +758,9 @@ describe('a troca de fonte da poeira em voo: a captura espera o volume novo', ()
     expect(interna.slots.every((s) => s.indice >= 0), 'o orçamento não encheu — a prova seria vazia').toBe(true);
     expect(b.d.captura.pronto).toBe(true);
 
-    const comEntrante = [...cheios, visitada(32, 0)];
-    const iFraca = 1 + 31;
-    const iEntrante = 1 + 32;
+    const comEntrante = [...cheios, visitada(1, 0)];
+    const iFraca = 1 + nomeadas.length;
+    const iEntrante = iFraca + 1;
     let viuOQuadro = false;
     for (let i = 0; i < 40 && !viuOQuadro; i++) {
       clarao.atualizar(quadro(comEntrante));

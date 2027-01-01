@@ -5748,7 +5748,7 @@ export class Director {
       hPx,
       prAtual,
       tanHalfFov,
-      camPos: cam.position,
+      camera: cam,
       dtS: dt,
       // o clarão assenta sem rampa no salto e sob a cortina (o salto já
       // foi publicado no quadro do palco, acima, e o tick o zerou). A viagem

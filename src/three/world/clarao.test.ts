@@ -39,6 +39,7 @@ import {
   HALO_NO_TETO,
   MARGEM_DO_VEU,
   meiaDaArtePx,
+  picoDoGatilho,
   passoDoOrcamento,
   presencaNaFronteira,
   escreverAneisNosPontos,
@@ -51,6 +52,7 @@ import {
   BETA_DO_ESPINHO,
   BETA_DA_ASA,
   alcanceDoEspinhoPx,
+  ganhoDeEntradaDoFlare,
   raioVisivelDaAsaPx,
 } from '../estrela';
 import { EXPO_M0, SIGMA_PX, picoDaPsf, sigmaDaPsfPx } from '../luzDaCasa';
@@ -261,13 +263,19 @@ describe('2. a elegibilidade pela lei — a identidade "as 16" emerge, não se d
 
   it('a luz única: o piso de arte ordena pela luz e o halo cede à luz que a lente acende', () => {
     const teto = OCUPACAO_MAXIMA_DA_TELA * 900;
-    // as âncoras de gosto (13/11): Sirius de casa no teto, m ≈ 0 com 0,4
-    // dele, m = 2 já ponto — e sempre menor quanto mais fraca
+    // Sirius de casa no teto e, dali para baixo, a raiz do fluxo (o espinho
+    // de difração cai com 1/r²): 5 magnitudes = 100× de luz = 10× de alcance
     expect(meiaDaArtePx(-1.5, 900)).toBeCloseTo(teto, 9);
-    expect(meiaDaArtePx(0, 900) / teto).toBeCloseTo(0.4, 1);
-    expect(meiaDaArtePx(2, 900) / teto).toBeCloseTo(0.05, 2);
+    expect(meiaDaArtePx(3.5, 900) / teto).toBeCloseTo(0.1, 9);
     for (let m = -1.5; m < 6; m += 0.25)
       expect(meiaDaArtePx(m + 0.25, 900)).toBeLessThan(meiaDaArtePx(m, 900));
+    // o gatilho não depende da janela: a mesma estrela acende em toda tela,
+    // com Mintaka (m 2,25) inteira e m 4 apagada
+    for (const h of [450, 900, 1440]) {
+      const g = (m: number) => ganhoDeEntradaDoFlare(picoDoGatilho(picoDaPsf(m, EXPO_M0, SIGMA_PX, h), h));
+      expect(g(2.25)).toBeGreaterThan(0.98);
+      expect(g(4)).toBe(0);
+    }
     // o halo: inteiro sem lente, zero exato com ela plena, descendo entre os dois
     expect(fatiaDoCampo(0)).toBe(1);
     expect(fatiaDoCampo(1)).toBe(0);
@@ -732,6 +740,31 @@ describe('3. a camada de verdade, com o sidecar real', () => {
     c.dispose();
   });
 
+  it('as vagas são de quem está à vista: o Cruzeiro do Sul acende no quadro dele, e Canopus guarda a dela fora', () => {
+    const c = new ClaraoDeAsas(META.named);
+    const indice = (n: string) => 1 + META.named.findIndex((s) => s.n === n);
+    const interna = c as unknown as { slots: { indice: number }[]; mats: THREE.ShaderMaterial[] };
+    const ganho = (n: string) => {
+      const k = interna.slots.findIndex((s) => s.indice === indice(n));
+      return k < 0 ? 0 : (interna.mats[k].uniforms.uGanho.value as number);
+    };
+    const camera = new THREE.PerspectiveCamera(45, 16 / 9, 0.01, 1e5);
+    const olhar = (n: string) => {
+      const s = META.named.find((e) => e.n === n)!;
+      camera.position.set(0, 0, 0.001);
+      camera.lookAt(s.x, s.y, s.z);
+      for (let i = 0; i < 60; i++) c.atualizar({ ...quadroEmCasa(false), camera });
+    };
+    olhar('Mimosa');
+    for (const n of ['Mimosa', 'Acrux', 'Gacrux', 'Imai']) expect(ganho(n)).toBeGreaterThan(0.5);
+    expect(ganho('Alnilam')).toBe(0); // do outro lado do céu, sem vaga
+    expect(ganho('Canopus')).toBeGreaterThan(0);
+    olhar('Alnilam');
+    for (const n of ['Alnitak', 'Alnilam', 'Mintaka', 'Bellatrix', 'Saiph']) expect(ganho(n)).toBeGreaterThan(0.9);
+    expect(ganho('Mimosa')).toBe(0);
+    c.dispose();
+  });
+
   it('numa dupla, a mais fraca cede o clarão à mais forte; sozinha, nenhuma muda', () => {
     // longe de casa, olhando para um par: A em m −8, B 8 mag mais fraca a
     // ~37 px dela na tela (o caso de Sirius B, sem nome nenhum)
@@ -1017,7 +1050,7 @@ describe('3. a camada de verdade, com o sidecar real', () => {
     //     transmitância ≤ 1; tamanho e teto não passam por ele.)
     expect(camposDaInterface(CLARAO, 'QuadroDoClarao')).toEqual([
       'camPos', 'screenH', 'dtS', 'solVisivel', 'solturaDoSol', 'expoM0', 'sigmaPx', 'pr',
-      'transmitanciaDoSol', 'filtrarPelosMundos', 'visitadas', 'lente', 'aneis', 'tanHalfFov', 'salto', 'telaApagada',
+      'transmitanciaDoSol', 'filtrarPelosMundos', 'visitadas', 'lente', 'aneis', 'tanHalfFov', 'camera', 'salto', 'telaApagada',
     ]);
     //     ...e o módulo do Sol no quadro não recebe MODO nenhum para
     //     repassar: o `fase: Phase` que sobrava no parâmetro (sem leitor,
@@ -1028,7 +1061,7 @@ describe('3. a camada de verdade, com o sidecar real', () => {
       'utf8'
     );
     expect(camposDoParametro(SOL_NO_QUADRO, 'atualizarCorpoEClarao')).toEqual([
-      'dHome', 'hPx', 'prAtual', 'tanHalfFov', 'camPos', 'dtS', 'salto', 'telaApagada',
+      'dHome', 'hPx', 'prAtual', 'tanHalfFov', 'camera', 'dtS', 'salto', 'telaApagada',
     ]);
   });
 });

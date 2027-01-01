@@ -194,20 +194,21 @@ export class SolNoQuadro {
     hPx: number;
     prAtual: number;
     tanHalfFov: number;
-    camPos: THREE.Vector3;
+    camera: THREE.PerspectiveCamera;
     dtS: number;
     /** a câmera saltou neste tick (`QuadroDoPalco.salto`) */
     salto: boolean;
     /** a cortina de abertura do filme está baixa */
     telaApagada: boolean;
   }) {
+    const camPos = q.camera.position;
     const sun = this.fios.sun();
     const stars = this.fios.stars();
     sun.group.visible = !this.fios.escondido('nosun') && this.solArmado;
-    this.medirOArDaTerra(q.camPos, q.dHome);
+    this.medirOArDaTerra(camPos, q.dHome);
     sun.escreverTransmitancia(this.transmitanciaDoSolVisto);
     for (let i = 0; i < 3; i++) this.luzDoClarao[i] = this.transmitanciaDoSolVisto[i];
-    this.filtrarPelosMundos(q.camPos, ORIGEM, this.fios.solRaioPc / q.dHome, this.luzDoClarao);
+    this.filtrarPelosMundos(camPos, ORIGEM, this.fios.solRaioPc / q.dHome, this.luzDoClarao);
     // ── A REPARTIÇÃO DA LEI (M1 da LEI-DA-ESTRELA) ─────────────────────
     // UMA função pura decide, por quadro, como o Sol é desenhado — no
     // lugar das quatro rampas de antes (`cessaoAlvo` sobre disco/halo,
@@ -224,7 +225,7 @@ export class SolNoQuadro {
         distPc: q.dHome,
         direcao:
           q.dHome > 0
-            ? [q.camPos.x / q.dHome, q.camPos.y / q.dHome, q.camPos.z / q.dHome]
+            ? [camPos.x / q.dHome, camPos.y / q.dHome, camPos.z / q.dHome]
             : [0, 0, 1],
       },
       {
@@ -272,12 +273,12 @@ export class SolNoQuadro {
     // o ponto de cada estrela atravessa os anéis pela MESMA lei do clarão
     // abaixo (os uniforms que todo desenhista de ponto estelar lê)
     const aneis = this.fios.aneis();
-    escreverAneisNosPontos(aneis, q.camPos, (2 * q.tanHalfFov) / q.hPx);
+    escreverAneisNosPontos(aneis, camPos, (2 * q.tanHalfFov) / q.hPx);
     const clarao = this.fios.clarao();
     if (clarao) {
       clarao.group.visible = !this.fios.escondido('noclarao');
       clarao.atualizar({
-        camPos: q.camPos,
+        camPos,
         screenH: q.hPx,
         dtS: q.dtS,
         solVisivel:
@@ -290,11 +291,12 @@ export class SolNoQuadro {
         sigmaPx: stars?.sigmaPx ?? SIGMA_PX,
         pr: q.prAtual,
         transmitanciaDoSol: this.luzDoClarao,
-        filtrarPelosMundos: (fonte, luz) => this.filtrarPelosMundos(q.camPos, fonte, 0, luz),
+        filtrarPelosMundos: (fonte, luz) => this.filtrarPelosMundos(camPos, fonte, 0, luz),
         visitadas: this.fios.visitadas(),
         lente: this.fios.lente(),
         aneis,
         tanHalfFov: q.tanHalfFov,
+        camera: q.camera,
         salto: q.salto,
         telaApagada: q.telaApagada,
       });
