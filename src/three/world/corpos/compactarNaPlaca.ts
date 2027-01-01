@@ -60,6 +60,9 @@ export function niveisDaFaixa(linhas: number): number {
 /** o que sobe como antes: a placa que anuncia BC7 e errou no primeiro mapa, e o mapa que ela recusou depois */
 const recusaram = new WeakSet<object>();
 
+/** quantos quadros a entrega espera o aviso da placa; sem ele, o erro é perguntado assim mesmo */
+const QUADROS_DE_ESPERA_DA_CERCA = 30;
+
 /** A placa lê BC7 e o mapa é de cor, com os lados em potência de dois? */
 export function daParaCompactar(quem: object, tex: THREE.Texture): quem is QuemCompacta {
   const r = quem as Partial<QuemCompacta>;
@@ -278,6 +281,7 @@ export class CompactacaoNaPlaca {
   private readonly buffer: WebGLBuffer;
   /** avisa que a placa terminou a entrega, sem parar o quadro para perguntar */
   private cerca: WebGLSync | null = null;
+  private esperas = 0;
 
   constructor(
     quem: QuemCompacta,
@@ -371,7 +375,9 @@ export class CompactacaoNaPlaca {
   /** a entrega saiu sem erro? Perguntar antes de a placa terminar a faria esperar inteira. */
   private conferir(jaEspera: boolean): boolean {
     const { gl, cerca } = this;
-    if (!jaEspera && cerca && gl.getSyncParameter(cerca, gl.SYNC_STATUS) !== gl.SIGNALED) return false;
+    // só espera quem responde "ainda não": a consulta que falha não prende a fila
+    const falta = !jaEspera && cerca !== null && gl.getSyncParameter(cerca, gl.SYNC_STATUS) === gl.UNSIGNALED;
+    if (falta && ++this.esperas <= QUADROS_DE_ESPERA_DA_CERCA) return false;
     gl.deleteSync(cerca);
     this.cerca = null;
     // o primeiro mapa fala pela placa; depois dele, um erro é só daquele mapa
