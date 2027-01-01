@@ -29,7 +29,7 @@ export type DesenhoDasEstrelas = 'cruz' | 'webb' | 'hubble' | 'olho';
 
 export const DESENHOS_DAS_ESTRELAS: readonly DesenhoDasEstrelas[] = ['cruz', 'webb', 'hubble', 'olho'];
 
-export const DESENHO_PADRAO_DAS_ESTRELAS: DesenhoDasEstrelas = 'cruz';
+export const DESENHO_PADRAO_DAS_ESTRELAS: DesenhoDasEstrelas = 'webb';
 
 export const TONE_MAPPINGS: Record<ToneMapMode, THREE.ToneMapping> = {
   aces: THREE.ACESFilmicToneMapping,

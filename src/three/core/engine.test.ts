@@ -406,9 +406,9 @@ describe('o recomeço depois de a placa desistir (19/11)', () => {
 });
 
 describe('?estrelas= — o desenho da luz das estrelas', () => {
-  it('os quatro desenhos passam; ausente ou lixo é a cruz', () => {
+  it('os quatro desenhos passam; ausente ou lixo é o padrão, James Webb', () => {
     for (const d of DESENHOS_DAS_ESTRELAS) expect(lerPortaEstrelas(d)).toBe(d);
-    for (const ruim of ['Webb', 'constructor', '', null, undefined]) expect(lerPortaEstrelas(ruim), String(ruim)).toBe('cruz');
+    for (const ruim of ['Cruz', 'constructor', '', null, undefined]) expect(lerPortaEstrelas(ruim), String(ruim)).toBe('webb');
   });
 });
 

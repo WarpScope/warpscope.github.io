@@ -1,7 +1,7 @@
 WarpScope — Raios das estrelas, desde 31/12/2026
 
-## Raios das estrelas — no ramo `raios-das-estrelas`, sem publicar, ele escolhe dentro do app
-- **Decisão (31/12):** *"goxtei de todas as opcoes, vamos deixar todas no cofngi e escolhemos dentro do app"*. Ajustes · Imagem · Estrelas: Cruz, James Webb, Hubble e Olho (`?estrelas=webb|hubble|olho`). Nasce na Cruz até ele escolher; a minha recomendação para o padrão é James Webb.
+## Raios das estrelas — no ramo `raios-das-estrelas`, sem publicar, com a escolha dele
+- **Decisão (31/12):** *"goxtei de todas as opcoes, vamos deixar todas no cofngi e escolhemos dentro do app"*. Ajustes · Imagem · Estrelas: Cruz, James Webb, Hubble e Olho (`?estrelas=cruz|hubble|olho`). Depois de ver no app: *"James Webb / Vira o padrão; os outros três ficam no menu. Não publico nada"*.
 - **Os três desenhos (`difracao.ts`):** a mancha que a abertura de cada instrumento faz de um ponto (|transformada de Fourier|², a conta do STPSF e do Tiny Tim), calculada na placa em 32 quadros (~0,5 s) quando a opção é escolhida; nenhuma figura. A mesma luz, cor, teto de tamanho e vagas da cruz; o Sol guarda o desenho dele. De gosto: o tamanho na tela e a força do espalhamento fino.
 - **Pedido anterior (31/12):** *"Ponho os raios e mostro o antes e depois, sem publicar"* e *"Se tiver alguma outra recomendaçao ou sugestao de como deveriam ser essas estrelas viosualmente (regras de brilho) eu tb aceito ver sugestoes."*
 - **A regra (`clarao.ts`):** o raio cresce com a raiz da luz, como numa foto; nasce em m ≈ 3,8 e está inteiro em m ≈ 2,25 (Mintaka), igual em toda altura de tela; as vagas (32 → 48) são de quem está à vista; o furo do clarão é só o miolo estourado do ponto, o que tira o anel escuro em volta dele.
