@@ -1522,7 +1522,10 @@ export class ClaraoDeAsas {
       // filme da luz, 215–218 s). À vista, segue sem depth: o brilho da lente
       // passa por cima de tudo (§5.15). A fonte da lente não entra: a dela é
       // a fração do disco, e com um pedaço à vista o brilho sobre o corpo vale
-      mat.depthTest = medida === null && this.oculta[k] === 1;
+      // O SALTO: até a 1ª resposta ninguém sabe se há um corpo na frente, e a
+      // estrela atrás do Sol piscava um quadro sobre o disco (corte do filme da
+      // vida das estrelas, 01/01/2027): a profundidade responde por ela
+      mat.depthTest = medida === null && (this.oculta[k] === 1 || this.assentarNaResposta[k] === 1);
       mesh.position.copy(sonda.position);
       const u = this.mats[k].uniforms;
       (u.uCor.value as THREE.Color).setRGB(
@@ -1565,6 +1568,8 @@ export class ClaraoDeAsas {
       if (gemeo && fatia > 0) {
         gemeo.visible = true;
         gemeo.position.copy(mesh.position);
+        // o rascunho do campo já tem a profundidade dos corpos: a mesma regra
+        this.matsDoCampo[k].depthTest = mat.depthTest;
         const g = this.matsDoCampo[k].uniforms;
         (g.uCor.value as THREE.Color).copy(u.uCor.value as THREE.Color);
         (g.uTransmitancia.value as THREE.Vector3).copy(u.uTransmitancia.value as THREE.Vector3);
