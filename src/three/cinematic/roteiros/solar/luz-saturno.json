@@ -23,7 +23,7 @@
         {
           "em": 0.09375,
           "texto": "Encélado, lua de Saturno, lança vapor de água e grãos de gelo.",
-          "en": {"texto": "Saturn's moon Enceladus sprays water vapour and ice into space."},
+          "en": {"texto": "Saturn's moon Enceladus sprays water vapor and ice into space."},
           "duracao": 5.17
         },
         {
@@ -109,7 +109,7 @@
         {
           "em": 0.063158,
           "texto": "De ponta a ponta, os anéis têm cerca de 270 mil quilômetros.",
-          "en": {"texto": "The rings are about 270,000 kilometres across."},
+          "en": {"texto": "The rings are about 270,000 kilometers across."},
           "duracao": 5.39
         },
         {
@@ -121,7 +121,7 @@
         {
           "em": 0.731579,
           "texto": "Em alguns trechos, eles têm só dez metros de espessura.",
-          "en": {"texto": "In some places, they're only ten metres thick."},
+          "en": {"texto": "In some places, they're only ten meters thick."},
           "duracao": 4.58
         }
       ]

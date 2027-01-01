@@ -280,7 +280,7 @@ export const SISTEMAS_PLANETARIOS: readonly SistemaPlanetario[] = [
     ],
     nota: {
       pt: 'Sinais de poucos metros por segundo, no limite do que os instrumentos medem: o arquivo marca os três como controversos, e o quarto de 2017 (e) já não consta.',
-      en: 'Signals of a few metres per second, at the limit of what instruments measure: the archive flags all three as controversial, and the fourth from 2017 (e) is no longer listed.',
+      en: 'Signals of a few meters per second, at the limit of what instruments measure: the archive flags all three as controversial, and the fourth from 2017 (e) is no longer listed.',
       fonte: `Feng et al. 2017, AJ 154, 135; ${ARQUIVO}`,
     },
   },
@@ -327,7 +327,7 @@ export const SISTEMAS_PLANETARIOS: readonly SistemaPlanetario[] = [
     ],
     nota: {
       pt: 'Kepler-186 f foi o primeiro planeta do tamanho da Terra achado na zona habitável de outra estrela; hoje o arquivo o marca como controverso. A 580 anos-luz, a estrela é fraca demais para o catálogo da casa e entrou pela posição medida.',
-      en: 'Kepler-186 f was the first Earth-sized planet found in another star’s habitable zone; the archive now flags it as controversial. At 580 light-years the star is too faint for the house catalogue and was added from its measured position.',
+      en: 'Kepler-186 f was the first Earth-sized planet found in another star’s habitable zone; the archive now flags it as controversial. At 580 light-years the star is too faint for the house catalog and was added from its measured position.',
       fonte: `Quintana et al. 2014, Science 344, 277; ${ARQUIVO}`,
     },
   },
@@ -349,7 +349,7 @@ export const SISTEMAS_PLANETARIOS: readonly SistemaPlanetario[] = [
     ],
     nota: {
       pt: 'O único planeta desta lista com cor medida: no eclipse, o Hubble viu que ele reflete o azul e quase nada do verde — um gigante quente azul-escuro.',
-      en: 'The only planet on this list with a measured colour: during the eclipse, Hubble saw it reflect blue and almost no green — a hot, deep-blue giant.',
+      en: 'The only planet on this list with a measured color: during the eclipse, Hubble saw it reflect blue and almost no green — a hot, deep-blue giant.',
       fonte: 'Evans et al. 2013, ApJL 772, L16',
     },
   },
