@@ -356,7 +356,7 @@ vec3 assinaturaDaLente(vec2 uv, float uvPorPx) {
 `;
 
 /** Troca `de` por `para` exigindo UMA ocorrência: se o shader mudar de forma, o módulo grita no load. */
-function trocarUmaVez(texto: string, de: string, para: string): string {
+export function trocarUmaVez(texto: string, de: string, para: string): string {
   const i = texto.indexOf(de);
   if (i < 0 || texto.indexOf(de, i + 1) >= 0) {
     throw new Error(`estrelaslente: "${de.slice(0, 48)}" não aparece UMA vez no shader`);

@@ -57,6 +57,7 @@ import {
   glslBracosDeDifracao,
   glslNucleoEHalo,
 } from '../shaders/common';
+import { trocarUmaVez } from '../shaders/estrelasDaLente';
 import { BETA_DA_EMISSAO, STAR_FRAG } from '../shaders/starShaders';
 import { GLSL_PONTO_NA_BORDA, GLSL_PONTO_NA_BORDA_VARYINGS } from '../shaders/pontoNaBorda';
 import { GAL } from './baseGalactica';
@@ -177,6 +178,9 @@ void main() {
   gl_FragColor = vec4(comprimir3(col, uBeta), a);
 }
 `;
+
+/** O ponto sem a cruz dele: os raios, quando há, são os da mancha. */
+export const FRAG_PONTO_SEM_CRUZ = trocarUmaVez(STAR_FRAG, 'spike = (ax + ay) * amp;', '');
 
 /** O clarão com a mancha do instrumento no lugar da receita: o sprite é o mesmo,
  *  e cada estrela leva a luz e o raio da dela. */
@@ -314,6 +318,7 @@ export class EstrelasS {
   private readonly grupo = new THREE.Group();
   private readonly pontos: THREE.Points;
   private readonly matPontos: THREE.ShaderMaterial;
+  private readonly matPontosSemCruz: THREE.ShaderMaterial;
   private readonly claroes: THREE.Points;
   private readonly matClaroes: THREE.ShaderMaterial;
   private readonly matManchas: THREE.ShaderMaterial;
@@ -359,6 +364,9 @@ export class EstrelasS {
       depthTest: false,
       transparent: true,
     });
+    this.matPontosSemCruz = this.matPontos.clone();
+    this.matPontosSemCruz.fragmentShader = FRAG_PONTO_SEM_CRUZ;
+    this.matPontosSemCruz.uniforms = this.matPontos.uniforms;
     this.pontos = new THREE.Points(geo, this.matPontos);
     this.pontos.frustumCulled = false;
     this.pontos.renderOrder = 2;
@@ -443,6 +451,7 @@ export class EstrelasS {
     const aMeia = geo.getAttribute('aMeia') as THREE.BufferAttribute;
     const aGanho = geo.getAttribute('aGanho') as THREE.BufferAttribute;
     const aMancha = geo.getAttribute('aMancha') as THREE.BufferAttribute;
+    this.pontos.material = q.mancha ? this.matPontosSemCruz : this.matPontos;
     this.claroes.material = q.mancha ? this.matManchas : this.matClaroes;
     this.matManchas.uniforms.uMancha.value = q.mancha?.textura ?? null;
     // o clarão decide na régua de referência (px de CSS) e escreve no buffer (× pr)
@@ -489,6 +498,7 @@ export class EstrelasS {
   dispose() {
     this.pontos.geometry.dispose();
     this.matPontos.dispose();
+    this.matPontosSemCruz.dispose();
     this.matClaroes.dispose();
     this.matManchas.dispose();
     for (const l of this.orbitas) {
