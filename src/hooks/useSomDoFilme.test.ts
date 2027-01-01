@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { Faixa } from './useSomDoFilme';
+import { Faixa, tocarComoVideo } from './useSomDoFilme';
 
 let audio: ReturnType<typeof falso>;
 let volume: number;
@@ -158,4 +158,14 @@ describe('a faixa que segue o filme', () => {
     f.abastecer(6);
     expect(audio.src).toBe('musica.m4a');
   });
+});
+
+it('a sessão de vídeo do iPhone dura o filme: ao sair, volta a que estava', () => {
+  const audioSession = { type: 'auto' };
+  vi.stubGlobal('navigator', { audioSession });
+  const soltar = tocarComoVideo();
+  expect(audioSession.type).toBe('playback');
+  soltar();
+  expect(audioSession.type).toBe('auto');
+  vi.unstubAllGlobals();
 });
