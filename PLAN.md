@@ -15,6 +15,14 @@ WarpScope — Peso e memória, desde 31/12/2026
 - **Conferido:** 4.669 testes, tipos, lint, `memoria.mjs` (Cinema), `pacote-smoke`, `voo-smoke` e `filme-smoke`; 11 trocas de corpo no meio da compactação, sem erro da placa e com a memória de volta. O `memoria.mjs` caiu uma vez em duas: +189 MB no 3º ciclo, que sumiram na amostra seguinte (limpeza atrasada, não vazamento). O `atlas-smoke` passou inteiro, em partes; as falhas eram dele: comparava por md5 com 1 ou 2 px de tremor desta placa, e não conhecia o embalo do toque novo (até 2 s) nem o voo de volta à escala real (3 s). Não rodado: o de acessibilidade, que esta mudança não toca.
 - **Publicar (31/12):** *"Pode publicar todas as melhorias que a gente fez"*. **Falta:** um celular de verdade. **Passo possível:** ASTC, o formato dos celulares, pela mesma porta; não dá para testar aqui.
 
+## Quatro acertos pequenos — publicado em 31/12 (PR 22)
+- **Pedido (31/12):** *"confira com o antigravity, nao sei se sao relevantes ou devem ser feitos."* O Gemini e o Claude recomendaram os quatro; ele disse *"ok"* para fazer e *"sim, pode publicar os acertos"*.
+- **Link com data:** o "Copiar link" do Atlas leva o `jd` também na época. Sem ele o Atlas abre ao vivo, e o link do Retrato de 2026 mostrava o céu de hoje. No voo livre e nos filmes a época segue sem data.
+- **Modelo de órbita:** 35 fichas mostravam o nome de código ("GalileanOsculating2Body"), em duas linhas cada. Agora é Kepler, Meeus (Plutão) ou ELP/MPP02 (Lua), e a nota não repete o nome.
+- **Milhar:** a massa do Sol o separa. A regra mora num lugar só, `milharDoIdioma`.
+- **Inglês:** 46 trechos foram para a grafia americana, legendas inclusive. A voz é gravação pronta e casa com a legenda só pelo tempo.
+- **Conferido:** 4.671 testes, tipos, lint, dados e pacote; no app, o link de ida e volta e as fichas de Io, do Sol e de Saturno. Provas em `capturas/coordenacao-gemini/quatro-acertos-1231/`. O que ficou de fora está no `BACKLOG.md`.
+
 ## Consertos pequenos — publicado em 31/12 (PR 21)
 - **Pedido (31/12):** *"o que ele recomendar junto com você, eu quero que vocês sigam em frente"* (o Gemini e o Claude); a lista e a ordem são dos dois (`capturas/coordenacao-gemini/06-resposta-e-decisao.md`).
 - **Cometa:** a linha da órbita passa por ele. Os pontos são contados do próprio cometa e o mais perto dele é ele; antes, no Encke de perto, a linha nem aparecia no quadro.
