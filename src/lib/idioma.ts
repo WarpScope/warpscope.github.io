@@ -156,3 +156,9 @@ export function t(chave: ChaveDeTexto, params?: Record<string, string | number>)
 export function decimalDoIdioma(texto: string): string {
   return idioma === 'en' ? texto : texto.replace('.', ',');
 }
+
+/** O mesmo, com o separador de MILHAR da língua: `3237.5` → `3.237,5` em pt-BR. */
+export function milharDoIdioma(texto: string): string {
+  const [, inteiro, resto] = /^(-?\d+)(.*)$/.exec(decimalDoIdioma(texto))!;
+  return inteiro!.replace(/\B(?=(\d{3})+$)/g, idioma === 'en' ? ',' : '.') + resto;
+}
