@@ -519,12 +519,11 @@ Sound** e mixadas para este filme. Os três são AAC estéreo a 48 kHz, com 278 
 
 | arquivo | o que é | sha256 |
 |---|---|---|
-| `src/assets/voz/guia-vida-en.m4a` | narração em inglês, **voz sintética**, só a voz | `e5b1565fd36707c2dae50decf527fca369084e75ce041f7b13a6b94d1d934e4c` |
-| `src/assets/musica/vida-inteira.m4a` | trilha instrumental, para o filme sem voz | `4669a07810b547180c0c753abde76105a1ecfbc01c487999df5954bce1d0e3d4` |
-| `src/assets/musica/vida-com-voz.m4a` | a mesma trilha, mais baixa sob as falas | `994b80b913f356ec579086ddfaf7b2e34d4b867c3d0e301ac281be026ddeb563` |
+| `src/assets/voz/guia-vida-en.m4a` | narração em inglês, **voz sintética**, só a voz | `e9555bb16ce20817017c90f2134238c0b1cc3d0c1261ca1d6f72a1da4f37d58e` |
+| `src/assets/musica/vida-inteira.m4a` | trilha instrumental, para o filme sem voz | `4504eb56a6aaac140d6fa5ea0f4dcbe7cec98897f7bc6854da18f2f59b0604e8` |
+| `src/assets/musica/vida-com-voz.m4a` | a mesma trilha, mais baixa sob as falas | `39155cbf927461948eebd759bd19baf5ad5a57a110eb7420d5f75ff332745c45` |
 
-**54 das 59 falas.** De 141,5 a 160 s (Aldebaran e o futuro do Sol) só há legenda e
-música: o Sound recusou gerar esse trecho, e a regra dele é não insistir nem reescrever.
+**As 59 falas**, em AAC de 128k (voz) e 256k (trilhas).
 
 ## O relevo da Lua (item 140)
 
