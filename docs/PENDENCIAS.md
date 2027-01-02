@@ -6,7 +6,7 @@ Número é identidade, não posição: item novo entra no fim da sua seção. **
 
 ## O BASTÃO — a fila e o estado estão no `PLAN.md`
 
-**No ar:** PR 24, de 01/01/2027 (antes dele, `0e215292`, PR 23). O estado de cada frente está no `PLAN.md`; publicado é
+**No ar:** PR 26, de 02/01/2027 (antes dele, `0710e12b`, PR 25). O estado de cada frente está no `PLAN.md`; publicado é
 quando o deploy termina e o site público é conferido. O bastão de antes está em `git show 262b859f:docs/PENDENCIAS.md`.
 
 **Lista enxugada em 31/12, com o "concordo" dele:** saíram os itens já resolvidos e os lembretes que ninguém consulta
