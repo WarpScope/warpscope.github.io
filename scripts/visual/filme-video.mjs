@@ -213,6 +213,11 @@ try {
   await js(`window.__bomba.passo = ${1000 / FPS / SUB}; window.__bomba.manual = true; true`);
   const solto = await js('(() => { const d = window.__director; if (d.freezeJourney) d.togglePause(); return !d.freezeJourney; })()');
   if (!solto) throw new Error('togglePause não soltou o filme');
+  // a cortina segura o relógio do filme até a primeira cena chegar: os quadros dela não são do trecho pedido
+  for (let n = 0; await js('!!window.__director.aberturaDoFilme'); n++) {
+    if (n > 2000) throw new Error('a cortina de abertura não subiu');
+    await js('window.__bomba.passar(1)');
+  }
 
   process.stdout.write(`gravando ${QUADROS} quadros (t ${virgula(DE)} → ${virgula(ATE)} s a ${FPS} fps, ${SUB} passo(s) de ${virgula(1000 / FPS / SUB, 1)} ms por quadro)…\n`);
   const marco = Math.max(1, Math.round(QUADROS / 10));
