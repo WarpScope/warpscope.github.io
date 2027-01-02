@@ -144,6 +144,7 @@ import type {
   Trio,
 } from './cartography/piramideDePoeira';
 import { JourneyRig, FreeRoam } from './cinematic/cameraRig';
+import { marcasNaTela, pesosDaAmostra, type MarcaNaTela } from './cinematic/amostra';
 import { NuvensSemente } from './director/nuvensSemente';
 import { VeuDoAtlas } from './director/veu';
 import {
@@ -324,6 +325,8 @@ interface DirectorEvents {
   /** a legenda no tempo do filme: opacidade = entrada × saída, e a subida
    *  (14 → 0 px) da entrada; fora do React, como o `onWarp` */
   onCaptionOpacity: (opacidade: number, subidaPx: number) => void;
+  /** os anéis e textos que o plano do filme põe por cima da imagem; fora do filme, nenhum */
+  onMarcas: (marcas: readonly MarcaNaTela[]) => void;
   /** a cortina própria do filme está baixada: a primeira cena ainda chega, e o HUD diz */
   onAberturaPorVir: (espera: boolean) => void;
   /** quanto do chão da primeira cena já chegou (0 a 1), enquanto ela é esperada */
@@ -6017,23 +6020,31 @@ export class Director {
     if (destinoDaCamada !== 'pedir' || this.trocaPedida === null) {
       this.galaxy?.seguirCamadaWebgpu(destinoDaCamada);
     }
+    // SÓ O MEDIDO, e depois a galáxia inteira (`amostra.ts`): fora do filme, e no
+    // plano que não a declara, os pesos são os de sempre
+    const naCena = this.filme.journey.shotAt(this.journeyT);
+    const planoDaCena = this.phase === 'journey' ? this.filme.journey.planos[naCena.i] : null;
+    const segundoDoPlano = planoDaCena ? naCena.k * planoDaCena.dur : 0;
+    const amostra = pesosDaAmostra(planoDaCena?.amostra, segundoDoPlano);
     this.galaxy?.update(
       cam.position,
       hPx,
       tanHalfFov,
       time,
       this.hide.has('nogal') ? 0 : galaxyFade,
-      this.hide.has('nomarker') ? 0 : markerFade,
+      // a marca da galáxia pulsa; no plano da amostra, a do roteiro é a única
+      this.hide.has('nomarker') || planoDaCena?.amostra ? 0 : markerFade,
       this.hide.has('nogal') ? 0 : localBandFade,
       cam,
-      this.engine.renderer.domElement.width
+      this.engine.renderer.domElement.width,
+      amostra.modelo
     );
     // AS VIZINHAS: um universo só — no filme, no Atlas e no voo livre o
     // mesmo desenho, que só depende de onde a câmera está; no celular, a
     // fração do tier, com a luz compensada
     if (this.vizinhas) {
       this.vizinhas.setFracao(this.engine.quality === 'performance' ? 0.35 : 1);
-      this.vizinhas.update(cam, hPx, tanHalfFov);
+      this.vizinhas.update(cam, hPx, tanHalfFov, amostra.modelo);
     }
     // Nuvens moleculares já entram integradas no structureMap da vista
     // externa. Billboards 3D ficam só no disco, onde a paralaxe comunica
@@ -6048,7 +6059,7 @@ export class Director {
       // soma, não max: rampas complementares (ver galaxy.ts, mesmo defeito)
       cartHidden || this.hide.has('noco')
         ? 0
-        : galaxyFade * 0.55 + localBandFade * 0.72
+        : amostra.modelo * (galaxyFade * 0.55 + localBandFade * 0.72)
     );
     this.starForges?.update(
       cam.position,
@@ -6057,7 +6068,17 @@ export class Director {
       time,
       cartHidden || this.hide.has('noforge')
         ? 0
-        : galaxyFade + localBandFade * 0.6
+        : amostra.ganho * (galaxyFade + localBandFade * 0.6),
+      amostra.modelo
+    );
+    // antes dos rótulos: é o desenho deles que pinta as marcas
+    this.events.onMarcas(
+      planoDaCena
+        ? marcasNaTela(planoDaCena, segundoDoPlano, cam, {
+            pontos: this.starForges?.ancorasDeRadio ?? [],
+            alfa: amostra.radio,
+          })
+        : []
     );
 
     // debug: posição projetada de Betelgeuse

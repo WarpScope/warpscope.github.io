@@ -1142,7 +1142,10 @@ export class Galaxy {
     localBandFade: number,
     /** só o ?galaxia=webgpu usa: a câmera e a largura do buffer */
     camera?: THREE.PerspectiveCamera,
-    screenW?: number
+    screenW?: number,
+    /** quanto da galáxia reconstruída está na tela (a amostra do filme, `amostra.ts`):
+     *  multiplica a luz pronta de cada camada, sem mexer na cessão entre elas */
+    peso = 1
   ) {
     this.group.visible =
       externalFade > 0.001 || markerFade > 0.001 || localBandFade > 0.001;
@@ -1184,7 +1187,7 @@ export class Galaxy {
     // são as partículas. Cede entre ~3° e ~17° acima do plano — só o
     // suficiente para as listras ficarem abaixo do granulado.
     const discFade =
-      externalFade * THREE.MathUtils.smoothstep(openness, 0.05, 0.30);
+      peso * externalFade * THREE.MathUtils.smoothstep(openness, 0.05, 0.30);
     {
       const u = this.brightMat.uniforms;
       (u.uCamPos.value as THREE.Vector3).copy(camPos);
@@ -1194,8 +1197,8 @@ export class Galaxy {
       // mais brilhante — o fluxo INTEGRADO da galáxia não muda com o
       // ajuste, só a granulação.
       u.uFade.value = this.soParticulas
-        ? (brightFade + Galaxy.GANHO_DAS_LAMINAS * externalFade) / this.fracaoDeParticulas
-        : brightFade / this.fracaoDeParticulas;
+        ? (peso * (brightFade + Galaxy.GANHO_DAS_LAMINAS * externalFade)) / this.fracaoDeParticulas
+        : (peso * brightFade) / this.fracaoDeParticulas;
       if (this.camadaWebgpu?.falhou) this.soltarWebgpu();
       this.longeNoWebgpu = !!(this.soParticulas && this.camadaWebgpu && camera && screenW);
       this.particulasNaTela = brightFade > 0.001 && !(this.longeNoWebgpu && this.cessao >= 1);
@@ -1225,14 +1228,14 @@ export class Galaxy {
               longe
             : brightFade;
         ganhoPerto = ganhoLonge > 0 ? (perto * brightFade) / ganhoLonge : 0;
-        u.uFade.value = ganhoLonge / this.fracaoDeParticulas;
+        u.uFade.value = (peso * ganhoLonge) / this.fracaoDeParticulas;
         // A camada leva, de cada partícula, a lei de longe (longe ×
         // smoothstep(300, 1500, d)) e, no fim, também a de perto (1 − perto);
         // o WebGL, o resto da de perto. O motor desenha TODOS os seus
         // sorteios, qualquer que seja a fração de partículas do WebGL: o
         // ganho dele não leva o ÷ fração (em `alta`, metade, a galáxia saía
         // com o dobro da luz).
-        this.camadaWebgpu!.update(camera!, screenW!, screenH, tanHalfFov, ganhoLonge, this.cessao > 0.001 ? 1 : 0, {
+        this.camadaWebgpu!.update(camera!, screenW!, screenH, tanHalfFov, peso * ganhoLonge, this.cessao > 0.001 ? 1 : 0, {
           ...this.opcoesDoMotor,
           pesoFixo: 1 - perto,
           pesoPerto: perto * longe,
@@ -1278,7 +1281,7 @@ export class Galaxy {
     // peanut com ~11 % da luz); o cartaz contaria a mesma luz duas vezes
     this.glowMat.uniforms.uFade.value = this.soParticulas
       ? 0
-      : externalFade * glowGate * 0.32 + localBandFade * 0.11;
+      : peso * (externalFade * glowGate * 0.32 + localBandFade * 0.11);
     // a fenda no bojo abre exatamente onde as lâminas fecham (vista
     // rasante) — mesma rampa do discFade, invertida
     this.glowMat.uniforms.uLaneGate.value =
@@ -1290,11 +1293,11 @@ export class Galaxy {
     // luz quente das bandas altas. Mesma rampa da fenda/lâminas.
     const grazing = 1 - THREE.MathUtils.smoothstep(openness, 0.05, 0.3);
     this.haloMat.uniforms.uFade.value =
-      externalFade * glowGate * 0.32 * grazing;
+      peso * externalFade * glowGate * 0.32 * grazing;
     this.haloMat.uniforms.uLaneGate.value =
       this.glowMat.uniforms.uLaneGate.value;
     this.dwarfMat.uniforms.uTime.value = time;
-    this.dwarfMat.uniforms.uFade.value = externalFade * 0.11;
+    this.dwarfMat.uniforms.uFade.value = peso * externalFade * 0.11;
     this.markerMat.uniforms.uTime.value = time;
     this.markerMat.uniforms.uFade.value = markerFade;
     // Gate de visibilidade em TODA camada cujo uFade multiplica a saída

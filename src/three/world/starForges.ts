@@ -39,6 +39,10 @@ uniform float uScreenH;
 uniform float uTanHalfFov;
 uniform float uFade;
 uniform float uTime;
+// 1 = com a galáxia reconstruída em volta; 0 = só o que foi medido (a amostra
+// do filme): sem a poeira do modelo e sem as H II, que a distância cinemática
+// empilha no círculo das tangentes
+uniform float uModelo;
 // extinção pela coluna de poeira bakeada — mesmo bloco de GALAXY_VERT.
 // Os forges têm renderOrder 3: os sprites multiplicativos (order 5) os
 // escureciam, e o herdeiro precisa escurecê-los também.
@@ -74,7 +78,7 @@ void main() {
   float escritoPx, fluxoDaTela;
   leiDeTelaNaRegua(px, uScreenH, escritoPx, fluxoDaTela);
 
-  float intensity = aIntensity;
+  float intensity = aType < 0.5 ? aIntensity * uModelo : aIntensity;
   // Cefeidas pulsam: períodos reais são 1–70 dias — inviáveis numa
   // sessão. Compressão temporal documentada de ~2000×: períodos de
   // ~70–350 s, respiração lenta perceptível, nunca strobo.
@@ -98,7 +102,7 @@ void main() {
   float cArg = clamp(2.35 * camSide * zTil / sigmaD, -20.0, 20.0);
   float Cfrac = 1.0 / (1.0 + exp(cArg));
   float muE = max(abs(dot(normalize(uCamPos - position), uEZ)), 0.05);
-  vExtinct = exp(-(tauPerp * Cfrac / muE) * vec3(0.75, 1.0, 1.32));
+  vExtinct = exp(-(uModelo * tauPerp * Cfrac / muE) * vec3(0.75, 1.0, 1.32));
 
   vec4 mv = modelViewMatrix * vec4(position, 1.0);
   gl_Position = projectionMatrix * mv;
@@ -160,8 +164,24 @@ void main() {
 }
 `;
 
+/** um anel do contorno não nasce a menos disto de outro (pc) */
+const VIZINHANCA_DA_ANCORA_PC = 700;
+
+function ancorasEspalhadas({ data, count, stride }: GalacticAssets['spiralAnchors']): THREE.Vector3[] {
+  const ordem = Array.from({ length: count }, (_, i) => i * stride).sort((a, b) => data[a + 6] - data[b + 6]);
+  const fica: THREE.Vector3[] = [];
+  for (const o of ordem) {
+    const p = galactocentricToScene(data[o], data[o + 1], data[o + 2], new THREE.Vector3());
+    if (fica.every((q) => q.distanceTo(p) > VIZINHANCA_DA_ANCORA_PC)) fica.push(p);
+  }
+  return fica;
+}
+
 export class StarForges {
   readonly points: THREE.Points;
+  /** as regiões de distância medida por rádio que o filme contorna: as de
+   *  paralaxe melhor, uma por vizinhança, para os anéis não se empilharem */
+  readonly ancorasDeRadio: readonly THREE.Vector3[];
   private material: THREE.ShaderMaterial;
 
   constructor(assets: GalacticAssets) {
@@ -214,6 +234,8 @@ export class StarForges {
         );
       }
     }
+
+    this.ancorasDeRadio = ancorasEspalhadas(assets.spiralAnchors);
 
     // aglomerados jovens — tamanho pelo nº de membros
     {
@@ -319,6 +341,7 @@ export class StarForges {
         uTanHalfFov: { value: 0.55 },
         uFade: { value: 0 },
         uTime: { value: 0 },
+        uModelo: { value: 1 },
       },
       blending: THREE.AdditiveBlending,
       depthWrite: false,
@@ -340,9 +363,12 @@ export class StarForges {
     screenH: number,
     tanHalfFov: number,
     time: number,
-    fade: number
+    fade: number,
+    /** ver `uModelo`; quem o muda é a amostra do filme (`amostra.ts`) */
+    modelo = 1
   ) {
     const u = this.material.uniforms;
+    u.uModelo.value = modelo;
     (u.uCamPos.value as THREE.Vector3).copy(camPos);
     u.uScreenH.value = screenH;
     u.uTanHalfFov.value = tanHalfFov;

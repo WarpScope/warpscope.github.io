@@ -217,7 +217,10 @@ export class GalaxiasVizinhas {
     for (const d of this.desenhos) d.pontos.geometry.setDrawRange(0, Math.round(d.n * this.fracao));
   }
 
-  update(camera: THREE.Camera, screenH: number, tanHalfFov: number) {
+  /** `peso` < 1 só na amostra do filme (`amostra.ts`), que tira da tela o que não é dela */
+  update(camera: THREE.Camera, screenH: number, tanHalfFov: number, peso = 1) {
+    this.group.visible = peso > 0;
+    if (!this.group.visible) return;
     const camPos = camera.position;
     this.recorte.setFromProjectionMatrix(
       this.projecao.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse),
@@ -250,7 +253,7 @@ export class GalaxiasVizinhas {
       (u.uCamLocal.value as THREE.Vector3).copy(this._cam);
       u.uScreenH.value = screenH;
       u.uTanHalfFov.value = tanHalfFov;
-      u.uGanho.value = LUZ_DA_VIA_LACTEA_POR_SOL / this.fracao;
+      u.uGanho.value = (peso * LUZ_DA_VIA_LACTEA_POR_SOL) / this.fracao;
       u.uTauFg.value = (d.avPrimeiroPlano / 1.086) * dentro;
     }
   }

@@ -1,0 +1,94 @@
+{
+  "planos": [
+    {
+      "nome": "foraAmostra",
+      "camera": {
+        "duracao": 18,
+        "movimento": {
+          "tipo": "fixo",
+          "ponto": "acimaDoSol"
+        },
+        "mira": {
+          "tipo": "fixo",
+          "ponto": "entreOsDois"
+        },
+        "lente": [57, 57],
+        "retrato": {
+          "lente": 75
+        },
+        "ritmo": "linear",
+        "corte": true
+      },
+      "polo": "galaxia",
+      "fundoSilencioso": true,
+      "olhar": "assunto",
+      "amostra": {},
+      "marcas": [
+        {
+          "ponto": "Sol",
+          "anel": true
+        },
+        {
+          "ponto": "Sol",
+          "de": 3,
+          "pt": "Sol",
+          "en": "Sun"
+        },
+        {
+          "quadro": [0.5, 0.09],
+          "quadroEmPe": [0.5, 0.2],
+          "nota": true,
+          "ate": 3,
+          "pt": "Amostra · Pontos ×30",
+          "en": "Sample · Points ×30"
+        }
+      ]
+    },
+    {
+      "nome": "foraVirada",
+      "camera": {
+        "duracao": 36,
+        "movimento": {
+          "tipo": "fixo",
+          "ponto": "acimaDoSol"
+        },
+        "mira": {
+          "tipo": "fixo",
+          "ponto": "entreOsDois"
+        },
+        "lente": [57, 57],
+        "retrato": {
+          "lente": 75
+        },
+        "ritmo": "linear"
+      },
+      "polo": "galaxia",
+      "fundoSilencioso": true,
+      "olhar": "assunto",
+      "amostra": {
+        "radio": [10, 25],
+        "modelo": [22, 26]
+      },
+      "marcas": [
+        {
+          "ponto": "Sol",
+          "anel": true
+        },
+        {
+          "ponto": "Sol",
+          "pt": "Sol",
+          "en": "Sun"
+        },
+        {
+          "quadro": [0.5, 0.09],
+          "quadroEmPe": [0.5, 0.2],
+          "nota": true,
+          "de": 28,
+          "ate": 32,
+          "pt": "Modelo",
+          "en": "Model"
+        }
+      ]
+    }
+  ]
+}

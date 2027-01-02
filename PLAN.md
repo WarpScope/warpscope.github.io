@@ -1,4 +1,12 @@
-WarpScope — "A vida das estrelas", o novo filme da Viagem estelar, desde 01/01/2027
+WarpScope — "A galáxia que ninguém viu de fora", o novo filme da Viagem galáctica, desde 02/01/2027
+
+## "A galáxia que ninguém viu de fora" — em construção no ramo `filme-fora`, sem publicar
+- **Pedido (02/01):** refazer a Viagem galáctica com a cara de documentário da estelar. O Astra dirigiu, o Gemini criticou e o Astra fechou o V3: `capturas/galactico-0101/roteiro-v3-astra.md` (248 s, 6 cenas, 17 planos, 56 legendas). O dono: *"Aprovado, pode começar pela cena da virada"*. Se a virada não funcionar, para-se ali e ajusta-se.
+- **Feito: a virada (planos 10 e 11, 118–172 s do roteiro), sem voz.** Filme `fora`, só por `?filme=fora`; o segundo do filme é o do roteiro menos 118. A tela mostra só os pontos medidos (×30), os contornos das medidas de rádio entram, e a galáxia do modelo acende em 4 s em volta da marca do Sol, que não se mexe.
+- **Como:** o plano leva `amostra` (o que é medido × o que é modelo) e `marcas` (anéis e letreiros), lidos em `cinematic/amostra.ts`; tudo sai do segundo do plano, então pausar e saltar dão o mesmo quadro. Plano sem `amostra` recebe a galáxia de sempre. A marca da galáxia que pulsa fica muda nesses planos.
+- **De gosto:** 73 contornos dos 199 masers (os mais precisos, com 700 pc entre si); a luz sobe devagar no começo; a pose é a minha, para o Sol ficar acima da legenda nos dois formatos.
+- **Conferido:** fotos deitado e em pé, em PT e EN; o fim da cena é igual à galáxia normal na mesma pose, e sair para o voo livre no meio dela devolve tudo (`capturas/galactico-0101/volta-ao-normal.mjs`; diferença de no máximo 1 nível em 255).
+- **Falta, na ordem do Astra:** órbita da S2 (71–96 s); espelho de Andrômeda (189–224 s); o desenho de Herschel de 1785 (32–64 s; pedir o "sim" para baixar); montagem, Ficha e acessibilidade; voz e música no Codex (pedir antes). O filme de hoje sai do menu e fica por link; "Um endereço no Universo" usa os planos `edge`, `espiral` e `face` dele.
 
 ## "A vida das estrelas" — imagem, voz e música, publicada pelo PR 25
 - **Pedido (01/01):** refazer a Viagem estelar com cara de documentário e narrador homem; o Astra dirige, com a crítica do Gemini. *"Então existe um consenso do roteiro final? A gente pode seguir essa versão final do Astra? Vamos começar a fazer o filme?"* e, vista a primeira cena, *"Pode, siga em frente até i fim"*. Vale o V6: `capturas/estelar-0101/roteiro-v6-astra.md` (4:38, 17 planos, 59 falas).

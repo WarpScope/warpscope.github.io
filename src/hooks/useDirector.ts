@@ -344,6 +344,7 @@ export function useDirector(fios: FiosDoDirector) {
         progressRef.current?.style.setProperty('--journey-progress', `${progress}`);
       },
       onLabels: (nextLabels) => labels.draw(nextLabels),
+      onMarcas: (marcas) => labels.porMarcas(marcas),
       onWarp: (warp) => {
         rootRef.current?.style.setProperty('--warp', `${warp}`);
       },

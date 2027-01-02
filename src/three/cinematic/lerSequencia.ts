@@ -1,6 +1,7 @@
 // Item 75: sequência JSON → planos usados pelo relógio único de Journey.
 import type { Vector3 } from 'three';
 import { MODOS_DA_LENTE, type ModoDaLente } from '../core/engine';
+import { lerAmostra, lerMarcas, type AmostraDoPlano, type MarcaDoPlano } from './amostra';
 import { booleano, erro, lista, numero, objeto, opcional, texto } from './dadosDoRoteiro';
 import { lerApoiosDoPlano, type ApoiosDoPlano } from './apoiosDoRoteiro';
 import { lerPlanoDeCamera, type CameraDoPlano } from './lerPlanoDeCamera';
@@ -96,6 +97,10 @@ export interface Shot extends CameraDoPlano, ApoiosDoPlano {
    * JSON: `"camadas": {"zonaHabitavel": false, "orbitas": false}`.
    */
   camadas?: CamadasDoPlano;
+  /** só os pontos do catálogo, sem a galáxia reconstruída, e quando ela acende (`amostra.ts`) */
+  amostra?: AmostraDoPlano;
+  /** anéis e textos por cima da imagem: o lugar do Sol, "Amostra", "Modelo" (`amostra.ts`) */
+  marcas?: MarcaDoPlano[];
 }
 
 export interface CamadasDoPlano {
@@ -143,8 +148,9 @@ export function lerSequencia(
     if (lingua !== undefined && lingua !== 'frente' && lingua !== 'assunto' && lingua !== 'tras') {
       return erro(`${campo}.olhar`, 'deve ser frente, assunto ou tras');
     }
+    const camera = lerPlanoDeCamera(p.camera, pontos, numeros);
     return {
-      ...lerPlanoDeCamera(p.camera, pontos, numeros),
+      ...camera,
       acompanha: opcional(objeto(p.camera, `${campo}.camera`).acompanha, `${campo}.camera.acompanha`, texto),
       ...lerApoiosDoPlano(p, campo),
       nome: opcional(p.nome, `${campo}.nome`, texto),
@@ -178,6 +184,8 @@ export function lerSequencia(
           orbitas: opcional(o.orbitas, `${c}.orbitas`, booleano),
         };
       }),
+      amostra: opcional(p.amostra, `${campo}.amostra`, (v, c) => lerAmostra(v, c, camera.dur)),
+      marcas: opcional(p.marcas, `${campo}.marcas`, (v, c) => lerMarcas(v, c, camera.dur, pontos)),
       poloGalactico: opcional(p.polo, `${campo}.polo`, (v, c) => v === 'galaxia' || erro(c, 'só conhece "galaxia"')),
       lenteDeCinema: opcional(p.lenteDeCinema, `${campo}.lenteDeCinema`, (v, c) =>
         MODOS_DA_LENTE.find((m) => m === v) ?? erro(c, 'deve ser nenhuma, redonda, anamorfica ou hollywood')),

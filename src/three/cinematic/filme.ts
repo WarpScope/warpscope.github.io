@@ -13,11 +13,13 @@ import { doseDaDramaturgia } from '../director/doseDoSol';
 import type { montarApoiosDoRoteiro } from './apoiosDoRoteiro';
 import { Journey } from './journey';
 import { APOIOS_DO_FILME, REVEAL_T, jdDoFilme } from './filmes/galactico/montar';
-import { LUA_PC, TERRA_PC } from './filmes/galactico/atos/volta';
+import { JD_DO_FILME_TDB, LUA_PC, TERRA_PC } from './filmes/galactico/atos/volta';
+import { montarGalaxiaDeFora } from './filmes/galactico/fora';
 import { CORTE_DE_HOJE, CORTE_LUZ, montarFilmeSolar, type CorteSolar } from './filmes/solar/montar';
 import { corteGalactico, documentario } from './filmes/cinema';
 import { ROTEIROS_VIDA, montarFilmeEstelar } from './filmes/estelar/montar';
 import { comLegendas, type FalaNoRelogio } from './filmes/montagem';
+import legendasDeFora from '../../assets/voz/legendas-fora.json';
 import legendasDaLuz from '../../assets/voz/legendas-luz.json';
 import legendasDaVida from '../../assets/voz/legendas-vida.json';
 import vozDaLuz from '../../assets/voz/guia-luz-en.m4a';
@@ -168,6 +170,7 @@ function montarEstelar(id = 'estelar', roteiros?: readonly unknown[], falas?: re
 
 const FALAS_DA_LUZ = legendasDaLuz as unknown as FalaNoRelogio[];
 const FALAS_DA_VIDA = legendasDaVida as unknown as FalaNoRelogio[];
+const FALAS_DE_FORA = legendasDeFora as unknown as FalaNoRelogio[];
 
 /** O REGISTRO: id → quem monta. Cada filme só é montado quando pedido. */
 export const FILMES: ReadonlyMap<string, () => Filme> = new Map([
@@ -196,6 +199,26 @@ export const FILMES: ReadonlyMap<string, () => Filme> = new Map([
     narrado: true,
     som: { voz: vozDaVida, musicaComVoz: musicaDaVidaComVoz, musicaInteira: musicaDaVidaInteira, falas: FALAS_DA_VIDA },
   })],
+  // "A galáxia que ninguém viu de fora" (roteiro V3 do Astra, 02/01/2027), em
+  // construção: por enquanto só a cena da virada, só por link
+  ['fora', () => {
+    const m = montarGalaxiaDeFora();
+    return {
+      id: 'fora',
+      titulo: 'hud.filme.galactico.titulo',
+      previa: 'via-lactea',
+      nota: 'hud.filme.galactico.nota',
+      encerramento: { linha: 'hud.fim.galactico.linha', credito: 'hud.fim.galactico.credito' },
+      journey: new Journey(comLegendas(m.shots, FALAS_DE_FORA), m.starts),
+      apoios: m.apoios,
+      jdDoFilme: () => JD_DO_FILME_TDB,
+      revealT: m.revealT,
+      doseDoSol: () => 1,
+      pinos: new Map(),
+      giroPeloRelogio: true,
+      narrado: true,
+    };
+  }],
   ['endereco', () => {
     const solar = filmeDe('solar');
     const m = documentario(solar, filmeDe('estelar'), filmeDe('galactico'));
@@ -212,7 +235,7 @@ export const FILMES: ReadonlyMap<string, () => Filme> = new Map([
 ]);
 
 /** os filmes do registro que não vão ao cartaz (só por `?filme=`) */
-const FORA_DO_CARTAZ: ReadonlySet<string> = new Set(['solar', 'estelar']);
+const FORA_DO_CARTAZ: ReadonlySet<string> = new Set(['solar', 'estelar', 'fora']);
 
 /** o filme que o link sozinho já abre, parado no começo (`abertura.ts`): o que o HUD
  *  não oferece, e os narrados, porque é o toque em Iniciar que libera o som deles */

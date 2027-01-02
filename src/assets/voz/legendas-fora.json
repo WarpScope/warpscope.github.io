@@ -1,0 +1,13 @@
+[
+  [4, 7, "There's the Sun, down there.", "Lá embaixo está o Sol."],
+  [7.5, 11, "We've mapped a sample of stars, clusters", "Mapeamos uma amostra de estrelas, aglomerados"],
+  [11, 14, "and places where stars are born.", "e regiões onde nascem estrelas."],
+  [14.5, 18, "Distance errors can cause those streaks.", "Erros de distância podem criar esses riscos."],
+  [19, 23, "Remember Herschel? The Sun's near the middle.", "Lembra de Herschel? O Sol está quase no meio."],
+  [24, 27.5, "Most of our sample is close to home.", "A maioria dos pontos fica perto de nós."],
+  [29.5, 33, "Radio telescopes let us measure distances", "Com radiotelescópios, medimos a distância"],
+  [33, 36, "to stellar nurseries hidden by dust.", "até berçários estelares atrás da poeira."],
+  [36, 39, "Their positions trace sections of spiral arms.", "As posições revelam trechos dos braços."],
+  [46, 49.5, "Here's how those arms might fit together.", "Os braços podem se ligar assim."],
+  [49.5, 53.5, "See how far the Sun is from the centre.", "Veja como o Sol está longe do centro."]
+]

@@ -1,7 +1,7 @@
 import { escalaDaUi } from '../lib/uiScale';
 import { semMovimento } from '../hooks/useGavetas';
 import { relogio } from '../hooks/movimentoDaGaveta';
-import { t } from '../lib/idioma';
+import { idiomaAtual, t } from '../lib/idioma';
 import { UA_POR_PC, notaDeDistancia } from '../lib/unidades';
 import { numeroDoIdioma } from '../three/tempoDoAtlas';
 import { CHAVE_DE_CORPO } from '../three/atlasConfig';
@@ -10,6 +10,7 @@ import {
   PRIORIDADE_DO_ROTULO,
   ordemDaDisputa,
 } from '../three/world/labels';
+import type { MarcaNaTela } from '../three/cinematic/amostra';
 import type { CaixaDaDisputa, StarLabel } from '../three/world/labels';
 import type { RotuloComVaga } from '../three/world/rotulos3d';
 import { carregarFonte } from './telaDeCarga/rotulos';
@@ -538,6 +539,42 @@ export class LabelCanvas {
 
   private lastHadContent = false;
 
+  /** as marcas do plano do filme (`cinematic/amostra.ts`): não disputam vaga com
+   *  os nomes, ficam onde o roteiro as põe, e o próximo `draw` as pinta */
+  private doFilme: readonly MarcaNaTela[] = [];
+
+  porMarcas(marcas: readonly MarcaNaTela[]): void {
+    this.doFilme = marcas;
+  }
+
+  private pintarMarcas(ctx: CanvasRenderingContext2D, k: number): void {
+    const lingua = idiomaAtual() === 'en' ? 'en' : 'pt';
+    const grande = this.width >= LARGURA_DE_TELA_GRANDE && this.height >= ALTURA_DE_TELA_GRANDE;
+    ctx.textBaseline = 'middle';
+    for (const m of this.doFilme) {
+      const [x, y] = [m.x * this.width, m.y * this.height];
+      const raio = (m.anel === 'radio' ? 5.5 : 10) * k;
+      if (m.anel) {
+        ctx.globalAlpha = m.alfa;
+        ctx.shadowColor = 'rgba(0, 0, 0, 0.96)';
+        ctx.shadowBlur = 5;
+        ctx.beginPath();
+        ctx.arc(x, y, raio, 0, Math.PI * 2);
+        ctx.strokeStyle = m.anel === 'radio' ? 'rgb(148, 236, 224)' : 'rgb(255, 211, 145)';
+        ctx.lineWidth = (m.anel === 'radio' ? 1.3 : 2) * k;
+        ctx.stroke();
+        ctx.shadowBlur = 0;
+      }
+      if (!m.textos) continue;
+      ctx.font = m.nota ? `500 ${(grande ? 17 : 14) * k}px ${TEXTO}` : this.fonteDoNome(PESOS_DO_ROTULO.sol, k);
+      ctx.fillStyle = DA_CASA.corDoNome;
+      ctx.textAlign = m.nota ? 'center' : 'left';
+      const [dx, dy] = m.nota ? [0, 0] : [raio * 0.9 + 6 * k, -raio - 8 * k];
+      this.escrever(ctx, m.textos[lingua], x + dx, y + dy, DA_CASA.contorno * k, m.alfa);
+    }
+    ctx.globalAlpha = 1;
+  }
+
   /**
    * OS RETÂNGULOS QUE O HUD JÁ OCUPA, em pixels de tela — o mesmo
    * sistema de coordenadas deste canvas, que é `inset: 0`. Quem os mede
@@ -865,7 +902,7 @@ export class LabelCanvas {
 
   draw(labels: StarLabel[]): void {
     // vazio→vazio (60×/s fora da viagem): não limpar 3,7 M px à toa
-    if (labels.length === 0 && !this.lastHadContent) return;
+    if (labels.length === 0 && this.doFilme.length === 0 && !this.lastHadContent) return;
     this.resizeIfNeeded();
     this.atualizarAcentoDaSelecao(labels);
     // A ESCALA DA UI (F6) alcança ESTES rótulos também. Eles são texto
@@ -883,7 +920,10 @@ export class LabelCanvas {
     // dele ainda corre por dentro. Ele SÓ existe enquanto o acento está
     // vivo, então o quadro repinta durante os ~200 ms e volta a poder
     // pular assim que `sufixoDoAcento` volta a ser vazio.
-    const assinatura = this.planejar(labels, k) + this.sufixoDoAcento();
+    const assinatura =
+      this.planejar(labels, k) +
+      this.sufixoDoAcento() +
+      this.doFilme.map((m) => `|${(m.x * this.width).toFixed(1)},${(m.y * this.height).toFixed(1)},${m.alfa.toFixed(2)}${m.textos?.en ?? ''}`).join('');
     const parado = assinatura === this.assinatura;
     if (
       parado &&
@@ -909,7 +949,8 @@ export class LabelCanvas {
     const ctx = this.context;
     ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
     ctx.clearRect(0, 0, this.width, this.height);
-    this.lastHadContent = labels.length > 0;
+    this.pintarMarcas(ctx, k);
+    this.lastHadContent = labels.length > 0 || this.doFilme.length > 0;
     this.desenhadosAntes.clear();
     this.detalhesQueCabem.clear();
     if (labels.length === 0) {
