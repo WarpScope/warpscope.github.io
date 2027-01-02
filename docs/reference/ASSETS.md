@@ -519,7 +519,7 @@ Sound** e mixadas para este filme. Os três são AAC estéreo a 48 kHz, com 278 
 
 | arquivo | o que é | sha256 |
 |---|---|---|
-| `src/assets/voz/guia-vida-en.m4a` | narração em inglês, **voz sintética**, só a voz | `e9555bb16ce20817017c90f2134238c0b1cc3d0c1261ca1d6f72a1da4f37d58e` |
+| `src/assets/voz/guia-vida-en.m4a` | narração em inglês, **voz sintética**, só a voz | `5b9951653566756dcff25bf17ff3b508e34bbeed078871f04635f4e25f42db9a` |
 | `src/assets/musica/vida-inteira.m4a` | trilha instrumental, para o filme sem voz | `4504eb56a6aaac140d6fa5ea0f4dcbe7cec98897f7bc6854da18f2f59b0604e8` |
 | `src/assets/musica/vida-com-voz.m4a` | a mesma trilha, mais baixa sob as falas | `39155cbf927461948eebd759bd19baf5ad5a57a110eb7420d5f75ff332745c45` |
 
