@@ -227,9 +227,9 @@
     -0.035em -0.035em 0.05em rgba(0, 0, 0, 0.65),
     0 0.03em 0.22em rgba(0, 0, 0, 0.6);
 }
-/* "A vida das estrelas" não tem contador na tela (roteiro V6): em pé, a linha da
+/* os documentários narrados não têm contador na tela: na "Vida", em pé, a linha da
    lente cruzava os raios de Sírius, de Alfa Centauri e o brilho no mar */
-.hud-root[data-filme='vida'] .lente-line {
+.hud-root:is([data-filme='vida'], [data-filme='fora']) .lente-line {
   display: none;
 }
 .hud-root[data-narrado][data-fase='journey'] .atlas-selo-resumo {
