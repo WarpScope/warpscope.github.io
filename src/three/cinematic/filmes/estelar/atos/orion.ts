@@ -13,7 +13,7 @@ import { CENTRO_DE_ORION, REFERENCIAL_DE_ORION } from '../../../../world/nebulos
 const CENTRO = new THREE.Vector3(...CENTRO_DE_ORION);
 const { leste, norte, rumoAoSol } = REFERENCIAL_DE_ORION;
 /** um ponto do referencial local (pc) na cena */
-const local = (x: number, y: number, z: number) => CENTRO.clone()
+export const local = (x: number, y: number, z: number) => CENTRO.clone()
   .addScaledVector(new THREE.Vector3(...leste), x)
   .addScaledVector(new THREE.Vector3(...norte), y)
   .addScaledVector(new THREE.Vector3(...rumoAoSol), z);

@@ -5,13 +5,16 @@ import { fragmento, lerIndice, marcado, PedacosDeSom, pedirTrecho, temAte } from
 const arquivo = (nome: string) => new Uint8Array(readFileSync(new URL(`../assets/${nome}`, import.meta.url)));
 
 describe('o m4a em pedaços', () => {
-  it.each(['voz/guia-luz-en.m4a', 'musica/luz-com-voz.m4a', 'musica/luz-inteira.m4a'])(
+  it.each([
+    ['voz/guia-luz-en.m4a', 299], ['musica/luz-com-voz.m4a', 299], ['musica/luz-inteira.m4a', 299],
+    ['voz/guia-vida-en.m4a', 278], ['musica/vida-com-voz.m4a', 278], ['musica/vida-inteira.m4a', 278],
+  ] as const)(
     '%s: o índice cabe no começo do arquivo e os quadros o cobrem até o último byte',
-    (nome) => {
+    (nome, duracao) => {
       const tudo = arquivo(nome);
       const indice = lerIndice(tudo.slice(0, 65536));
       expect(indice.inicio.at(-1)).toBe(tudo.length);
-      expect(indice).toMatchObject({ amostrasPorSegundo: 48000, aquecimento: 1024, duracao: 299 });
+      expect(indice).toMatchObject({ amostrasPorSegundo: 48000, aquecimento: 1024, duracao });
     }
   );
 
@@ -118,7 +121,7 @@ describe('o pedido de um trecho', () => {
 
   it('só o nome que o build dá prova o conteúdo; o do disco, não', () => {
     expect(marcado(COM_MARCA)).toBe(true);
-    for (const nome of ['voz/guia-luz-en', 'musica/luz-com-voz', 'musica/luz-inteira']) expect(marcado(`/src/assets/${nome}.m4a`)).toBe(false);
+    for (const nome of ['voz/guia-luz-en', 'musica/luz-com-voz', 'musica/luz-inteira', 'voz/guia-vida-en', 'musica/vida-com-voz', 'musica/vida-inteira']) expect(marcado(`/src/assets/${nome}.m4a`)).toBe(false);
   });
 
   it('é um só por vez no mesmo arquivo, e não repete o que veio com o índice', async () => {

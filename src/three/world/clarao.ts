@@ -451,11 +451,15 @@ void main() {
   }
   gl_Position.xy += position.xy * extent * vec2(projectionMatrix[0][0], projectionMatrix[1][1]);
   // nunca no fundo do depth: z de NDC 1 − 4,8e−7 = depth 1 − 2,4e−7
-  // (na profundidade invertida o fundo é z = 0: \`core/profundidade.ts\`)
+  // (na profundidade invertida o fundo é z = 0: \`core/profundidade.ts\`).
+  // Nem antes do near: longe de casa ele é dHome·0,004 (0,5 pc nas Plêiades,
+  // 1,6 pc em Órion), a metade do caminho caía antes dele, a sonda era cortada
+  // e a estrela mais PERTO perdia os raios. Nada a tapa ali: com um corpo
+  // sólido por perto o palco encolhe o near
   #ifdef USE_REVERSED_DEPTH_BUFFER
-  gl_Position.z = max(gl_Position.z, 0.0);
+  gl_Position.z = clamp(gl_Position.z, 0.0, gl_Position.w * (1.0 - 4.8e-7));
   #else
-  gl_Position.z = min(gl_Position.z, gl_Position.w * (1.0 - 4.8e-7));
+  gl_Position.z = clamp(gl_Position.z, -gl_Position.w * (1.0 - 4.8e-7), gl_Position.w * (1.0 - 4.8e-7));
   #endif
 }
 `;
@@ -1522,7 +1526,10 @@ export class ClaraoDeAsas {
       // filme da luz, 215–218 s). À vista, segue sem depth: o brilho da lente
       // passa por cima de tudo (§5.15). A fonte da lente não entra: a dela é
       // a fração do disco, e com um pedaço à vista o brilho sobre o corpo vale
-      mat.depthTest = medida === null && this.oculta[k] === 1;
+      // O SALTO: até a 1ª resposta ninguém sabe se há um corpo na frente, e a
+      // estrela atrás do Sol piscava um quadro sobre o disco (corte do filme da
+      // vida das estrelas, 01/01/2027): a profundidade responde por ela
+      mat.depthTest = medida === null && (this.oculta[k] === 1 || this.assentarNaResposta[k] === 1);
       mesh.position.copy(sonda.position);
       const u = this.mats[k].uniforms;
       (u.uCor.value as THREE.Color).setRGB(
@@ -1565,6 +1572,8 @@ export class ClaraoDeAsas {
       if (gemeo && fatia > 0) {
         gemeo.visible = true;
         gemeo.position.copy(mesh.position);
+        // o rascunho do campo já tem a profundidade dos corpos: a mesma regra
+        this.matsDoCampo[k].depthTest = mat.depthTest;
         const g = this.matsDoCampo[k].uniforms;
         (g.uCor.value as THREE.Color).copy(u.uCor.value as THREE.Color);
         (g.uTransmitancia.value as THREE.Vector3).copy(u.uTransmitancia.value as THREE.Vector3);

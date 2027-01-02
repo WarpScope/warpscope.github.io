@@ -74,13 +74,14 @@ export interface CameraDoPlano {
   /**
    * A CÂMERA DA TELA EM PÉ (19/12/2026): com o quadro mais alto que largo
    * (`camera.aspect < 1`, `JourneyRig`) a lente e a inclinação do plano
-   * podem ser outras, e a mira, um ponto fixo — só elas; posição e duração
+   * podem ser outras, e a mira também — só elas; posição e duração
    * são as do plano deitado. Cada parte é opcional e a ausente fica com a do plano. A
    * lente em par anda com o MESMO progresso da lente deitada (`ritmo` ou
    * `ritmoDaLente`), para as juntas sem corte não saltarem. No JSON:
    * `"retrato": {"lente": 60 | [58, 75], "inclinacao": 0.3, "mira": "ponto"}`.
+   * A mira e a inclinação também andam, escritas como as do plano.
    */
-  retrato?: { fov?: number | readonly [number, number]; roll?: number; look?: THREE.Vector3 };
+  retrato?: { fov?: number | readonly [number, number]; roll?: Ease; look?: PosFn };
 }
 
 const RITMOS = { linear, quadratic, smooth, easeOut, glide, launch, settle, settleFreeze };
@@ -434,56 +435,52 @@ export function lerPlanoDeCamera(
 
   const pos = lerMovimento(p.movimento, 'movimento');
 
-  const o = objeto(p.mira, 'mira');
-  let look: PosFn;
-  switch (o.tipo) {
-    case 'fixo': look = still(ponto(o.ponto, 'mira.ponto')); break;
-    case 'pan':
-      look = panLook(ponto(o.de, 'mira.de'), ponto(o.para, 'mira.para'), ritmo(o.ritmo, 'mira.ritmo'));
-      break;
-    case 'pan-cedo':
-      look = panThenHold(ponto(o.de, 'mira.de'), ponto(o.para, 'mira.para'), fracao(o.ate, 'mira.ate', lerNumero));
-      break;
-    case 'pan-direcao':
-      look = lookPan(pos, ponto(o.de, 'mira.de'), ponto(o.para, 'mira.para'), fracao(o.ate, 'mira.ate', lerNumero));
-      break;
-    case 'passagem': {
-      const entrada = fracao(o.entrada, 'mira.entrada', lerNumero);
-      const saida = fracao(o.saida, 'mira.saida', lerNumero);
-      if (saida < entrada) return erro('mira.saida', 'não pode vir antes da entrada');
-      look = lookEvento(
-        pos, ponto(o.de, 'mira.de'), ponto(o.assunto, 'mira.assunto'),
-        ponto(o.rumo, 'mira.rumo'), entrada, saida
-      );
-      break;
-    }
-    case 'raspao': {
-      const ate = fracao(o.ate, 'mira.ate', lerNumero);
-      const joelho = fracao(o.joelho, 'mira.joelho', lerNumero);
-      const sigma = lerNumero(o.sigma, 'mira.sigma');
-      const alongamento = lerNumero(o.alongamento, 'mira.alongamento');
-      const pesoMaximo = lerNumero(o.pesoMaximo, 'mira.pesoMaximo');
-      const alcance = lerNumero(o.alcance, 'mira.alcance');
-      if (joelho >= 1) return erro('mira.joelho', 'deve vir antes do fim');
-      if (sigma <= 0) return erro('mira.sigma', 'deve ser positivo');
-      if (alongamento < 0 || alongamento >= 1) {
-        return erro('mira.alongamento', 'deve ficar entre 0 e 1, sem o fim');
+  const lerMira = (valor: unknown, campo: string): PosFn => {
+    const o = objeto(valor, campo);
+    switch (o.tipo) {
+      case 'fixo': return still(ponto(o.ponto, `${campo}.ponto`));
+      case 'pan':
+        return panLook(ponto(o.de, `${campo}.de`), ponto(o.para, `${campo}.para`), ritmo(o.ritmo, `${campo}.ritmo`));
+      case 'pan-cedo':
+        return panThenHold(ponto(o.de, `${campo}.de`), ponto(o.para, `${campo}.para`), fracao(o.ate, `${campo}.ate`, lerNumero));
+      case 'pan-direcao':
+        return lookPan(pos, ponto(o.de, `${campo}.de`), ponto(o.para, `${campo}.para`), fracao(o.ate, `${campo}.ate`, lerNumero));
+      case 'passagem': {
+        const entrada = fracao(o.entrada, `${campo}.entrada`, lerNumero);
+        const saida = fracao(o.saida, `${campo}.saida`, lerNumero);
+        if (saida < entrada) return erro(`${campo}.saida`, 'não pode vir antes da entrada');
+        return lookEvento(
+          pos, ponto(o.de, `${campo}.de`), ponto(o.assunto, `${campo}.assunto`),
+          ponto(o.rumo, `${campo}.rumo`), entrada, saida
+        );
       }
-      if (pesoMaximo <= 0 || pesoMaximo > 1) {
-        return erro('mira.pesoMaximo', 'deve ficar entre 0 (exclusivo) e 1');
+      case 'raspao': {
+        const ate = fracao(o.ate, `${campo}.ate`, lerNumero);
+        const joelho = fracao(o.joelho, `${campo}.joelho`, lerNumero);
+        const sigma = lerNumero(o.sigma, `${campo}.sigma`);
+        const alongamento = lerNumero(o.alongamento, `${campo}.alongamento`);
+        const pesoMaximo = lerNumero(o.pesoMaximo, `${campo}.pesoMaximo`);
+        const alcance = lerNumero(o.alcance, `${campo}.alcance`);
+        if (joelho >= 1) return erro(`${campo}.joelho`, 'deve vir antes do fim');
+        if (sigma <= 0) return erro(`${campo}.sigma`, 'deve ser positivo');
+        if (alongamento < 0 || alongamento >= 1) {
+          return erro(`${campo}.alongamento`, 'deve ficar entre 0 e 1, sem o fim');
+        }
+        if (pesoMaximo <= 0 || pesoMaximo > 1) {
+          return erro(`${campo}.pesoMaximo`, 'deve ficar entre 0 (exclusivo) e 1');
+        }
+        if (alcance <= 0) return erro(`${campo}.alcance`, 'deve ser positivo');
+        return lookRaspao(
+          pos, ponto(o.principal, `${campo}.principal`), ponto(o.assunto, `${campo}.assunto`),
+          ate, joelho, sigma, alongamento, pesoMaximo, alcance
+        );
       }
-      if (alcance <= 0) return erro('mira.alcance', 'deve ser positivo');
-      look = lookRaspao(
-        pos, ponto(o.principal, 'mira.principal'), ponto(o.assunto, 'mira.assunto'),
-        ate, joelho, sigma, alongamento, pesoMaximo, alcance
-      );
-      break;
+      default: return erro(`${campo}.tipo`, `desconhecido: ${String(o.tipo)}`);
     }
-    default: return erro('mira.tipo', `desconhecido: ${String(o.tipo)}`);
-  }
+  };
 
   return {
-    dur, pos, look, ...lerLente(),
+    dur, pos, look: lerMira(p.mira, 'mira'), ...lerLente(),
     ease: ritmo(p.ritmo, 'ritmo'),
     fovEase: ritmo(p.ritmoDaLente, 'ritmoDaLente'),
     roll: curvaEscalar(p.inclinacao, 'inclinacao', false, lerNumero),
@@ -492,6 +489,8 @@ export function lerPlanoDeCamera(
     corte: opcional(p.corte, 'corte', booleano),
     retrato: opcional(p.retrato, 'retrato', (valor, campo) => {
       const r = objeto(valor, campo);
+      /** escrita por extenso, com `tipo`, e não um valor só */
+      const anda = (v: unknown) => typeof v === 'object' && v !== null && !Array.isArray(v);
       const lente = (v: number) => (v <= 0 || v >= 180
         ? erro(`${campo}.lente`, 'deve ficar entre 0 e 180 graus, sem as pontas')
         : v);
@@ -499,8 +498,12 @@ export function lerPlanoDeCamera(
         fov: r.lente === undefined ? undefined : Array.isArray(r.lente)
           ? par(r.lente, `${campo}.lente`, lerNumero).map(lente) as [number, number]
           : lente(lerNumero(r.lente, `${campo}.lente`)),
-        roll: r.inclinacao === undefined ? undefined : lerNumero(r.inclinacao, `${campo}.inclinacao`),
-        look: r.mira === undefined ? undefined : ponto(r.mira, `${campo}.mira`),
+        roll: curvaEscalar(
+          r.inclinacao === undefined || anda(r.inclinacao) ? r.inclinacao : { tipo: 'fixo', valor: r.inclinacao },
+          `${campo}.inclinacao`, false, lerNumero
+        ),
+        look: r.mira === undefined ? undefined
+          : anda(r.mira) ? lerMira(r.mira, `${campo}.mira`) : still(ponto(r.mira, `${campo}.mira`)),
       };
     }),
   };

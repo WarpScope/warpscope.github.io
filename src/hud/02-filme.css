@@ -203,7 +203,7 @@
 .veu-sombra .caption-rule {
   visibility: hidden;
 }
-/* A LEGENDA DE CINEMA DO FILME `luz` (24/12): sem serifa, branca, no centro
+/* A LEGENDA DE CINEMA DOS FILMES NARRADOS (`Filme.narrado`; 24/12, com o `luz`): sem serifa, branca, no centro
    embaixo, com contorno fino e sombra curta nas próprias letras — sem filete
    e sem a cópia escura dos outros filmes, que ali fazia mancha.
    O LUGAR É UM SÓ em todas as cenas: `--legenda-base`, a folga até o pé da
@@ -211,7 +211,7 @@
    06-responsivo.css). A coluna tem a largura do texto, para não reservar a
    faixa inteira contra os nomes da cena; a dica e o aviso do som ficam em
    cima, fora do fluxo, e não empurram a legenda. */
-.hud-root[data-filme='luz'][data-fase='journey'] {
+.hud-root[data-narrado][data-fase='journey'] {
   --legenda-base: calc(7.4vh + 5.25rem);
   /* o contorno em `em` cresce com a letra e tem a borda macia: duro, parecia
      adesivo sobre Júpiter e Europa; a última é a sombra curta. O selo da luz
@@ -227,10 +227,15 @@
     -0.035em -0.035em 0.05em rgba(0, 0, 0, 0.65),
     0 0.03em 0.22em rgba(0, 0, 0, 0.6);
 }
-.hud-root[data-filme='luz'][data-fase='journey'] .atlas-selo-resumo {
+/* "A vida das estrelas" não tem contador na tela (roteiro V6): em pé, a linha da
+   lente cruzava os raios de Sírius, de Alfa Centauri e o brilho no mar */
+.hud-root[data-filme='vida'] .lente-line {
+  display: none;
+}
+.hud-root[data-narrado][data-fase='journey'] .atlas-selo-resumo {
   text-shadow: var(--contorno-macio);
 }
-.hud-root[data-filme='luz'][data-fase='journey'] .filme-rodape {
+.hud-root[data-narrado][data-fase='journey'] .filme-rodape {
   left: 0;
   right: 0;
   bottom: var(--legenda-base);
@@ -239,7 +244,7 @@
   margin-inline: auto;
   gap: 0;
 }
-.hud-root[data-filme='luz'][data-fase='journey'] .filme-rodape .free-hint {
+.hud-root[data-narrado][data-fase='journey'] .filme-rodape .free-hint {
   position: absolute;
   left: -50vw;
   right: -50vw;
@@ -250,33 +255,33 @@
   text-align: center;
 }
 /* enquanto o aviso está no ar (6 s), a dica espera */
-.hud-root[data-filme='luz'][data-fase='journey'] .filme-rodape:has(.filme-aviso-do-som) > .free-hint {
+.hud-root[data-narrado][data-fase='journey'] .filme-rodape:has(.filme-aviso-do-som) > .free-hint {
   display: none;
 }
-.hud-root[data-filme='luz'][data-fase='journey'] .filme-rodape .filme-aviso-do-som {
+.hud-root[data-narrado][data-fase='journey'] .filme-rodape .filme-aviso-do-som {
   line-height: 1.3;
   text-wrap: balance;
 }
-.hud-root[data-filme='luz'][data-fase='journey'] .caption-wrap {
+.hud-root[data-narrado][data-fase='journey'] .caption-wrap {
   max-width: none;
 }
-.hud-root[data-filme='luz'][data-fase='journey'] .caption-wrap.veu-sombra,
-.hud-root[data-filme='luz'][data-fase='journey'] .caption-rule {
+.hud-root[data-narrado][data-fase='journey'] .caption-wrap.veu-sombra,
+.hud-root[data-narrado][data-fase='journey'] .caption-rule {
   display: none;
 }
-:root[data-texto-grande] .hud-root[data-filme='luz'][data-fase='journey'] .caption-title {
+:root[data-texto-grande] .hud-root[data-narrado][data-fase='journey'] .caption-title {
   font-size: clamp(1.25rem, calc(3.5vmin * var(--ui)), 2.25rem);
 }
 /* Com os controles ocultos, deixe o centro da cena livre. */
 @media (min-width: 761px) and (min-height: 481px) and (min-aspect-ratio: 8/5) {
-  :root:not([data-texto-grande]) .hud-root[data-filme='luz'][data-fase='journey']:has(.progress-wrap.hud-sumido) {
+  :root:not([data-texto-grande]) .hud-root[data-narrado][data-fase='journey']:has(.progress-wrap.hud-sumido) {
     --legenda-base: 10vh;
   }
-  .hud-root[data-filme='luz'][data-fase='journey'] .filme-rodape {
+  .hud-root[data-narrado][data-fase='journey'] .filme-rodape {
     transition: bottom 0.3s ease;
   }
 }
-.hud-root[data-filme='luz'][data-fase='journey'] .caption-title {
+.hud-root[data-narrado][data-fase='journey'] .caption-title {
   /* ~48 letras por linha: a fala mais longa cabe em duas */
   max-width: 26em;
   color: #fafafa;
@@ -729,15 +734,15 @@
    quem cede é o respiro de dentro (só no `luz` nesta rodada, e só em pé:
    deitado sobra largura) */
 @media (max-width: 760px) and (orientation: portrait) {
-  .hud-root[data-filme='luz'] .encerramento-botoes {
+  .hud-root[data-narrado] .encerramento-botoes {
     margin-inline: 1rem;
   }
-  .hud-root[data-filme='luz'] .encerramento-botoes .veil-btn {
+  .hud-root[data-narrado] .encerramento-botoes .veil-btn {
     padding-inline: min(1rem, 2vw);
   }
   /* com o texto a 140% o cartão passava da altura da tela: o texto cresce
      inteiro, e quem cede é o vão dos fios (no tamanho normal nada muda) */
-  .hud-root[data-filme='luz'] .veil-end .title-rule {
+  .hud-root[data-narrado] .veil-end .title-rule {
     margin-block: clamp(0.4rem, calc(1.8rem * (2.6 - 1.6 * var(--ui))), 1.8rem);
   }
 }

@@ -5538,6 +5538,9 @@ export class Director {
     // near lê o palco logo abaixo) — director/estrelasNoQuadro.ts
     // (a taxa do relógio é a do ATLAS, e só dele: ver O SOLAVANCO, no Sol)
     const taxaDoRelogio = this.phase === 'atlas' ? this.maquinaDoTempo.taxaViva : 1;
+    // AS EJEÇÕES: o filme que as dispensa (`ejecoes: false`) fica sem elas, no
+    // Sol e nas outras estrelas, enquanto toca e na tela final; fora dele voltam
+    const ejecoes = !((this.phase === 'journey' || this.phase === 'end') && this.filme.ejecoes === false);
     this.estrelasNoQuadro?.atualizar({
       camPos: cam.position,
       hPx,
@@ -5546,6 +5549,7 @@ export class Director {
       jd: this.maquinaDoTempo.jdVivo,
       taxa: taxaDoRelogio,
       tempoS: time,
+      ejecoes,
       focoNome: this.escada.nomeDaEstrelaEmFoco,
       pedida: (nome) => corpoPedidoPeloRoteiro(this.phase, this.journeyT, nome, this.filme.apoios),
     });
@@ -5781,11 +5785,7 @@ export class Director {
     this.sun.escreverDose(
       this.phase === 'journey' ? this.filme.doseDoSol(this.journeyT) : 1
     );
-    // AS EJEÇÕES: o filme que as dispensa (`ejecoesDoSol: false`) fica sem
-    // elas enquanto toca e na tela final; fora dele voltam, como sempre
-    this.sun.escreverEjecoes(
-      !((this.phase === 'journey' || this.phase === 'end') && this.filme.ejecoesDoSol === false)
-    );
+    this.sun.escreverEjecoes(ejecoes);
     // O SOLAVANCO (item 17): a taxa do relógio do ATLAS, e só dele. No
     // filme e na foto a máquina do tempo está parada, então `taxaViva` é
     // 1 e o lapso é 0 — a fase da cena não muda um pixel.

@@ -511,6 +511,20 @@ página do Sound não traz licença própria para o áudio. O projeto não afirm
 exclusividade nem registro de direito autoral, e não oferece estes arquivos sob
 licença aberta. Os originais e a receita da mixagem ficam fora do repositório.
 
+## O som do filme `vida` (01/01/2027)
+
+O mesmo caminho, os mesmos direitos e o mesmo crédito do som do filme `luz`, acima:
+voz masculina sintética original e trilha de câmara, geradas por IA com o **OpenAI
+Sound** e mixadas para este filme. Os três são AAC estéreo a 48 kHz, com 278 s:
+
+| arquivo | o que é | sha256 |
+|---|---|---|
+| `src/assets/voz/guia-vida-en.m4a` | narração em inglês, **voz sintética**, só a voz | `e9555bb16ce20817017c90f2134238c0b1cc3d0c1261ca1d6f72a1da4f37d58e` |
+| `src/assets/musica/vida-inteira.m4a` | trilha instrumental, para o filme sem voz | `4504eb56a6aaac140d6fa5ea0f4dcbe7cec98897f7bc6854da18f2f59b0604e8` |
+| `src/assets/musica/vida-com-voz.m4a` | a mesma trilha, mais baixa sob as falas | `39155cbf927461948eebd759bd19baf5ad5a57a110eb7420d5f75ff332745c45` |
+
+**As 59 falas**, em AAC de 128k (voz) e 256k (trilhas).
+
 ## O relevo da Lua (item 140)
 
 A Lua tinha só o mapa de cor. O relevo dela vinha do **bump por derivada do

@@ -52,8 +52,9 @@ export interface PalcoDoRoteiro {
   duracao: number;
   /** a câmera do filme no instante t (`Journey.at`) */
   camera(t: number): { pos: THREE.Vector3; fov: number };
-  /** os corpos que o filme desenha: o id da casa, o centro e o raio, em pc */
-  corpos: Iterable<readonly [id: string, centroPc: THREE.Vector3, raioPc: number]>;
+  /** os corpos que o filme desenha: o id da casa (a estrela, o nome do catálogo), o
+   *  centro e o raio, em pc; e, se não for a de todos, a antecedência do pedido */
+  corpos: Iterable<readonly [id: string, centroPc: THREE.Vector3, raioPc: number, antecedenciaS?: number]>;
 }
 
 /** de quanto em quanto tempo o motor olha o caminho da câmera, em segundos */
@@ -137,9 +138,10 @@ export function montarApoiosDoRoteiro(
   /** por corpo, as janelas [de, até] em que o filme o segura */
   const janelas = new Map<string, [number, number][]>();
   const vistas = palco ? vistasDoPalco(palco) : new Map<string, [number, number][]>();
+  const antecedencias = new Map(Array.from(palco?.corpos ?? [], ([id, , , s]) => [id, s ?? ANTECEDENCIA_DA_VISTA_S]));
   const deCheio = palco ? vistasDoPalco(palco, DISCO_QUE_PEDE_O_TETO_PX) : vistas;
   for (const [id, doPalco] of vistas) {
-    const doCorpo = doPalco.map(([de, ate]): [number, number] => [de - ANTECEDENCIA_DA_VISTA_S, ate]);
+    const doCorpo = doPalco.map(([de, ate]): [number, number] => [de - antecedencias.get(id)!, ate]);
     // o pedido do roteiro adianta a janela da próxima vez em que o corpo aparece
     for (const pedidoEm of pedidos.get(id) ?? []) {
       const proxima = doCorpo.find(([, ate]) => ate >= pedidoEm);

@@ -100,6 +100,8 @@ export const PT = {
   'hud.fim.galactico.credito': 'Posições de catálogo e reconstrução da Via Láctea',
   'hud.fim.endereco.linha': 'É daqui que olhamos para tudo isso.',
   'hud.fim.endereco.credito': 'Uma viagem pelo universo do WarpScope',
+  'hud.filme.vida.titulo': 'A vida das estrelas',
+  'hud.fim.vida.linha': 'As estrelas pequenas são as que vivem mais.',
   'hud.fim.estelar.linha': 'Toda estrela é um lugar.',
   'hud.fim.estelar.credito': 'estrelas, aglomerados e nebulosa em posições reais · superfícies pelas medidas de cada estrela',
   'hud.fim.reviver': 'Reviver a viagem',

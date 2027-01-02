@@ -16,9 +16,16 @@ import { APOIOS_DO_FILME, REVEAL_T, jdDoFilme } from './filmes/galactico/montar'
 import { LUA_PC, TERRA_PC } from './filmes/galactico/atos/volta';
 import { CORTE_DE_HOJE, CORTE_LUZ, montarFilmeSolar, type CorteSolar } from './filmes/solar/montar';
 import { corteGalactico, documentario } from './filmes/cinema';
-import { montarFilmeEstelar } from './filmes/estelar/montar';
+import { ROTEIROS_VIDA, montarFilmeEstelar } from './filmes/estelar/montar';
 import { comLegendas, type FalaNoRelogio } from './filmes/montagem';
 import legendasDaLuz from '../../assets/voz/legendas-luz.json';
+import legendasDaVida from '../../assets/voz/legendas-vida.json';
+import vozDaLuz from '../../assets/voz/guia-luz-en.m4a';
+import musicaDaLuzComVoz from '../../assets/musica/luz-com-voz.m4a';
+import musicaDaLuzInteira from '../../assets/musica/luz-inteira.m4a';
+import vozDaVida from '../../assets/voz/guia-vida-en.m4a';
+import musicaDaVidaComVoz from '../../assets/musica/vida-com-voz.m4a';
+import musicaDaVidaInteira from '../../assets/musica/vida-inteira.m4a';
 
 /** o que `montarApoiosDoRoteiro` devolve: os pedidos de carga e os marcos de QA */
 export type ApoiosDoRoteiro = ReturnType<typeof montarApoiosDoRoteiro>;
@@ -35,8 +42,18 @@ export type Encerramento =
    *  roteiro; só a nota do rodapé é chave de idioma */
   | { citacao: true; rodape: ChaveDeTexto }
   /** a linha e o crédito do próprio filme, por chave de idioma; sem `rodape`,
-   *  o véu não mostra nota ao lado dos botões */
-  | { citacao?: false; linha: ChaveDeTexto; credito: ChaveDeTexto; rodape?: ChaveDeTexto };
+   *  o véu não mostra nota ao lado dos botões; `alto` troca o "de volta a casa"
+   *  do filme que termina em outro lugar */
+  | { citacao?: false; linha: ChaveDeTexto; credito: ChaveDeTexto; rodape?: ChaveDeTexto; alto?: ChaveDeTexto };
+
+/** O SOM de um filme narrado: três faixas do tamanho dele, que o seguem (`useSomDoFilme`). */
+export interface SomDoFilme {
+  voz: string;
+  /** a música tem duas versões: a que abre espaço para as falas e a inteira */
+  musicaComVoz: string;
+  musicaInteira: string;
+  falas: readonly FalaNoRelogio[];
+}
 
 export interface Filme {
   id: string;
@@ -64,14 +81,16 @@ export interface Filme {
    *  instante, em toda sessão) em vez do tempo de tela. O galáctico fica no
    *  giro de tela — a abertura que o dono aprovou; a capa também, sempre */
   giroPeloRelogio: boolean;
-  /** as ejeções de massa do Sol (a nuvem em anel que se solta dele) tocam neste
-   *  filme e na tela final dele? Ausente = sim. A ejeção corre no relógio de tela
-   *  do Sol, não no do filme: o instante dela mudava com a carga do aparelho */
-  ejecoesDoSol?: boolean;
-  /** o selo fica junto dos controles do filme (some e volta com eles) como um
-   *  interruptor de luz de uma linha: luz assistida ↔ real, sem a restauração
-   *  geral do Atlas. Ausente = só no beat de luz do roteiro, como antes */
-  seloNosControles?: boolean;
+  /** as ejeções de massa (a nuvem em anel que se solta do Sol ou de outra estrela)
+   *  tocam neste filme e na tela final dele? Ausente = sim. A ejeção corre no relógio
+   *  de tela da estrela, não no do filme: o instante dela mudava com a carga do aparelho */
+  ejecoes?: boolean;
+  /** documentário narrado: a legenda de cinema, no centro embaixo, e o selo junto
+   *  dos controles do filme (some e volta com eles) como um interruptor de luz de
+   *  uma linha, luz assistida ↔ real. Ausente = só no beat de luz do roteiro */
+  narrado?: boolean;
+  /** a voz e a música; ausente, o filme é mudo e os botões de som não nascem */
+  som?: SomDoFilme;
   /** o "cima" da câmera enquanto ele toca (`cimaDoFilme`); ausente, o polo galáctico */
   cima?: THREE.Vector3;
 }
@@ -126,16 +145,17 @@ function montarSolar(id: string, corte: CorteSolar & { falas?: readonly FalaNoRe
  *  de uma estrela pelos lugares reais; uma data só, que anda nos planos que
  *  declaram relógio, sem galáxia a revelar, Sol inteiro e girando pela data,
  *  e o polo da eclíptica no alto, como no solar. Sem pinos: os corpos da casa
- *  ficam na efeméride (o filme não para neles) */
-function montarEstelar(): Filme {
-  const m = montarFilmeEstelar();
+ *  ficam na efeméride (o filme não para neles). O mesmo molde monta o roteiro
+ *  novo, "A vida das estrelas" (`vida`) */
+function montarEstelar(id = 'estelar', roteiros?: readonly unknown[], falas?: readonly FalaNoRelogio[]): Filme {
+  const m = montarFilmeEstelar(roteiros);
   return {
-    id: 'estelar',
+    id,
     titulo: 'hud.filme.estelar.titulo',
     previa: 'nebulosa-de-orion',
     nota: 'hud.filme.estelar.nota',
     encerramento: { linha: 'hud.fim.estelar.linha', credito: 'hud.fim.estelar.credito' },
-    journey: new Journey(m.shots, m.starts),
+    journey: new Journey(falas ? comLegendas(m.shots, falas) : m.shots, m.starts),
     apoios: m.apoios,
     jdDoFilme: m.jdDoFilme,
     revealT: null,
@@ -146,22 +166,36 @@ function montarEstelar(): Filme {
   };
 }
 
+const FALAS_DA_LUZ = legendasDaLuz as unknown as FalaNoRelogio[];
+const FALAS_DA_VIDA = legendasDaVida as unknown as FalaNoRelogio[];
+
 /** O REGISTRO: id → quem monta. Cada filme só é montado quando pedido. */
 export const FILMES: ReadonlyMap<string, () => Filme> = new Map([
   [FILME_PADRAO, montarGalactico],
   ['solar', () => montarSolar('solar', CORTE_DE_HOJE)],
-  // a Viagem solar do cartaz desde 28/12/2026, a única com voz e música; o
+  // a Viagem solar do cartaz desde 28/12/2026, com voz e música; o
   // `solar` ficou só por link, e o "Endereço" ainda é montado dele.
   // A frase do fim é a dele: o dono pediu fala de documentário em todo texto
   ['luz', () => ({
-    ...montarSolar('luz', { ...CORTE_LUZ, falas: legendasDaLuz as unknown as FalaNoRelogio[] }),
+    ...montarSolar('luz', { ...CORTE_LUZ, falas: FALAS_DA_LUZ }),
     encerramento: { linha: 'hud.fim.luz.linha', credito: 'hud.fim.solar.credito' },
     // 20/12: o anel solto da ejeção cruzava o plano do Sol num instante que
     // mudava a cada reprodução
-    ejecoesDoSol: false,
-    seloNosControles: true,
+    ejecoes: false,
+    narrado: true,
+    som: { voz: vozDaLuz, musicaComVoz: musicaDaLuzComVoz, musicaInteira: musicaDaLuzInteira, falas: FALAS_DA_LUZ },
   })],
-  ['estelar', montarEstelar],
+  // só por link desde 01/01/2027; o "Endereço" ainda é montado dele
+  ['estelar', () => montarEstelar()],
+  // "A vida das estrelas" (roteiro V6 do Astra, 01/01/2027): a Viagem estelar
+  // do cartaz, narrada
+  ['vida', () => ({
+    ...montarEstelar('vida', ROTEIROS_VIDA, FALAS_DA_VIDA),
+    encerramento: { linha: 'hud.fim.vida.linha', credito: 'hud.fim.estelar.credito', alto: 'hud.filme.vida.titulo' },
+    ejecoes: false,
+    narrado: true,
+    som: { voz: vozDaVida, musicaComVoz: musicaDaVidaComVoz, musicaInteira: musicaDaVidaInteira, falas: FALAS_DA_VIDA },
+  })],
   ['endereco', () => {
     const solar = filmeDe('solar');
     const m = documentario(solar, filmeDe('estelar'), filmeDe('galactico'));
@@ -178,11 +212,12 @@ export const FILMES: ReadonlyMap<string, () => Filme> = new Map([
 ]);
 
 /** os filmes do registro que não vão ao cartaz (só por `?filme=`) */
-const FORA_DO_CARTAZ: ReadonlySet<string> = new Set(['solar']);
+const FORA_DO_CARTAZ: ReadonlySet<string> = new Set(['solar', 'estelar']);
 
 /** o filme que o link sozinho já abre, parado no começo (`abertura.ts`): o que o HUD
- *  não oferece, e o `luz`, porque é o toque em Iniciar que libera o som dele */
-export const abreEmCena = (id: string | null): boolean => id !== null && (id === 'luz' || FORA_DO_CARTAZ.has(id));
+ *  não oferece, e os narrados, porque é o toque em Iniciar que libera o som deles */
+export const abreEmCena = (id: string | null): boolean =>
+  id !== null && (id === 'luz' || id === 'vida' || FORA_DO_CARTAZ.has(id));
 
 /** os filmes que o HUD oferece, na ordem do cartaz (capa, "Mais" e Atlas): os do
  *  registro, menos os de fora — nunca uma segunda lista de ids */

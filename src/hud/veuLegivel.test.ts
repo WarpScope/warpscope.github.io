@@ -62,7 +62,7 @@ describe('o véu de legibilidade', () => {
 });
 
 describe('os recados do filme `luz` no telefone', () => {
-  const RECADO = ".hud-root[data-filme='luz'][data-fase='journey'] .filme-rodape .free-hint";
+  const RECADO = ".hud-root[data-narrado][data-fase='journey'] .filme-rodape .free-hint";
   const RESPONSIVO = ler('06-responsivo.css');
 
   // em cima da legenda o aviso do som e a dica da pausa cobriam a Terra (26/12);
@@ -79,7 +79,7 @@ describe('os recados do filme `luz` no telefone', () => {
 
   // com o cartão no pé, as quatro linhas da legenda a 140% cobriam a Terra (27/12)
   it('em pé com a letra grande, o cartão sobe e a legenda não pula quando os controles somem', () => {
-    const G = ":root[data-texto-grande] .hud-root[data-filme='luz'][data-fase='journey']";
+    const G = ":root[data-texto-grande] .hud-root[data-narrado][data-fase='journey']";
     const emPe = RESPONSIVO.slice(RESPONSIVO.indexOf('/* EM PÉ, com a letra grande'));
     expect(corpo(emPe, `${G} .filme-transporte:not(.por-partir)`)).toMatch(/top:.*;\s*bottom:\s*auto/s);
     expect(corpo(emPe, `${G}:not(:has(.por-partir))`)).toMatch(/--legenda-base:/);
@@ -89,7 +89,7 @@ describe('os recados do filme `luz` no telefone', () => {
 describe('o selo da luz no filme `luz`', () => {
   // o navegador zera `text-shadow` em `button`: na caixa, a sombra nunca chegava à letra (27/12)
   it('o contorno da legenda vai no botão', () => {
-    expect(corpo(FILME, ".hud-root[data-filme='luz'][data-fase='journey'] .atlas-selo-resumo")).toMatch(
+    expect(corpo(FILME, ".hud-root[data-narrado][data-fase='journey'] .atlas-selo-resumo")).toMatch(
       /text-shadow:\s*var\(--contorno-macio\)/,
     );
   });

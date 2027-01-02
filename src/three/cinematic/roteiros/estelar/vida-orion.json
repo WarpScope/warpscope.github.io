@@ -1,0 +1,62 @@
+{
+  "planos": [
+    {
+      "nome": "vidaOrion",
+      "qa": {"vidaOrion": 0.8},
+      "polo": "galaxia",
+      "camera": {
+        "duracao": 28,
+        "corte": true,
+        "movimento": {"tipo": "reta", "de": "vidaOrionDe", "para": "vidaOrionPara"},
+        "mira": {"tipo": "pan", "de": "vidaOrionMiraDe", "para": "vidaOrionMiraPara", "ritmo": "linear"},
+        "lente": ["vidaOrionLenteDe", "vidaOrionLentePara"],
+        "ritmo": "settle",
+        "inclinacao": {"tipo": "rampa", "de": "vidaOrionInclinacaoDe", "para": "vidaOrionInclinacaoPara", "ritmo": "settle"},
+        "retrato": {
+          "lente": ["vidaOrionLenteEmPeDe", "vidaOrionLenteEmPePara"],
+          "mira": {"tipo": "pan", "de": "vidaOrionMiraEmPeDe", "para": "vidaOrionMiraEmPePara", "ritmo": "linear"},
+          "inclinacao": {"tipo": "rampa", "de": "vidaOrionInclinacaoEmPeDe", "para": "vidaOrionInclinacaoEmPePara", "ritmo": "settle"}
+        }
+      },
+      "fundoSilencioso": true,
+      "olhar": "assunto"
+    },
+    {
+      "nome": "vidaPleiades",
+      "qa": {"vidaPleiades": 0.5},
+      "polo": "galaxia",
+      "camera": {
+        "duracao": 11,
+        "corte": true,
+        "movimento": {"tipo": "fixo", "ponto": "vidaPleiades"},
+        "mira": {"tipo": "fixo", "ponto": "vidaPleiadesMira"},
+        "lente": ["vidaPleiadesLente", "vidaPleiadesLente"],
+        "inclinacao": {"tipo": "fixo", "valor": "vidaPleiadesInclinacao"},
+        "retrato": {"lente": "vidaPleiadesLenteEmPe", "inclinacao": "vidaPleiadesInclinacaoEmPe", "mira": "vidaPleiadesMiraEmPe"}
+      },
+      "fundoSilencioso": true,
+      "olhar": "assunto"
+    },
+    {
+      "nome": "vidaIrmas",
+      "qa": {"vidaIrmas": 0.5},
+      "polo": "galaxia",
+      "camera": {
+        "duracao": 10,
+        "corte": true,
+        "movimento": {"tipo": "reta", "de": "vidaIrmasDe", "para": "vidaIrmasPara"},
+        "mira": {"tipo": "pan", "de": "vidaIrmasMiraDe", "para": "vidaIrmasMiraPara", "ritmo": "linear"},
+        "lente": ["vidaIrmasLente", "vidaIrmasLente"],
+        "ritmo": "linear",
+        "inclinacao": {"tipo": "rampa", "de": "vidaIrmasInclinacaoDe", "para": "vidaIrmasInclinacaoPara", "ritmo": "linear"},
+        "retrato": {
+          "lente": "vidaIrmasLenteEmPe",
+          "mira": {"tipo": "pan", "de": "vidaIrmasMiraEmPeDe", "para": "vidaIrmasMiraEmPePara", "ritmo": "linear"},
+          "inclinacao": {"tipo": "rampa", "de": "vidaIrmasInclinacaoEmPeDe", "para": "vidaIrmasInclinacaoEmPePara", "ritmo": "linear"}
+        }
+      },
+      "fundoSilencioso": true,
+      "olhar": "assunto"
+    }
+  ]
+}

@@ -442,6 +442,7 @@ describe('3. a camada de verdade, com o sidecar real', () => {
       registrarOclusao(vaga: number, oculto: boolean): void;
       slots: { indice: number }[];
       mats: THREE.ShaderMaterial[];
+      matsDoCampo: THREE.ShaderMaterial[];
       meshes: THREE.Mesh[];
     };
     for (let i = 0; i < 30; i++) c.atualizar(quadroEmCasa(true));
@@ -451,9 +452,16 @@ describe('3. a camada de verdade, com o sidecar real', () => {
     c.atualizar(quadroEmCasa(true));
     expect(interna.meshes[k].visible, 'a rampa ainda desenha').toBe(true);
     expect(interna.mats[k].depthTest).toBe(true);
+    expect(interna.matsDoCampo[k].depthTest, 'o halo segue o clarão').toBe(true);
     interna.registrarOclusao(k, false);
     c.atualizar(quadroEmCasa(true));
     expect(interna.mats[k].depthTest).toBe(false);
+    // depois de um salto, até a 1ª resposta, a profundidade responde por ela
+    c.atualizar({ ...quadroEmCasa(true), salto: true });
+    expect([interna.mats[k].depthTest, interna.matsDoCampo[k].depthTest]).toEqual([true, true]);
+    interna.registrarOclusao(k, false);
+    c.atualizar(quadroEmCasa(true));
+    expect([interna.mats[k].depthTest, interna.matsDoCampo[k].depthTest]).toEqual([false, false]);
     // a fonte da lente mede a fração do disco: com um pedaço à vista, §5.15
     const sol = interna.slots.findIndex((s) => s.indice === 0);
     interna.registrarOclusao(sol, true);

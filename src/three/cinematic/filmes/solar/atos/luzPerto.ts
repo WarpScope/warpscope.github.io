@@ -6,7 +6,8 @@ import * as THREE from 'three';
 import { IAU_ORIENTATIONS } from '../../../../../lib/atlas/iauOrientation';
 import { JD_A_SOLAR_TDB } from '../pinos';
 import {
-  MERCURIO, R_MERCURIO, R_TERRA, SOL, TERRA, ate, girar, inclinacaoPara, naSuperficie, perpendicular, rad, versor,
+  MERCURIO, R_MERCURIO, R_TERRA, SOL, TERRA, ate, brilhoNoMar, cameraDoBrilho, girar, inclinacaoPara, naSuperficie, perpendicular, rad,
+  versor,
 } from './geometria';
 
 /** quanto dura cada plano, em segundos */
@@ -70,31 +71,10 @@ export const DESVIO_DA_MIRA = 6;
 const R_TERRA_KM = 6378.1366;
 const R_ORBITA = R_TERRA * ((R_TERRA_KM + BRILHO.altura) / R_TERRA_KM);
 
-/** a câmera no raio que o mar reflete do brilho `n` (versor do centro) */
-function cameraDoBrilho(n: THREE.Vector3) {
-  const refletido = n.clone().multiplyScalar(2 * n.dot(SOL_NA_TERRA)).sub(SOL_NA_TERRA);
-  const nr = n.dot(refletido);
-  const ao = -nr * R_TERRA + Math.sqrt((nr * R_TERRA) ** 2 + R_ORBITA ** 2 - R_TERRA ** 2);
-  return n.clone().multiplyScalar(R_TERRA).addScaledVector(refletido, ao);
-}
-/** o brilho visto da câmera em `c` (relativa ao centro): no plano da câmera e
- *  do Sol, a normal que divide ao meio o Sol e a câmera (bissecção do ângulo
- *  a partir do ponto sob a câmera, para o lado do Sol) */
-function brilhoDaCamera(c: THREE.Vector3) {
-  const sob = versor(c);
-  const paraOSol = perpendicular(SOL_NA_TERRA, sob);
-  const erroEm = (graus: number) => {
-    const n = girar(sob, paraOSol, graus);
-    return n.angleTo(SOL_NA_TERRA) - n.angleTo(c.clone().addScaledVector(n, -R_TERRA));
-  };
-  let [lo, hi] = [0, THREE.MathUtils.radToDeg(sob.angleTo(SOL_NA_TERRA))];
-  for (let k = 0; k < 60; k++) {
-    const meio = (lo + hi) / 2;
-    if (erroEm(meio) > 0) lo = meio; else hi = meio;
-  }
-  return girar(sob, paraOSol, (lo + hi) / 2);
-}
-const CAMERA_NO_MEIO = cameraDoBrilho(naSuperficie(IAU_ORIENTATIONS.earth, JD_A_SOLAR_TDB)(BRILHO.lat, BRILHO.lonLeste));
+const brilhoDaCamera = (c: THREE.Vector3) => brilhoNoMar(c, SOL_NA_TERRA);
+const CAMERA_NO_MEIO = cameraDoBrilho(
+  naSuperficie(IAU_ORIENTATIONS.earth, JD_A_SOLAR_TDB)(BRILHO.lat, BRILHO.lonLeste), SOL_NA_TERRA, R_ORBITA
+);
 const NADIR = versor(CAMERA_NO_MEIO);
 const PARA_O_SOL = perpendicular(SOL_NA_TERRA, NADIR);
 const RUMO = girar(PARA_O_SOL, new THREE.Vector3().crossVectors(NADIR, PARA_O_SOL), RUMO_DO_MAR);

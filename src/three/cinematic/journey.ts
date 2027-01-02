@@ -162,6 +162,10 @@ interface JourneySample {
   /** o progresso da lente no plano (o que leva `fov0` a `fov1`) — a lente
    *  em pé (`retrato`) anda com ele */
   kLente: number;
+  /** o tempo do plano, 0 a 1, e o progresso da trajetória nele: a mira e a
+   *  inclinação em pé andam com eles */
+  k: number;
+  ke: number;
   warp: number; // 0..1 para pós-processamento
   roll: number; // radianos
   luz: number; // 0..1 — a luz do roteiro (`camera.luz`); 0 sem a curva
@@ -274,6 +278,8 @@ export class Journey {
       look,
       fov,
       kLente,
+      k,
+      ke,
       warp: clamp01(s.warp ? s.warp(k) : 0),
       roll: s.roll ? s.roll(k) : 0,
       luz: s.luz ? s.luz(k) : 0,

@@ -367,8 +367,8 @@ export class JourneyRig {
       const { fov, roll, look } = retrato;
       if (typeof fov === 'number') s.fov = fov;
       else if (fov) s.fov = THREE.MathUtils.lerp(fov[0], fov[1], s.kLente);
-      if (roll !== undefined) s.roll = roll;
-      if (look) s.look.copy(look);
+      if (roll) s.roll = roll(s.k);
+      if (look) look(s.ke, s.look);
     }
     return s;
   }

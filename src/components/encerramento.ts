@@ -66,6 +66,8 @@ export function duracaoPorExtenso(duracao: number) {
 
 /** o texto da tela final de um filme, na língua do visitante */
 export interface TextoDoEncerramento {
+  /** a linha miúda acima da régua */
+  alto: string;
   /** uma entrada na tela por linha; a citação já vem com as aspas nas pontas */
   linhas: readonly string[];
   /** o crédito, discreto, depois da última linha */
@@ -84,10 +86,11 @@ export interface TextoDoEncerramento {
 export function textoDoEncerramento(fim: Encerramento): TextoDoEncerramento {
   const rodape = fim.rodape === undefined ? undefined : t(fim.rodape);
   if (!fim.citacao) {
-    return { linhas: [t(fim.linha)], credito: t(fim.credito), rodape };
+    return { alto: t(fim.alto ?? 'hud.fim.deVoltaACasa'), linhas: [t(fim.linha)], credito: t(fim.credito), rodape };
   }
   const citacao = linhasDaCitacao();
   return {
+    alto: t('hud.fim.deVoltaACasa'),
     linhas: citacao.map(
       (linha, i) => `${i === 0 ? '“' : ''}${linha}${i === citacao.length - 1 ? '”' : ''}`
     ),
