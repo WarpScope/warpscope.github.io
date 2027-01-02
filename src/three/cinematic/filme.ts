@@ -23,6 +23,9 @@ import legendasDaVida from '../../assets/voz/legendas-vida.json';
 import vozDaLuz from '../../assets/voz/guia-luz-en.m4a';
 import musicaDaLuzComVoz from '../../assets/musica/luz-com-voz.m4a';
 import musicaDaLuzInteira from '../../assets/musica/luz-inteira.m4a';
+import vozDaVida from '../../assets/voz/guia-vida-en.m4a';
+import musicaDaVidaComVoz from '../../assets/musica/vida-com-voz.m4a';
+import musicaDaVidaInteira from '../../assets/musica/vida-inteira.m4a';
 
 /** o que `montarApoiosDoRoteiro` devolve: os pedidos de carga e os marcos de QA */
 export type ApoiosDoRoteiro = ReturnType<typeof montarApoiosDoRoteiro>;
@@ -164,12 +167,13 @@ function montarEstelar(id = 'estelar', roteiros?: readonly unknown[], falas?: re
 }
 
 const FALAS_DA_LUZ = legendasDaLuz as unknown as FalaNoRelogio[];
+const FALAS_DA_VIDA = legendasDaVida as unknown as FalaNoRelogio[];
 
 /** O REGISTRO: id → quem monta. Cada filme só é montado quando pedido. */
 export const FILMES: ReadonlyMap<string, () => Filme> = new Map([
   [FILME_PADRAO, montarGalactico],
   ['solar', () => montarSolar('solar', CORTE_DE_HOJE)],
-  // a Viagem solar do cartaz desde 28/12/2026, a única com voz e música; o
+  // a Viagem solar do cartaz desde 28/12/2026, com voz e música; o
   // `solar` ficou só por link, e o "Endereço" ainda é montado dele.
   // A frase do fim é a dele: o dono pediu fala de documentário em todo texto
   ['luz', () => ({
@@ -181,15 +185,16 @@ export const FILMES: ReadonlyMap<string, () => Filme> = new Map([
     narrado: true,
     som: { voz: vozDaLuz, musicaComVoz: musicaDaLuzComVoz, musicaInteira: musicaDaLuzInteira, falas: FALAS_DA_LUZ },
   })],
+  // só por link desde 01/01/2027; o "Endereço" ainda é montado dele
   ['estelar', () => montarEstelar()],
   // "A vida das estrelas" (roteiro V6 do Astra, 01/01/2027): a Viagem estelar
-  // nova, narrada; só por link até o dono pôr no lugar da antiga
+  // do cartaz, narrada
   ['vida', () => ({
-    ...montarEstelar('vida', ROTEIROS_VIDA, legendasDaVida as unknown as FalaNoRelogio[]),
-    titulo: 'hud.filme.vida.titulo',
+    ...montarEstelar('vida', ROTEIROS_VIDA, FALAS_DA_VIDA),
     encerramento: { linha: 'hud.fim.vida.linha', credito: 'hud.fim.estelar.credito', alto: 'hud.filme.vida.titulo' },
     ejecoes: false,
     narrado: true,
+    som: { voz: vozDaVida, musicaComVoz: musicaDaVidaComVoz, musicaInteira: musicaDaVidaInteira, falas: FALAS_DA_VIDA },
   })],
   ['endereco', () => {
     const solar = filmeDe('solar');
@@ -207,11 +212,12 @@ export const FILMES: ReadonlyMap<string, () => Filme> = new Map([
 ]);
 
 /** os filmes do registro que não vão ao cartaz (só por `?filme=`) */
-const FORA_DO_CARTAZ: ReadonlySet<string> = new Set(['solar', 'vida']);
+const FORA_DO_CARTAZ: ReadonlySet<string> = new Set(['solar', 'estelar']);
 
 /** o filme que o link sozinho já abre, parado no começo (`abertura.ts`): o que o HUD
- *  não oferece, e o `luz`, porque é o toque em Iniciar que libera o som dele */
-export const abreEmCena = (id: string | null): boolean => id !== null && (id === 'luz' || FORA_DO_CARTAZ.has(id));
+ *  não oferece, e os narrados, porque é o toque em Iniciar que libera o som deles */
+export const abreEmCena = (id: string | null): boolean =>
+  id !== null && (id === 'luz' || id === 'vida' || FORA_DO_CARTAZ.has(id));
 
 /** os filmes que o HUD oferece, na ordem do cartaz (capa, "Mais" e Atlas): os do
  *  registro, menos os de fora — nunca uma segunda lista de ids */

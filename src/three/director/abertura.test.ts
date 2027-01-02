@@ -59,19 +59,19 @@ describe('a cena em que a visita abre, lida na carga (19/11/2026)', () => {
 
 // auditoria rodada 3 (1b.3): o lugar do "Tentar novamente" sai do endereço na chegada
 describe('a partida que toca o filme (19/12): a regra do play do fim da carga, lida também pelo App', () => {
-  it('a Viagem solar, a nova e a que saiu do cartaz, já abre em cena pelo link sozinho; os outros, na capa', () => {
+  it('os narrados e os que saíram do cartaz já abrem em cena pelo link sozinho; os outros, na capa', () => {
     expect(partidaTocaOFilme('?filme=luz', '')).toBe(true);
     expect(partidaTocaOFilme('?filme=luz&lang=pt', '')).toBe(true);
     expect(partidaTocaOFilme('?filme=luz&atlas=1', '')).toBe(false);
     expect(partidaTocaOFilme('?filme=luz&foco=saturn', '')).toBe(false);
     expect(partidaTocaOFilme('?filme=luz&entrada=terra', '')).toBe(false);
     expect(partidaTocaOFilme('?filme=luz', '?filme=luz&pos=0,0,3000')).toBe(false);
-    expect(partidaTocaOFilme('?filme=solar', '')).toBe(true);
-    for (const id of FILMES_EM_CARTAZ.filter((id) => id !== 'luz')) {
+    for (const id of ['vida', 'solar', 'estelar']) expect(partidaTocaOFilme(`?filme=${id}`, ''), id).toBe(true);
+    for (const id of FILMES_EM_CARTAZ.filter((id) => id !== 'luz' && id !== 'vida')) {
       expect(partidaTocaOFilme(`?filme=${id}`, ''), id).toBe(false);
     }
     expect(cenaDaAbertura('?filme=luz', () => null).fase).toBe('journey');
-    expect(cenaDaAbertura('?filme=estelar', () => null).fase).toBe('intro');
+    expect(cenaDaAbertura('?filme=endereco', () => null).fase).toBe('intro');
   });
 
   it('toca com ?t= ou ?play= sem lugar e sem Atlas; o lugar vem do endereço como chegou', () => {

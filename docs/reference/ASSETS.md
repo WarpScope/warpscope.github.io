@@ -511,6 +511,21 @@ página do Sound não traz licença própria para o áudio. O projeto não afirm
 exclusividade nem registro de direito autoral, e não oferece estes arquivos sob
 licença aberta. Os originais e a receita da mixagem ficam fora do repositório.
 
+## O som do filme `vida` (01/01/2027)
+
+O mesmo caminho, os mesmos direitos e o mesmo crédito do som do filme `luz`, acima:
+voz masculina sintética original e trilha de câmara, geradas por IA com o **OpenAI
+Sound** e mixadas para este filme. Os três são AAC estéreo a 48 kHz, com 278 s:
+
+| arquivo | o que é | sha256 |
+|---|---|---|
+| `src/assets/voz/guia-vida-en.m4a` | narração em inglês, **voz sintética**, só a voz | `e5b1565fd36707c2dae50decf527fca369084e75ce041f7b13a6b94d1d934e4c` |
+| `src/assets/musica/vida-inteira.m4a` | trilha instrumental, para o filme sem voz | `4669a07810b547180c0c753abde76105a1ecfbc01c487999df5954bce1d0e3d4` |
+| `src/assets/musica/vida-com-voz.m4a` | a mesma trilha, mais baixa sob as falas | `994b80b913f356ec579086ddfaf7b2e34d4b867c3d0e301ac281be026ddeb563` |
+
+**54 das 59 falas.** De 141,5 a 160 s (Aldebaran e o futuro do Sol) só há legenda e
+música: o Sound recusou gerar esse trecho, e a regra dele é não insistir nem reescrever.
+
 ## O relevo da Lua (item 140)
 
 A Lua tinha só o mapa de cor. O relevo dela vinha do **bump por derivada do
